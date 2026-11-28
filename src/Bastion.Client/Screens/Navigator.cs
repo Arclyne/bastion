@@ -11,6 +11,7 @@ using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.Matches;
 using log4net;
 
@@ -49,6 +50,16 @@ public sealed class Navigator : INavigator, IDisposable
         var loginViewModel = new LoginViewModel(_localServices.Languages, _connection.Accounts, this);
         var loginView = new LoginView(loginViewModel, _localServices.Languages);
         ShowScreen(loginView);
+    }
+
+    public void ShowLoginCode(PendingVerification pendingVerification)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+
+        var loginServices = new LoginServices(_localServices.Languages, _connection.Accounts);
+        var loginCodeViewModel = new LoginCodeViewModel(pendingVerification, loginServices, this);
+        var loginCodeView = new LoginCodeView(loginCodeViewModel);
+        ShowScreen(loginCodeView);
     }
 
     public void ShowMainMenu(LoggedInSession session)
@@ -106,9 +117,11 @@ public sealed class Navigator : INavigator, IDisposable
             _localServices.Clipboard,
             _localServices.TimeProvider);
         var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
+        var twoFactorSettingsViewModel = new TwoFactorSettingsViewModel(session, _connection.TwoFactor);
         var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
         {
             PrivateRoom = privateRoomViewModel,
+            TwoFactorSettings = twoFactorSettingsViewModel,
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
@@ -121,7 +134,13 @@ public sealed class Navigator : INavigator, IDisposable
         matchSearchViewModel.MatchFound += HandleMatchFound;
         _shownMatchSearch = matchSearchViewModel;
         var mainMenuView = new MainMenuView(mainMenuViewModel, friendsPanel, matchSearchViewModel);
-        ShowScreen(mainMenuView, mainMenuViewModel, friendsPanel, matchSearchViewModel, privateRoomViewModel);
+        ShowScreen(
+            mainMenuView,
+            mainMenuViewModel,
+            friendsPanel,
+            matchSearchViewModel,
+            privateRoomViewModel,
+            twoFactorSettingsViewModel);
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadFriends());
         _ = RunSafely(friendsPanel.Requests.LoadRequests());

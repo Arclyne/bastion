@@ -1,0 +1,312 @@
+using System;
+using Bastion.Domain.Accounts;
+using Bastion.Domain.Auditing;
+using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Sessions;
+using Bastion.Server.Application.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Server.Application.Tests.Accounts;
+
+public sealed class TestTwoFactorSettingsService
+{
+    private const string Nickname = "marta_muros";
+    private const string Email = "marta@example.com";
+    private const string Password = "Secret#2026";
+    private const string WrongPassword = "Wrong#1";
+    private const string WrongCode = "000000";
+    private const string SessionToken = "session-of-marta";
+    private const string UnknownSessionToken = "nobody-session";
+    private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
+    private const byte OneFailure = 1;
+    private const int FailuresThatLock = 3;
+
+    private static readonly DateTime _now = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly SessionAttempt _sessionAttempt = new SessionAttempt(SessionToken, _connection, _now);
+    private static readonly SessionAttempt _unknownSessionAttempt = new SessionAttempt(UnknownSessionToken, _connection, _now);
+    private static readonly byte[] _salt = [9];
+
+    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
+    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly TwoFactorSettingsService _twoFactorSettingsService;
+
+    public TestTwoFactorSettingsService()
+    {
+        var passwordHasher = new FakePasswordHasher();
+        var tokenGenerator = new FakeSessionTokenGenerator();
+        var twoFactorProvider = new FakeTwoFactorProvider();
+        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var security = new AccountSecurity(passwordHasher, tokenGenerator, twoFactorVerifier);
+        _twoFactorSettingsService = new TwoFactorSettingsService(_unitOfWork, _sessionVerifier, security);
+    }
+
+    [Fact]
+    public void IsTwoFactorEnabled_TwoFactorAccount_ReturnsTrue()
+    {
+        AddTwoFactorAccount();
+
+        bool isEnabled = _twoFactorSettingsService.IsTwoFactorEnabled(SessionToken, _now);
+
+        Assert.True(isEnabled);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_RightPassword_ReturnsTheSetupUri()
+    {
+        AddActiveAccount();
+
+        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Equal(FakeTwoFactorProvider.SetupUri, setup.SetupUri);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_RightPassword_KeepsTheSecondFactorOff()
+    {
+        Account account = AddActiveAccount();
+
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_SecondFactorOn_ThrowsAlreadyEnabled()
+    {
+        AddTwoFactorAccount();
+        Action startEnabling = () => _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Exception? exception = Record.Exception(startEnabling);
+
+        var rejection = exception as TwoFactorRejectedException;
+        Assert.Equal(TwoFactorRejection.AlreadyEnabled, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ValidCode_TurnsTheSecondFactorOn()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.True(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ValidCode_RecordsTwoFactorEnabled()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.TwoFactorEnabled, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_WrongCode_KeepsTheSecondFactorOff()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Record.Exception(completeEnabling);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_PendingSetup_DropsTheKey()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.Null(account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_RightPassword_ReturnsTheVerificationToken()
+    {
+        AddTwoFactorAccount();
+
+        PendingVerification pendingVerification = _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Equal(FakeSessionTokenGenerator.Token, pendingVerification.VerificationToken);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_SecondFactorOff_ThrowsAlreadyDisabled()
+    {
+        AddActiveAccount();
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Exception? exception = Record.Exception(startDisabling);
+
+        var rejection = exception as TwoFactorRejectedException;
+        Assert.Equal(TwoFactorRejection.AlreadyDisabled, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_WrongPassword_ThrowsWrongPassword()
+    {
+        AddTwoFactorAccount();
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
+
+        Exception? exception = Record.Exception(startDisabling);
+
+        var rejection = exception as TwoFactorRejectedException;
+        Assert.Equal(TwoFactorRejection.WrongPassword, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_WrongPassword_CountsTheFailure()
+    {
+        Account account = AddTwoFactorAccount();
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
+
+        Record.Exception(startDisabling);
+
+        Assert.Equal(OneFailure, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_ThirdWrongPassword_ThrowsAccountLocked()
+    {
+        AddTwoFactorAccount();
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
+        Record.Exception(startDisabling);
+        Record.Exception(startDisabling);
+
+        Exception? exception = Record.Exception(startDisabling);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_LockedAccount_RecordsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount();
+        LockAccount(account);
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Record.Exception(startDisabling);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountLocked, accessLog.Result);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_UnknownSession_ThrowsInvalidSessionException()
+    {
+        AddTwoFactorAccount();
+
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_unknownSessionAttempt, Password);
+
+        Assert.Throws<InvalidSessionException>(startDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_ValidCode_TurnsTheSecondFactorOff()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_ValidCode_RecordsTwoFactorDisabled()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.TwoFactorDisabled, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_WrongCode_KeepsTheSecondFactorOn()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        Record.Exception(completeDisabling);
+
+        Assert.True(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_WithoutStarting_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.Throws<InvalidVerificationException>(completeDisabling);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_PendingVerification_InvalidatesIt()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        _twoFactorSettingsService.AbandonDisablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        VerificationCode verification = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        Assert.Equal(VerificationStatus.Invalidated, verification.Status);
+    }
+
+    private Account AddTwoFactorAccount()
+    {
+        Account account = AddActiveAccount();
+        account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
+        account.RecordTwoFactorStep(EarlierTimeStep);
+        account.EnableTwoFactor();
+        return account;
+    }
+
+    private Account AddActiveAccount()
+    {
+        var account = new Account(Nickname, Email);
+        byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
+        account.ChangePassword(passwordHash, _salt);
+        account.Activate();
+        _unitOfWork.AccountRepository.AddAccount(account);
+        var player = new ConnectedPlayer(account.AccountId, Nickname);
+        _sessionVerifier.Add(SessionToken, player);
+        return account;
+    }
+
+    private static VerificationAnswer CreateAnswer(string code)
+    {
+        return new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
+    }
+
+    private static void LockAccount(Account account)
+    {
+        for (int failureIndex = 0; failureIndex < FailuresThatLock; failureIndex++)
+        {
+            account.RecordFailedLogin(_now);
+        }
+    }
+}

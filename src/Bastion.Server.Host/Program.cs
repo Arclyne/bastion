@@ -16,6 +16,7 @@ public static class Program
 {
     private const string ConnectionStringName = "Bastion";
     private const string NetTcpPortKey = "Server:NetTcpPort";
+    private const string TwoFactorKeyKey = "Security:TwoFactorKey";
     private const string LogConfigurationFileName = "log4net.config";
     private const string ServiceModelConfigurationFileName = "ServiceModel.config";
 
@@ -37,6 +38,7 @@ public static class Program
 
         string connectionString = GetConnectionString(builder.Configuration);
         int netTcpPort = GetNetTcpPort(builder.Configuration);
+        byte[] twoFactorKey = GetTwoFactorKey(builder.Configuration);
         using var certificate = ServerCertificate.Load(builder.Configuration);
 
         builder.Logging.ClearProviders();
@@ -49,7 +51,7 @@ public static class Program
         builder.Services.AddServiceModelServices();
         builder.Services.AddServiceModelConfigurationManagerFile(
             Path.Combine(AppContext.BaseDirectory, ServiceModelConfigurationFileName));
-        builder.Services.AddBastionAdapters(connectionString);
+        builder.Services.AddBastionAdapters(connectionString, twoFactorKey);
         builder.Services.AddBastionApplication();
         builder.Services.AddBastionHost();
 
@@ -95,6 +97,24 @@ public static class Program
         }
 
         return netTcpPort;
+    }
+
+    private static byte[] GetTwoFactorKey(IConfiguration configuration)
+    {
+        string? encodedKey = configuration[TwoFactorKeyKey];
+        if (string.IsNullOrWhiteSpace(encodedKey))
+        {
+            throw new InvalidOperationException($"The two-factor key is not configured. Key={TwoFactorKeyKey}");
+        }
+
+        try
+        {
+            return Convert.FromBase64String(encodedKey);
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidOperationException($"The two-factor key is not valid Base64. Key={TwoFactorKeyKey}", ex);
+        }
     }
 
     private static void ConfigureServiceModel(IServiceBuilder serviceBuilder, ServerCertificate certificate)

@@ -22,6 +22,7 @@ namespace Bastion.Client.Networking;
 public sealed class ServerConnection : IDisposable
 {
     private readonly ServiceChannel<IAccountService> _accountChannel;
+    private readonly ServiceChannel<ITwoFactorService> _twoFactorChannel;
     private readonly ServiceChannel<IChatService> _chatChannel;
     private readonly ServiceChannel<IMatchmakingService> _matchmakingChannel;
     private readonly ServiceChannel<IMatchService> _matchChannel;
@@ -36,6 +37,7 @@ public sealed class ServerConnection : IDisposable
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _accountChannel = new ServiceChannel<IAccountService>(EndpointCatalog.AccountsPath);
+        _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);
         _matchmakingChannel = new ServiceChannel<IMatchmakingService>(EndpointCatalog.MatchmakingPath);
         _matchChannel = new ServiceChannel<IMatchService>(EndpointCatalog.MatchesPath);
@@ -46,6 +48,7 @@ public sealed class ServerConnection : IDisposable
         _sessionChannelFactory = new SessionChannelFactory(notificationCallback);
         _notifications = new NotificationClient(notificationCallback, _sessionChannelFactory, timeProvider);
         Accounts = new AccountClient(_accountChannel);
+        TwoFactor = new TwoFactorClient(_twoFactorChannel);
         Notifications = _notifications;
         Chat = new ChatClient(_chatChannel, _notifications);
         Matchmaking = new MatchmakingClient(_matchmakingChannel, _notifications);
@@ -56,6 +59,8 @@ public sealed class ServerConnection : IDisposable
     }
 
     public IAccountClient Accounts { get; }
+
+    public ITwoFactorClient TwoFactor { get; }
 
     public INotificationClient Notifications { get; }
 
@@ -81,6 +86,7 @@ public sealed class ServerConnection : IDisposable
         _friendshipChannel.Dispose();
         _conversationChannel.Dispose();
         _roomChannel.Dispose();
+        _twoFactorChannel.Dispose();
         _accountChannel.Dispose();
     }
 }

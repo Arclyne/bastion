@@ -3017,5 +3017,284 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("RoomPlus", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-step verification.
+        /// </summary>
+        internal static string TwoFactorTitle {
+            get {
+                return ResourceManager.GetString("TwoFactorTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Google Authenticator and type the 6-digit code for Bastion..
+        /// </summary>
+        internal static string TwoFactorCodeHint {
+            get {
+                return ResourceManager.GetString("TwoFactorCodeHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Code.
+        /// </summary>
+        internal static string TwoFactorCodeLabel {
+            get {
+                return ResourceManager.GetString("TwoFactorCodeLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type the code from your app..
+        /// </summary>
+        internal static string TwoFactorCodeRequired {
+            get {
+                return ResourceManager.GetString("TwoFactorCodeRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The code has 6 digits..
+        /// </summary>
+        internal static string TwoFactorCodeMalformed {
+            get {
+                return ResourceManager.GetString("TwoFactorCodeMalformed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have until {0:t} to type it..
+        /// </summary>
+        internal static string TwoFactorExpiryFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorExpiryFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Verify.
+        /// </summary>
+        internal static string TwoFactorVerifyButton {
+            get {
+                return ResourceManager.GetString("TwoFactorVerifyButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Verifying….
+        /// </summary>
+        internal static string TwoFactorVerifyButtonBusy {
+            get {
+                return ResourceManager.GetString("TwoFactorVerifyButtonBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to log in.
+        /// </summary>
+        internal static string TwoFactorBackToLoginButton {
+            get {
+                return ResourceManager.GetString("TwoFactorBackToLoginButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That code is not right. Attempts left: {0}..
+        /// </summary>
+        internal static string TwoFactorWrongCodeFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorWrongCodeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That code was already used. Wait for the next one. Attempts left: {0}..
+        /// </summary>
+        internal static string TwoFactorCodeAlreadyUsedFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorCodeAlreadyUsedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You used up the attempts. Start again..
+        /// </summary>
+        internal static string TwoFactorAttemptsExhausted {
+            get {
+                return ResourceManager.GetString("TwoFactorAttemptsExhausted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time ran out. Start again..
+        /// </summary>
+        internal static string TwoFactorVerificationExpired {
+            get {
+                return ResourceManager.GetString("TwoFactorVerificationExpired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many attempts. Try again in {0} minutes..
+        /// </summary>
+        internal static string TwoFactorAccountLockedFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorAccountLockedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not talk to the server. Try again..
+        /// </summary>
+        internal static string TwoFactorServerFailure {
+            get {
+                return ResourceManager.GetString("TwoFactorServerFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your session ended. Log in again..
+        /// </summary>
+        internal static string TwoFactorSessionEnded {
+            get {
+                return ResourceManager.GetString("TwoFactorSessionEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On: when you log in, we also ask for a code from your app..
+        /// </summary>
+        internal static string TwoFactorStatusOn {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Off: you log in with your password only..
+        /// </summary>
+        internal static string TwoFactorStatusOff {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn on.
+        /// </summary>
+        internal static string TwoFactorEnableButton {
+            get {
+                return ResourceManager.GetString("TwoFactorEnableButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn off.
+        /// </summary>
+        internal static string TwoFactorDisableButton {
+            get {
+                return ResourceManager.GetString("TwoFactorDisableButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current password.
+        /// </summary>
+        internal static string TwoFactorPasswordLabel {
+            get {
+                return ResourceManager.GetString("TwoFactorPasswordLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type your password..
+        /// </summary>
+        internal static string TwoFactorPasswordRequired {
+            get {
+                return ResourceManager.GetString("TwoFactorPasswordRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Continue.
+        /// </summary>
+        internal static string TwoFactorContinueButton {
+            get {
+                return ResourceManager.GetString("TwoFactorContinueButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The password is not right..
+        /// </summary>
+        internal static string TwoFactorWrongPassword {
+            get {
+                return ResourceManager.GetString("TwoFactorWrongPassword", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Scan this code with Google Authenticator, then type the 6 digits it shows..
+        /// </summary>
+        internal static string TwoFactorScanHint {
+            get {
+                return ResourceManager.GetString("TwoFactorScanHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Can't scan it? Type this key: {0}.
+        /// </summary>
+        internal static string TwoFactorManualKeyFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorManualKeyFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type the code your app shows to turn it off..
+        /// </summary>
+        internal static string TwoFactorDisableHint {
+            get {
+                return ResourceManager.GetString("TwoFactorDisableHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-step verification is on..
+        /// </summary>
+        internal static string TwoFactorEnabledNotice {
+            get {
+                return ResourceManager.GetString("TwoFactorEnabledNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two-step verification is off..
+        /// </summary>
+        internal static string TwoFactorDisabledNotice {
+            get {
+                return ResourceManager.GetString("TwoFactorDisabledNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It was already changed from another device..
+        /// </summary>
+        internal static string TwoFactorAlreadyChanged {
+            get {
+                return ResourceManager.GetString("TwoFactorAlreadyChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        internal static string TwoFactorCloseButton {
+            get {
+                return ResourceManager.GetString("TwoFactorCloseButton", resourceCulture);
+            }
+        }
     }
 }

@@ -16,8 +16,12 @@ public sealed class TestAccount
     private const int PartialMinuteSeconds = 30;
     private const int MinutesAfterLockEnds = FirstLockMinutes + 1;
     private const int NoMinutesLeft = 0;
+    private const long ConfirmedTimeStep = 58_000_000;
+    private const long EarlierTimeStep = ConfirmedTimeStep - 1;
+    private const long LaterTimeStep = ConfirmedTimeStep + 1;
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly byte[] _storedSecret = [7, 7, 7];
 
     [Fact]
     public void Activate_ActiveAccount_ThrowsInvalidOperationException()
@@ -107,6 +111,85 @@ public sealed class TestAccount
         account.RecordLastSeen(_now);
 
         Assert.Equal(_now, account.LastSeenAt);
+    }
+
+    [Fact]
+    public void IsTimeStepUsed_EarlierStep_ReturnsTrue()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        bool isUsed = account.IsTimeStepUsed(EarlierTimeStep);
+
+        Assert.True(isUsed);
+    }
+
+    [Fact]
+    public void IsTimeStepUsed_LaterStep_ReturnsFalse()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        bool isUsed = account.IsTimeStepUsed(LaterTimeStep);
+
+        Assert.False(isUsed);
+    }
+
+    [Fact]
+    public void EnableTwoFactor_WithoutKey_ThrowsInvalidOperationException()
+    {
+        Account account = CreateActiveAccount();
+
+        Action enableTwoFactor = account.EnableTwoFactor;
+
+        Assert.Throws<InvalidOperationException>(enableTwoFactor);
+    }
+
+    [Fact]
+    public void DisableTwoFactor_EnabledAccount_RemovesTheKey()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        account.DisableTwoFactor();
+
+        Assert.Null(account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void RecordTwoFactorStep_EarlierStep_ThrowsInvalidOperationException()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        Action recordStep = () => account.RecordTwoFactorStep(EarlierTimeStep);
+
+        Assert.Throws<InvalidOperationException>(recordStep);
+    }
+
+    [Fact]
+    public void StartTwoFactorSetup_EnabledAccount_ThrowsInvalidOperationException()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        Action startSetup = () => account.StartTwoFactorSetup(_storedSecret);
+
+        Assert.Throws<InvalidOperationException>(startSetup);
+    }
+
+    [Fact]
+    public void CancelTwoFactorSetup_EnabledAccount_KeepsTheKey()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        account.CancelTwoFactorSetup();
+
+        Assert.Same(_storedSecret, account.TwoFactorSecret);
+    }
+
+    private static Account CreateTwoFactorAccount()
+    {
+        Account account = CreateActiveAccount();
+        account.StartTwoFactorSetup(_storedSecret);
+        account.RecordTwoFactorStep(ConfirmedTimeStep);
+        account.EnableTwoFactor();
+        return account;
     }
 
     private static Account CreateLockedAccount()

@@ -27,7 +27,10 @@ public static class ServiceRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
+        services.AddScoped<AccountSecurity>();
         services.AddScoped<ILoginService, LoginService>();
+        services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
         services.AddScoped<ISessionVerifier, SessionVerifier>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
@@ -92,6 +95,7 @@ public static class ServiceRegistration
         services.AddHostedService<MatchClockBackgroundService>();
         services.AddHostedService<RoomCleanupService>();
         services.AddTransient<AccountService>();
+        services.AddTransient<TwoFactorService>();
         services.AddTransient<SessionService>();
         services.AddTransient<ChatService>();
         services.AddTransient<MatchmakingService>();
@@ -107,6 +111,7 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(serviceBuilder);
 
         serviceBuilder.AddService<AccountService>();
+        serviceBuilder.AddService<TwoFactorService>();
         serviceBuilder.AddService<SessionService>();
         serviceBuilder.AddService<ChatService>();
         serviceBuilder.AddService<MatchmakingService>();

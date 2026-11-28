@@ -9,6 +9,7 @@ public static class EndpointCatalog
     public const int FirstRegisteredPort = 1024;
     public const int LastRegisteredPort = 49151;
     public const string AccountsPath = "accounts";
+    public const string TwoFactorPath = "twofactor";
     public const string SessionsPath = "sessions";
     public const string ChatPath = "chat";
     public const string MatchmakingPath = "matchmaking";

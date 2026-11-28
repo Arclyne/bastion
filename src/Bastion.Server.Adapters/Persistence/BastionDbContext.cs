@@ -46,6 +46,8 @@ public sealed class BastionDbContext : DbContext
 
     public DbSet<Room> Rooms => Set<Room>();
 
+    public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

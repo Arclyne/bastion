@@ -999,4 +999,97 @@
   <data name="RoomPlus" xml:space="preserve">
     <value>+</value>
   </data>
+  <data name="TwoFactorTitle" xml:space="preserve">
+    <value>Two-step verification</value>
+  </data>
+  <data name="TwoFactorCodeHint" xml:space="preserve">
+    <value>Open Google Authenticator and type the 6-digit code for Bastion.</value>
+  </data>
+  <data name="TwoFactorCodeLabel" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="TwoFactorCodeRequired" xml:space="preserve">
+    <value>Type the code from your app.</value>
+  </data>
+  <data name="TwoFactorCodeMalformed" xml:space="preserve">
+    <value>The code has 6 digits.</value>
+  </data>
+  <data name="TwoFactorExpiryFormat" xml:space="preserve">
+    <value>You have until {0:t} to type it.</value>
+  </data>
+  <data name="TwoFactorVerifyButton" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="TwoFactorVerifyButtonBusy" xml:space="preserve">
+    <value>Verifying…</value>
+  </data>
+  <data name="TwoFactorBackToLoginButton" xml:space="preserve">
+    <value>Back to log in</value>
+  </data>
+  <data name="TwoFactorWrongCodeFormat" xml:space="preserve">
+    <value>That code is not right. Attempts left: {0}.</value>
+  </data>
+  <data name="TwoFactorCodeAlreadyUsedFormat" xml:space="preserve">
+    <value>That code was already used. Wait for the next one. Attempts left: {0}.</value>
+  </data>
+  <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
+    <value>You used up the attempts. Start again.</value>
+  </data>
+  <data name="TwoFactorVerificationExpired" xml:space="preserve">
+    <value>Time ran out. Start again.</value>
+  </data>
+  <data name="TwoFactorAccountLockedFormat" xml:space="preserve">
+    <value>Too many attempts. Try again in {0} minutes.</value>
+  </data>
+  <data name="TwoFactorServerFailure" xml:space="preserve">
+    <value>We could not talk to the server. Try again.</value>
+  </data>
+  <data name="TwoFactorSessionEnded" xml:space="preserve">
+    <value>Your session ended. Log in again.</value>
+  </data>
+  <data name="TwoFactorStatusOn" xml:space="preserve">
+    <value>On: when you log in, we also ask for a code from your app.</value>
+  </data>
+  <data name="TwoFactorStatusOff" xml:space="preserve">
+    <value>Off: you log in with your password only.</value>
+  </data>
+  <data name="TwoFactorEnableButton" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="TwoFactorDisableButton" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="TwoFactorPasswordLabel" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="TwoFactorPasswordRequired" xml:space="preserve">
+    <value>Type your password.</value>
+  </data>
+  <data name="TwoFactorContinueButton" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>The password is not right.</value>
+  </data>
+  <data name="TwoFactorScanHint" xml:space="preserve">
+    <value>Scan this code with Google Authenticator, then type the 6 digits it shows.</value>
+  </data>
+  <data name="TwoFactorManualKeyFormat" xml:space="preserve">
+    <value>Can't scan it? Type this key: {0}</value>
+  </data>
+  <data name="TwoFactorDisableHint" xml:space="preserve">
+    <value>Type the code your app shows to turn it off.</value>
+  </data>
+  <data name="TwoFactorEnabledNotice" xml:space="preserve">
+    <value>Two-step verification is on.</value>
+  </data>
+  <data name="TwoFactorDisabledNotice" xml:space="preserve">
+    <value>Two-step verification is off.</value>
+  </data>
+  <data name="TwoFactorAlreadyChanged" xml:space="preserve">
+    <value>It was already changed from another device.</value>
+  </data>
+  <data name="TwoFactorCloseButton" xml:space="preserve">
+    <value>Close</value>
+  </data>
 </root>

@@ -254,6 +254,11 @@ public sealed class LoginViewModel : ViewModel
             _logger.Warn($"The server turned down a restricted account. Restriction={ex.Restriction}", ex);
             ShowRestriction(ex.Restriction, ex.LockMinutes);
         }
+        catch (TwoFactorRequiredException ex)
+        {
+            _logger.Info("The account asks for the code of its authenticator app.", ex);
+            AskForAuthenticatorCode(ex.PendingVerification);
+        }
         catch (ServerUnreachableException ex)
         {
             _logger.Error("The server could not be reached.", ex);
@@ -280,6 +285,12 @@ public sealed class LoginViewModel : ViewModel
         }
     }
 
+    private void AskForAuthenticatorCode(PendingVerification pendingVerification)
+    {
+        Password = string.Empty;
+        _navigator.ShowLoginCode(pendingVerification);
+    }
+
     private void EnterMainMenu(LoggedInSession session)
     {
         ApplyPreferredLanguage(session.PreferredLanguage);
@@ -288,13 +299,7 @@ public sealed class LoginViewModel : ViewModel
 
     private void ApplyPreferredLanguage(string preferredLanguage)
     {
-        if (string.IsNullOrWhiteSpace(preferredLanguage))
-        {
-            return;
-        }
-
-        var preferredCulture = new CultureInfo(preferredLanguage);
-        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindClosest(preferredCulture);
+        Lookup<SupportedLanguage> foundLanguage = PreferredLanguageFinder.Find(preferredLanguage);
         if (!foundLanguage.IsFound)
         {
             return;

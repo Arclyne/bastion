@@ -48,6 +48,7 @@
         <PackageReference Include="Gum.MonoGame" />
         <PackageReference Include="Gum.Shapes.MonoGame" />
         <PackageReference Include="KernSmith.MonoGameGum" />
+        <PackageReference Include="QRCoder" />
         <PackageReference Include="log4net" />
     </ItemGroup>
 

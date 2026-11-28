@@ -1,0 +1,74 @@
+using System;
+using Bastion.Client.Networking.Accounts;
+
+namespace Bastion.Client.Tests.Fakes;
+
+public sealed class FakeTwoFactorClient : ITwoFactorClient
+{
+    public const string SetupUri = "otpauth://totp/Bastion:marta_muros?secret=MZXW6YTBOI&issuer=Bastion";
+
+    private const string ManualEntryKey = "MZXW6YTBOI";
+    private const string VerificationToken = "verification-token";
+
+    private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly PendingVerification _pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
+
+    public bool IsEnabled { get; set; }
+
+    public Exception? PasswordFailure { get; set; }
+
+    public Exception? CodeFailure { get; set; }
+
+    public bool IsTwoFactorEnabled(string sessionToken)
+    {
+        return IsEnabled;
+    }
+
+    public AuthenticatorSetup StartEnablingTwoFactor(string sessionToken, string password)
+    {
+        if (PasswordFailure is not null)
+        {
+            throw PasswordFailure;
+        }
+
+        return new AuthenticatorSetup(SetupUri, ManualEntryKey, _pendingVerification);
+    }
+
+    public void CompleteEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification, string authenticatorCode)
+    {
+        if (CodeFailure is not null)
+        {
+            throw CodeFailure;
+        }
+
+        IsEnabled = true;
+    }
+
+    public void AbandonEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
+    {
+    }
+
+    public PendingVerification StartDisablingTwoFactor(string sessionToken, string password)
+    {
+        if (PasswordFailure is not null)
+        {
+            throw PasswordFailure;
+        }
+
+        return _pendingVerification;
+    }
+
+    public void CompleteDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification, string authenticatorCode)
+    {
+        if (CodeFailure is not null)
+        {
+            throw CodeFailure;
+        }
+
+        IsEnabled = false;
+    }
+
+    public void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
+    {
+    }
+}

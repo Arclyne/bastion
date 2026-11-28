@@ -18,10 +18,14 @@ namespace Bastion.Server.Adapters;
 
 public static class AdaptersRegistration
 {
-    public static IServiceCollection AddBastionAdapters(this IServiceCollection services, string connectionString)
+    public static IServiceCollection AddBastionAdapters(
+        this IServiceCollection services,
+        string connectionString,
+        byte[] twoFactorKey)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        ArgumentNullException.ThrowIfNull(twoFactorKey);
 
         services.AddDbContextFactory<BastionDbContext>(options => options.UseSqlServer(connectionString, KeepDatabaseErrorsAsDbException));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -31,6 +35,9 @@ public static class AdaptersRegistration
         services.AddSingleton<ITurnOrderShuffler, TurnOrderShuffler>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
         services.AddSingleton<ISessionTokenGenerator, SessionTokenGenerator>();
+        var secretProtector = new AesGcmSecretProtector(twoFactorKey);
+        var twoFactorProvider = new TotpTwoFactorProvider(secretProtector);
+        services.AddSingleton<ITwoFactorProvider>(twoFactorProvider);
         return services;
     }
 

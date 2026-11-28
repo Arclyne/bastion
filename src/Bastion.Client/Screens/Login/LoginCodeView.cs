@@ -1,0 +1,177 @@
+using System;
+using Bastion.Client.Controls;
+using Bastion.Client.Localization;
+using Bastion.Client.Theme;
+using Gum.DataTypes;
+using Gum.Forms.Controls;
+using log4net;
+
+namespace Bastion.Client.Screens.Login;
+
+public sealed class LoginCodeView : ScreenView
+{
+    private const float CardX = 96;
+    private const float CardWidth = 440;
+    private const float CardPaddingX = 32;
+    private const float CardPaddingTop = 28;
+    private const float CardPaddingBottom = 26;
+    private const int HorizontalSideCount = 2;
+    private const float ContentWidth = CardWidth - (CardPaddingX * HorizontalSideCount);
+    private const float SectionSpacing = 16;
+    private const float PrimaryButtonHeight = 52;
+    private const float SecondaryButtonHeight = 48;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeView));
+
+    private readonly LoginCodeViewModel _viewModel;
+
+    public LoginCodeView(LoginCodeViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+        Panel cardPanel = CreateCard();
+        Label versionLabel = ViewFactory.CreateVersionLabel();
+        AddChild(cardPanel);
+        AddChild(versionLabel);
+    }
+
+    private Panel CreateCard()
+    {
+        var cardPanel = new Panel
+        {
+            Width = CardWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = CardPaddingBottom,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        cardPanel.Anchor(Gum.Wireframe.Anchor.Left);
+        cardPanel.X = CardX;
+        StackPanel contentStackPanel = CreateCardContent();
+        cardPanel.AddChild(contentStackPanel);
+        CardSkin.Apply(cardPanel.Visual);
+        return cardPanel;
+    }
+
+    private StackPanel CreateCardContent()
+    {
+        var contentStackPanel = new StackPanel
+        {
+            X = CardPaddingX,
+            Y = CardPaddingTop,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Spacing = SectionSpacing,
+        };
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorTitle), TextStyleCatalog.Title);
+        Label hintLabel = CreateHint();
+        Label expiryLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(LoginCodeViewModel.ExpiryText),
+            TextStyleCatalog.Hint,
+            ContentWidth);
+        StackPanel codeFieldStackPanel = CreateCodeField();
+        NoticeBox noticeBox = CreateNotice();
+        Button verifyButton = CreateVerifyButton();
+        Button backButton = CreateBackButton();
+        contentStackPanel.AddChild(titleLabel);
+        contentStackPanel.AddChild(hintLabel);
+        contentStackPanel.AddChild(expiryLabel);
+        contentStackPanel.AddChild(codeFieldStackPanel);
+        contentStackPanel.AddChild(noticeBox);
+        contentStackPanel.AddChild(verifyButton);
+        contentStackPanel.AddChild(backButton);
+        return contentStackPanel;
+    }
+
+    private static Label CreateHint()
+    {
+        Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorCodeHint), TextStyleCatalog.DialogMessage);
+        ViewFactory.SetFixedWidth(hintLabel, ContentWidth);
+        return hintLabel;
+    }
+
+    private static StackPanel CreateCodeField()
+    {
+        var codeTextField = new TextField
+        {
+            Placeholder = string.Empty,
+            Width = ContentWidth,
+            Height = ScreenMetrics.FieldHeight,
+        };
+        codeTextField.SetBinding(nameof(TextField.Text), nameof(LoginCodeViewModel.AuthenticatorCode));
+        codeTextField.SetBinding(nameof(TextField.HasError), nameof(LoginCodeViewModel.HasCodeError));
+        codeTextField.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
+
+        Label captionLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorCodeLabel), TextStyleCatalog.FieldLabel);
+        Label missingWarningLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.TwoFactorCodeRequired),
+            nameof(LoginCodeViewModel.IsCodeMissing),
+            TextStyleCatalog.FieldError);
+        Label malformedWarningLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.TwoFactorCodeMalformed),
+            nameof(LoginCodeViewModel.IsCodeMalformed),
+            TextStyleCatalog.FieldError);
+        var groupStackPanel = new StackPanel
+        {
+            Spacing = ScreenMetrics.FieldSpacing,
+        };
+        groupStackPanel.AddChild(captionLabel);
+        groupStackPanel.AddChild(codeTextField);
+        groupStackPanel.AddChild(missingWarningLabel);
+        groupStackPanel.AddChild(malformedWarningLabel);
+        return groupStackPanel;
+    }
+
+    private static NoticeBox CreateNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth);
+        noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(LoginCodeViewModel.NoticeTone));
+        noticeBox.SetBinding(nameof(NoticeBox.Title), nameof(LoginCodeViewModel.NoticeTitle));
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(LoginCodeViewModel.NoticeMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(LoginCodeViewModel.HasNotice));
+        return noticeBox;
+    }
+
+    private Button CreateVerifyButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.TwoFactorVerifyButton),
+            ContentWidth,
+            PrimaryButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Primary);
+        button.SetBinding(nameof(Button.Text), nameof(LoginCodeViewModel.VerifyButtonTextKey));
+        button.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
+        button.Click += HandleVerifyClick;
+        return button;
+    }
+
+    private async void HandleVerifyClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Verify();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The code could not be sent because the connection is closed.", ex);
+        }
+    }
+
+    private Button CreateBackButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.TwoFactorBackToLoginButton),
+            ContentWidth,
+            SecondaryButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        button.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.IsIdle));
+        button.Click += HandleBackClick;
+        return button;
+    }
+
+    private void HandleBackClick(object? sender, EventArgs e)
+    {
+        _viewModel.Cancel();
+    }
+}

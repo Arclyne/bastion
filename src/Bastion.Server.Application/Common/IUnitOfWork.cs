@@ -25,5 +25,7 @@ public interface IUnitOfWork
 
     IMessageRepository Messages { get; }
 
+    IVerificationCodeRepository VerificationCodes { get; }
+
     void SaveChanges();
 }
