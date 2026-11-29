@@ -895,7 +895,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to A nickname (3 to 30 characters) or a code like AV-4K92..
+        ///   Looks up a localized string similar to A username (3 to 30 characters) or a code like AV-4K92..
         /// </summary>
         internal static string FriendsSearchHint {
             get {
@@ -913,7 +913,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nickname or friend code.
+        ///   Looks up a localized string similar to Username or friend code.
         /// </summary>
         internal static string FriendsSearchPlaceholder {
             get {
@@ -1192,7 +1192,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nickname or friend code.
+        ///   Looks up a localized string similar to Username or friend code.
         /// </summary>
         internal static string LeaderboardSearchPlaceholder {
             get {
@@ -1282,7 +1282,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The username or password is incorrect. Check both and try again..
+        ///   Looks up a localized string similar to Your username or email doesn&apos;t match the password. Check both and try again..
         /// </summary>
         internal static string LoginCredentialsRejected {
             get {
@@ -1291,7 +1291,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nickname or email.
+        ///   Looks up a localized string similar to Username or email.
         /// </summary>
         internal static string LoginIdentifierLabel {
             get {
@@ -1300,7 +1300,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Enter a valid nickname or email..
+        ///   Looks up a localized string similar to Enter a valid username or email..
         /// </summary>
         internal static string LoginIdentifierMalformed {
             get {
@@ -1309,7 +1309,7 @@ namespace Bastion.Client.Localization {
         }
 
         /// <summary>
-        ///   Looks up a localized string similar to Enter your nickname or email.
+        ///   Looks up a localized string similar to Enter your username or email.
         /// </summary>
         internal static string LoginIdentifierPlaceholder {
             get {
@@ -1318,7 +1318,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Enter your nickname or email..
+        ///   Looks up a localized string similar to Enter your username or email..
         /// </summary>
         internal static string LoginIdentifierRequired {
             get {
@@ -3951,6 +3951,192 @@ namespace Bastion.Client.Localization {
         internal static string VerificationSentToNicknameFormat {
             get {
                 return ResourceManager.GetString("VerificationSentToNicknameFormat", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsTitle {
+            get {
+                return ResourceManager.GetString("SettingsTitle", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsAccountSection {
+            get {
+                return ResourceManager.GetString("SettingsAccountSection", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsAccountHint {
+            get {
+                return ResourceManager.GetString("SettingsAccountHint", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsCloseButton {
+            get {
+                return ResourceManager.GetString("SettingsCloseButton", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsPasswordTitle {
+            get {
+                return ResourceManager.GetString("SettingsPasswordTitle", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsPasswordDetail {
+            get {
+                return ResourceManager.GetString("SettingsPasswordDetail", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsPasswordChangeButton {
+            get {
+                return ResourceManager.GetString("SettingsPasswordChangeButton", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsLogoutButton {
+            get {
+                return ResourceManager.GetString("SettingsLogoutButton", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsLogoutDetail {
+            get {
+                return ResourceManager.GetString("SettingsLogoutDetail", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsLogoutDialogTitle {
+            get {
+                return ResourceManager.GetString("SettingsLogoutDialogTitle", resourceCulture);
+            }
+        }
+        
+        internal static string SettingsLogoutDialogMessage {
+            get {
+                return ResourceManager.GetString("SettingsLogoutDialogMessage", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeTitle {
+            get {
+                return ResourceManager.GetString("PasswordChangeTitle", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeCurrentLabel {
+            get {
+                return ResourceManager.GetString("PasswordChangeCurrentLabel", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeCurrentRequired {
+            get {
+                return ResourceManager.GetString("PasswordChangeCurrentRequired", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeNewLabel {
+            get {
+                return ResourceManager.GetString("PasswordChangeNewLabel", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeNewRejected {
+            get {
+                return ResourceManager.GetString("PasswordChangeNewRejected", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeNicknameRule {
+            get {
+                return ResourceManager.GetString("PasswordChangeNicknameRule", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeConfirmationLabel {
+            get {
+                return ResourceManager.GetString("PasswordChangeConfirmationLabel", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeConfirmationMismatch {
+            get {
+                return ResourceManager.GetString("PasswordChangeConfirmationMismatch", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSessionsWarning {
+            get {
+                return ResourceManager.GetString("PasswordChangeSessionsWarning", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSaveButton {
+            get {
+                return ResourceManager.GetString("PasswordChangeSaveButton", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSaveButtonBusy {
+            get {
+                return ResourceManager.GetString("PasswordChangeSaveButtonBusy", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeWrongPassword {
+            get {
+                return ResourceManager.GetString("PasswordChangeWrongPassword", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSamePassword {
+            get {
+                return ResourceManager.GetString("PasswordChangeSamePassword", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangePolicyNotMet {
+            get {
+                return ResourceManager.GetString("PasswordChangePolicyNotMet", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeGuestAccount {
+            get {
+                return ResourceManager.GetString("PasswordChangeGuestAccount", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeOutcomeUnknown {
+            get {
+                return ResourceManager.GetString("PasswordChangeOutcomeUnknown", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeServerFailure {
+            get {
+                return ResourceManager.GetString("PasswordChangeServerFailure", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSucceeded {
+            get {
+                return ResourceManager.GetString("PasswordChangeSucceeded", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSucceededOneSession {
+            get {
+                return ResourceManager.GetString("PasswordChangeSucceededOneSession", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSucceededFormat {
+            get {
+                return ResourceManager.GetString("PasswordChangeSucceededFormat", resourceCulture);
             }
         }
 

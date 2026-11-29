@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Accounts;
-using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Host.Common;
 using CoreWCF;
@@ -34,15 +33,6 @@ public static class TwoFactorTranslator
         string verificationToken = answer.VerificationToken ?? string.Empty;
         string authenticatorCode = answer.AuthenticatorCode ?? string.Empty;
         return new VerificationAnswer(verificationToken, authenticatorCode);
-    }
-
-    public static SessionAttempt ToSessionAttempt(string sessionToken, string ipAddress, DateTime now)
-    {
-        ArgumentNullException.ThrowIfNull(sessionToken);
-        ArgumentNullException.ThrowIfNull(ipAddress);
-
-        var connection = new ClientConnection(ipAddress, string.Empty, string.Empty);
-        return new SessionAttempt(sessionToken, connection, now);
     }
 
     public static IssuedVerification ToIssuedVerification(PendingVerification pendingVerification)

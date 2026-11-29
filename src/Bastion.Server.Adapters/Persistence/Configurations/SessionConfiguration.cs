@@ -8,6 +8,8 @@ namespace Bastion.Server.Adapters.Persistence.Configurations;
 
 public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
 {
+    private const int CloseReasonLength = 20;
+
     public void Configure(EntityTypeBuilder<Session> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -24,5 +26,6 @@ public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(session => session.ClientVersion)
             .HasMaxLength(ClientConnection.MaximumClientVersionLength)
             .IsUnicode(false);
+        builder.Property(session => session.CloseReason).HasUpperSnakeCaseConversion(CloseReasonLength);
     }
 }

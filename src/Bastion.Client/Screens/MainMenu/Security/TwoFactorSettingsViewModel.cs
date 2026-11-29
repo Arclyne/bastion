@@ -54,6 +54,10 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     [DependsOn(nameof(Step))]
     public bool IsCodeStep => Step == TwoFactorSettingsStep.Code;
 
+    [DependsOn(nameof(IsOpen))]
+    [DependsOn(nameof(Step))]
+    public bool IsDialogOpen => IsOpen && !IsOverviewStep;
+
     public bool IsTwoFactorEnabled
     {
         get => Get<bool>();
@@ -182,6 +186,14 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     [DependsOn(nameof(NoticeTone))]
     public bool HasNotice => NoticeTone != NoticeTone.None;
+
+    [DependsOn(nameof(NoticeTone))]
+    [DependsOn(nameof(Step))]
+    public bool HasOverviewNotice => HasNotice && IsOverviewStep;
+
+    [DependsOn(nameof(NoticeTone))]
+    [DependsOn(nameof(Step))]
+    public bool HasStepNotice => HasNotice && !IsOverviewStep;
 
     public string NoticeMessage
     {

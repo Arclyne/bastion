@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
@@ -30,5 +31,13 @@ public sealed class SessionRepository : ISessionRepository
 
         Session? matchingSession = _context.Sessions.FirstOrDefault(session => session.TokenHash == tokenHash);
         return Lookup.FromNullable(matchingSession, "Search=TokenHash");
+    }
+
+    public IReadOnlyList<Session> ListOpen(int accountId)
+    {
+        IQueryable<Session> openSessions = _context.Sessions
+            .Where(session => session.AccountId == accountId && !session.EndedAt.HasValue);
+        IReadOnlyList<Session> foundSessions = [.. openSessions];
+        return foundSessions;
     }
 }

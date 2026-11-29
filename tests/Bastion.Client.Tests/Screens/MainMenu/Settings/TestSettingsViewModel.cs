@@ -1,0 +1,112 @@
+using System.Threading.Tasks;
+using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Settings;
+using Bastion.Client.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
+
+public sealed class TestSettingsViewModel
+{
+    private const string SessionToken = "session-token";
+    private const string Nickname = "marta_muros";
+    private const string PreferredLanguage = "es-MX";
+    private const string CurrentPassword = "Secret#2026";
+    private const string NewPassword = "Laberinto#77";
+    private const int OneCall = 1;
+    private const int NoCalls = 0;
+
+    private readonly FakeAccountSettingsClient _accountSettings = new FakeAccountSettingsClient();
+    private readonly FakeTwoFactorClient _twoFactor = new FakeTwoFactorClient();
+    private readonly SettingsViewModel _viewModel;
+
+    public TestSettingsViewModel()
+    {
+        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
+        _viewModel = new SettingsViewModel(session, _accountSettings, _twoFactor);
+    }
+
+    [Fact]
+    public async Task Open_SecondFactorOn_ShowsItOnTheRow()
+    {
+        _twoFactor.IsEnabled = true;
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.TwoFactor.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public async Task ConfirmLogOut_AskedFirst_ClosesTheSessionOnTheServer()
+    {
+        await _viewModel.Open();
+        _viewModel.AskToLogOut();
+
+        await _viewModel.ConfirmLogOut();
+
+        Assert.Equal(OneCall, _accountSettings.LogoutCount);
+    }
+
+    [Fact]
+    public async Task ConfirmLogOut_ServerFails_StillLogsOut()
+    {
+        _accountSettings.LogoutFailure = new ServerErrorException();
+        bool isLoggedOut = false;
+        _viewModel.LoggedOut += (_, _) => isLoggedOut = true;
+        await _viewModel.Open();
+        _viewModel.AskToLogOut();
+
+        await _viewModel.ConfirmLogOut();
+
+        Assert.True(isLoggedOut);
+    }
+
+    [Fact]
+    public async Task ConfirmLogOut_NotAsked_DoesNothing()
+    {
+        await _viewModel.Open();
+
+        await _viewModel.ConfirmLogOut();
+
+        Assert.Equal(NoCalls, _accountSettings.LogoutCount);
+    }
+
+    [Fact]
+    public async Task PasswordChanged_NoOtherSessions_ShowsASuccessNotice()
+    {
+        await _viewModel.Open();
+        _viewModel.OpenPasswordChange();
+        PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;
+        passwordChange.CurrentPassword = CurrentPassword;
+        passwordChange.NewPassword = NewPassword;
+        passwordChange.NewPasswordConfirmation = NewPassword;
+
+        await passwordChange.Save();
+
+        Assert.Equal(NoticeTone.Success, _viewModel.NoticeTone);
+    }
+
+    [Fact]
+    public async Task CloseOpenDialog_LogoutAsked_ClosesTheLogoutDialog()
+    {
+        await _viewModel.Open();
+        _viewModel.AskToLogOut();
+
+        _viewModel.CloseOpenDialog();
+
+        Assert.False(_viewModel.IsLogoutDialogOpen);
+    }
+
+    [Fact]
+    public async Task Close_PasswordDialogOpen_ClosesEverything()
+    {
+        await _viewModel.Open();
+        _viewModel.OpenPasswordChange();
+
+        _viewModel.Close();
+
+        Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+}

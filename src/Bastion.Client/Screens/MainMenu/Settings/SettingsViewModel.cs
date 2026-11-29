@@ -1,0 +1,253 @@
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Security;
+using Gum.Mvvm;
+using log4net;
+
+namespace Bastion.Client.Screens.MainMenu.Settings;
+
+public sealed class SettingsViewModel : ViewModel, IDisposable
+{
+    private const int NoSessions = 0;
+    private const int OneSession = 1;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(SettingsViewModel));
+
+    private readonly LoggedInSession _session;
+    private readonly IAccountSettingsClient _accountSettings;
+
+    public SettingsViewModel(
+        LoggedInSession session,
+        IAccountSettingsClient accountSettings,
+        ITwoFactorClient twoFactor)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(accountSettings);
+        ArgumentNullException.ThrowIfNull(twoFactor);
+
+        _session = session;
+        _accountSettings = accountSettings;
+        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        PasswordChange = new PasswordChangeViewModel(session, accountSettings);
+        PasswordChange.PasswordChanged += HandlePasswordChanged;
+        PasswordChange.SessionEnded += HandleSessionEnded;
+        NoticeMessage = string.Empty;
+    }
+
+    public event EventHandler? LoggedOut;
+
+    public event EventHandler? SessionEnded;
+
+    public TwoFactorSettingsViewModel TwoFactor { get; }
+
+    public PasswordChangeViewModel PasswordChange { get; }
+
+    public string Nickname => _session.Nickname;
+
+    public bool IsOpen
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public bool IsLogoutDialogOpen
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    private bool IsLoggingOut
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(IsLoggingOut))]
+    public bool IsIdle => !IsLoggingOut;
+
+    public bool HasOpenDialog => IsLogoutDialogOpen || PasswordChange.IsOpen || TwoFactor.IsDialogOpen;
+
+    public NoticeTone NoticeTone
+    {
+        get => Get<NoticeTone>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(NoticeTone))]
+    public bool HasNotice => NoticeTone != NoticeTone.None;
+
+    public string NoticeMessage
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public async Task Open()
+    {
+        if (IsOpen)
+        {
+            return;
+        }
+
+        ClearNotice();
+        IsOpen = true;
+        await TwoFactor.Open();
+    }
+
+    public void OpenPasswordChange()
+    {
+        ClearNotice();
+        PasswordChange.Open();
+    }
+
+    public void BeginTwoFactorChange()
+    {
+        ClearNotice();
+        TwoFactor.BeginChange();
+    }
+
+    public void AskToLogOut()
+    {
+        if (IsLoggingOut)
+        {
+            return;
+        }
+
+        ClearNotice();
+        IsLogoutDialogOpen = true;
+    }
+
+    public void CancelLogOut()
+    {
+        if (IsLoggingOut)
+        {
+            return;
+        }
+
+        IsLogoutDialogOpen = false;
+    }
+
+    public async Task ConfirmLogOut()
+    {
+        if (IsLoggingOut || !IsLogoutDialogOpen)
+        {
+            return;
+        }
+
+        IsLoggingOut = true;
+        try
+        {
+            string sessionToken = _session.Token;
+            await Task.Run(() => _accountSettings.LogOut(sessionToken));
+        }
+        catch (InvalidSessionException ex)
+        {
+            _logger.Warn("The session was already closed when the player logged out.", ex);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            _logger.Warn("The server could not be reached to close the session; the client forgets it anyway.", ex);
+        }
+        catch (ConnectionLostException ex)
+        {
+            _logger.Warn("The connection was lost while the session was closing; the client forgets it anyway.", ex);
+        }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server could not close the session; the client forgets it anyway.", ex);
+        }
+        finally
+        {
+            IsLoggingOut = false;
+        }
+
+        CloseSettings();
+        LoggedOut?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void CloseOpenDialog()
+    {
+        if (IsLogoutDialogOpen)
+        {
+            CancelLogOut();
+            return;
+        }
+
+        if (PasswordChange.IsOpen)
+        {
+            PasswordChange.Cancel();
+            return;
+        }
+
+        if (!TwoFactor.IsDialogOpen)
+        {
+            throw new InvalidOperationException("Settings has no open dialog to close.");
+        }
+
+        TwoFactor.Cancel();
+    }
+
+    public void Close()
+    {
+        if (IsLoggingOut)
+        {
+            return;
+        }
+
+        CloseSettings();
+    }
+
+    public void Dispose()
+    {
+        PasswordChange.PasswordChanged -= HandlePasswordChanged;
+        PasswordChange.SessionEnded -= HandleSessionEnded;
+        TwoFactor.Dispose();
+    }
+
+    private void CloseSettings()
+    {
+        IsLogoutDialogOpen = false;
+        PasswordChange.Close();
+        TwoFactor.Close();
+        ClearNotice();
+        IsOpen = false;
+    }
+
+    private void HandlePasswordChanged(object? sender, PasswordChangedEventArgs e)
+    {
+        NoticeMessage = FormatPasswordChanged(e.ClosedSessionCount);
+        NoticeTone = NoticeTone.Success;
+    }
+
+    private static string FormatPasswordChanged(int closedSessionCount)
+    {
+        if (closedSessionCount == NoSessions)
+        {
+            return Strings.PasswordChangeSucceeded;
+        }
+
+        if (closedSessionCount == OneSession)
+        {
+            return Strings.PasswordChangeSucceededOneSession;
+        }
+
+        return string.Format(CultureInfo.CurrentCulture, Strings.PasswordChangeSucceededFormat, closedSessionCount);
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        CloseSettings();
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ClearNotice()
+    {
+        NoticeMessage = string.Empty;
+        NoticeTone = NoticeTone.None;
+    }
+}

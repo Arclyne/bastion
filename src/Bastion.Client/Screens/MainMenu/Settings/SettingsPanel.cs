@@ -1,0 +1,311 @@
+using System;
+using Bastion.Client.Controls;
+using Bastion.Client.Localization;
+using Bastion.Client.Screens.MainMenu.Security;
+using Bastion.Client.Theme;
+using Gum.DataTypes;
+using Gum.Forms.Controls;
+using Gum.GueDeriving;
+
+namespace Bastion.Client.Screens.MainMenu.Settings;
+
+public sealed class SettingsPanel : Panel
+{
+    private const float PanelWidth = 920;
+    private const float PanelHeight = 600;
+    private const float PanelY = 104;
+    private const float SectionColumnWidth = 220;
+    private const float SectionColumnPaddingX = 22;
+    private const float SectionColumnPaddingTop = 30;
+    private const float SectionColumnSpacing = 18;
+    private const float SectionItemWidth = SectionColumnWidth - (SectionColumnPaddingX * HorizontalSideCount);
+    private const float SectionItemHeight = 44;
+    private const float SectionItemRadius = 12;
+    private const float SectionItemPaddingX = 16;
+    private const float ContentX = SectionColumnWidth + ContentPaddingX;
+    private const float ContentPaddingX = 30;
+    private const float ContentPaddingTop = 30;
+    private const float ContentWidth = PanelWidth - SectionColumnWidth - (ContentPaddingX * HorizontalSideCount);
+    private const float ContentSpacing = 16;
+    private const float HeaderHeight = 36;
+    private const float CloseButtonSize = 36;
+    private const float IdentityHeight = 78;
+    private const float IdentityRadius = 18;
+    private const float IdentityPaddingX = 18;
+    private const float IdentitySpacing = 14;
+    private const float AvatarSize = 46;
+    private const float AvatarRingWidth = 2.5f;
+    private const float SurfaceBorderWidth = 1.5f;
+    private const float RowHeight = 58;
+    private const float RowButtonWidth = 130;
+    private const float RowButtonHeight = 40;
+    private const float RowTextWidth = ContentWidth - RowButtonWidth - ContentSpacing;
+    private const float LogoutButtonHeight = 48;
+    private const int HorizontalSideCount = 2;
+
+    private readonly SettingsViewModel _viewModel;
+
+    public SettingsPanel(SettingsViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+        Width = PanelWidth;
+        WidthUnits = DimensionUnitType.Absolute;
+        Height = PanelHeight;
+        HeightUnits = DimensionUnitType.Absolute;
+        Anchor(Gum.Wireframe.Anchor.Top);
+        Y = PanelY;
+        this.SetBinding(nameof(IsVisible), nameof(SettingsViewModel.IsOpen));
+        StackPanel sectionColumnStackPanel = CreateSectionColumn();
+        StackPanel contentStackPanel = CreateAccountSection();
+        AddChild(sectionColumnStackPanel);
+        AddChild(contentStackPanel);
+        CardSkin.Apply(Visual);
+    }
+
+    private static StackPanel CreateSectionColumn()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.SettingsTitle), TextStyleCatalog.DialogTitle);
+        Panel accountItemPanel = CreateSelectedSectionItem(nameof(Strings.SettingsAccountSection));
+        var columnStackPanel = new StackPanel
+        {
+            X = SectionColumnPaddingX,
+            Y = SectionColumnPaddingTop,
+            Spacing = SectionColumnSpacing,
+        };
+        columnStackPanel.AddChild(titleLabel);
+        columnStackPanel.AddChild(accountItemPanel);
+        return columnStackPanel;
+    }
+
+    private static Panel CreateSelectedSectionItem(string textKey)
+    {
+        Label itemLabel = ViewFactory.CreateLabel(textKey, TextStyleCatalog.SettingsSectionItem);
+        ViewFactory.CenterVertically(itemLabel);
+        itemLabel.X = SectionItemPaddingX;
+        var itemPanel = new Panel
+        {
+            Width = SectionItemWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = SectionItemHeight,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
+        itemPanel.AddChild(itemLabel);
+        RectangleRuntime surface = ShapeFactory.CreateRounded(Palette.White, SectionItemRadius);
+        surface.StrokeColor = Palette.Border;
+        surface.StrokeWidth = SurfaceBorderWidth;
+        ShapeFactory.InsertBehindContent(itemPanel.Visual, surface);
+        return itemPanel;
+    }
+
+    private StackPanel CreateAccountSection()
+    {
+        Panel headerPanel = CreateHeader();
+        Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.SettingsAccountHint), TextStyleCatalog.Hint);
+        Panel identityPanel = CreateIdentity();
+        Panel passwordRowPanel = CreatePasswordRow();
+        Panel twoFactorRowPanel = CreateTwoFactorRow();
+        NoticeBox settingsNoticeBox = CreateSettingsNotice();
+        NoticeBox twoFactorNoticeBox = CreateTwoFactorNotice();
+        StackPanel logoutStackPanel = CreateLogout();
+        var contentStackPanel = new StackPanel
+        {
+            X = ContentX,
+            Y = ContentPaddingTop,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Spacing = ContentSpacing,
+        };
+        contentStackPanel.AddChild(headerPanel);
+        contentStackPanel.AddChild(hintLabel);
+        contentStackPanel.AddChild(identityPanel);
+        contentStackPanel.AddChild(passwordRowPanel);
+        contentStackPanel.AddChild(twoFactorRowPanel);
+        contentStackPanel.AddChild(settingsNoticeBox);
+        contentStackPanel.AddChild(twoFactorNoticeBox);
+        contentStackPanel.AddChild(logoutStackPanel);
+        return contentStackPanel;
+    }
+
+    private Panel CreateHeader()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsAccountSection),
+            TextStyleCatalog.DialogTitle);
+        ViewFactory.CenterVertically(titleLabel);
+        Button closeButton = ViewFactory.CreateButton(
+            nameof(Strings.SettingsCloseButton),
+            CloseButtonSize,
+            CloseButtonSize);
+        ButtonSkin.CreateAndAttach(closeButton, ButtonLookCatalog.Pill);
+        closeButton.Anchor(Gum.Wireframe.Anchor.Right);
+        closeButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        closeButton.Click += HandleCloseClick;
+
+        Panel headerPanel = CreateRow(HeaderHeight);
+        headerPanel.AddChild(titleLabel);
+        headerPanel.AddChild(closeButton);
+        return headerPanel;
+    }
+
+    private void HandleCloseClick(object? sender, EventArgs e)
+    {
+        _viewModel.Close();
+    }
+
+    private static Panel CreateRow(float height)
+    {
+        return new Panel
+        {
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = height,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
+    }
+
+    private static Panel CreateIdentity()
+    {
+        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.IdentityAccent, AvatarRingWidth);
+        Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(SettingsViewModel.Nickname),
+            TextStyleCatalog.IdentityName);
+        ViewFactory.CenterVertically(nicknameLabel);
+        var identityStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = IdentitySpacing,
+            X = IdentityPaddingX,
+        };
+        identityStackPanel.AddChild(avatarPanel);
+        identityStackPanel.AddChild(nicknameLabel);
+        ViewFactory.CenterVertically(identityStackPanel);
+
+        Panel identityPanel = CreateRow(IdentityHeight);
+        identityPanel.AddChild(identityStackPanel);
+        RectangleRuntime surface = ShapeFactory.CreateRounded(Palette.White, IdentityRadius);
+        surface.StrokeColor = Palette.BorderStrong;
+        surface.StrokeWidth = SurfaceBorderWidth;
+        ShapeFactory.InsertBehindContent(identityPanel.Visual, surface);
+        return identityPanel;
+    }
+
+    private Panel CreatePasswordRow()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsPasswordTitle),
+            TextStyleCatalog.SettingsRowTitle);
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsPasswordDetail),
+            TextStyleCatalog.SettingsRowDetail,
+            RowTextWidth);
+        Button changeButton = CreateRowButton(nameof(Strings.SettingsPasswordChangeButton));
+        changeButton.Click += HandlePasswordChangeClick;
+        return CreateSettingRow(titleLabel, detailLabel, changeButton);
+    }
+
+    private static Button CreateRowButton(string textKey)
+    {
+        Button button = ViewFactory.CreateButton(textKey, RowButtonWidth, RowButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        button.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        return button;
+    }
+
+    private static Panel CreateSettingRow(Label titleLabel, Label detailLabel, Button actionButton)
+    {
+        var textStackPanel = new StackPanel
+        {
+            Spacing = PanelMetrics.TextSpacing,
+        };
+        textStackPanel.AddChild(titleLabel);
+        textStackPanel.AddChild(detailLabel);
+        ViewFactory.CenterVertically(textStackPanel);
+        actionButton.Anchor(Gum.Wireframe.Anchor.Right);
+
+        Panel rowPanel = CreateRow(RowHeight);
+        rowPanel.AddChild(textStackPanel);
+        rowPanel.AddChild(actionButton);
+        return rowPanel;
+    }
+
+    private void HandlePasswordChangeClick(object? sender, EventArgs e)
+    {
+        _viewModel.OpenPasswordChange();
+    }
+
+    private Panel CreateTwoFactorRow()
+    {
+        TwoFactorSettingsViewModel twoFactor = _viewModel.TwoFactor;
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorTitle), TextStyleCatalog.SettingsRowTitle);
+        Label statusLabel = ViewFactory.CreateBoundLabel(
+            nameof(TwoFactorSettingsViewModel.StatusTextKey),
+            TextStyleCatalog.SettingsRowDetail,
+            RowTextWidth);
+        statusLabel.BindingContext = twoFactor;
+        Button changeButton = ViewFactory.CreateBoundButton(
+            nameof(TwoFactorSettingsViewModel.ChangeButtonTextKey),
+            RowButtonWidth,
+            RowButtonHeight);
+        ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Secondary);
+        changeButton.BindingContext = twoFactor;
+        changeButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        changeButton.Click += HandleTwoFactorChangeClick;
+        return CreateSettingRow(titleLabel, statusLabel, changeButton);
+    }
+
+    private void HandleTwoFactorChangeClick(object? sender, EventArgs e)
+    {
+        _viewModel.BeginTwoFactorChange();
+    }
+
+    private static NoticeBox CreateSettingsNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth);
+        noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(SettingsViewModel.NoticeTone));
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(SettingsViewModel.NoticeMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(SettingsViewModel.HasNotice));
+        return noticeBox;
+    }
+
+    private NoticeBox CreateTwoFactorNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth)
+        {
+            BindingContext = _viewModel.TwoFactor,
+        };
+        noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(TwoFactorSettingsViewModel.NoticeTone));
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(TwoFactorSettingsViewModel.NoticeMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.HasOverviewNotice));
+        return noticeBox;
+    }
+
+    private StackPanel CreateLogout()
+    {
+        Button logoutButton = ViewFactory.CreateButton(
+            nameof(Strings.SettingsLogoutButton),
+            ContentWidth,
+            LogoutButtonHeight);
+        ButtonSkin.CreateAndAttach(logoutButton, ButtonLookCatalog.Secondary);
+        logoutButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        logoutButton.Click += HandleLogoutClick;
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsLogoutDetail),
+            TextStyleCatalog.SettingsRowDetail,
+            ContentWidth);
+        var logoutStackPanel = new StackPanel
+        {
+            Spacing = PanelMetrics.TextSpacing,
+        };
+        logoutStackPanel.AddChild(logoutButton);
+        logoutStackPanel.AddChild(detailLabel);
+        return logoutStackPanel;
+    }
+
+    private void HandleLogoutClick(object? sender, EventArgs e)
+    {
+        _viewModel.AskToLogOut();
+    }
+}

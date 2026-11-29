@@ -1,0 +1,306 @@
+using System;
+using Bastion.Domain.Accounts;
+using Bastion.Domain.Auditing;
+using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Sessions;
+using Bastion.Server.Application.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Server.Application.Tests.Accounts;
+
+public sealed class TestPasswordChangeService
+{
+    private const string Nickname = "marta_muros";
+    private const string Email = "marta@example.com";
+    private const string Password = "Secret#2026";
+    private const string NewPassword = "Laberinto#77";
+    private const string WrongPassword = "Wrong#2026";
+    private const string WeakPassword = "short";
+    private const string OtherSessionToken = "session-of-marta-on-the-laptop";
+    private const string PasswordWithNickname = Nickname + "#A1";
+    private const string GuestNickname = "guest_4821";
+    private const int FailuresBeforeLock = 2;
+    private const int FailuresThatLock = 3;
+    private const byte OneFailure = 1;
+    private const int TwoOtherSessions = 2;
+    private const int SessionAgeHours = 1;
+
+    private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly SessionAttempt _attempt = new SessionAttempt(
+        FakeSessionTokenGenerator.Token,
+        _connection,
+        _now);
+    private static readonly PasswordChange _change = new PasswordChange(Password, NewPassword);
+    private static readonly byte[] _salt = [9];
+    private static readonly byte[] _otherTokenHash = [4, 5, 6];
+    private static readonly byte[] _thirdTokenHash = [7];
+    private static readonly byte[] _codeHash = [3];
+
+    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
+    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly PasswordChangeService _passwordChangeService;
+
+    public TestPasswordChangeService()
+    {
+        var passwordHasher = new FakePasswordHasher();
+        var tokenGenerator = new FakeSessionTokenGenerator();
+        var twoFactorProvider = new FakeTwoFactorProvider();
+        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var security = new AccountSecurity(passwordHasher, tokenGenerator, twoFactorVerifier);
+        _passwordChangeService = new PasswordChangeService(_unitOfWork, _sessionVerifier, security);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SavesTheNewPassword()
+    {
+        Account account = AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_ClosesTheOtherSession()
+    {
+        Account account = AddActiveAccount();
+        Session otherSession = AddSession(account, _otherTokenHash);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, otherSession.CloseReason);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_KeepsTheCurrentSessionOpen()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+        Session currentSession = _unitOfWork.SessionRepository.Sessions[0];
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.True(currentSession.IsActiveAt(_now));
+    }
+
+    [Fact]
+    public void ChangePassword_TwoOtherSessions_ReturnsTwo()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+        AddSession(account, _thirdTokenHash);
+
+        int closedSessionCount = _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(TwoOtherSessions, closedSessionCount);
+    }
+
+    [Fact]
+    public void ChangePassword_PendingCode_InvalidatesIt()
+    {
+        Account account = AddActiveAccount();
+        var pendingCode = VerificationCode.IssueForRegistration(account.AccountId, _codeHash, _now);
+        _unitOfWork.VerificationCodeRepository.Add(pendingCode);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(VerificationStatus.Invalidated, pendingCode.Status);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_RecordsPasswordChanged()
+    {
+        AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.PasswordChanged, accessLog.Result);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SavesInOneTransaction()
+    {
+        AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(1, _unitOfWork.TransactionCount);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPassword_ThrowsWrongPassword()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.WrongPassword, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPassword_CountsAFailedAttempt()
+    {
+        Account account = AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Record.Exception(changePassword);
+
+        Assert.Equal(OneFailure, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPassword_KeepsTheOldPassword()
+    {
+        Account account = AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Record.Exception(changePassword);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(Password), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPasswordThatLocks_ThrowsAccountLocked()
+    {
+        Account account = AddActiveAccount();
+        RecordFailures(account, FailuresBeforeLock);
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPasswordThatLocks_ClosesTheCurrentSession()
+    {
+        Account account = AddActiveAccount();
+        RecordFailures(account, FailuresBeforeLock);
+        Session currentSession = _unitOfWork.SessionRepository.Sessions[0];
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Record.Exception(changePassword);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, currentSession.CloseReason);
+    }
+
+    [Fact]
+    public void ChangePassword_LockedAccount_RecordsAccountLocked()
+    {
+        Account account = AddActiveAccount();
+        RecordFailures(account, FailuresThatLock);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Record.Exception(changePassword);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountLocked, accessLog.Result);
+    }
+
+    [Fact]
+    public void ChangePassword_SamePassword_ThrowsSamePassword()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, Password);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.SamePassword, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_WeakPassword_ThrowsPolicyNotMet()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, WeakPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_PasswordWithNickname_ThrowsPolicyNotMet()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, PasswordWithNickname);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_GuestAccount_ThrowsGuestAccount()
+    {
+        var guest = Account.CreateGuest(GuestNickname);
+        _unitOfWork.AccountRepository.AddAccount(guest);
+        var guestPlayer = new ConnectedPlayer(guest.AccountId, guest.Nickname);
+        _sessionVerifier.Add(FakeSessionTokenGenerator.Token, guestPlayer);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.GuestAccount, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_UnknownSession_ThrowsInvalidSessionException()
+    {
+        AddActiveAccount();
+        var unknownAttempt = new SessionAttempt(OtherSessionToken, _connection, _now);
+
+        Action changePassword = () => _passwordChangeService.ChangePassword(unknownAttempt, _change);
+
+        Assert.Throws<InvalidSessionException>(changePassword);
+    }
+
+    private Account AddActiveAccount()
+    {
+        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
+        byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
+        account.ChangePassword(passwordHash, _salt);
+        account.Activate();
+        _unitOfWork.AccountRepository.AddAccount(account);
+        var player = new ConnectedPlayer(account.AccountId, Nickname);
+        _sessionVerifier.Add(FakeSessionTokenGenerator.Token, player);
+        var tokenGenerator = new FakeSessionTokenGenerator();
+        byte[] currentTokenHash = tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
+        AddSession(account, currentTokenHash);
+        return account;
+    }
+
+    private Session AddSession(Account account, byte[] tokenHash)
+    {
+        var ticket = new SessionTicket(tokenHash, _now.AddHours(-SessionAgeHours));
+        var session = new Session(account.AccountId, ticket, _connection);
+        _unitOfWork.SessionRepository.Add(session);
+        return session;
+    }
+
+    private static void RecordFailures(Account account, int failureCount)
+    {
+        for (int failureIndex = 0; failureIndex < failureCount; failureIndex++)
+        {
+            account.RecordFailedLogin(_now);
+        }
+    }
+}
