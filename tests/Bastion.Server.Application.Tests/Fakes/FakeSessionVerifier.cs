@@ -9,11 +9,13 @@ public sealed class FakeSessionVerifier : ISessionVerifier
 {
     private readonly Dictionary<string, ConnectedPlayer> _players;
     private readonly Dictionary<string, PlayerIdentity> _identities;
+    private readonly HashSet<string> _guestTokens;
 
     public FakeSessionVerifier()
     {
         _players = [];
         _identities = [];
+        _guestTokens = [];
     }
 
     public void Add(string sessionToken, ConnectedPlayer player)
@@ -25,6 +27,11 @@ public sealed class FakeSessionVerifier : ISessionVerifier
     {
         _players[sessionToken] = new ConnectedPlayer(identity.AccountId, identity.Nickname);
         _identities[sessionToken] = identity;
+    }
+
+    public void AddGuest(string sessionToken)
+    {
+        _guestTokens.Add(sessionToken);
     }
 
     public ConnectedPlayer Verify(string sessionToken, DateTime now)
@@ -47,5 +54,15 @@ public sealed class FakeSessionVerifier : ISessionVerifier
         }
 
         return identity;
+    }
+
+    public PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now)
+    {
+        if (_guestTokens.Contains(sessionToken))
+        {
+            throw new GuestAccountException();
+        }
+
+        return VerifyIdentity(sessionToken, now);
     }
 }

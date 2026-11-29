@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Bastion.Domain.Friends;
 using Bastion.Server.Application.Accounts;
@@ -13,8 +12,6 @@ namespace Bastion.Server.Application.Friends;
 /// <inheritdoc/>
 public sealed class FriendRequestService : IFriendRequestService
 {
-    private const int MaximumSearchResults = 20;
-
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IFriendNotifier _friendNotifier;
@@ -40,14 +37,13 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(text);
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        string searchText = text.Trim();
-        if (searchText.Length < AccountPolicy.MinimumNicknameLength)
+        IReadOnlyList<PlayerIdentity> foundPlayers = PlayerSearch.FindByCodeOrNickname(_unitOfWork.Accounts, text);
+        if (foundPlayers.Count == 0)
         {
-            return Array.Empty<PlayerSearchResult>();
+            return [];
         }
 
         FriendRelationshipResolver resolver = CreateRelationshipResolver(player.AccountId, now);
-        IReadOnlyList<PlayerIdentity> foundPlayers = FindPlayers(searchText);
         IEnumerable<PlayerSearchResult> results = foundPlayers
             .Select(found => new PlayerSearchResult(found, resolver.Resolve(found.AccountId)));
         return [.. results];
@@ -155,18 +151,6 @@ public sealed class FriendRequestService : IFriendRequestService
         IEnumerable<FriendRequest> unexpiredRequests = involvedRequests.Where(request => !request.IsExpiredAt(now));
         List<FriendRequest> pendingRequests = [.. unexpiredRequests];
         return new FriendRelationshipResolver(accountId, friendAccountIds, pendingRequests);
-    }
-
-    private IReadOnlyList<PlayerIdentity> FindPlayers(string searchText)
-    {
-        Lookup<PlayerIdentity> foundCodeOwner = FriendCodeLookup.FindPlayer(_unitOfWork.Accounts, searchText);
-        if (foundCodeOwner.IsFound)
-        {
-            PlayerIdentity codeOwner = foundCodeOwner.GetValue();
-            return new[] { codeOwner };
-        }
-
-        return _unitOfWork.Accounts.SearchPlayerIdentities(searchText, MaximumSearchResults);
     }
 
     private PlayerIdentity FindPlayerByCode(string friendCode)

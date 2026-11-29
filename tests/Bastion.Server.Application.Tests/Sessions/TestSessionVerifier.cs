@@ -14,6 +14,7 @@ public sealed class TestSessionVerifier
     private const string Email = "marta@example.com";
     private const string UnknownToken = "other-token";
     private const int MinutesAfterIssue = 1;
+    private const string GuestNickname = "guest_4821";
 
     private static readonly DateTime _issuedAt = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
@@ -92,13 +93,66 @@ public sealed class TestSessionVerifier
         Assert.Equal(nickname, identity.Nickname);
     }
 
+    [Fact]
+    public void VerifyRegisteredIdentity_UnknownToken_ThrowsInvalidSessionException()
+    {
+        AddSession(Nickname);
+        Action verifyRegisteredIdentity = () => _verifier.VerifyRegisteredIdentity(UnknownToken, _beforeExpiry);
+
+        Assert.Throws<InvalidSessionException>(verifyRegisteredIdentity);
+    }
+
+    [Fact]
+    public void VerifyRegisteredIdentity_GuestSession_ThrowsGuestAccountException()
+    {
+        AddGuestSession();
+        Action verifyRegisteredIdentity = () => _verifier.VerifyRegisteredIdentity(
+            FakeSessionTokenGenerator.Token,
+            _beforeExpiry);
+
+        Assert.Throws<GuestAccountException>(verifyRegisteredIdentity);
+    }
+
+    [Fact]
+    public void VerifyRegisteredIdentity_RegisteredSession_ReturnsNickname()
+    {
+        AddSession(Nickname);
+
+        PlayerIdentity identity = _verifier.VerifyRegisteredIdentity(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(Nickname, identity.Nickname);
+    }
+
+    [Theory]
+    [InlineData("rival_one")]
+    [InlineData("peón_ñandú")]
+    public void VerifyRegisteredIdentity_EnglishOrSpanishNickname_ReturnsSameNickname(string nickname)
+    {
+        AddSession(nickname);
+
+        PlayerIdentity identity = _verifier.VerifyRegisteredIdentity(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(nickname, identity.Nickname);
+    }
+
     private void AddSession(string nickname)
     {
         var account = new Account(nickname, Email);
+        AddSessionFor(account);
+    }
+
+    private void AddSessionFor(Account account)
+    {
         _unitOfWork.AccountRepository.AddAccount(account);
         byte[] tokenHash = _tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
         var ticket = new SessionTicket(tokenHash, _issuedAt);
         var session = new Session(account.AccountId, ticket, _connection);
         _unitOfWork.SessionRepository.Add(session);
+    }
+
+    private void AddGuestSession()
+    {
+        var guest = Account.CreateGuest(GuestNickname);
+        AddSessionFor(guest);
     }
 }
