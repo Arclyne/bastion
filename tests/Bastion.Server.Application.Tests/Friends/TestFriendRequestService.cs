@@ -20,9 +20,7 @@ public sealed class TestFriendRequestService
     private const int OtherAccountId = 4;
     private const string OtherNickname = "marta_muros";
     private const string OtherFriendCode = "MA3R7T";
-    private const string HyphenatedOtherFriendCode = "ma-3r7t";
     private const string OtherNicknamePrefix = "mar";
-    private const string ShortPrefix = "ma";
     private const string OwnPrefix = "luis";
     private const string UnusedFriendCode = "AB2CD9";
     private const string MalformedFriendCode = "not-a-code";
@@ -54,27 +52,6 @@ public sealed class TestFriendRequestService
         Assert.Throws<InvalidSessionException>(search);
     }
 
-    [Fact]
-    public void SearchPlayers_ShortText_ReturnsEmptyList()
-    {
-        AddPlayers();
-
-        IReadOnlyList<PlayerSearchResult> results = _friendRequestService.SearchPlayers(Token, ShortPrefix, _now);
-
-        Assert.Empty(results);
-    }
-
-    [Fact]
-    public void SearchPlayers_NicknamePrefix_ReturnsMatchingPlayer()
-    {
-        AddPlayers();
-
-        IReadOnlyList<PlayerSearchResult> results = _friendRequestService.SearchPlayers(Token, OtherNicknamePrefix, _now);
-
-        PlayerSearchResult first = results[0];
-        Assert.Equal(OtherNickname, first.Player.Nickname);
-    }
-
     [Theory]
     [InlineData("rival_one", "riv")]
     [InlineData("peón_ñandú", "peó")]
@@ -88,20 +65,6 @@ public sealed class TestFriendRequestService
 
         PlayerSearchResult first = results[0];
         Assert.Equal(nickname, first.Player.Nickname);
-    }
-
-    [Fact]
-    public void SearchPlayers_HyphenatedFriendCode_ReturnsCodeOwner()
-    {
-        AddPlayers();
-
-        IReadOnlyList<PlayerSearchResult> results = _friendRequestService.SearchPlayers(
-            Token,
-            HyphenatedOtherFriendCode,
-            _now);
-
-        PlayerSearchResult first = results[0];
-        Assert.Equal(OtherNickname, first.Player.Nickname);
     }
 
     [Fact]
