@@ -35,6 +35,8 @@ public static class ServiceRegistration
         services.AddScoped<AccountSecurity>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
+        services.AddScoped<IPasswordChangeService, PasswordChangeService>();
+        services.AddScoped<ILogoutService, LogoutService>();
         services.AddScoped<ISessionVerifier, SessionVerifier>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
@@ -106,6 +108,7 @@ public static class ServiceRegistration
         services.AddHostedService<RoomCleanupService>();
         services.AddTransient<AccountService>();
         services.AddTransient<TwoFactorService>();
+        services.AddTransient<AccountSettingsService>();
         services.AddTransient<SessionService>();
         services.AddTransient<ChatService>();
         services.AddTransient<MatchmakingService>();
@@ -124,6 +127,7 @@ public static class ServiceRegistration
 
         serviceBuilder.AddService<AccountService>();
         serviceBuilder.AddService<TwoFactorService>();
+        serviceBuilder.AddService<AccountSettingsService>();
         serviceBuilder.AddService<SessionService>();
         serviceBuilder.AddService<ChatService>();
         serviceBuilder.AddService<MatchmakingService>();

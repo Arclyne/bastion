@@ -168,6 +168,35 @@ public sealed class TestTwoFactorSettingsViewModel
         Assert.False(_viewModel.IsOpen);
     }
 
+    [Fact]
+    public async Task Open_Overview_KeepsTheDialogClosed()
+    {
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.IsDialogOpen);
+    }
+
+    [Fact]
+    public async Task BeginChange_SecondFactorOff_OpensTheDialog()
+    {
+        await _viewModel.Open();
+
+        _viewModel.BeginChange();
+
+        Assert.True(_viewModel.IsDialogOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_TurningOn_ShowsTheNoticeOutsideTheDialog()
+    {
+        await ReachCodeStep();
+        _viewModel.AuthenticatorCode = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.HasOverviewNotice);
+    }
+
     private async Task OpenAndBeginChange()
     {
         await _viewModel.Open();

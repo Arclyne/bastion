@@ -161,4 +161,16 @@ public static class TextStyleCatalog
         Palette.Ink);
 
     public static TextStyle LeaderboardElo { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 16, Palette.Ink);
+
+    public static TextStyle SettingsRowTitle { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 16, Palette.Ink);
+
+    public static TextStyle SettingsRowDetail { get; } = new TextStyle(
+        FontCatalog.SemiBold,
+        fontSize: 13,
+        Palette.Muted);
+
+    public static TextStyle SettingsSectionItem { get; } = new TextStyle(
+        FontCatalog.ExtraBold,
+        fontSize: 15,
+        Palette.Accent);
 }

@@ -35,6 +35,40 @@ public sealed class TestSession
         Assert.False(isActive);
     }
 
+    [Fact]
+    public void Close_OpenSession_StopsBeingActive()
+    {
+        Session session = CreateSession();
+        DateTime closedAt = _issuedAt.AddHours(HoursAfterIssue);
+
+        session.Close(SessionCloseReason.VoluntaryLogout, closedAt);
+
+        Assert.False(session.IsActiveAt(closedAt));
+    }
+
+    [Fact]
+    public void Close_OpenSession_KeepsTheReason()
+    {
+        Session session = CreateSession();
+        DateTime closedAt = _issuedAt.AddHours(HoursAfterIssue);
+
+        session.Close(SessionCloseReason.CredentialsChanged, closedAt);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void Close_ClosedSession_ThrowsInvalidOperationException()
+    {
+        Session session = CreateSession();
+        DateTime closedAt = _issuedAt.AddHours(HoursAfterIssue);
+        session.Close(SessionCloseReason.VoluntaryLogout, closedAt);
+
+        Action closeAgain = () => session.Close(SessionCloseReason.VoluntaryLogout, closedAt);
+
+        Assert.Throws<InvalidOperationException>(closeAgain);
+    }
+
     private static Session CreateSession()
     {
         var ticket = new SessionTicket(_tokenHash, _issuedAt);

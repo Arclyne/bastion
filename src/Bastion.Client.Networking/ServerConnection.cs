@@ -27,6 +27,7 @@ public sealed class ServerConnection : IDisposable
 {
     private readonly ServiceChannel<IAccountService> _accountChannel;
     private readonly ServiceChannel<ITwoFactorService> _twoFactorChannel;
+    private readonly ServiceChannel<IAccountSettingsService> _accountSettingsChannel;
     private readonly ServiceChannel<IChatService> _chatChannel;
     private readonly ServiceChannel<IMatchmakingService> _matchmakingChannel;
     private readonly ServiceChannel<IMatchService> _matchChannel;
@@ -44,6 +45,7 @@ public sealed class ServerConnection : IDisposable
 
         _accountChannel = new ServiceChannel<IAccountService>(EndpointCatalog.AccountsPath);
         _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
+        _accountSettingsChannel = new ServiceChannel<IAccountSettingsService>(EndpointCatalog.AccountSettingsPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);
         _matchmakingChannel = new ServiceChannel<IMatchmakingService>(EndpointCatalog.MatchmakingPath);
         _matchChannel = new ServiceChannel<IMatchService>(EndpointCatalog.MatchesPath);
@@ -57,6 +59,7 @@ public sealed class ServerConnection : IDisposable
         _notifications = new NotificationClient(notificationCallback, _sessionChannelFactory, timeProvider);
         Accounts = new AccountClient(_accountChannel);
         TwoFactor = new TwoFactorClient(_twoFactorChannel);
+        AccountSettings = new AccountSettingsClient(_accountSettingsChannel);
         Notifications = _notifications;
         Chat = new ChatClient(_chatChannel, _notifications);
         Matchmaking = new MatchmakingClient(_matchmakingChannel, _notifications);
@@ -71,6 +74,8 @@ public sealed class ServerConnection : IDisposable
     public IAccountClient Accounts { get; }
 
     public ITwoFactorClient TwoFactor { get; }
+
+    public IAccountSettingsClient AccountSettings { get; }
 
     public INotificationClient Notifications { get; }
 
@@ -101,6 +106,7 @@ public sealed class ServerConnection : IDisposable
         _conversationChannel.Dispose();
         _roomChannel.Dispose();
         _twoFactorChannel.Dispose();
+        _accountSettingsChannel.Dispose();
         _leaderboardChannel.Dispose();
         _registrationChannel.Dispose();
         _accountChannel.Dispose();

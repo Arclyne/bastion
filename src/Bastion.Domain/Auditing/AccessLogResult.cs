@@ -16,4 +16,6 @@ public enum AccessLogResult
     RegistrationRejected,
     RegistrationMailFailed,
     AccountVerified,
+    PasswordChanged,
+    VoluntaryLogout,
 }

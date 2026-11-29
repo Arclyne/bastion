@@ -10,6 +10,7 @@ public static class AccountContractTranslator
 {
     private const AccountRestriction NoRestriction = (AccountRestriction)(-1);
     private const TwoFactorRejection NoRejection = (TwoFactorRejection)(-1);
+    private const PasswordChangeRejection NoPasswordChangeRejection = (PasswordChangeRejection)(-1);
 
     private static readonly IReadOnlyDictionary<RestrictionReason, AccountRestriction> _restrictionsByReason =
         new Dictionary<RestrictionReason, AccountRestriction>
@@ -29,6 +30,15 @@ public static class AccountContractTranslator
             [TwoFactorRejectionReason.WrongPassword] = TwoFactorRejection.WrongPassword,
             [TwoFactorRejectionReason.AlreadyEnabled] = TwoFactorRejection.AlreadyEnabled,
             [TwoFactorRejectionReason.AlreadyDisabled] = TwoFactorRejection.AlreadyDisabled,
+        };
+
+    private static readonly IReadOnlyDictionary<PasswordChangeRejectionReason, PasswordChangeRejection>
+        _passwordChangeRejectionsByReason = new Dictionary<PasswordChangeRejectionReason, PasswordChangeRejection>
+        {
+            [PasswordChangeRejectionReason.WrongPassword] = PasswordChangeRejection.WrongPassword,
+            [PasswordChangeRejectionReason.SamePassword] = PasswordChangeRejection.SamePassword,
+            [PasswordChangeRejectionReason.PolicyNotMet] = PasswordChangeRejection.PolicyNotMet,
+            [PasswordChangeRejectionReason.GuestAccount] = PasswordChangeRejection.GuestAccount,
         };
 
     public static Exception ToClientException(Exception cause)
@@ -58,6 +68,11 @@ public static class AccountContractTranslator
         if (cause is FaultException<InvalidVerificationFault>)
         {
             return new InvalidVerificationException(cause);
+        }
+
+        if (cause is FaultException<PasswordChangeRejectedFault> passwordChangeRejected)
+        {
+            return ToPasswordChangeRejectedException(passwordChangeRejected);
         }
 
         return ServiceFailureTranslator.ToClientException(cause);
@@ -125,5 +140,23 @@ public static class AccountContractTranslator
         }
 
         return new TwoFactorRejectedException(rejection, fault.RemainingAttempts, rejected);
+    }
+
+    private static PasswordChangeRejectedException ToPasswordChangeRejectedException(
+        FaultException<PasswordChangeRejectedFault> rejected)
+    {
+        PasswordChangeRejectedFault fault = rejected.Detail;
+        PasswordChangeRejection rejection = _passwordChangeRejectionsByReason.GetValueOrDefault(
+            fault.Reason,
+            NoPasswordChangeRejection);
+        if (rejection == NoPasswordChangeRejection)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(rejected),
+                fault.Reason,
+                "Unsupported password-change rejection.");
+        }
+
+        return new PasswordChangeRejectedException(rejection, rejected);
     }
 }

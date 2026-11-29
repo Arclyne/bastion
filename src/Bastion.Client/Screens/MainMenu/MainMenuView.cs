@@ -6,6 +6,7 @@ using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
+using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -68,7 +69,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly FriendsPanelViewModel _friendsPanelViewModel;
     private readonly MatchSearchViewModel _matchSearchViewModel;
     private readonly PrivateRoomViewModel _privateRoom;
-    private readonly TwoFactorSettingsViewModel _twoFactorSettings;
+    private readonly SettingsViewModel _settings;
     private readonly LeaderboardViewModel _leaderboard;
 
     public MainMenuView(
@@ -83,7 +84,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _friendsPanelViewModel = friendsPanelViewModel;
         _matchSearchViewModel = matchSearchViewModel;
         _privateRoom = viewModel.PrivateRoom;
-        _twoFactorSettings = viewModel.TwoFactorSettings;
+        _settings = viewModel.Settings;
         _leaderboard = viewModel.Leaderboard;
         BindingContext = viewModel;
         var requestsBinding = new BadgeBinding(
@@ -111,6 +112,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
         RoomNoticeStrip roomNoticeStrip = CreateRoomNotice();
         RoomNoticeStrip settingsNoticeStrip = CreateSettingsNotice();
+        var settingsPanel = new SettingsPanel(_settings);
         AddChild(identityChipPanel);
         AddChild(settingsButton);
         AddChild(friendsButton);
@@ -125,6 +127,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddChild(versionLabel);
         AddChild(friendsPanel);
         AddChild(leaderboardPanel);
+        AddChild(settingsPanel);
         AddChild(friendRequestToast);
         AddChild(roomNoticeStrip);
         AddChild(settingsNoticeStrip);
@@ -134,16 +137,21 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(removeFriendDialogView, friendsPanelViewModel.Actions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         AddRoomDialogs();
-        var twoFactorSettingsDialogView = new TwoFactorSettingsDialogView(_twoFactorSettings);
-        AddDialog(twoFactorSettingsDialogView, _twoFactorSettings, nameof(TwoFactorSettingsViewModel.IsOpen));
+        AddSettingsDialogs();
         AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
     }
 
     public void ReceiveEscapeKey()
     {
-        if (_twoFactorSettings.IsOpen)
+        if (_settings.HasOpenDialog)
         {
-            _twoFactorSettings.Close();
+            _settings.CloseOpenDialog();
+            return;
+        }
+
+        if (_settings.IsOpen)
+        {
+            _settings.Close();
             return;
         }
 
@@ -196,6 +204,61 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
         AddDialog(joinDialogView, _privateRoom.JoinDialog, nameof(JoinRoomDialogViewModel.IsOpen));
         AddDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
+    }
+
+    private void AddSettingsDialogs()
+    {
+        TwoFactorSettingsViewModel twoFactor = _settings.TwoFactor;
+        PasswordChangeViewModel passwordChange = _settings.PasswordChange;
+        var twoFactorDialogView = new TwoFactorSettingsDialogView(twoFactor);
+        var passwordChangeDialogView = new PasswordChangeDialogView(passwordChange);
+        ChoiceDialogView logoutDialogView = CreateLogoutDialog();
+        AddDialog(twoFactorDialogView, twoFactor, nameof(TwoFactorSettingsViewModel.IsDialogOpen));
+        AddDialog(passwordChangeDialogView, passwordChange, nameof(PasswordChangeViewModel.IsOpen));
+        AddDialog(logoutDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
+    }
+
+    private ChoiceDialogView CreateLogoutDialog()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsLogoutDialogTitle),
+            TextStyleCatalog.DialogTitle);
+        Label messageLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsLogoutDialogMessage),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
+        var logoutDialogView = new ChoiceDialogView(titleLabel, messageLabel)
+        {
+            BindingContext = _settings,
+        };
+        Button cancelButton = logoutDialogView.AddChoice(
+            nameof(Strings.CommonCancelButton),
+            ButtonLookCatalog.Secondary,
+            HandleLogoutCancelClick);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        Button confirmButton = logoutDialogView.AddChoice(
+            nameof(Strings.SettingsLogoutButton),
+            ButtonLookCatalog.Danger,
+            HandleLogoutConfirmClick);
+        confirmButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        return logoutDialogView;
+    }
+
+    private void HandleLogoutCancelClick(object? sender, EventArgs e)
+    {
+        _settings.CancelLogOut();
+    }
+
+    private async void HandleLogoutConfirmClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _settings.ConfirmLogOut();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The logout ended after the main menu was closed.", ex);
+        }
     }
 
     private static ConnectionBadge CreateOfflineBadge()
@@ -268,11 +331,13 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     {
         try
         {
-            await _twoFactorSettings.Open();
+            _friendsPanelViewModel.Close();
+            _leaderboard.Close();
+            await _settings.Open();
         }
         catch (ObjectDisposedException ex)
         {
-            _logger.Warn("The second-factor settings could not be read because the connection is closed.", ex);
+            _logger.Warn("The settings could not be opened because the connection is closed.", ex);
         }
     }
 
@@ -306,6 +371,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private void ShowFriendsPanel(FriendsTab tab)
     {
+        _settings.Close();
         _leaderboard.Close();
         _friendsPanelViewModel.Open(tab);
     }
@@ -337,6 +403,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         try
         {
             _friendsPanelViewModel.Close();
+            _settings.Close();
             await _leaderboard.Open();
         }
         catch (ObjectDisposedException ex)

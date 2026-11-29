@@ -12,7 +12,7 @@ using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
-using Bastion.Client.Screens.MainMenu.Security;
+using Bastion.Client.Screens.MainMenu.Settings;
 using Gum.Mvvm;
 using log4net;
 
@@ -53,7 +53,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public required PrivateRoomViewModel PrivateRoom { get; init; }
 
-    public required TwoFactorSettingsViewModel TwoFactorSettings { get; init; }
+    public required SettingsViewModel Settings { get; init; }
     public required LeaderboardViewModel Leaderboard { get; init; }
 
     public bool IsReturningToMatch

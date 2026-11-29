@@ -145,7 +145,7 @@ public sealed class TwoFactorService : ITwoFactorService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string ipAddress = CallerAddress.GetCurrent();
         DateTime now = GetUtcNow();
-        return TwoFactorTranslator.ToSessionAttempt(token, ipAddress, now);
+        return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
 
     private TwoFactorSetup StartEnablingInRequestScope(SessionAttempt attempt, string password)
@@ -194,7 +194,7 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             string ipAddress = CallerAddress.GetCurrent();
             DateTime now = GetUtcNow();
-            var attempt = TwoFactorTranslator.ToSessionAttempt(sessionToken, ipAddress, now);
+            var attempt = SessionTranslator.ToSessionAttempt(sessionToken, ipAddress, now);
             operation(attempt);
         }
         catch (InvalidSessionException ex)

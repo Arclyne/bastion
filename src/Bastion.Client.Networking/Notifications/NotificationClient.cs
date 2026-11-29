@@ -187,12 +187,7 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         _keepAliveTimer = _timeProvider.CreateTimer(SendKeepAlive, state: null, _keepAliveInterval, _keepAliveInterval);
     }
 
-    public void Dispose()
-    {
-        Disconnect();
-    }
-
-    private void Disconnect()
+    public void Disconnect()
     {
         TryStopKeepAlive();
         if (_sessionChannel is null)
@@ -204,6 +199,11 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         communicationObject.Faulted -= HandleChannelFaulted;
         _sessionChannel = null;
         ChannelCloser.CloseOrAbort(communicationObject);
+    }
+
+    public void Dispose()
+    {
+        Disconnect();
     }
 
     private bool TryStopKeepAlive()

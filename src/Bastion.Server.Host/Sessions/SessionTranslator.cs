@@ -1,5 +1,7 @@
 using System;
 using Bastion.Contracts.Sessions;
+using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
@@ -17,6 +19,15 @@ public static class SessionTranslator
         }
 
         return sessionToken;
+    }
+
+    public static SessionAttempt ToSessionAttempt(string sessionToken, string ipAddress, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(ipAddress);
+
+        var connection = new ClientConnection(ipAddress, string.Empty, string.Empty);
+        return new SessionAttempt(sessionToken, connection, now);
     }
 
     public static FaultException<InvalidSessionFault> ToFault(InvalidSessionException rejection)

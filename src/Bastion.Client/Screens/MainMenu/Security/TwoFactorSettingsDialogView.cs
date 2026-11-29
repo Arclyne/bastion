@@ -34,41 +34,14 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             HeightUnits = DimensionUnitType.Absolute,
         };
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorTitle), TextStyleCatalog.DialogTitle);
-        Panel overviewPanel = CreateOverview();
         Panel passwordPanel = CreatePasswordStep();
         Panel codePanel = CreateCodeStep();
         NoticeBox noticeBox = CreateNotice();
-        Button closeButton = CreateWideButton(nameof(Strings.TwoFactorCloseButton), HandleCloseClick);
-        closeButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         Content.AddChild(titleLabel);
-        Content.AddChild(overviewPanel);
         Content.AddChild(passwordPanel);
         Content.AddChild(codePanel);
         Content.AddChild(noticeBox);
-        Content.AddChild(closeButton);
         _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
-    }
-
-    private Panel CreateOverview()
-    {
-        Label statusLabel = ViewFactory.CreateBoundLabel(
-            nameof(TwoFactorSettingsViewModel.StatusTextKey),
-            TextStyleCatalog.DialogMessage,
-            DialogMetrics.ContentWidth);
-        Button changeButton = ViewFactory.CreateBoundButton(
-            nameof(TwoFactorSettingsViewModel.ChangeButtonTextKey),
-            DialogMetrics.ContentWidth,
-            DialogMetrics.ButtonHeight);
-        ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Secondary);
-        changeButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
-        changeButton.Click += HandleChangeClick;
-        StackPanel overviewStackPanel = CreateSection(statusLabel, changeButton);
-        return ViewFactory.CreateToggledContainer(overviewStackPanel, nameof(TwoFactorSettingsViewModel.IsOverviewStep));
-    }
-
-    private void HandleChangeClick(object? sender, EventArgs e)
-    {
-        _viewModel.BeginChange();
     }
 
     private static StackPanel CreateSection(params FrameworkElement[] elements)
@@ -229,13 +202,8 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         var noticeBox = new NoticeBox(DialogMetrics.ContentWidth);
         noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(TwoFactorSettingsViewModel.NoticeTone));
         noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(TwoFactorSettingsViewModel.NoticeMessage));
-        noticeBox.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.HasNotice));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.HasStepNotice));
         return noticeBox;
-    }
-
-    private void HandleCloseClick(object? sender, EventArgs e)
-    {
-        _viewModel.Close();
     }
 
     private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

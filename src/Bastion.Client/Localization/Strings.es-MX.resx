@@ -28,16 +28,16 @@
     <value>Laberinto de muros</value>
   </data>
   <data name="LoginIdentifierLabel" xml:space="preserve">
-    <value>Nickname o correo</value>
+    <value>Nombre de usuario o correo</value>
   </data>
   <data name="LoginIdentifierMalformed" xml:space="preserve">
-    <value>Escribe un nickname o correo válido.</value>
+    <value>Escribe un nombre de usuario o correo válido.</value>
   </data>
   <data name="LoginIdentifierPlaceholder" xml:space="preserve">
-    <value>Escribe tu nickname o correo</value>
+    <value>Escribe tu nombre de usuario o correo</value>
   </data>
   <data name="LoginIdentifierRequired" xml:space="preserve">
-    <value>Escribe tu nickname o correo.</value>
+    <value>Escribe tu nombre de usuario o correo.</value>
   </data>
   <data name="LoginPasswordLabel" xml:space="preserve">
     <value>Contraseña</value>
@@ -64,7 +64,7 @@
     <value>Iniciando sesión...</value>
   </data>
   <data name="LoginCredentialsRejected" xml:space="preserve">
-    <value>El usuario o la contraseña son incorrectos. Revisa los dos datos e inténtalo de nuevo.</value>
+    <value>Tu nombre de usuario o correo no coincide con la contraseña. Revisa los dos datos e inténtalo de nuevo.</value>
   </data>
   <data name="LoginAccountLockedTitleFormat" xml:space="preserve">
     <value>Cuenta bloqueada por {0} minutos</value>
@@ -199,13 +199,13 @@
     <value>Volver</value>
   </data>
   <data name="FriendsSearchPlaceholder" xml:space="preserve">
-    <value>Nickname o código de amigo</value>
+    <value>Nombre de usuario o código de amigo</value>
   </data>
   <data name="FriendsSearch" xml:space="preserve">
     <value>Buscar</value>
   </data>
   <data name="FriendsSearchHint" xml:space="preserve">
-    <value>Un nickname (3 a 30 caracteres) o un código como AV-4K92.</value>
+    <value>Un nombre de usuario (3 a 30 caracteres) o un código como AV-4K92.</value>
   </data>
   <data name="FriendsAdd" xml:space="preserve">
     <value>Añadir</value>
@@ -1117,7 +1117,7 @@
     <value>Rápida</value>
   </data>
   <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
-    <value>Nickname o código de amigo</value>
+    <value>Nombre de usuario o código de amigo</value>
   </data>
   <data name="LeaderboardSearch" xml:space="preserve">
     <value>Buscar</value>
@@ -1159,10 +1159,10 @@
     <value>El servidor no aceptó algunas respuestas. Revísalas.</value>
   </data>
   <data name="RegistrationNicknameNotAllowed" xml:space="preserve">
-    <value>Ese apodo no se puede usar. Elige otro.</value>
+    <value>Ese nombre de usuario no se puede usar. Elige otro.</value>
   </data>
   <data name="RegistrationNicknameInUse" xml:space="preserve">
-    <value>Ese apodo ya está ocupado. Elige una sugerencia o prueba otro.</value>
+    <value>Ese nombre de usuario ya está ocupado. Elige una sugerencia o prueba otro.</value>
   </data>
   <data name="RegistrationTermsOutdated" xml:space="preserve">
     <value>Las reglas cambiaron a la versión {0}. Actualiza el juego para leerlas y aceptarlas.</value>
@@ -1204,7 +1204,7 @@
     <value>Revisa la fecha: no existe o es del futuro.</value>
   </data>
   <data name="RegistrationNicknameQuestion" xml:space="preserve">
-    <value>Elige tu apodo</value>
+    <value>Elige tu nombre de usuario</value>
   </data>
   <data name="RegistrationNicknameHint" xml:space="preserve">
     <value>Los demás jugadores lo verán. Usa de 3 a 30 letras, números o _.</value>
@@ -1213,7 +1213,7 @@
     <value>Usa de 3 a 30 letras, números o _.</value>
   </data>
   <data name="RegistrationSuggestionsLabel" xml:space="preserve">
-    <value>Estos apodos están libres:</value>
+    <value>Estos nombres de usuario están libres:</value>
   </data>
   <data name="RegistrationEmailQuestion" xml:space="preserve">
     <value>¿Cuál es tu correo?</value>
@@ -1240,7 +1240,7 @@
     <value>Tres tipos: mayúsculas, minúsculas, números o símbolos</value>
   </data>
   <data name="RegistrationPasswordPersonalRule" xml:space="preserve">
-    <value>Sin tu apodo ni tu correo</value>
+    <value>Sin tu nombre de usuario ni tu correo</value>
   </data>
   <data name="RegistrationTermsQuestion" xml:space="preserve">
     <value>Lee las reglas</value>
@@ -1264,7 +1264,7 @@
     <value>Fecha de nacimiento</value>
   </data>
   <data name="RegistrationReviewNickname" xml:space="preserve">
-    <value>Apodo</value>
+    <value>Nombre de usuario</value>
   </data>
   <data name="RegistrationReviewEmail" xml:space="preserve">
     <value>Correo</value>
@@ -1373,5 +1373,98 @@
   </data>
   <data name="VerificationSentToNicknameFormat" xml:space="preserve">
     <value>Escribe el código de 6 dígitos que enviamos al correo de {0}.</value>
+  </data>
+  <data name="SettingsTitle" xml:space="preserve">
+    <value>Ajustes</value>
+  </data>
+  <data name="SettingsAccountSection" xml:space="preserve">
+    <value>Cuenta</value>
+  </data>
+  <data name="SettingsAccountHint" xml:space="preserve">
+    <value>Para cambiar algo te pedimos tu contraseña actual.</value>
+  </data>
+  <data name="SettingsCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="SettingsPasswordTitle" xml:space="preserve">
+    <value>Contraseña</value>
+  </data>
+  <data name="SettingsPasswordDetail" xml:space="preserve">
+    <value>Al cambiarla cerramos tu sesión en los demás dispositivos.</value>
+  </data>
+  <data name="SettingsPasswordChangeButton" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="SettingsLogoutButton" xml:space="preserve">
+    <value>Cerrar sesión</value>
+  </data>
+  <data name="SettingsLogoutDetail" xml:space="preserve">
+    <value>Solo en este equipo. Tus otras sesiones siguen abiertas.</value>
+  </data>
+  <data name="SettingsLogoutDialogTitle" xml:space="preserve">
+    <value>¿Cerrar sesión?</value>
+  </data>
+  <data name="SettingsLogoutDialogMessage" xml:space="preserve">
+    <value>Vuelves a la pantalla de inicio. Si estás en una partida, sigue en curso y tu reloj sigue corriendo.</value>
+  </data>
+  <data name="PasswordChangeTitle" xml:space="preserve">
+    <value>Cambiar contraseña</value>
+  </data>
+  <data name="PasswordChangeCurrentLabel" xml:space="preserve">
+    <value>Contraseña actual</value>
+  </data>
+  <data name="PasswordChangeCurrentRequired" xml:space="preserve">
+    <value>Escribe tu contraseña actual.</value>
+  </data>
+  <data name="PasswordChangeNewLabel" xml:space="preserve">
+    <value>Contraseña nueva</value>
+  </data>
+  <data name="PasswordChangeNewRejected" xml:space="preserve">
+    <value>Le falta algo: mira las reglas de abajo.</value>
+  </data>
+  <data name="PasswordChangeNicknameRule" xml:space="preserve">
+    <value>Sin tu nombre de usuario</value>
+  </data>
+  <data name="PasswordChangeConfirmationLabel" xml:space="preserve">
+    <value>Repite la contraseña nueva</value>
+  </data>
+  <data name="PasswordChangeConfirmationMismatch" xml:space="preserve">
+    <value>Las dos contraseñas no coinciden.</value>
+  </data>
+  <data name="PasswordChangeSessionsWarning" xml:space="preserve">
+    <value>Al guardarla cerramos tu sesión en los demás dispositivos. Aquí sigues dentro.</value>
+  </data>
+  <data name="PasswordChangeSaveButton" xml:space="preserve">
+    <value>Guardar</value>
+  </data>
+  <data name="PasswordChangeSaveButtonBusy" xml:space="preserve">
+    <value>Guardando...</value>
+  </data>
+  <data name="PasswordChangeWrongPassword" xml:space="preserve">
+    <value>La contraseña actual no es correcta.</value>
+  </data>
+  <data name="PasswordChangeSamePassword" xml:space="preserve">
+    <value>Elige una contraseña distinta de la actual.</value>
+  </data>
+  <data name="PasswordChangePolicyNotMet" xml:space="preserve">
+    <value>La contraseña nueva no cumple las reglas. Prueba con otra.</value>
+  </data>
+  <data name="PasswordChangeGuestAccount" xml:space="preserve">
+    <value>Las cuentas de invitado no tienen contraseña.</value>
+  </data>
+  <data name="PasswordChangeOutcomeUnknown" xml:space="preserve">
+    <value>Se perdió la conexión. El cambio pudo guardarse: si la nueva no funciona al volver a entrar, usa la anterior.</value>
+  </data>
+  <data name="PasswordChangeServerFailure" xml:space="preserve">
+    <value>No pudimos cambiar la contraseña. Inténtalo de nuevo.</value>
+  </data>
+  <data name="PasswordChangeSucceeded" xml:space="preserve">
+    <value>Contraseña cambiada. No tenías otras sesiones abiertas.</value>
+  </data>
+  <data name="PasswordChangeSucceededOneSession" xml:space="preserve">
+    <value>Contraseña cambiada. Cerramos tu sesión en 1 dispositivo más.</value>
+  </data>
+  <data name="PasswordChangeSucceededFormat" xml:space="preserve">
+    <value>Contraseña cambiada. Cerramos tu sesión en {0} dispositivos más.</value>
   </data>
 </root>

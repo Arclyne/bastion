@@ -43,6 +43,8 @@ public class Session
 
     public DateTime? EndedAt { get; private set; }
 
+    public SessionCloseReason? CloseReason { get; private set; }
+
     public string IpAddress { get; private set; }
 
     public string DeviceFingerprint { get; private set; }
@@ -52,5 +54,16 @@ public class Session
     public bool IsActiveAt(DateTime now)
     {
         return EndedAt is null && now < ExpiresAt;
+    }
+
+    public void Close(SessionCloseReason reason, DateTime now)
+    {
+        if (EndedAt is not null)
+        {
+            throw new InvalidOperationException("The session is already closed.");
+        }
+
+        EndedAt = now;
+        CloseReason = reason;
     }
 }

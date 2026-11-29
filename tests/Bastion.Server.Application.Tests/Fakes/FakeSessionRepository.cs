@@ -25,4 +25,12 @@ public sealed class FakeSessionRepository : ISessionRepository
         Session? session = Sessions.Find(candidate => candidate.TokenHash.SequenceEqual(tokenHash));
         return Lookup.FromNullable(session, "Search=TokenHash");
     }
+
+    public IReadOnlyList<Session> ListOpen(int accountId)
+    {
+        IEnumerable<Session> openSessions = Sessions
+            .Where(session => session.AccountId == accountId && session.EndedAt is null);
+        IReadOnlyList<Session> foundSessions = [.. openSessions];
+        return foundSessions;
+    }
 }

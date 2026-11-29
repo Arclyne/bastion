@@ -12,7 +12,7 @@ using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
-using Bastion.Client.Screens.MainMenu.Security;
+using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Registration;
 using log4net;
@@ -156,13 +156,15 @@ public sealed class Navigator : INavigator, IDisposable
             _localServices.Clipboard,
             _localServices.TimeProvider);
         var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
-        var twoFactorSettingsViewModel = new TwoFactorSettingsViewModel(session, _connection.TwoFactor);
+        var settingsViewModel = new SettingsViewModel(session, _connection.AccountSettings, _connection.TwoFactor);
+        settingsViewModel.LoggedOut += HandleLoggedOut;
+        settingsViewModel.SessionEnded += HandleSessionExpired;
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
         var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
         {
             PrivateRoom = privateRoomViewModel,
-            TwoFactorSettings = twoFactorSettingsViewModel,
+            Settings = settingsViewModel,
             Leaderboard = leaderboardViewModel,
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
@@ -182,7 +184,7 @@ public sealed class Navigator : INavigator, IDisposable
             friendsPanel,
             matchSearchViewModel,
             privateRoomViewModel,
-            twoFactorSettingsViewModel);
+            settingsViewModel);
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadFriends());
         _ = RunSafely(friendsPanel.Requests.LoadRequests());
@@ -199,6 +201,18 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         _loggedInSession = null;
+        ShowLogin();
+    }
+
+    private void HandleLoggedOut(object? sender, EventArgs e)
+    {
+        if (_loggedInSession is null)
+        {
+            return;
+        }
+
+        _loggedInSession = null;
+        _connection.Notifications.Disconnect();
         ShowLogin();
     }
 
