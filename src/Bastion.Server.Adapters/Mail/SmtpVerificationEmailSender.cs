@@ -104,6 +104,7 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
         using var deadline = new CancellationTokenSource(_deliveryDeadline);
         using var client = new SmtpClient();
         client.Timeout = DeliveryTimeoutMilliseconds;
+        client.CheckCertificateRevocation = false;
         client.Connect(_settings.SmtpHost, _settings.SmtpPort, _settings.SmtpSocketSecurity, deadline.Token);
         if (HasSmtpUserName())
         {
