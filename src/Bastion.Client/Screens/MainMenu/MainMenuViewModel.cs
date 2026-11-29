@@ -10,6 +10,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Gum.Mvvm;
@@ -53,6 +54,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public required PrivateRoomViewModel PrivateRoom { get; init; }
 
     public required TwoFactorSettingsViewModel TwoFactorSettings { get; init; }
+    public required LeaderboardViewModel Leaderboard { get; init; }
 
     public bool IsReturningToMatch
     {
@@ -81,6 +83,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             await Task.Run(() => _notifications.Connect(_session.Token));
             _attemptNumber = 0;
             IsOffline = false;
+            await ReloadLeaderboardUnlessClosed();
         }
         catch (InvalidSessionException ex)
         {
@@ -169,6 +172,16 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private void StartAttempt()
     {
         _ = ConnectNotifications();
+    }
+
+    private Task ReloadLeaderboardUnlessClosed()
+    {
+        if (_isClosed)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Leaderboard.ReloadAfterReconnection();
     }
 
     private void ReportConnectFailure(Exception cause)

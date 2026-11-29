@@ -24,4 +24,18 @@ public sealed class TestRankingPolicy
 
         Assert.True(isQualified);
     }
+
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(2, 3)]
+    [InlineData(5, 0)]
+    [InlineData(40, 0)]
+    public void CountMissingMatches_MatchesPlayed_ReturnsMatchesLeftToQualify(
+        int matchesPlayed,
+        int expectedMissingMatches)
+    {
+        int missingMatches = RankingPolicy.CountMissingMatches(matchesPlayed);
+
+        Assert.Equal(expectedMissingMatches, missingMatches);
+    }
 }

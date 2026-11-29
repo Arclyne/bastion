@@ -1092,4 +1092,19 @@
   <data name="TwoFactorCloseButton" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="LeaderboardNoValue" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="LeaderboardPageFormat" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="LeaderboardUnqualifiedOneMatch" xml:space="preserve">
+    <value>Not ranked yet · 1 more match</value>
+  </data>
+  <data name="LeaderboardUnqualifiedFormat" xml:space="preserve">
+    <value>Not ranked yet · {0} more matches</value>
+  </data>
+  <data name="LeaderboardNoResultsFormat" xml:space="preserve">
+    <value>Nobody is called “{0}”</value>
+  </data>
 </root>

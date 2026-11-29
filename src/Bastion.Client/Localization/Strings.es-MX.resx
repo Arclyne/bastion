@@ -1080,4 +1080,19 @@
   <data name="TwoFactorCloseButton" xml:space="preserve">
     <value>Cerrar</value>
   </data>
+  <data name="LeaderboardNoValue" xml:space="preserve">
+    <value>—</value>
+  </data>
+  <data name="LeaderboardPageFormat" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="LeaderboardUnqualifiedOneMatch" xml:space="preserve">
+    <value>Sin clasificar · falta 1 partida</value>
+  </data>
+  <data name="LeaderboardUnqualifiedFormat" xml:space="preserve">
+    <value>Sin clasificar · faltan {0} partidas</value>
+  </data>
+  <data name="LeaderboardNoResultsFormat" xml:space="preserve">
+    <value>Nadie se llama «{0}»</value>
+  </data>
 </root>

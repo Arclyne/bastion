@@ -10,6 +10,7 @@ using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.Matches;
@@ -118,10 +119,13 @@ public sealed class Navigator : INavigator, IDisposable
             _localServices.TimeProvider);
         var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
         var twoFactorSettingsViewModel = new TwoFactorSettingsViewModel(session, _connection.TwoFactor);
+        var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
+        leaderboardViewModel.SessionExpired += HandleSessionExpired;
         var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
         {
             PrivateRoom = privateRoomViewModel,
             TwoFactorSettings = twoFactorSettingsViewModel,
+            Leaderboard = leaderboardViewModel,
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
@@ -147,6 +151,17 @@ public sealed class Navigator : INavigator, IDisposable
         _ = RunSafely(friendsPanel.Chat.LoadConversations());
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
         return mainMenuViewModel;
+    }
+
+    private void HandleSessionExpired(object? sender, EventArgs e)
+    {
+        if (_loggedInSession is null)
+        {
+            return;
+        }
+
+        _loggedInSession = null;
+        ShowLogin();
     }
 
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)

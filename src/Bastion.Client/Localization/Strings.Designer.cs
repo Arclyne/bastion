@@ -1021,6 +1021,51 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Nobody is called “{0}”.
+        /// </summary>
+        internal static string LeaderboardNoResultsFormat {
+            get {
+                return ResourceManager.GetString("LeaderboardNoResultsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to —.
+        /// </summary>
+        internal static string LeaderboardNoValue {
+            get {
+                return ResourceManager.GetString("LeaderboardNoValue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Page {0} of {1}.
+        /// </summary>
+        internal static string LeaderboardPageFormat {
+            get {
+                return ResourceManager.GetString("LeaderboardPageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not ranked yet · {0} more matches.
+        /// </summary>
+        internal static string LeaderboardUnqualifiedFormat {
+            get {
+                return ResourceManager.GetString("LeaderboardUnqualifiedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not ranked yet · 1 more match.
+        /// </summary>
+        internal static string LeaderboardUnqualifiedOneMatch {
+            get {
+                return ResourceManager.GetString("LeaderboardUnqualifiedOneMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to There were too many attempts in a row. Wait a few minutes and try again..
         /// </summary>
         internal static string LoginAccountLockedMessage {
