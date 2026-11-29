@@ -32,6 +32,15 @@ public sealed class PasswordHasher : IPasswordHasher
         IsHashEqualWithoutTimingLeak(enteredPassword, storedHash: null, storedSalt: null);
     }
 
+    public HashedPassword HashNewPassword(string password)
+    {
+        ArgumentNullException.ThrowIfNull(password);
+
+        byte[] salt = RandomNumberGenerator.GetBytes(SaltLength);
+        byte[] hash = DeriveHash(password, salt);
+        return new HashedPassword(hash, salt);
+    }
+
     private static bool IsHashEqualWithoutTimingLeak(string enteredPassword, byte[]? storedHash, byte[]? storedSalt)
     {
         byte[] salt = storedSalt ?? _saltWhenNoPasswordStored;

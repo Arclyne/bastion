@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Screens.Registration;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Gum.Mvvm;
@@ -204,6 +206,19 @@ public sealed class LoginViewModel : ViewModel
         return LogIn();
     }
 
+    public void OpenRegistration()
+    {
+        _navigator.ShowRegistration();
+    }
+
+    public void ShowAccountVerified(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+
+        Identifier = identifier;
+        ShowNotice(NoticeTone.Success, string.Empty, Strings.LoginAccountVerified);
+    }
+
     public void CloseDialog()
     {
         IsDialogOpen = false;
@@ -317,7 +332,7 @@ public sealed class LoginViewModel : ViewModel
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
             case AccountRestriction.Pending:
-                ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginAccountPending);
+                ShowEmailVerification();
                 break;
             case AccountRestriction.Suspended:
             case AccountRestriction.Banned:
@@ -334,6 +349,13 @@ public sealed class LoginViewModel : ViewModel
     private static string FormatWithCurrentCulture(string format, object? argument)
     {
         return string.Format(CultureInfo.CurrentCulture, format, argument);
+    }
+
+    private void ShowEmailVerification()
+    {
+        string identifier = Identifier.Trim();
+        var pendingAccount = new PendingAccount(identifier, VerificationCodeDelivery.Sent);
+        _navigator.ShowEmailVerification(pendingAccount);
     }
 
     private void ShowDialog(string titleKey, string messageKey, bool canRetry)

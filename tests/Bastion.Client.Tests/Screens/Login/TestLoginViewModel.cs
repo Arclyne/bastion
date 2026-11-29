@@ -1,6 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
@@ -17,6 +20,8 @@ public sealed class TestLoginViewModel
     private const int NoLogIns = 0;
     private const int OneLogIn = 1;
     private const string VerificationToken = "verification-token";
+    private const int OneRegistrationShown = 1;
+    private const int NoLockMinutes = 0;
 
     private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
@@ -42,6 +47,54 @@ public sealed class TestLoginViewModel
         await _viewModel.LogIn();
 
         Assert.Equal(VerificationToken, _navigator.LastPendingVerification?.VerificationToken);
+    }
+
+    [Fact]
+    public void OpenRegistration_AnyState_ShowsRegistration()
+    {
+        _viewModel.OpenRegistration();
+
+        Assert.Equal(OneRegistrationShown, _navigator.RegistrationShownCount);
+    }
+
+    [Fact]
+    public async Task LogIn_PendingAccount_ShowsVerificationForTrimmedIdentifier()
+    {
+        _viewModel.Identifier = PaddedNickname;
+        RestrictLogIn(AccountRestriction.Pending);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(WellFormedNickname, _navigator.LastPendingAccount?.Identifier);
+    }
+
+    [Fact]
+    public async Task LogIn_PendingAccount_ShowsCodeAsSent()
+    {
+        _viewModel.Identifier = WellFormedEmail;
+        RestrictLogIn(AccountRestriction.Pending);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(VerificationCodeDelivery.Sent, _navigator.LastPendingAccount?.VerificationCodeDelivery);
+    }
+
+    [Fact]
+    public void ShowAccountVerified_AnyIdentifier_FillsIdentifier()
+    {
+        _viewModel.ShowAccountVerified(WellFormedEmail);
+
+        Assert.Equal(WellFormedEmail, _viewModel.Identifier);
+    }
+
+    [Fact]
+    public void ShowAccountVerified_AnyIdentifier_ShowsAccountVerified()
+    {
+        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.LoginAccountVerified);
+
+        _viewModel.ShowAccountVerified(WellFormedEmail);
+
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
     }
 
     [Fact]
@@ -110,5 +163,11 @@ public sealed class TestLoginViewModel
         _viewModel.Identifier = WellFormedNickname;
 
         Assert.False(_viewModel.IsIdentifierMalformed);
+    }
+
+    private void RestrictLogIn(AccountRestriction restriction)
+    {
+        var cause = new InvalidOperationException();
+        _accounts.LogInFailure = new AccountRestrictedException(restriction, NoLockMinutes, cause);
     }
 }

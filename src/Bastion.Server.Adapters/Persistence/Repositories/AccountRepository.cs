@@ -73,6 +73,38 @@ public sealed class AccountRepository : IAccountRepository
         return ListIdentities(matchingPlayers);
     }
 
+    public bool IsNicknameTaken(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        IQueryable<Account> accountsWithNickname = _context.Accounts.Where(account => account.Nickname == nickname);
+        return accountsWithNickname.Any();
+    }
+
+    public bool IsEmailTaken(string email)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+
+        IQueryable<Account> accountsWithEmail = _context.Accounts.Where(account => account.Email == email);
+        return accountsWithEmail.Any();
+    }
+
+    public bool IsFriendCodeTaken(string friendCode)
+    {
+        ArgumentNullException.ThrowIfNull(friendCode);
+
+        IQueryable<Account> accountsWithFriendCode = _context.Accounts
+            .Where(account => account.FriendCode == friendCode);
+        return accountsWithFriendCode.Any();
+    }
+
+    public void Add(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        _context.Accounts.Add(account);
+    }
+
     private static Lookup<PlayerIdentity> FindIdentity(IQueryable<Account> accounts, string searchedKey)
     {
         Account? account = accounts.FirstOrDefault();

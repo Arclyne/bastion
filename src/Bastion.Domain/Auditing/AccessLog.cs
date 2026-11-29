@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Accounts;
 
 namespace Bastion.Domain.Auditing;
 
@@ -10,7 +11,7 @@ public class AccessLog
 
         Result = result;
         AccountId = accountId;
-        EnteredIdentifier = attempt.EnteredIdentifier;
+        EnteredIdentifier = LimitIdentifierLength(attempt.EnteredIdentifier);
         IpAddress = attempt.Connection.IpAddress;
         OccurredAt = attempt.OccurredAt;
     }
@@ -31,4 +32,15 @@ public class AccessLog
     public string IpAddress { get; private set; }
 
     public DateTime OccurredAt { get; private set; }
+
+    private static string LimitIdentifierLength(string enteredIdentifier)
+    {
+        string recordedIdentifier = enteredIdentifier;
+        if (enteredIdentifier.Length > AccountPolicy.MaximumLoginIdentifierLength)
+        {
+            recordedIdentifier = enteredIdentifier[..AccountPolicy.MaximumLoginIdentifierLength];
+        }
+
+        return recordedIdentifier;
+    }
 }

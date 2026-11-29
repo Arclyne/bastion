@@ -4,16 +4,22 @@ namespace Bastion.Domain.Accounts;
 
 public class Account
 {
-    private const string DefaultPreferredLanguage = "en";
+    private const string DefaultPreferredLanguage = AccountPolicy.EnglishLanguageCode;
 
-    public Account(string nickname, string email)
+    public Account(NewPlayerAccount registration, DateTime registeredAt)
         : this()
     {
-        ArgumentNullException.ThrowIfNull(nickname);
-        ArgumentNullException.ThrowIfNull(email);
+        ArgumentNullException.ThrowIfNull(registration);
 
-        Nickname = nickname;
-        Email = email;
+        Nickname = registration.Nickname;
+        Email = registration.Email;
+        BirthDate = registration.BirthDate;
+        PreferredLanguage = registration.PreferredLanguage;
+        FriendCode = registration.FriendCode;
+        TermsVersion = registration.Terms.Version;
+        TermsLanguage = registration.Terms.Language;
+        TermsAcceptedAt = registeredAt;
+        RegisteredAt = registeredAt;
         AccountType = AccountType.Registered;
         AccountStatus = AccountStatus.Pending;
     }
@@ -65,6 +71,18 @@ public class Account
 
     public DateTime? LastSeenAt { get; private set; }
 
+    public DateOnly? BirthDate { get; private set; }
+
+    public DateTime RegisteredAt { get; private set; }
+
+    public string? TermsVersion { get; private set; }
+
+    public string? TermsLanguage { get; private set; }
+
+    public DateTime? TermsAcceptedAt { get; private set; }
+
+    public DateTime? LastVerificationSentAt { get; private set; }
+
     public static Account CreateGuest(string nickname)
     {
         ArgumentNullException.ThrowIfNull(nickname);
@@ -94,6 +112,30 @@ public class Account
         }
 
         AccountStatus = AccountStatus.Active;
+    }
+
+    public void RecordVerificationSent(DateTime now)
+    {
+        LastVerificationSentAt = TruncateToWholeSeconds(now);
+    }
+
+    public void RevertVerificationSent(DateTime? previousSentAt)
+    {
+        LastVerificationSentAt = previousSentAt;
+    }
+
+    public int GetRemainingResendSeconds(DateTime now)
+    {
+        if (LastVerificationSentAt is not DateTime lastSentAt)
+        {
+            return 0;
+        }
+
+        DateTime nextResendAt = lastSentAt + VerificationCodePolicy.ResendInterval;
+        TimeSpan remainingWait = nextResendAt - now;
+        double roundedUpSeconds = Math.Ceiling(remainingWait.TotalSeconds);
+        int remainingSeconds = (int)roundedUpSeconds;
+        return Math.Max(remainingSeconds, 0);
     }
 
     public bool IsLockedAt(DateTime now)
@@ -209,6 +251,13 @@ public class Account
         }
 
         LastTwoFactorTimeStep = timeStep;
+    }
+
+    private static DateTime TruncateToWholeSeconds(DateTime time)
+    {
+        long extraTicks = time.Ticks % TimeSpan.TicksPerSecond;
+        long wholeSecondTicks = time.Ticks - extraTicks;
+        return new DateTime(wholeSecondTicks, time.Kind);
     }
 
     private DateTime GetLockEnd(DateTime now)

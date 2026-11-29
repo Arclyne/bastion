@@ -29,6 +29,8 @@ public static class TextStyleCatalog
 
     public static TextStyle Hint { get; } = new TextStyle(FontCatalog.SemiBold, fontSize: 13, Palette.Muted);
 
+    public static TextStyle PasswordRuleMet { get; } = new TextStyle(FontCatalog.Bold, fontSize: 13, Palette.Success);
+
     public static TextStyle NoticeTitle { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 14, Palette.Ink);
 
     public static TextStyle NoticeMessage { get; } = new TextStyle(FontCatalog.Bold, fontSize: 14, Palette.Ink);

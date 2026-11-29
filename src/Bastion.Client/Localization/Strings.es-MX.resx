@@ -72,9 +72,6 @@
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>Hubo demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.</value>
   </data>
-  <data name="LoginAccountPending" xml:space="preserve">
-    <value>Tu cuenta aún no está verificada. Revisa tu correo.</value>
-  </data>
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Tu cuenta está suspendida y no puede iniciar sesión por ahora.</value>
   </data>
@@ -1151,5 +1148,230 @@
   </data>
   <data name="LeaderboardNext" xml:space="preserve">
     <value>Siguiente</value>
+  </data>
+  <data name="RegistrationPasswordMismatch" xml:space="preserve">
+    <value>Las dos contraseñas no coinciden. Escríbelas otra vez.</value>
+  </data>
+  <data name="RegistrationPasswordWeak" xml:space="preserve">
+    <value>A la contraseña todavía le falta cumplir algún requisito.</value>
+  </data>
+  <data name="RegistrationInvalidData" xml:space="preserve">
+    <value>El servidor no aceptó algunas respuestas. Revísalas.</value>
+  </data>
+  <data name="RegistrationNicknameNotAllowed" xml:space="preserve">
+    <value>Ese apodo no se puede usar. Elige otro.</value>
+  </data>
+  <data name="RegistrationNicknameInUse" xml:space="preserve">
+    <value>Ese apodo ya está ocupado. Elige una sugerencia o prueba otro.</value>
+  </data>
+  <data name="RegistrationTermsOutdated" xml:space="preserve">
+    <value>Las reglas cambiaron a la versión {0}. Actualiza el juego para leerlas y aceptarlas.</value>
+  </data>
+  <data name="RegistrationServerErrorTitle" xml:space="preserve">
+    <value>No pudimos confirmar tu cuenta</value>
+  </data>
+  <data name="RegistrationServerErrorMessage" xml:space="preserve">
+    <value>No pudimos confirmar que tu cuenta se haya creado. Revisa tu correo antes de volver a intentarlo.</value>
+  </data>
+  <data name="RegistrationTitle" xml:space="preserve">
+    <value>Crea tu cuenta</value>
+  </data>
+  <data name="RegistrationStepFormat" xml:space="preserve">
+    <value>Paso {0} de {1}</value>
+  </data>
+  <data name="RegistrationReviewCaption" xml:space="preserve">
+    <value>Revisión</value>
+  </data>
+  <data name="RegistrationLanguageQuestion" xml:space="preserve">
+    <value>¿En qué idioma quieres jugar?</value>
+  </data>
+  <data name="RegistrationBirthDateQuestion" xml:space="preserve">
+    <value>¿Cuándo naciste?</value>
+  </data>
+  <data name="RegistrationBirthDateHint" xml:space="preserve">
+    <value>Necesitas tener al menos 8 años para jugar.</value>
+  </data>
+  <data name="RegistrationDayLabel" xml:space="preserve">
+    <value>Día</value>
+  </data>
+  <data name="RegistrationMonthLabel" xml:space="preserve">
+    <value>Mes</value>
+  </data>
+  <data name="RegistrationYearLabel" xml:space="preserve">
+    <value>Año</value>
+  </data>
+  <data name="RegistrationBirthDateInvalid" xml:space="preserve">
+    <value>Revisa la fecha: no existe o es del futuro.</value>
+  </data>
+  <data name="RegistrationNicknameQuestion" xml:space="preserve">
+    <value>Elige tu apodo</value>
+  </data>
+  <data name="RegistrationNicknameHint" xml:space="preserve">
+    <value>Los demás jugadores lo verán. Usa de 3 a 30 letras, números o _.</value>
+  </data>
+  <data name="RegistrationNicknameInvalid" xml:space="preserve">
+    <value>Usa de 3 a 30 letras, números o _.</value>
+  </data>
+  <data name="RegistrationSuggestionsLabel" xml:space="preserve">
+    <value>Estos apodos están libres:</value>
+  </data>
+  <data name="RegistrationEmailQuestion" xml:space="preserve">
+    <value>¿Cuál es tu correo?</value>
+  </data>
+  <data name="RegistrationEmailHint" xml:space="preserve">
+    <value>Te enviaremos un código para comprobar que es tuyo.</value>
+  </data>
+  <data name="RegistrationEmailInvalid" xml:space="preserve">
+    <value>Escribe un correo como nombre@ejemplo.com.</value>
+  </data>
+  <data name="RegistrationPasswordQuestion" xml:space="preserve">
+    <value>Crea una contraseña</value>
+  </data>
+  <data name="RegistrationPasswordLabel" xml:space="preserve">
+    <value>Contraseña</value>
+  </data>
+  <data name="RegistrationPasswordConfirmationLabel" xml:space="preserve">
+    <value>Escríbela otra vez</value>
+  </data>
+  <data name="RegistrationPasswordLengthRule" xml:space="preserve">
+    <value>Al menos 8 caracteres</value>
+  </data>
+  <data name="RegistrationPasswordVarietyRule" xml:space="preserve">
+    <value>Tres tipos: mayúsculas, minúsculas, números o símbolos</value>
+  </data>
+  <data name="RegistrationPasswordPersonalRule" xml:space="preserve">
+    <value>Sin tu apodo ni tu correo</value>
+  </data>
+  <data name="RegistrationTermsQuestion" xml:space="preserve">
+    <value>Lee las reglas</value>
+  </data>
+  <data name="RegistrationTermsText" xml:space="preserve">
+    <value>En Bastion juegas limpio, tratas con respeto a los demás jugadores y no compartes tu cuenta. Los moderadores pueden silenciar, suspender o vetar una cuenta que rompa estas reglas.</value>
+  </data>
+  <data name="RegistrationTermsAccept" xml:space="preserve">
+    <value>Leí y acepto las reglas</value>
+  </data>
+  <data name="RegistrationTermsRequired" xml:space="preserve">
+    <value>Acepta las reglas para continuar.</value>
+  </data>
+  <data name="RegistrationReviewQuestion" xml:space="preserve">
+    <value>Revisa tus respuestas</value>
+  </data>
+  <data name="RegistrationReviewLanguage" xml:space="preserve">
+    <value>Idioma</value>
+  </data>
+  <data name="RegistrationReviewBirthDate" xml:space="preserve">
+    <value>Fecha de nacimiento</value>
+  </data>
+  <data name="RegistrationReviewNickname" xml:space="preserve">
+    <value>Apodo</value>
+  </data>
+  <data name="RegistrationReviewEmail" xml:space="preserve">
+    <value>Correo</value>
+  </data>
+  <data name="RegistrationChangeButton" xml:space="preserve">
+    <value>Cambiar</value>
+  </data>
+  <data name="RegistrationCreateButton" xml:space="preserve">
+    <value>Crear cuenta</value>
+  </data>
+  <data name="RegistrationNextButton" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="RegistrationBackButton" xml:space="preserve">
+    <value>Atrás</value>
+  </data>
+  <data name="RegistrationCancelButton" xml:space="preserve">
+    <value>Cancelar</value>
+  </data>
+  <data name="RegistrationDiscardTitle" xml:space="preserve">
+    <value>¿Salir del registro?</value>
+  </data>
+  <data name="RegistrationDiscardMessage" xml:space="preserve">
+    <value>Se perderán tus respuestas.</value>
+  </data>
+  <data name="RegistrationDiscardButton" xml:space="preserve">
+    <value>Salir</value>
+  </data>
+  <data name="RegistrationKeepEditingButton" xml:space="preserve">
+    <value>Seguir</value>
+  </data>
+  <data name="RegistrationUnderAgeTitle" xml:space="preserve">
+    <value>Aún no puedes registrarte</value>
+  </data>
+  <data name="RegistrationUnderAgeMessage" xml:space="preserve">
+    <value>Necesitas tener al menos 8 años para jugar Bastion.</value>
+  </data>
+  <data name="RegistrationEmailInUseTitle" xml:space="preserve">
+    <value>Ese correo ya tiene una cuenta</value>
+  </data>
+  <data name="RegistrationEmailInUseMessage" xml:space="preserve">
+    <value>Inicia sesión con él o usa otro correo.</value>
+  </data>
+  <data name="RegistrationLogInInsteadButton" xml:space="preserve">
+    <value>Iniciar sesión</value>
+  </data>
+  <data name="RegistrationUseOtherEmailButton" xml:space="preserve">
+    <value>Usar otro</value>
+  </data>
+  <data name="RegistrationOutcomeUnknownTitle" xml:space="preserve">
+    <value>Se perdió la conexión</value>
+  </data>
+  <data name="RegistrationOutcomeUnknownMessage" xml:space="preserve">
+    <value>Tu cuenta pudo haberse creado. Intenta iniciar sesión: si aún no está verificada, te pediremos el código.</value>
+  </data>
+  <data name="VerificationTitle" xml:space="preserve">
+    <value>Verifica tu correo</value>
+  </data>
+  <data name="VerificationSentFormat" xml:space="preserve">
+    <value>Escribe el código de 6 dígitos que enviamos a {0}.</value>
+  </data>
+  <data name="VerificationNotSentFormat" xml:space="preserve">
+    <value>Tu cuenta quedó creada, pero no pudimos enviar el código a {0}. Pide otro.</value>
+  </data>
+  <data name="VerificationCodeLabel" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="VerificationCodeMalformed" xml:space="preserve">
+    <value>El código tiene 6 dígitos.</value>
+  </data>
+  <data name="VerificationVerifyButton" xml:space="preserve">
+    <value>Verificar</value>
+  </data>
+  <data name="VerificationResendButton" xml:space="preserve">
+    <value>Reenviar código</value>
+  </data>
+  <data name="VerificationLaterButton" xml:space="preserve">
+    <value>Más tarde</value>
+  </data>
+  <data name="VerificationCodeRejected" xml:space="preserve">
+    <value>El código no es válido. Revísalo o pide otro.</value>
+  </data>
+  <data name="VerificationCodeExpired" xml:space="preserve">
+    <value>El código caducó. Pide uno nuevo.</value>
+  </data>
+  <data name="VerificationResent" xml:space="preserve">
+    <value>Te enviamos un código nuevo.</value>
+  </data>
+  <data name="VerificationResendFailed" xml:space="preserve">
+    <value>No pudimos enviar el código. Inténtalo de nuevo.</value>
+  </data>
+  <data name="VerificationResendWaitFormat" xml:space="preserve">
+    <value>Espera {0} s para pedir otro código.</value>
+  </data>
+  <data name="VerificationAccountNotPending" xml:space="preserve">
+    <value>Esta cuenta no está esperando un código. Intenta iniciar sesión.</value>
+  </data>
+  <data name="VerificationOutcomeUnknown" xml:space="preserve">
+    <value>Se perdió la conexión. Intenta iniciar sesión: si la cuenta aún no está verificada, te pediremos el código otra vez.</value>
+  </data>
+  <data name="VerificationServerError" xml:space="preserve">
+    <value>El servidor no pudo revisar el código. Inténtalo más tarde.</value>
+  </data>
+  <data name="LoginAccountVerified" xml:space="preserve">
+    <value>Tu cuenta está activa. Inicia sesión para jugar.</value>
+  </data>
+  <data name="VerificationSentToNicknameFormat" xml:space="preserve">
+    <value>Escribe el código de 6 dígitos que enviamos al correo de {0}.</value>
   </data>
 </root>

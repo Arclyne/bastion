@@ -133,9 +133,18 @@ public static class ViewFactory
         ArgumentNullException.ThrowIfNull(textProperty);
 
         Button button = CreateButton(string.Empty, width, height);
-        var buttonVisual = (ButtonVisual)button.Visual;
-        buttonVisual.TextInstance.LocalizeText = false;
+        DisableTranslation(button);
         button.SetBinding(nameof(Button.Text), textProperty);
+        return button;
+    }
+
+    public static Button CreateUntranslatedButton(string text, float width, float height)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+
+        Button button = CreateButton(string.Empty, width, height);
+        DisableTranslation(button);
+        button.Text = text;
         return button;
     }
 
@@ -267,5 +276,11 @@ public static class ViewFactory
     {
         var labelVisual = (LabelVisual)label.Visual;
         labelVisual.LocalizeText = false;
+    }
+
+    private static void DisableTranslation(Button button)
+    {
+        var buttonVisual = (ButtonVisual)button.Visual;
+        buttonVisual.TextInstance.LocalizeText = false;
     }
 }

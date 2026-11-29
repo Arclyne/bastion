@@ -232,7 +232,7 @@ public sealed class TestTwoFactorVerifier
 
     private Account AddTwoFactorAccount(long lastUsedTimeStep)
     {
-        var account = new Account(Nickname, Email);
+        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
         account.Activate();
         account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
         account.RecordTwoFactorStep(lastUsedTimeStep);

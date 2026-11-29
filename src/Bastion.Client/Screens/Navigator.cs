@@ -14,6 +14,7 @@ using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Registration;
 using log4net;
 
 namespace Bastion.Client.Screens;
@@ -48,9 +49,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     public void ShowLogin()
     {
-        var loginViewModel = new LoginViewModel(_localServices.Languages, _connection.Accounts, this);
-        var loginView = new LoginView(loginViewModel, _localServices.Languages);
-        ShowScreen(loginView);
+        OpenLogin();
     }
 
     public void ShowLoginCode(PendingVerification pendingVerification)
@@ -72,6 +71,37 @@ public sealed class Navigator : INavigator, IDisposable
         _ = RunSafely(mainMenuViewModel.ReturnToOngoingMatch());
     }
 
+    public void ShowRegistration()
+    {
+        var registrationServices = new RegistrationServices(
+            _localServices.Languages,
+            _connection.Registrations,
+            _localServices.TimeProvider);
+        var registrationViewModel = new RegistrationViewModel(registrationServices, this);
+        var registrationView = new RegistrationView(registrationViewModel, _localServices.Languages);
+        ShowScreen(registrationView);
+    }
+
+    public void ShowEmailVerification(PendingAccount pendingAccount)
+    {
+        ArgumentNullException.ThrowIfNull(pendingAccount);
+
+        var emailVerificationViewModel = new EmailVerificationViewModel(
+            pendingAccount,
+            _connection.Registrations,
+            this);
+        var emailVerificationView = new EmailVerificationView(emailVerificationViewModel);
+        ShowScreen(emailVerificationView);
+    }
+
+    public void ShowLoginAfterVerification(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+
+        LoginViewModel loginViewModel = OpenLogin();
+        loginViewModel.ShowAccountVerified(identifier);
+    }
+
     public void ReceiveEscapeKey()
     {
         if (_currentScreen is not IEscapeKeyReceiver receiver)
@@ -85,6 +115,14 @@ public sealed class Navigator : INavigator, IDisposable
     public void Dispose()
     {
         DisposeViewModelsExcept(Array.Empty<IDisposable>());
+    }
+
+    private LoginViewModel OpenLogin()
+    {
+        var loginViewModel = new LoginViewModel(_localServices.Languages, _connection.Accounts, this);
+        var loginView = new LoginView(loginViewModel, _localServices.Languages);
+        ShowScreen(loginView);
+        return loginViewModel;
     }
 
     private void ShowScreen(ScreenView screen, params IDisposable[] screenViewModels)

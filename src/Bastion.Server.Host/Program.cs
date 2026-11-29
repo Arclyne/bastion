@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Net;
 using Bastion.Contracts;
 using Bastion.Server.Adapters;
+using Bastion.Server.Adapters.Mail;
 using CoreWCF.Configuration;
 using log4net;
 using log4net.Config;
@@ -17,6 +19,7 @@ public static class Program
     private const string ConnectionStringName = "Bastion";
     private const string NetTcpPortKey = "Server:NetTcpPort";
     private const string TwoFactorKeyKey = "Security:TwoFactorKey";
+    private const string VerificationCodeKeyKey = "Security:VerificationCodeKey";
     private const string LogConfigurationFileName = "log4net.config";
     private const string ServiceModelConfigurationFileName = "ServiceModel.config";
 
@@ -38,7 +41,9 @@ public static class Program
 
         string connectionString = GetConnectionString(builder.Configuration);
         int netTcpPort = GetNetTcpPort(builder.Configuration);
-        byte[] twoFactorKey = GetTwoFactorKey(builder.Configuration);
+        byte[] twoFactorKey = GetSecurityKey(builder.Configuration, TwoFactorKeyKey);
+        byte[] verificationCodeKey = GetSecurityKey(builder.Configuration, VerificationCodeKeyKey);
+        MailSettings mailSettings = GetMailSettings(builder.Configuration, builder.Environment);
         using var certificate = ServerCertificate.Load(builder.Configuration);
 
         builder.Logging.ClearProviders();
@@ -52,6 +57,8 @@ public static class Program
         builder.Services.AddServiceModelConfigurationManagerFile(
             Path.Combine(AppContext.BaseDirectory, ServiceModelConfigurationFileName));
         builder.Services.AddBastionAdapters(connectionString, twoFactorKey);
+        builder.Services.AddBastionVerificationCodes(verificationCodeKey);
+        builder.Services.AddBastionMail(mailSettings);
         builder.Services.AddBastionApplication();
         builder.Services.AddBastionHost();
 
@@ -99,12 +106,12 @@ public static class Program
         return netTcpPort;
     }
 
-    private static byte[] GetTwoFactorKey(IConfiguration configuration)
+    private static byte[] GetSecurityKey(IConfiguration configuration, string configurationKey)
     {
-        string? encodedKey = configuration[TwoFactorKeyKey];
+        string? encodedKey = configuration[configurationKey];
         if (string.IsNullOrWhiteSpace(encodedKey))
         {
-            throw new InvalidOperationException($"The two-factor key is not configured. Key={TwoFactorKeyKey}");
+            throw new InvalidOperationException($"A security key is not configured. Key={configurationKey}");
         }
 
         try
@@ -113,7 +120,54 @@ public static class Program
         }
         catch (FormatException ex)
         {
-            throw new InvalidOperationException($"The two-factor key is not valid Base64. Key={TwoFactorKeyKey}", ex);
+            throw new InvalidOperationException($"A security key is not valid Base64. Key={configurationKey}", ex);
+        }
+    }
+
+    private static MailSettings GetMailSettings(IConfiguration configuration, IHostEnvironment environment)
+    {
+        IConfigurationSection mailSection = configuration.GetSection(MailSettings.SectionName);
+        MailSettings? mailSettings = mailSection.Get<MailSettings>();
+        if (mailSettings is null)
+        {
+            throw new InvalidOperationException(
+                $"The mail settings are not configured. Section={MailSettings.SectionName}");
+        }
+
+        RequireMailSetting(mailSettings.SenderAddress, nameof(MailSettings.SenderAddress));
+        if (mailSettings.DeliveryMode == MailDeliveryMode.Smtp)
+        {
+            RequireMailSetting(mailSettings.SmtpHost, nameof(MailSettings.SmtpHost));
+            RequireSmtpPort(mailSettings.SmtpPort);
+        }
+
+        bool isFolderOutsideDevelopment = mailSettings.DeliveryMode == MailDeliveryMode.Folder
+            && !environment.IsDevelopment();
+        if (isFolderOutsideDevelopment)
+        {
+            throw new InvalidOperationException(
+                $"The folder mail mode only runs in development. Environment={environment.EnvironmentName}");
+        }
+
+        return mailSettings;
+    }
+
+    private static void RequireMailSetting(string value, string settingName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidOperationException(
+                $"A mail setting is missing. Key={MailSettings.SectionName}:{settingName}");
+        }
+    }
+
+    private static void RequireSmtpPort(int smtpPort)
+    {
+        if (smtpPort <= IPEndPoint.MinPort || smtpPort > IPEndPoint.MaxPort)
+        {
+            throw new InvalidOperationException(
+                $"The SMTP port is not valid. Key={MailSettings.SectionName}:{nameof(MailSettings.SmtpPort)}; "
+                + $"Port={smtpPort}");
         }
     }
 

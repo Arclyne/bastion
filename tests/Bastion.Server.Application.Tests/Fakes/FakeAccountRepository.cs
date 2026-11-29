@@ -18,6 +18,8 @@ public sealed class FakeAccountRepository : IAccountRepository
         _playerIdentities = [];
     }
 
+    public Account? LastAddedAccount { get; private set; }
+
     public void AddAccount(Account account)
     {
         _accounts.Add(account);
@@ -75,6 +77,28 @@ public sealed class FakeAccountRepository : IAccountRepository
         IEnumerable<PlayerIdentity> listedIdentities = _playerIdentities
             .Where(playerIdentity => accountIds.Contains(playerIdentity.AccountId));
         return [.. listedIdentities];
+    }
+
+    public bool IsNicknameTaken(string nickname)
+    {
+        return _accounts.Exists(
+            account => string.Equals(account.Nickname, nickname, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool IsEmailTaken(string email)
+    {
+        return _accounts.Exists(account => string.Equals(account.Email, email, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool IsFriendCodeTaken(string friendCode)
+    {
+        return _accounts.Exists(account => account.FriendCode == friendCode);
+    }
+
+    public void Add(Account account)
+    {
+        _accounts.Add(account);
+        LastAddedAccount = account;
     }
 
     private static bool HasNicknamePrefix(PlayerIdentity playerIdentity, string nicknamePrefix)

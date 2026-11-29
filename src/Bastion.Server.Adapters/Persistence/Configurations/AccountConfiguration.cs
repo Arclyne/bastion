@@ -12,6 +12,7 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
     private const int TypeLength = 10;
     private const int StatusLength = 10;
     private const int LanguageLength = 10;
+    private const int TermsVersionLength = 20;
     private const string FailedLoginCountColumn = "FailedAttempts";
     private const string LastFailedLoginAtColumn = "LastFailedAttemptAt";
     private const int TwoFactorSecretLength = AesGcmSecretProtector.HeaderByteCount + TotpTwoFactorProvider.SecretByteCount;
@@ -38,5 +39,8 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
             .HasMaxLength(FriendCodePolicy.Length)
             .IsFixedLength()
             .IsUnicode(false);
+        builder.Property(account => account.TermsVersion).HasMaxLength(TermsVersionLength).IsUnicode(false);
+        builder.Property(account => account.TermsLanguage).HasMaxLength(LanguageLength).IsUnicode(false);
+        builder.Property(account => account.LastVerificationSentAt).IsConcurrencyToken();
     }
 }

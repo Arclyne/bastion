@@ -18,7 +18,11 @@ public sealed class VerificationCodeConfiguration : IEntityTypeConfiguration<Ver
         builder.ToTable(nameof(VerificationCode));
         builder.HasKey(verificationCode => verificationCode.VerificationCodeId);
         builder.Property(verificationCode => verificationCode.Purpose).HasUpperSnakeCaseConversion(PurposeLength);
-        builder.Property(verificationCode => verificationCode.Status).HasUpperSnakeCaseConversion(StatusLength);
-        builder.Property(verificationCode => verificationCode.CodeHash).HasMaxLength(SessionTokenGenerator.TokenHashLength);
+        builder.Property(verificationCode => verificationCode.Status)
+            .HasUpperSnakeCaseConversion(StatusLength)
+            .IsConcurrencyToken();
+        builder.Property(verificationCode => verificationCode.CodeHash)
+            .HasMaxLength(SessionTokenGenerator.TokenHashLength);
+        builder.Property(verificationCode => verificationCode.Attempts).IsConcurrencyToken();
     }
 }

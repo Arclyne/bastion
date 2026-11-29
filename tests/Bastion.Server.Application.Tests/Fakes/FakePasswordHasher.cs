@@ -5,6 +5,8 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakePasswordHasher : IPasswordHasher
 {
+    private static readonly byte[] _newSalt = [7];
+
     public int SimulatedCheckCount { get; private set; }
 
     public static byte[] ComputeHash(string password)
@@ -26,5 +28,11 @@ public sealed class FakePasswordHasher : IPasswordHasher
     public void SimulatePasswordCheck(string enteredPassword)
     {
         SimulatedCheckCount++;
+    }
+
+    public HashedPassword HashNewPassword(string password)
+    {
+        byte[] hash = ComputeHash(password);
+        return new HashedPassword(hash, _newSalt);
     }
 }

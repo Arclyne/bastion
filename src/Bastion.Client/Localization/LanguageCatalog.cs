@@ -1,15 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 
 namespace Bastion.Client.Localization;
 
 public static class LanguageCatalog
 {
-    private static readonly SupportedLanguage _spanish = new SupportedLanguage("es-MX", Strings.LanguageNameSpanish);
+    private static readonly SupportedLanguage _spanish = new SupportedLanguage(
+        "es-MX",
+        AccountPolicy.SpanishLanguageCode,
+        Strings.LanguageNameSpanish);
 
-    public static SupportedLanguage English { get; } = new SupportedLanguage("en-US", Strings.LanguageNameEnglish);
+    public static SupportedLanguage English { get; } = new SupportedLanguage(
+        "en-US",
+        AccountPolicy.EnglishLanguageCode,
+        Strings.LanguageNameEnglish);
 
     public static SupportedLanguage Default { get; } = English;
 

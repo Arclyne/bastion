@@ -24,4 +24,13 @@ public sealed class BannedWordRepository : IBannedWordRepository
             .Select(bannedWord => bannedWord.Term);
         return [.. chatTerms];
     }
+
+    public IReadOnlyList<string> ListNicknameTerms()
+    {
+        IQueryable<string> nicknameTerms = _context.BannedWords
+            .Where(bannedWord => bannedWord.Scope == BannedWordScope.Nickname
+                || bannedWord.Scope == BannedWordScope.Both)
+            .Select(bannedWord => bannedWord.Term);
+        return [.. nicknameTerms];
+    }
 }

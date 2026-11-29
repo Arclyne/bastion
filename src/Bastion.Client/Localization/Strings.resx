@@ -84,9 +84,6 @@
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>There were too many attempts in a row. Wait a few minutes and try again.</value>
   </data>
-  <data name="LoginAccountPending" xml:space="preserve">
-    <value>Your account isn't verified yet. Check your email.</value>
-  </data>
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Your account is suspended and can't sign in right now.</value>
   </data>
@@ -1163,5 +1160,230 @@
   </data>
   <data name="LeaderboardNext" xml:space="preserve">
     <value>Next</value>
+  </data>
+  <data name="RegistrationPasswordMismatch" xml:space="preserve">
+    <value>The two passwords don't match. Enter them again.</value>
+  </data>
+  <data name="RegistrationPasswordWeak" xml:space="preserve">
+    <value>The password doesn't meet every requirement yet.</value>
+  </data>
+  <data name="RegistrationInvalidData" xml:space="preserve">
+    <value>The server didn't accept some answers. Check them.</value>
+  </data>
+  <data name="RegistrationNicknameNotAllowed" xml:space="preserve">
+    <value>That nickname can't be used. Choose another one.</value>
+  </data>
+  <data name="RegistrationNicknameInUse" xml:space="preserve">
+    <value>That nickname is taken. Pick a suggestion or try another.</value>
+  </data>
+  <data name="RegistrationTermsOutdated" xml:space="preserve">
+    <value>The rules changed to version {0}. Update the game to read and accept them.</value>
+  </data>
+  <data name="RegistrationServerErrorTitle" xml:space="preserve">
+    <value>We couldn't confirm your account</value>
+  </data>
+  <data name="RegistrationServerErrorMessage" xml:space="preserve">
+    <value>We couldn't confirm that your account was created. Check your email before you try again.</value>
+  </data>
+  <data name="RegistrationTitle" xml:space="preserve">
+    <value>Create your account</value>
+  </data>
+  <data name="RegistrationStepFormat" xml:space="preserve">
+    <value>Step {0} of {1}</value>
+  </data>
+  <data name="RegistrationReviewCaption" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="RegistrationLanguageQuestion" xml:space="preserve">
+    <value>Which language do you want to play in?</value>
+  </data>
+  <data name="RegistrationBirthDateQuestion" xml:space="preserve">
+    <value>When were you born?</value>
+  </data>
+  <data name="RegistrationBirthDateHint" xml:space="preserve">
+    <value>You need to be at least 8 years old to play.</value>
+  </data>
+  <data name="RegistrationDayLabel" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="RegistrationMonthLabel" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="RegistrationYearLabel" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="RegistrationBirthDateInvalid" xml:space="preserve">
+    <value>Check the date: it doesn't exist or it is in the future.</value>
+  </data>
+  <data name="RegistrationNicknameQuestion" xml:space="preserve">
+    <value>Choose a nickname</value>
+  </data>
+  <data name="RegistrationNicknameHint" xml:space="preserve">
+    <value>Other players will see it. Use 3 to 30 letters, numbers or _.</value>
+  </data>
+  <data name="RegistrationNicknameInvalid" xml:space="preserve">
+    <value>Use 3 to 30 letters, numbers or _.</value>
+  </data>
+  <data name="RegistrationSuggestionsLabel" xml:space="preserve">
+    <value>These nicknames are free:</value>
+  </data>
+  <data name="RegistrationEmailQuestion" xml:space="preserve">
+    <value>What's your email?</value>
+  </data>
+  <data name="RegistrationEmailHint" xml:space="preserve">
+    <value>We'll send you a code to check that it's yours.</value>
+  </data>
+  <data name="RegistrationEmailInvalid" xml:space="preserve">
+    <value>Enter an email like name@example.com.</value>
+  </data>
+  <data name="RegistrationPasswordQuestion" xml:space="preserve">
+    <value>Create a password</value>
+  </data>
+  <data name="RegistrationPasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="RegistrationPasswordConfirmationLabel" xml:space="preserve">
+    <value>Enter it again</value>
+  </data>
+  <data name="RegistrationPasswordLengthRule" xml:space="preserve">
+    <value>At least 8 characters</value>
+  </data>
+  <data name="RegistrationPasswordVarietyRule" xml:space="preserve">
+    <value>Three kinds: uppercase, lowercase, numbers or symbols</value>
+  </data>
+  <data name="RegistrationPasswordPersonalRule" xml:space="preserve">
+    <value>Without your nickname or your email</value>
+  </data>
+  <data name="RegistrationTermsQuestion" xml:space="preserve">
+    <value>Read the rules</value>
+  </data>
+  <data name="RegistrationTermsText" xml:space="preserve">
+    <value>In Bastion you play fair, you treat other players with respect and you don't share your account. Moderators can mute, suspend or ban an account that breaks these rules.</value>
+  </data>
+  <data name="RegistrationTermsAccept" xml:space="preserve">
+    <value>I read and accept the rules</value>
+  </data>
+  <data name="RegistrationTermsRequired" xml:space="preserve">
+    <value>Accept the rules to continue.</value>
+  </data>
+  <data name="RegistrationReviewQuestion" xml:space="preserve">
+    <value>Check your answers</value>
+  </data>
+  <data name="RegistrationReviewLanguage" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="RegistrationReviewBirthDate" xml:space="preserve">
+    <value>Birth date</value>
+  </data>
+  <data name="RegistrationReviewNickname" xml:space="preserve">
+    <value>Nickname</value>
+  </data>
+  <data name="RegistrationReviewEmail" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="RegistrationChangeButton" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="RegistrationCreateButton" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="RegistrationNextButton" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="RegistrationBackButton" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="RegistrationCancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="RegistrationDiscardTitle" xml:space="preserve">
+    <value>Leave the sign-up?</value>
+  </data>
+  <data name="RegistrationDiscardMessage" xml:space="preserve">
+    <value>Your answers will be lost.</value>
+  </data>
+  <data name="RegistrationDiscardButton" xml:space="preserve">
+    <value>Leave</value>
+  </data>
+  <data name="RegistrationKeepEditingButton" xml:space="preserve">
+    <value>Keep going</value>
+  </data>
+  <data name="RegistrationUnderAgeTitle" xml:space="preserve">
+    <value>You can't sign up yet</value>
+  </data>
+  <data name="RegistrationUnderAgeMessage" xml:space="preserve">
+    <value>You need to be at least 8 years old to play Bastion.</value>
+  </data>
+  <data name="RegistrationEmailInUseTitle" xml:space="preserve">
+    <value>That email already has an account</value>
+  </data>
+  <data name="RegistrationEmailInUseMessage" xml:space="preserve">
+    <value>Log in with it, or use another email.</value>
+  </data>
+  <data name="RegistrationLogInInsteadButton" xml:space="preserve">
+    <value>Log in</value>
+  </data>
+  <data name="RegistrationUseOtherEmailButton" xml:space="preserve">
+    <value>Use another</value>
+  </data>
+  <data name="RegistrationOutcomeUnknownTitle" xml:space="preserve">
+    <value>We lost the connection</value>
+  </data>
+  <data name="RegistrationOutcomeUnknownMessage" xml:space="preserve">
+    <value>Your account may have been created. Try to log in: if it isn't verified yet, we'll ask for the code.</value>
+  </data>
+  <data name="VerificationTitle" xml:space="preserve">
+    <value>Verify your email</value>
+  </data>
+  <data name="VerificationSentFormat" xml:space="preserve">
+    <value>Enter the 6-digit code we sent to {0}.</value>
+  </data>
+  <data name="VerificationNotSentFormat" xml:space="preserve">
+    <value>Your account was created, but we couldn't send the code to {0}. Ask for another one.</value>
+  </data>
+  <data name="VerificationCodeLabel" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="VerificationCodeMalformed" xml:space="preserve">
+    <value>The code has 6 digits.</value>
+  </data>
+  <data name="VerificationVerifyButton" xml:space="preserve">
+    <value>Verify</value>
+  </data>
+  <data name="VerificationResendButton" xml:space="preserve">
+    <value>Send another code</value>
+  </data>
+  <data name="VerificationLaterButton" xml:space="preserve">
+    <value>Later</value>
+  </data>
+  <data name="VerificationCodeRejected" xml:space="preserve">
+    <value>The code isn't valid. Check it or ask for another one.</value>
+  </data>
+  <data name="VerificationCodeExpired" xml:space="preserve">
+    <value>The code expired. Ask for a new one.</value>
+  </data>
+  <data name="VerificationResent" xml:space="preserve">
+    <value>We sent you a new code.</value>
+  </data>
+  <data name="VerificationResendFailed" xml:space="preserve">
+    <value>We couldn't send the code. Try again.</value>
+  </data>
+  <data name="VerificationResendWaitFormat" xml:space="preserve">
+    <value>Wait {0} s before asking for another code.</value>
+  </data>
+  <data name="VerificationAccountNotPending" xml:space="preserve">
+    <value>This account isn't waiting for a code. Try to log in.</value>
+  </data>
+  <data name="VerificationOutcomeUnknown" xml:space="preserve">
+    <value>We lost the connection. Try to log in: if the account isn't verified yet, we'll ask you for the code again.</value>
+  </data>
+  <data name="VerificationServerError" xml:space="preserve">
+    <value>The server couldn't check the code. Try again later.</value>
+  </data>
+  <data name="LoginAccountVerified" xml:space="preserve">
+    <value>Your account is active. Log in to play.</value>
+  </data>
+  <data name="VerificationSentToNicknameFormat" xml:space="preserve">
+    <value>Enter the 6-digit code we sent to the email of {0}.</value>
   </data>
 </root>

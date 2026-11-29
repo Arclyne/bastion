@@ -1,7 +1,9 @@
+using System;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Auditing;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.GameModes;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Ranking;
@@ -22,6 +24,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         BannedWordRepository = new FakeBannedWordRepository();
         MessageRepository = new FakeMessageRepository();
         VerificationCodeRepository = new FakeVerificationCodeRepository();
+        GameModeRepository = new FakeGameModeRepository();
         ModeStatisticRepository = new FakeModeStatisticRepository();
     }
 
@@ -42,9 +45,18 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public FakeMessageRepository MessageRepository { get; }
 
     public FakeVerificationCodeRepository VerificationCodeRepository { get; }
+
+    public FakeGameModeRepository GameModeRepository { get; }
+
     public FakeModeStatisticRepository ModeStatisticRepository { get; }
 
     public int SaveCount { get; private set; }
+
+    public int TransactionCount { get; private set; }
+
+    public Exception? TransactionFailure { get; set; }
+
+    public ConcurrentChangeException? SaveFailure { get; set; }
 
     public IAccountRepository Accounts => AccountRepository;
 
@@ -63,10 +75,29 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public IMessageRepository Messages => MessageRepository;
 
     public IVerificationCodeRepository VerificationCodes => VerificationCodeRepository;
+
+    public IGameModeRepository GameModes => GameModeRepository;
+
     public IModeStatisticRepository ModeStatistics => ModeStatisticRepository;
 
     public void SaveChanges()
     {
+        if (SaveFailure is not null)
+        {
+            throw SaveFailure;
+        }
+
         SaveCount++;
+    }
+
+    public void RunInTransaction(Action transactionalWork)
+    {
+        TransactionCount++;
+        if (TransactionFailure is not null)
+        {
+            throw TransactionFailure;
+        }
+
+        transactionalWork();
     }
 }

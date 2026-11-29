@@ -8,9 +8,6 @@ namespace Bastion.Server.Adapters.Persistence.Configurations;
 
 public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
 {
-    private const int DeviceFingerprintLength = 128;
-    private const int ClientVersionLength = 20;
-
     public void Configure(EntityTypeBuilder<Session> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -21,7 +18,11 @@ public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(session => session.IpAddress)
             .HasMaxLength(ClientConnection.MaximumIpAddressLength)
             .IsUnicode(false);
-        builder.Property(session => session.DeviceFingerprint).HasMaxLength(DeviceFingerprintLength).IsUnicode(false);
-        builder.Property(session => session.ClientVersion).HasMaxLength(ClientVersionLength).IsUnicode(false);
+        builder.Property(session => session.DeviceFingerprint)
+            .HasMaxLength(ClientConnection.MaximumDeviceFingerprintLength)
+            .IsUnicode(false);
+        builder.Property(session => session.ClientVersion)
+            .HasMaxLength(ClientConnection.MaximumClientVersionLength)
+            .IsUnicode(false);
     }
 }

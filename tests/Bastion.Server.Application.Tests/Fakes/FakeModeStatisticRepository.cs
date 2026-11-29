@@ -14,10 +14,18 @@ public sealed class FakeModeStatisticRepository : IModeStatisticRepository
     public FakeModeStatisticRepository()
     {
         _qualifiedStatistics = [];
+        ModeStatistics = [];
         LastCountedFilter = RankingFilter.CreateGlobal(NoGameModeId);
     }
 
+    public List<ModeStatistic> ModeStatistics { get; }
+
     public RankingFilter LastCountedFilter { get; private set; }
+
+    public void Add(ModeStatistic modeStatistic)
+    {
+        ModeStatistics.Add(modeStatistic);
+    }
 
     public void AddQualifiedStatistic(ModeStatistic statistic)
     {

@@ -18,6 +18,7 @@ public static class EndpointCatalog
     public const string ConversationsPath = "conversations";
     public const string RoomsPath = "rooms";
     public const string LeaderboardPath = "leaderboard";
+    public const string RegistrationsPath = "registrations";
 
     private const string Scheme = "net.tcp";
 
