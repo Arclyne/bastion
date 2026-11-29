@@ -12,4 +12,8 @@ public enum AccessLogResult
     LoginAbandoned,
     TwoFactorEnabled,
     TwoFactorDisabled,
+    RegistrationSucceeded,
+    RegistrationRejected,
+    RegistrationMailFailed,
+    AccountVerified,
 }

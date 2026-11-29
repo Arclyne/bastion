@@ -39,7 +39,8 @@ public sealed class TestAccountPolicy
     [InlineData("marta@example.com")]
     [InlineData("a.villalobos@correo-universitario.uv.mx")]
     [InlineData("a.wolf@university-mail.edu")]
-    [InlineData("josé.peña@correo.mx")]
+    [InlineData("marta+muros@correo.mx")]
+    [InlineData("o'brien@correo.mx")]
     public void IsValidEmail_ValidEmail_ReturnsTrue(string email)
     {
         bool isValidEmail = AccountPolicy.IsValidEmail(email);
@@ -51,6 +52,16 @@ public sealed class TestAccountPolicy
     [InlineData("marta@")]
     [InlineData("marta@example")]
     [InlineData("marta example@uv.mx")]
+    [InlineData("marta..muros@correo.mx")]
+    [InlineData(".marta@correo.mx")]
+    [InlineData("marta.@correo.mx")]
+    [InlineData("ana(b@correo.mx")]
+    [InlineData("ana,luis@correo.mx")]
+    [InlineData("ana<b@correo.mx")]
+    [InlineData("marta@-correo.mx")]
+    [InlineData("marta@correo-.mx")]
+    [InlineData("josé.peña@correo.mx")]
+    [InlineData("jugadora@peña.mx")]
     public void IsValidEmail_InvalidEmail_ReturnsFalse(string email)
     {
         bool isValidEmail = AccountPolicy.IsValidEmail(email);
@@ -63,6 +74,7 @@ public sealed class TestAccountPolicy
     [InlineData("marta@example.com")]
     [InlineData("peón_ñandú")]
     [InlineData("josé.peña@correo.mx")]
+    [InlineData("jugadora@peña.mx")]
     public void IsValidLoginIdentifier_NicknameOrEmail_ReturnsTrue(string identifier)
     {
         bool isValidLoginIdentifier = AccountPolicy.IsValidLoginIdentifier(identifier);
@@ -76,5 +88,27 @@ public sealed class TestAccountPolicy
         bool isValidLoginIdentifier = AccountPolicy.IsValidLoginIdentifier(IncompleteEmail);
 
         Assert.False(isValidLoginIdentifier);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("es-MX")]
+    public void IsSupportedLanguage_SupportedLanguage_ReturnsTrue(string languageCode)
+    {
+        bool isSupportedLanguage = AccountPolicy.IsSupportedLanguage(languageCode);
+
+        Assert.True(isSupportedLanguage);
+    }
+
+    [Theory]
+    [InlineData("es")]
+    [InlineData("EN")]
+    [InlineData("fr")]
+    [InlineData(null)]
+    public void IsSupportedLanguage_OtherLanguage_ReturnsFalse(string? languageCode)
+    {
+        bool isSupportedLanguage = AccountPolicy.IsSupportedLanguage(languageCode);
+
+        Assert.False(isSupportedLanguage);
     }
 }

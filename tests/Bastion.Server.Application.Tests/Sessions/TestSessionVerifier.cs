@@ -3,6 +3,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Sessions;
+using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;
 
@@ -137,7 +138,7 @@ public sealed class TestSessionVerifier
 
     private void AddSession(string nickname)
     {
-        var account = new Account(nickname, Email);
+        Account account = AccountSampleFactory.CreatePending(nickname, Email);
         AddSessionFor(account);
     }
 

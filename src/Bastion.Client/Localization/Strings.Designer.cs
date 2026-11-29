@@ -1246,15 +1246,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your account isn't verified yet. Check your email..
-        /// </summary>
-        internal static string LoginAccountPending {
-            get {
-                return ResourceManager.GetString("LoginAccountPending", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Your account is suspended and can't sign in right now..
         /// </summary>
         internal static string LoginAccountSanctioned {
@@ -3512,5 +3503,456 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("TwoFactorCloseButton", resourceCulture);
             }
         }
+    
+        internal static string RegistrationPasswordMismatch {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordMismatch", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordWeak {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordWeak", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationInvalidData {
+            get {
+                return ResourceManager.GetString("RegistrationInvalidData", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNicknameNotAllowed {
+            get {
+                return ResourceManager.GetString("RegistrationNicknameNotAllowed", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNicknameInUse {
+            get {
+                return ResourceManager.GetString("RegistrationNicknameInUse", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTermsOutdated {
+            get {
+                return ResourceManager.GetString("RegistrationTermsOutdated", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationServerErrorTitle {
+            get {
+                return ResourceManager.GetString("RegistrationServerErrorTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationServerErrorMessage {
+            get {
+                return ResourceManager.GetString("RegistrationServerErrorMessage", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTitle {
+            get {
+                return ResourceManager.GetString("RegistrationTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationStepFormat {
+            get {
+                return ResourceManager.GetString("RegistrationStepFormat", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewCaption {
+            get {
+                return ResourceManager.GetString("RegistrationReviewCaption", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationLanguageQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationLanguageQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationBirthDateQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationBirthDateQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationBirthDateHint {
+            get {
+                return ResourceManager.GetString("RegistrationBirthDateHint", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationDayLabel {
+            get {
+                return ResourceManager.GetString("RegistrationDayLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationMonthLabel {
+            get {
+                return ResourceManager.GetString("RegistrationMonthLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationYearLabel {
+            get {
+                return ResourceManager.GetString("RegistrationYearLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationBirthDateInvalid {
+            get {
+                return ResourceManager.GetString("RegistrationBirthDateInvalid", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNicknameQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationNicknameQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNicknameHint {
+            get {
+                return ResourceManager.GetString("RegistrationNicknameHint", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNicknameInvalid {
+            get {
+                return ResourceManager.GetString("RegistrationNicknameInvalid", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationSuggestionsLabel {
+            get {
+                return ResourceManager.GetString("RegistrationSuggestionsLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationEmailQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationEmailQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationEmailHint {
+            get {
+                return ResourceManager.GetString("RegistrationEmailHint", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationEmailInvalid {
+            get {
+                return ResourceManager.GetString("RegistrationEmailInvalid", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordLabel {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordConfirmationLabel {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordConfirmationLabel", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordLengthRule {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordLengthRule", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordVarietyRule {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordVarietyRule", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationPasswordPersonalRule {
+            get {
+                return ResourceManager.GetString("RegistrationPasswordPersonalRule", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTermsQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationTermsQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTermsText {
+            get {
+                return ResourceManager.GetString("RegistrationTermsText", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTermsAccept {
+            get {
+                return ResourceManager.GetString("RegistrationTermsAccept", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationTermsRequired {
+            get {
+                return ResourceManager.GetString("RegistrationTermsRequired", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewQuestion {
+            get {
+                return ResourceManager.GetString("RegistrationReviewQuestion", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewLanguage {
+            get {
+                return ResourceManager.GetString("RegistrationReviewLanguage", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewBirthDate {
+            get {
+                return ResourceManager.GetString("RegistrationReviewBirthDate", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewNickname {
+            get {
+                return ResourceManager.GetString("RegistrationReviewNickname", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationReviewEmail {
+            get {
+                return ResourceManager.GetString("RegistrationReviewEmail", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationChangeButton {
+            get {
+                return ResourceManager.GetString("RegistrationChangeButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationCreateButton {
+            get {
+                return ResourceManager.GetString("RegistrationCreateButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationNextButton {
+            get {
+                return ResourceManager.GetString("RegistrationNextButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationBackButton {
+            get {
+                return ResourceManager.GetString("RegistrationBackButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationCancelButton {
+            get {
+                return ResourceManager.GetString("RegistrationCancelButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationDiscardTitle {
+            get {
+                return ResourceManager.GetString("RegistrationDiscardTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationDiscardMessage {
+            get {
+                return ResourceManager.GetString("RegistrationDiscardMessage", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationDiscardButton {
+            get {
+                return ResourceManager.GetString("RegistrationDiscardButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationKeepEditingButton {
+            get {
+                return ResourceManager.GetString("RegistrationKeepEditingButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationUnderAgeTitle {
+            get {
+                return ResourceManager.GetString("RegistrationUnderAgeTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationUnderAgeMessage {
+            get {
+                return ResourceManager.GetString("RegistrationUnderAgeMessage", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationEmailInUseTitle {
+            get {
+                return ResourceManager.GetString("RegistrationEmailInUseTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationEmailInUseMessage {
+            get {
+                return ResourceManager.GetString("RegistrationEmailInUseMessage", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationLogInInsteadButton {
+            get {
+                return ResourceManager.GetString("RegistrationLogInInsteadButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationUseOtherEmailButton {
+            get {
+                return ResourceManager.GetString("RegistrationUseOtherEmailButton", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationOutcomeUnknownTitle {
+            get {
+                return ResourceManager.GetString("RegistrationOutcomeUnknownTitle", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationOutcomeUnknownMessage {
+            get {
+                return ResourceManager.GetString("RegistrationOutcomeUnknownMessage", resourceCulture);
+            }
+        }
+
+        internal static string VerificationTitle {
+            get {
+                return ResourceManager.GetString("VerificationTitle", resourceCulture);
+            }
+        }
+
+        internal static string VerificationSentFormat {
+            get {
+                return ResourceManager.GetString("VerificationSentFormat", resourceCulture);
+            }
+        }
+
+        internal static string VerificationNotSentFormat {
+            get {
+                return ResourceManager.GetString("VerificationNotSentFormat", resourceCulture);
+            }
+        }
+
+        internal static string VerificationCodeLabel {
+            get {
+                return ResourceManager.GetString("VerificationCodeLabel", resourceCulture);
+            }
+        }
+
+        internal static string VerificationCodeMalformed {
+            get {
+                return ResourceManager.GetString("VerificationCodeMalformed", resourceCulture);
+            }
+        }
+
+        internal static string VerificationVerifyButton {
+            get {
+                return ResourceManager.GetString("VerificationVerifyButton", resourceCulture);
+            }
+        }
+
+        internal static string VerificationResendButton {
+            get {
+                return ResourceManager.GetString("VerificationResendButton", resourceCulture);
+            }
+        }
+
+        internal static string VerificationLaterButton {
+            get {
+                return ResourceManager.GetString("VerificationLaterButton", resourceCulture);
+            }
+        }
+
+        internal static string VerificationCodeRejected {
+            get {
+                return ResourceManager.GetString("VerificationCodeRejected", resourceCulture);
+            }
+        }
+
+        internal static string VerificationCodeExpired {
+            get {
+                return ResourceManager.GetString("VerificationCodeExpired", resourceCulture);
+            }
+        }
+
+        internal static string VerificationResent {
+            get {
+                return ResourceManager.GetString("VerificationResent", resourceCulture);
+            }
+        }
+
+        internal static string VerificationResendFailed {
+            get {
+                return ResourceManager.GetString("VerificationResendFailed", resourceCulture);
+            }
+        }
+
+        internal static string VerificationResendWaitFormat {
+            get {
+                return ResourceManager.GetString("VerificationResendWaitFormat", resourceCulture);
+            }
+        }
+
+        internal static string VerificationAccountNotPending {
+            get {
+                return ResourceManager.GetString("VerificationAccountNotPending", resourceCulture);
+            }
+        }
+
+        internal static string VerificationOutcomeUnknown {
+            get {
+                return ResourceManager.GetString("VerificationOutcomeUnknown", resourceCulture);
+            }
+        }
+
+        internal static string VerificationServerError {
+            get {
+                return ResourceManager.GetString("VerificationServerError", resourceCulture);
+            }
+        }
+
+        internal static string LoginAccountVerified {
+            get {
+                return ResourceManager.GetString("LoginAccountVerified", resourceCulture);
+            }
+        }
+
+        internal static string VerificationSentToNicknameFormat {
+            get {
+                return ResourceManager.GetString("VerificationSentToNicknameFormat", resourceCulture);
+            }
+        }
+
     }
 }

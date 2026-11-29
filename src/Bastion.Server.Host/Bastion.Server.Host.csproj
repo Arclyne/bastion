@@ -26,6 +26,7 @@
     <ItemGroup>
         <None Update="ServiceModel.config" CopyToOutputDirectory="PreserveNewest" />
         <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+        <None Update="appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
         <None Update="log4net.config" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

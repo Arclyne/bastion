@@ -1,0 +1,505 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Bastion.Domain.Accounts;
+using Bastion.Domain.Auditing;
+using Bastion.Domain.Chat;
+using Bastion.Domain.Common;
+using Bastion.Domain.Sessions;
+using Bastion.Domain.Statistics;
+using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Security;
+using log4net;
+
+namespace Bastion.Server.Application.Registrations;
+
+/// <inheritdoc/>
+public sealed class AccountRegistrationService : IAccountRegistrationService
+{
+    private const int MaximumFriendCodeDraws = 10;
+    private const string FieldSeparator = ",";
+    private const string FriendCodeTakenMessage = "Another account took the drawn friend code first.";
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(AccountRegistrationService));
+    private static readonly int _resendIntervalSeconds = (int)VerificationCodePolicy.ResendInterval.TotalSeconds;
+    private static readonly RegistrationField[] _noRejectedFields = [];
+    private static readonly string[] _noSuggestions = [];
+    private static readonly RegistrationRejection _nicknameNotAllowed = new RegistrationRejection(
+        RegistrationProblem.NicknameNotAllowed,
+        _noRejectedFields,
+        _noSuggestions);
+    private static readonly RegistrationRejection _emailInUse = new RegistrationRejection(
+        RegistrationProblem.EmailInUse,
+        _noRejectedFields,
+        _noSuggestions);
+    private static readonly RegistrationRejection _outdatedTerms = new RegistrationRejection(
+        RegistrationProblem.OutdatedTerms,
+        _noRejectedFields,
+        _noSuggestions);
+
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly RegistrationGenerators _generators;
+    private readonly IVerificationEmailSender _emailSender;
+
+    public AccountRegistrationService(
+        IUnitOfWork unitOfWork,
+        RegistrationGenerators generators,
+        IVerificationEmailSender emailSender)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(generators);
+        ArgumentNullException.ThrowIfNull(emailSender);
+
+        _unitOfWork = unitOfWork;
+        _generators = generators;
+        _emailSender = emailSender;
+    }
+
+    /// <inheritdoc/>
+    public VerificationCodeDelivery Register(AccessAttempt attempt, RegistrationForm form)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(form);
+
+        string normalizedEmail = form.Email.ToLowerInvariant();
+        RejectUnacceptableForm(form, normalizedEmail, attempt);
+        Account account = CreatePendingAccount(form, normalizedEmail, attempt.OccurredAt);
+        GeneratedToken generatedCode = _generators.VerificationCodeGenerator.Generate();
+        Action register = () => SaveNewAccount(account, generatedCode.TokenHash);
+        try
+        {
+            _unitOfWork.RunInTransaction(register);
+        }
+        catch (DuplicateAccountFieldException ex)
+        {
+            throw RejectDuplicateField(ex, form.Nickname, attempt);
+        }
+
+        VerificationCodeDelivery delivery = SendVerificationCode(account, generatedCode.Token, attempt.OccurredAt);
+        AccessLogResult result = delivery == VerificationCodeDelivery.Sent
+            ? AccessLogResult.RegistrationSucceeded
+            : AccessLogResult.RegistrationMailFailed;
+        RecordAccessLog(result, attempt, account.AccountId);
+        return delivery;
+    }
+
+    /// <inheritdoc/>
+    public void VerifyEmail(AccessAttempt attempt, string enteredCode)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(enteredCode);
+
+        if (!VerificationCodePolicy.IsValid(enteredCode))
+        {
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+
+        Account account = FindPendingAccount(attempt.EnteredIdentifier);
+        VerificationCode pendingCode = FindPendingCode(account.AccountId);
+        try
+        {
+            RedeemEnteredCode(account, pendingCode, enteredCode, attempt);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"Another request changed the verification code first. AccountId={account.AccountId}", ex);
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+    }
+
+    /// <inheritdoc/>
+    public VerificationCodeDelivery ResendVerificationCode(AccessAttempt attempt)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+
+        Account account = FindPendingAccount(attempt.EnteredIdentifier);
+        int remainingSeconds = account.GetRemainingResendSeconds(attempt.OccurredAt);
+        if (remainingSeconds > 0)
+        {
+            throw new VerificationResendThrottledException(remainingSeconds);
+        }
+
+        GeneratedToken generatedCode = _generators.VerificationCodeGenerator.Generate();
+        DateTime? previousSentAt = account.LastVerificationSentAt;
+        Action resendVerificationCode = () => ReplacePendingCode(account, generatedCode.TokenHash, attempt.OccurredAt);
+        try
+        {
+            _unitOfWork.RunInTransaction(resendVerificationCode);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"Another request changed the verification code first. AccountId={account.AccountId}", ex);
+            throw new VerificationResendThrottledException(_resendIntervalSeconds);
+        }
+
+        VerificationCodeDelivery delivery = DeliverVerificationCode(account, generatedCode.Token);
+        if (delivery == VerificationCodeDelivery.NotSent)
+        {
+            account.RevertVerificationSent(previousSentAt);
+            _unitOfWork.SaveChanges();
+        }
+
+        return delivery;
+    }
+
+    private void RejectUnacceptableForm(RegistrationForm form, string email, AccessAttempt attempt)
+    {
+        IReadOnlyList<RegistrationField> invalidFields = ListInvalidFields(form, email, attempt.OccurredAt);
+        if (invalidFields.Count > 0)
+        {
+            LogRejectedData(invalidFields, attempt.Connection);
+            var invalidData = new RegistrationRejection(RegistrationProblem.InvalidData, invalidFields, _noSuggestions);
+            AccessAttempt recordedAttempt = HideIdentifierWhenBirthDateRejected(invalidFields, attempt);
+            throw Reject(invalidData, recordedAttempt);
+        }
+
+        if (HasBannedNicknameTerm(form.Nickname))
+        {
+            throw Reject(_nicknameNotAllowed, attempt);
+        }
+
+        if (_unitOfWork.Accounts.IsNicknameTaken(form.Nickname))
+        {
+            throw RejectTakenNickname(form.Nickname, attempt);
+        }
+
+        if (_unitOfWork.Accounts.IsEmailTaken(email))
+        {
+            throw Reject(_emailInUse, attempt);
+        }
+
+        if (form.TermsVersion != TermsOfUse.CurrentVersion)
+        {
+            throw Reject(_outdatedTerms, attempt);
+        }
+    }
+
+    private static IReadOnlyList<RegistrationField> ListInvalidFields(RegistrationForm form, string email, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        List<RegistrationField> invalidFields = [];
+        if (!AccountPolicy.IsSupportedLanguage(form.PreferredLanguage))
+        {
+            invalidFields.Add(RegistrationField.PreferredLanguage);
+        }
+
+        if (!IsBirthDateAccepted(form.BirthDate, today))
+        {
+            invalidFields.Add(RegistrationField.BirthDate);
+        }
+
+        if (!AccountPolicy.IsValidNickname(form.Nickname))
+        {
+            invalidFields.Add(RegistrationField.Nickname);
+        }
+
+        if (!AccountPolicy.IsValidEmail(email))
+        {
+            invalidFields.Add(RegistrationField.Email);
+        }
+
+        if (!IsPasswordAccepted(form.Password, form.Nickname, email))
+        {
+            invalidFields.Add(RegistrationField.Password);
+        }
+
+        if (!AccountPolicy.IsSupportedLanguage(form.TermsLanguage))
+        {
+            invalidFields.Add(RegistrationField.TermsLanguage);
+        }
+
+        return invalidFields;
+    }
+
+    private static bool IsBirthDateAccepted(DateOnly birthDate, DateOnly today)
+    {
+        bool isBirthDateAccepted = birthDate <= today;
+        if (isBirthDateAccepted)
+        {
+            isBirthDateAccepted = AgePolicy.IsOldEnough(birthDate, today)
+                && AgePolicy.IsUnderAgeLimit(birthDate, today);
+        }
+
+        return isBirthDateAccepted;
+    }
+
+    private static bool IsPasswordAccepted(string password, string nickname, string email)
+    {
+        PasswordShortfalls shortfalls = PasswordPolicy.FindShortfalls(password, nickname, email);
+        return shortfalls == PasswordShortfalls.None;
+    }
+
+    private static void LogRejectedData(IReadOnlyList<RegistrationField> invalidFields, ClientConnection connection)
+    {
+        string fieldNames = string.Join(FieldSeparator, invalidFields);
+        string message = $"The client sent data the server rejects. Fields={fieldNames}; "
+            + $"ClientVersion={connection.ClientVersion}; IpAddress={connection.IpAddress}";
+        _logger.Warn(message);
+    }
+
+    private static AccessAttempt HideIdentifierWhenBirthDateRejected(
+        IReadOnlyList<RegistrationField> invalidFields,
+        AccessAttempt attempt)
+    {
+        if (!invalidFields.Contains(RegistrationField.BirthDate))
+        {
+            return attempt;
+        }
+
+        return new AccessAttempt(string.Empty, attempt.Connection, attempt.OccurredAt);
+    }
+
+    private bool HasBannedNicknameTerm(string nickname)
+    {
+        IReadOnlyList<string> nicknameTerms = _unitOfWork.BannedWords.ListNicknameTerms();
+        return ChatWordFilter.HasBannedTerm(nickname, nicknameTerms);
+    }
+
+    private RegistrationRejectedException RejectTakenNickname(string nickname, AccessAttempt attempt)
+    {
+        IReadOnlyList<string> suggestions = ListNicknameSuggestions(nickname);
+        var nicknameInUse = new RegistrationRejection(
+            RegistrationProblem.NicknameInUse,
+            _noRejectedFields,
+            suggestions);
+        return Reject(nicknameInUse, attempt);
+    }
+
+    private List<string> ListNicknameSuggestions(string nickname)
+    {
+        IEnumerable<string> freeNicknames = NicknameSuggestionPolicy.ListCandidates(nickname)
+            .Where(candidate => !_unitOfWork.Accounts.IsNicknameTaken(candidate))
+            .Take(NicknameSuggestionPolicy.SuggestionCount);
+        return [.. freeNicknames];
+    }
+
+    private RegistrationRejectedException Reject(RegistrationRejection rejection, AccessAttempt attempt)
+    {
+        RecordAccessLog(AccessLogResult.RegistrationRejected, attempt, accountId: null);
+        return new RegistrationRejectedException(rejection);
+    }
+
+    private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int? accountId)
+    {
+        var accessLog = new AccessLog(result, attempt, accountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
+        _unitOfWork.SaveChanges();
+        string message = $"Registration step processed. Result={result}; AccountId={accountId}";
+        bool isSuccess = result is AccessLogResult.RegistrationSucceeded or AccessLogResult.AccountVerified;
+        if (isSuccess)
+        {
+            _logger.Info(message);
+            return;
+        }
+
+        _logger.Warn(message);
+    }
+
+    private Account CreatePendingAccount(RegistrationForm form, string email, DateTime now)
+    {
+        string friendCode = CreateFreeFriendCode();
+        NewPlayerAccount registration = ToNewPlayerAccount(form, email, friendCode);
+        var account = new Account(registration, now);
+        HashedPassword hashedPassword = _generators.PasswordHasher.HashNewPassword(form.Password);
+        account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
+        return account;
+    }
+
+    private string CreateFreeFriendCode()
+    {
+        for (int draw = 0; draw < MaximumFriendCodeDraws; draw++)
+        {
+            string friendCode = _generators.FriendCodeGenerator.CreateCode();
+            if (!_unitOfWork.Accounts.IsFriendCodeTaken(friendCode))
+            {
+                return friendCode;
+            }
+        }
+
+        throw new FriendCodeUnavailableException();
+    }
+
+    private static NewPlayerAccount ToNewPlayerAccount(RegistrationForm form, string email, string friendCode)
+    {
+        var terms = new TermsAcceptance(form.TermsVersion, form.TermsLanguage);
+        return new NewPlayerAccount
+        {
+            Nickname = form.Nickname,
+            Email = email,
+            BirthDate = form.BirthDate,
+            PreferredLanguage = form.PreferredLanguage,
+            FriendCode = friendCode,
+            Terms = terms,
+        };
+    }
+
+    private void SaveNewAccount(Account account, byte[] codeHash)
+    {
+        _unitOfWork.Accounts.Add(account);
+        _unitOfWork.SaveChanges();
+        IReadOnlyList<byte> activeGameModeIds = _unitOfWork.GameModes.ListActiveGameModeIds();
+        foreach (byte gameModeId in activeGameModeIds)
+        {
+            var modeStatistic = ModeStatistic.StartFor(account.AccountId, gameModeId);
+            _unitOfWork.ModeStatistics.Add(modeStatistic);
+        }
+
+        var verificationCode = VerificationCode.IssueForRegistration(account.AccountId, codeHash, account.RegisteredAt);
+        _unitOfWork.VerificationCodes.Add(verificationCode);
+        _unitOfWork.SaveChanges();
+    }
+
+    private Exception RejectDuplicateField(
+        DuplicateAccountFieldException duplicate,
+        string nickname,
+        AccessAttempt attempt)
+    {
+        Exception rejection;
+        switch (duplicate.Field)
+        {
+            case AccountUniqueField.Nickname:
+                rejection = RejectTakenNickname(nickname, attempt);
+                break;
+            case AccountUniqueField.Email:
+                rejection = Reject(_emailInUse, attempt);
+                break;
+            case AccountUniqueField.FriendCode:
+                rejection = new FriendCodeUnavailableException(FriendCodeTakenMessage, duplicate);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(duplicate),
+                    duplicate.Field,
+                    "The duplicated account field is not supported.");
+        }
+
+        return rejection;
+    }
+
+    private VerificationCodeDelivery SendVerificationCode(Account account, string code, DateTime now)
+    {
+        VerificationCodeDelivery delivery = DeliverVerificationCode(account, code);
+        if (delivery == VerificationCodeDelivery.Sent)
+        {
+            account.RecordVerificationSent(now);
+            _unitOfWork.SaveChanges();
+        }
+
+        return delivery;
+    }
+
+    private VerificationCodeDelivery DeliverVerificationCode(Account account, string code)
+    {
+        string recipient = RequireEmail(account);
+        var verificationEmail = new VerificationEmail
+        {
+            Recipient = recipient,
+            Nickname = account.Nickname,
+            Code = code,
+            Language = account.PreferredLanguage,
+        };
+        try
+        {
+            _emailSender.Send(verificationEmail);
+        }
+        catch (VerificationEmailException ex)
+        {
+            _logger.Error($"The verification email could not be delivered. AccountId={account.AccountId}", ex);
+            return VerificationCodeDelivery.NotSent;
+        }
+
+        return VerificationCodeDelivery.Sent;
+    }
+
+    private static string RequireEmail(Account account)
+    {
+        if (account.Email is not string email)
+        {
+            throw new InvalidOperationException($"A registered account has an email. AccountId={account.AccountId}");
+        }
+
+        return email;
+    }
+
+    private Account FindPendingAccount(string identifier)
+    {
+        Lookup<Account> foundAccount = _unitOfWork.Accounts.FindByLoginIdentifier(identifier);
+        if (!foundAccount.IsFound)
+        {
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+
+        Account account = foundAccount.GetValue();
+        if (account.AccountStatus != AccountStatus.Pending)
+        {
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+
+        return account;
+    }
+
+    private VerificationCode FindPendingCode(int accountId)
+    {
+        IReadOnlyList<VerificationCode> pendingCodes = ListPendingRegistrationCodes(accountId);
+        if (!pendingCodes.Any())
+        {
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+
+        return pendingCodes.First();
+    }
+
+    private IReadOnlyList<VerificationCode> ListPendingRegistrationCodes(int accountId)
+    {
+        return _unitOfWork.VerificationCodes.ListPending(accountId, VerificationPurpose.Registration);
+    }
+
+    private void RedeemEnteredCode(
+        Account account,
+        VerificationCode pendingCode,
+        string enteredCode,
+        AccessAttempt attempt)
+    {
+        byte[] enteredCodeHash = _generators.VerificationCodeGenerator.Hash(enteredCode);
+        if (!pendingCode.IsCodeHashCorrect(enteredCodeHash))
+        {
+            pendingCode.RecordFailedAttempt();
+            _unitOfWork.SaveChanges();
+            throw new VerificationRejectedException(VerificationRejection.Invalid);
+        }
+
+        if (pendingCode.IsExpiredAt(attempt.OccurredAt))
+        {
+            pendingCode.Invalidate();
+            _unitOfWork.SaveChanges();
+            throw new VerificationRejectedException(VerificationRejection.Expired);
+        }
+
+        Action activateAccount = () => ActivateAccount(account, pendingCode, attempt);
+        _unitOfWork.RunInTransaction(activateAccount);
+    }
+
+    private void ActivateAccount(Account account, VerificationCode pendingCode, AccessAttempt attempt)
+    {
+        account.Activate();
+        pendingCode.MarkUsed();
+        RecordAccessLog(AccessLogResult.AccountVerified, attempt, account.AccountId);
+    }
+
+    private void ReplacePendingCode(Account account, byte[] codeHash, DateTime issuedAt)
+    {
+        account.RecordVerificationSent(issuedAt);
+        IReadOnlyList<VerificationCode> replacedCodes = ListPendingRegistrationCodes(account.AccountId);
+        foreach (VerificationCode replacedCode in replacedCodes)
+        {
+            replacedCode.Invalidate();
+        }
+
+        _unitOfWork.SaveChanges();
+        var newCode = VerificationCode.IssueForRegistration(account.AccountId, codeHash, issuedAt);
+        _unitOfWork.VerificationCodes.Add(newCode);
+        _unitOfWork.SaveChanges();
+    }
+}

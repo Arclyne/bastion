@@ -5,6 +5,8 @@ namespace Bastion.Server.Application.Ranking;
 
 public interface IModeStatisticRepository
 {
+    void Add(ModeStatistic modeStatistic);
+
     int CountQualified(RankingFilter filter);
 
     IReadOnlyList<ModeStatistic> ListQualifiedPage(RankingFilter filter, int skippedCount, int pageSize);

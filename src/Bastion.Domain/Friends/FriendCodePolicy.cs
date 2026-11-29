@@ -9,10 +9,10 @@ namespace Bastion.Domain.Friends;
 public static class FriendCodePolicy
 {
     public const int Length = 6;
+    public const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     private const int SeparatorPosition = 2;
     private const char Separator = '-';
-    private const string Alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     private static readonly Regex _friendCodePattern = TextPattern.Create($"^[{Alphabet}]{{{Length}}}$");
 

@@ -5,6 +5,8 @@ namespace Bastion.Domain.Sessions;
 public sealed record ClientConnection
 {
     public const int MaximumIpAddressLength = 45;
+    public const int MaximumDeviceFingerprintLength = 128;
+    public const int MaximumClientVersionLength = 20;
 
     public ClientConnection(string ipAddress, string deviceFingerprint, string clientVersion)
     {

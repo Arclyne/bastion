@@ -1,4 +1,5 @@
 using System;
+using System.Security.Cryptography;
 
 namespace Bastion.Domain.Accounts;
 
@@ -39,10 +40,31 @@ public class VerificationCode
 
     public VerificationStatus Status { get; private set; }
 
+    public static VerificationCode IssueForRegistration(int accountId, byte[] codeHash, DateTime issuedAt)
+    {
+        ArgumentNullException.ThrowIfNull(codeHash);
+
+        DateTime expiresAt = issuedAt + VerificationCodePolicy.RegistrationValidity;
+        var ticket = new VerificationTicket(codeHash, issuedAt, expiresAt);
+        return new VerificationCode(accountId, VerificationPurpose.Registration, ticket);
+    }
+
     public bool IsUsableAt(DateTime now)
     {
         bool isPending = Status == VerificationStatus.Pending;
         return isPending && ExpiresAt > now;
+    }
+
+    public bool IsCodeHashCorrect(byte[] enteredCodeHash)
+    {
+        ArgumentNullException.ThrowIfNull(enteredCodeHash);
+
+        return CryptographicOperations.FixedTimeEquals(CodeHash, enteredCodeHash);
+    }
+
+    public bool IsExpiredAt(DateTime now)
+    {
+        return now >= ExpiresAt;
     }
 
     public int GetRemainingAttempts()

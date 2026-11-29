@@ -1,6 +1,8 @@
+using System;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Auditing;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.GameModes;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Ranking;
@@ -27,7 +29,12 @@ public interface IUnitOfWork
     IMessageRepository Messages { get; }
 
     IVerificationCodeRepository VerificationCodes { get; }
+
+    IGameModeRepository GameModes { get; }
+
     IModeStatisticRepository ModeStatistics { get; }
 
     void SaveChanges();
+
+    void RunInTransaction(Action transactionalWork);
 }

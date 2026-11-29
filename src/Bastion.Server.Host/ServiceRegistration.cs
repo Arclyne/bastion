@@ -7,6 +7,7 @@ using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Ranking;
+using Bastion.Server.Application.Registrations;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
@@ -16,6 +17,7 @@ using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.PrivateChat;
+using Bastion.Server.Host.Registrations;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Sessions;
 using CoreWCF.Configuration;
@@ -59,6 +61,7 @@ public static class ServiceRegistration
         services.AddScoped<IRoomSettingsValidator, RoomSettingsValidator>();
         services.AddScoped<IRoomMatchService, RoomMatchService>();
         services.AddScoped<IRankingService, RankingService>();
+        services.AddScoped<IAccountRegistrationService, AccountRegistrationService>();
         services.AddSingleton<IMatchmakingQueue, MatchmakingQueue>();
         services.AddSingleton<IRoomRegistry, RoomRegistry>();
         services.AddSingleton<IRoomKeeper, RoomKeeper>();
@@ -71,6 +74,7 @@ public static class ServiceRegistration
         services.AddSingleton<IPrivateChatRoom, PrivateChatRoom>();
         services.AddSingleton<IMatchmakingDispatcher, MatchmakingDispatcher>();
         services.AddSingleton<IMatchGate, MatchGate>();
+        services.AddSingleton<RegistrationGenerators>();
         return services;
     }
 
@@ -107,6 +111,7 @@ public static class ServiceRegistration
         services.AddTransient<ConversationService>();
         services.AddTransient<RoomService>();
         services.AddTransient<LeaderboardService>();
+        services.AddTransient<RegistrationService>();
         return services;
     }
 
@@ -124,6 +129,7 @@ public static class ServiceRegistration
         serviceBuilder.AddService<ConversationService>();
         serviceBuilder.AddService<RoomService>();
         serviceBuilder.AddService<LeaderboardService>();
+        serviceBuilder.AddService<RegistrationService>();
         return serviceBuilder;
     }
 

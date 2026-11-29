@@ -383,7 +383,7 @@ public sealed class TestLoginService
 
     private Account AddPendingAccount(string nickname)
     {
-        var account = new Account(nickname, Email);
+        Account account = AccountSampleFactory.CreatePending(nickname, Email);
         byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
         account.ChangePassword(passwordHash, _salt);
         _unitOfWork.AccountRepository.AddAccount(account);

@@ -17,4 +17,12 @@ public interface IAccountRepository
     IReadOnlyList<PlayerIdentity> ListPlayerIdentities(IReadOnlyCollection<int> accountIds);
 
     IReadOnlyList<PlayerIdentity> SearchPlayerIdentities(string nicknamePrefix, int limit);
+
+    bool IsNicknameTaken(string nickname);
+
+    bool IsEmailTaken(string email);
+
+    bool IsFriendCodeTaken(string friendCode);
+
+    void Add(Account account);
 }

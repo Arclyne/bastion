@@ -1,0 +1,64 @@
+using System;
+using Bastion.Domain.Auditing;
+using Bastion.Server.Application.Friends;
+
+namespace Bastion.Server.Application.Registrations;
+
+/// <summary>
+/// Signs new players up: creates their pending account, emails them a verification code, and activates the account
+/// when the player enters that code.
+/// </summary>
+public interface IAccountRegistrationService
+{
+    /// <summary>
+    /// Checks every answer of the sign-up form again, creates the pending account with its mode statistics and its
+    /// verification code in one transaction, and emails the code. Every rejection and every new account is
+    /// recorded in the access log.
+    /// </summary>
+    /// <param name="attempt">
+    /// The email the player entered, the connection it came from and the time of the attempt.
+    /// </param>
+    /// <param name="form">The answers the player gave in the sign-up questionnaire.</param>
+    /// <returns>Whether the email service accepted the verification code; the account exists either way.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attempt"/> or <paramref name="form"/> is null.
+    /// </exception>
+    /// <exception cref="RegistrationRejectedException">
+    /// An answer is not valid, the nickname is not allowed or is taken, the email is taken, or the accepted terms are
+    /// not the current ones; the exception says which, with the rejected fields and the nickname suggestions.
+    /// </exception>
+    /// <exception cref="FriendCodeUnavailableException">No free friend code was found for the new account.</exception>
+    VerificationCodeDelivery Register(AccessAttempt attempt, RegistrationForm form);
+
+    /// <summary>
+    /// Activates a pending account with the code that was emailed to it. A wrong code counts toward the attempts
+    /// the code allows.
+    /// </summary>
+    /// <param name="attempt">
+    /// The nickname or email of the account, the connection it came from and the time of the attempt.
+    /// </param>
+    /// <param name="enteredCode">The code the player entered.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="attempt"/> or <paramref name="enteredCode"/> is null.
+    /// </exception>
+    /// <exception cref="VerificationRejectedException">
+    /// The code is wrong or no pending account matches the identifier, which answer the same; or the code is right
+    /// but expired.
+    /// </exception>
+    void VerifyEmail(AccessAttempt attempt, string enteredCode);
+
+    /// <summary>
+    /// Replaces the pending code of an account with a new one and emails it, once the resend interval has passed
+    /// since the last code was sent.
+    /// </summary>
+    /// <param name="attempt">
+    /// The nickname or email of the account, the connection it came from and the time of the attempt.
+    /// </param>
+    /// <returns>Whether the email service accepted the new code.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="attempt"/> is null.</exception>
+    /// <exception cref="VerificationRejectedException">No pending account matches the identifier.</exception>
+    /// <exception cref="VerificationResendThrottledException">
+    /// The last code was sent too recently; the exception says how many seconds are left.
+    /// </exception>
+    VerificationCodeDelivery ResendVerificationCode(AccessAttempt attempt);
+}

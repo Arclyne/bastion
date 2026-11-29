@@ -2,6 +2,7 @@ using System;
 using Bastion.Domain.Accounts;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;
 
@@ -145,7 +146,7 @@ public sealed class TestFriendPresenceService
 
     private Account AddAccount(string nickname)
     {
-        var account = new Account(nickname, Email);
+        Account account = AccountSampleFactory.CreatePending(nickname, Email);
         _unitOfWork.AccountRepository.AddAccount(account);
         return account;
     }

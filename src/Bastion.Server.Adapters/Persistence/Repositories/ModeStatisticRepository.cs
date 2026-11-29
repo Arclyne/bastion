@@ -18,6 +18,13 @@ public sealed class ModeStatisticRepository : IModeStatisticRepository
         _context = context;
     }
 
+    public void Add(ModeStatistic modeStatistic)
+    {
+        ArgumentNullException.ThrowIfNull(modeStatistic);
+
+        _context.ModeStatistics.Add(modeStatistic);
+    }
+
     public int CountQualified(RankingFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);

@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using Bastion.Contracts.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
@@ -15,8 +16,10 @@ public static class LoginTranslator
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(ipAddress);
 
-        string deviceFingerprint = device.DeviceFingerprint ?? string.Empty;
-        string clientVersion = device.ClientVersion ?? string.Empty;
+        string deviceFingerprint = CleanClientText(
+            device.DeviceFingerprint,
+            ClientConnection.MaximumDeviceFingerprintLength);
+        string clientVersion = CleanClientText(device.ClientVersion, ClientConnection.MaximumClientVersionLength);
         return new ClientConnection(ipAddress, deviceFingerprint, clientVersion);
     }
 
@@ -59,6 +62,21 @@ public static class LoginTranslator
             LockMinutes = rejection.LockMinutes,
         };
         return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    private static string CleanClientText(string? receivedText, int maximumLength)
+    {
+        string text = receivedText ?? string.Empty;
+        var cleanText = new StringBuilder(maximumLength);
+        foreach (char character in text)
+        {
+            if (!char.IsControl(character) && cleanText.Length < maximumLength)
+            {
+                cleanText.Append(character);
+            }
+        }
+
+        return cleanText.ToString();
     }
 
     private static RestrictionReason ToReason(AccountRestriction restriction)

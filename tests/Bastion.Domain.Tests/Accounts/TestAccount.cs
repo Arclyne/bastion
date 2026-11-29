@@ -20,9 +20,19 @@ public sealed class TestAccount
     private const long EarlierTimeStep = ConfirmedTimeStep - 1;
     private const long LaterTimeStep = ConfirmedTimeStep + 1;
     private const string GuestNickname = "guest_4821";
+    private const string FriendCode = "MRT4KQ";
+    private const int MinutesAfterSending = 2;
+    private const int ThreeMinutesInSeconds = 180;
+    private const int NoSecondsLeft = 0;
+    private const int OneSecondLeft = 1;
+    private const int HalfSecondMilliseconds = 500;
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _storedSecret = [7, 7, 7];
+    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
+    private static readonly TermsAcceptance _terms = new TermsAcceptance(
+        TermsOfUse.CurrentVersion,
+        AccountPolicy.SpanishLanguageCode);
 
     [Fact]
     public void Activate_ActiveAccount_ThrowsInvalidOperationException()
@@ -192,6 +202,100 @@ public sealed class TestAccount
         Assert.Equal(AccountType.Guest, guest.AccountType);
     }
 
+    [Fact]
+    public void Constructor_NewPlayerAccount_StartsPending()
+    {
+        NewPlayerAccount registration = CreateNewPlayerAccount(Nickname);
+
+        var account = new Account(registration, _now);
+
+        Assert.Equal(AccountStatus.Pending, account.AccountStatus);
+    }
+
+    [Fact]
+    public void Constructor_NewPlayerAccount_RecordsTermsAcceptance()
+    {
+        NewPlayerAccount registration = CreateNewPlayerAccount(Nickname);
+        (string? Version, string? Language, DateTime? AcceptedAt) expectedTerms =
+            (TermsOfUse.CurrentVersion, AccountPolicy.SpanishLanguageCode, _now);
+
+        var account = new Account(registration, _now);
+
+        (string? Version, string? Language, DateTime? AcceptedAt) terms =
+            (account.TermsVersion, account.TermsLanguage, account.TermsAcceptedAt);
+        Assert.Equal(expectedTerms, terms);
+    }
+
+    [Fact]
+    public void GetRemainingResendSeconds_NoCodeSent_ReturnsZero()
+    {
+        Account account = CreatePendingAccount();
+
+        int remainingSeconds = account.GetRemainingResendSeconds(_now);
+
+        Assert.Equal(NoSecondsLeft, remainingSeconds);
+    }
+
+    [Fact]
+    public void GetRemainingResendSeconds_TwoMinutesAfterSending_ReturnsThreeMinutes()
+    {
+        Account account = CreatePendingAccount();
+        account.RecordVerificationSent(_now);
+        DateTime twoMinutesLater = _now.AddMinutes(MinutesAfterSending);
+
+        int remainingSeconds = account.GetRemainingResendSeconds(twoMinutesLater);
+
+        Assert.Equal(ThreeMinutesInSeconds, remainingSeconds);
+    }
+
+    [Fact]
+    public void GetRemainingResendSeconds_PartialSecondLeft_RoundsUp()
+    {
+        Account account = CreatePendingAccount();
+        account.RecordVerificationSent(_now);
+        DateTime resendAllowedAt = _now.Add(VerificationCodePolicy.ResendInterval);
+        DateTime halfSecondBeforeResend = resendAllowedAt.AddMilliseconds(-HalfSecondMilliseconds);
+
+        int remainingSeconds = account.GetRemainingResendSeconds(halfSecondBeforeResend);
+
+        Assert.Equal(OneSecondLeft, remainingSeconds);
+    }
+
+    [Fact]
+    public void GetRemainingResendSeconds_AtResendInterval_ReturnsZero()
+    {
+        Account account = CreatePendingAccount();
+        account.RecordVerificationSent(_now);
+        DateTime resendAllowedAt = _now.Add(VerificationCodePolicy.ResendInterval);
+
+        int remainingSeconds = account.GetRemainingResendSeconds(resendAllowedAt);
+
+        Assert.Equal(NoSecondsLeft, remainingSeconds);
+    }
+
+    [Fact]
+    public void RecordVerificationSent_TimeWithMilliseconds_KeepsWholeSeconds()
+    {
+        Account account = CreatePendingAccount();
+        DateTime withMilliseconds = _now.AddMilliseconds(HalfSecondMilliseconds);
+
+        account.RecordVerificationSent(withMilliseconds);
+
+        Assert.Equal(_now, account.LastVerificationSentAt);
+    }
+
+    [Fact]
+    public void RevertVerificationSent_EarlierSendTime_RestoresIt()
+    {
+        Account account = CreatePendingAccount();
+        DateTime laterSend = _now.AddMinutes(MinutesAfterSending);
+        account.RecordVerificationSent(laterSend);
+
+        account.RevertVerificationSent(_now);
+
+        Assert.Equal(_now, account.LastVerificationSentAt);
+    }
+
     private static Account CreateTwoFactorAccount()
     {
         Account account = CreateActiveAccount();
@@ -210,9 +314,28 @@ public sealed class TestAccount
 
     private static Account CreateActiveAccount()
     {
-        var account = new Account(Nickname, Email);
+        Account account = CreatePendingAccount();
         account.Activate();
         return account;
+    }
+
+    private static Account CreatePendingAccount()
+    {
+        NewPlayerAccount registration = CreateNewPlayerAccount(Nickname);
+        return new Account(registration, _now);
+    }
+
+    private static NewPlayerAccount CreateNewPlayerAccount(string nickname)
+    {
+        return new NewPlayerAccount
+        {
+            Nickname = nickname,
+            Email = Email,
+            BirthDate = _birthDate,
+            PreferredLanguage = AccountPolicy.SpanishLanguageCode,
+            FriendCode = FriendCode,
+            Terms = _terms,
+        };
     }
 
     private static void RecordFailures(Account account, int failureCount)

@@ -269,7 +269,7 @@ public sealed class LoginView : ScreenView
         }
     }
 
-    private static Button CreateCreateAccountButton()
+    private Button CreateCreateAccountButton()
     {
         Button button = ViewFactory.CreateButton(
             nameof(Strings.LoginCreateAccountButton),
@@ -277,6 +277,7 @@ public sealed class LoginView : ScreenView
             SecondaryButtonHeight);
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
         BindEnabledToIdle(button);
+        button.Click += (_, _) => _viewModel.OpenRegistration();
         return button;
     }
 

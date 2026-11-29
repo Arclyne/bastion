@@ -287,7 +287,7 @@ public sealed class TestTwoFactorSettingsService
 
     private Account AddActiveAccount()
     {
-        var account = new Account(Nickname, Email);
+        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
         byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
         account.ChangePassword(passwordHash, _salt);
         account.Activate();

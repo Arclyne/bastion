@@ -1,0 +1,440 @@
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using Bastion.Client.Localization;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Screens;
+using Bastion.Client.Screens.Registration;
+using Bastion.Client.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Client.Tests.Screens.Registration;
+
+public sealed class TestEmailVerificationViewModel
+{
+    private const string PendingEmail = "marta@example.com";
+    private const string HiddenPendingEmail = "ma***@example.com";
+    private const string PendingNickname = "marta_muros";
+    private const string SixDigitCode = "482913";
+    private const string PaddedCode = " 482913 ";
+    private const string FiveDigitCode = "48291";
+    private const string CodeWithLetter = "48a913";
+    private const int NoVerifications = 0;
+    private const int NoLoginsShown = 0;
+    private const int OneLoginShown = 1;
+    private const int TwoVerifications = 2;
+    private const int TwoResends = 2;
+    private const int RoundedUpWaitSeconds = 300;
+    private const EmailVerificationRejection RejectionMissingFromEnum = (EmailVerificationRejection)99;
+
+    private static readonly TimeSpan _fractionalRetryDelay = TimeSpan.FromSeconds(299.2);
+
+    private readonly FakeRegistrationClient _registrations = new FakeRegistrationClient();
+    private readonly FakeNavigator _navigator = new FakeNavigator();
+
+    [Theory]
+    [InlineData("marta@example.com", "ma***@example.com")]
+    [InlineData("a.villalobos@ejemplo.mx", "a.***@ejemplo.mx")]
+    [InlineData("abc@example.com", "ab***@example.com")]
+    [InlineData("ab@example.com", "a***@example.com")]
+    [InlineData("m@example.com", "***@example.com")]
+    public void Constructor_CodeSent_IntroHidesLocalPart(string email, string hiddenEmail)
+    {
+        var pendingAccount = new PendingAccount(email, VerificationCodeDelivery.Sent);
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationSentFormat, hiddenEmail);
+
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Fact]
+    public void Constructor_Nickname_IntroNamesNicknameEmail()
+    {
+        var pendingAccount = new PendingAccount(PendingNickname, VerificationCodeDelivery.Sent);
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationSentToNicknameFormat, PendingNickname);
+
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Fact]
+    public void Constructor_CodeNotSent_IntroAsksForAnotherCode()
+    {
+        var pendingAccount = new PendingAccount(PendingEmail, VerificationCodeDelivery.NotSent);
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationNotSentFormat, HiddenPendingEmail);
+
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Theory]
+    [InlineData(FiveDigitCode)]
+    [InlineData(CodeWithLetter)]
+    public async Task Verify_MalformedCode_MarksCodeMalformed(string code)
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = code;
+
+        await viewModel.Verify();
+
+        Assert.True(viewModel.IsCodeMalformed);
+    }
+
+    [Fact]
+    public async Task Verify_MalformedCode_DoesNotContactServer()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = FiveDigitCode;
+
+        await viewModel.Verify();
+
+        Assert.Equal(NoVerifications, _registrations.VerifyEmailCount);
+    }
+
+    [Fact]
+    public async Task Code_ChangedAfterMalformedCode_ClearsMalformedMark()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = FiveDigitCode;
+        await viewModel.Verify();
+
+        viewModel.Code = SixDigitCode;
+
+        Assert.False(viewModel.IsCodeMalformed);
+    }
+
+    [Fact]
+    public async Task Verify_PaddedCode_SendsTrimmedCode()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = PaddedCode;
+
+        await viewModel.Verify();
+
+        Assert.Equal(SixDigitCode, _registrations.LastEnteredCode);
+    }
+
+    [Fact]
+    public async Task Verify_WellFormedCode_SendsUnmaskedIdentifier()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+
+        await viewModel.Verify();
+
+        Assert.Equal(PendingEmail, _registrations.LastVerificationIdentifier);
+    }
+
+    [Fact]
+    public async Task Verify_AcceptedCode_ShowsLoginForPendingIdentifier()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+
+        await viewModel.Verify();
+
+        Assert.Equal(PendingEmail, _navigator.LastIdentifierAfterVerification);
+    }
+
+    [Fact]
+    public async Task Verify_InvalidCode_ShowsCodeRejected()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        RejectVerification(EmailVerificationRejection.Invalid);
+        viewModel.Code = SixDigitCode;
+        (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.VerificationCodeRejected);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task Verify_ExpiredCode_ShowsCodeExpired()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        RejectVerification(EmailVerificationRejection.Expired);
+        viewModel.Code = SixDigitCode;
+        (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.VerificationCodeExpired);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task Verify_RejectionMissingFromEnum_ThrowsArgumentOutOfRangeException()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        RejectVerification(RejectionMissingFromEnum);
+        viewModel.Code = SixDigitCode;
+        Func<Task> verify = viewModel.Verify;
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(verify);
+    }
+
+    [Fact]
+    public async Task Verify_RejectedCode_StaysOnVerification()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        RejectVerification(EmailVerificationRejection.Invalid);
+        viewModel.Code = SixDigitCode;
+        (int, int) expectedLoginsShown = (NoLoginsShown, NoLoginsShown);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedLoginsShown, (_navigator.LoginShownCount, _navigator.LoginAfterVerificationCount));
+    }
+
+    [Fact]
+    public async Task Verify_ServerUnreachable_OpensRetryDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ServerUnreachableException();
+        viewModel.Code = SixDigitCode;
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogServerUnreachableTitle),
+            nameof(Strings.DialogServerUnreachableMessage),
+            true);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public async Task Verify_ConnectionLost_OpensOutcomeUnknownDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ConnectionLostException();
+        viewModel.Code = SixDigitCode;
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogConnectionLostTitle),
+            nameof(Strings.VerificationOutcomeUnknown),
+            false);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public async Task Verify_ServerError_OpensServerErrorDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ServerErrorException();
+        viewModel.Code = SixDigitCode;
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogServerErrorTitle),
+            nameof(Strings.VerificationServerError),
+            false);
+
+        await viewModel.Verify();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public async Task Verify_FailedVerification_LeavesScreenIdle()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ServerErrorException();
+        viewModel.Code = SixDigitCode;
+
+        await viewModel.Verify();
+
+        Assert.True(viewModel.IsIdle);
+    }
+
+    [Fact]
+    public async Task RetryRequest_AfterUnreachableVerification_SendsCodeAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ServerUnreachableException();
+        viewModel.Code = SixDigitCode;
+        await viewModel.Verify();
+
+        await viewModel.RetryRequest();
+
+        Assert.Equal(TwoVerifications, _registrations.VerifyEmailCount);
+    }
+
+    [Fact]
+    public async Task RetryRequest_AfterUnreachableResend_AsksForCodeAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendFailure = new ServerUnreachableException();
+        await viewModel.ResendCode();
+
+        await viewModel.RetryRequest();
+
+        Assert.Equal(TwoResends, _registrations.ResendVerificationCodeCount);
+    }
+
+    [Fact]
+    public async Task CloseDialog_OpenDialog_ClosesDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.VerificationFailure = new ServerErrorException();
+        viewModel.Code = SixDigitCode;
+        await viewModel.Verify();
+
+        viewModel.CloseDialog();
+
+        Assert.False(viewModel.IsDialogOpen);
+    }
+
+    [Fact]
+    public async Task ResendCode_AnyAnswer_SendsPendingIdentifier()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(PendingEmail, _registrations.LastResentIdentifier);
+    }
+
+    [Fact]
+    public async Task ResendCode_CodeSent_ShowsCodeResent()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendDelivery = VerificationCodeDelivery.Sent;
+        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.VerificationResent);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task ResendCode_CodeNotSent_ShowsResendFailed()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendDelivery = VerificationCodeDelivery.NotSent;
+        (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.VerificationResendFailed);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task ResendCode_Throttled_ShowsRoundedUpSeconds()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        var cause = new InvalidOperationException();
+        _registrations.ResendFailure = new EmailVerificationResendThrottledException(_fractionalRetryDelay, cause);
+        string expectedMessage = FormatWithCurrentCulture(Strings.VerificationResendWaitFormat, RoundedUpWaitSeconds);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedMessage, viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ResendCode_NoPendingAccount_ShowsAccountNotPending()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        var cause = new InvalidOperationException();
+        _registrations.ResendFailure = new EmailVerificationRejectedException(
+            EmailVerificationRejection.Invalid,
+            cause);
+        (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.VerificationAccountNotPending);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task ResendCode_ServerUnreachable_OpensRetryDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendFailure = new ServerUnreachableException();
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogServerUnreachableTitle),
+            nameof(Strings.DialogServerUnreachableMessage),
+            true);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public async Task ResendCode_ConnectionLost_OpensConnectionLostDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendFailure = new ConnectionLostException();
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogConnectionLostTitle),
+            nameof(Strings.DialogConnectionLostMessage),
+            false);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public async Task ResendCode_ServerError_OpensResendFailedDialog()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        _registrations.ResendFailure = new ServerErrorException();
+        (bool, string, string, bool) expectedDialog = (
+            true,
+            nameof(Strings.DialogServerErrorTitle),
+            nameof(Strings.VerificationResendFailed),
+            false);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedDialog, ReadDialog(viewModel));
+    }
+
+    [Fact]
+    public void VerifyLater_AnyState_ShowsLogin()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+
+        viewModel.VerifyLater();
+
+        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+    }
+
+    private static string FormatWithCurrentCulture(string format, object argument)
+    {
+        return string.Format(CultureInfo.CurrentCulture, format, argument);
+    }
+
+    private EmailVerificationViewModel CreateViewModelForEmail()
+    {
+        var pendingAccount = new PendingAccount(PendingEmail, VerificationCodeDelivery.Sent);
+        return new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+    }
+
+    private void RejectVerification(EmailVerificationRejection rejection)
+    {
+        var cause = new InvalidOperationException();
+        _registrations.VerificationFailure = new EmailVerificationRejectedException(rejection, cause);
+    }
+
+    private static (bool, string, string, bool) ReadDialog(EmailVerificationViewModel viewModel)
+    {
+        (bool, string, string, bool) dialog = (
+            viewModel.IsDialogOpen,
+            viewModel.DialogTitleKey,
+            viewModel.DialogMessageKey,
+            viewModel.CanRetry);
+        return dialog;
+    }
+}
