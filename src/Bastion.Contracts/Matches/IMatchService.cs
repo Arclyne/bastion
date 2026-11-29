@@ -23,7 +23,10 @@ public interface IMatchService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="MatchNotJoinedFault"/>: the player is not playing that match.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -43,7 +46,10 @@ public interface IMatchService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="MatchNotJoinedFault"/>: the player is not playing that match, or the match is over.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -70,7 +76,10 @@ public interface IMatchService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="IllegalMoveFault"/>: the move is missing, or the pawn cannot reach the destination square.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -104,7 +113,10 @@ public interface IMatchService
     /// the last case, the turn of that player. A missing wall or an unknown orientation is rejected as outside the
     /// board.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -140,7 +152,10 @@ public interface IMatchService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="MatchNotJoinedFault"/>: the player never played that match.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -163,7 +178,10 @@ public interface IMatchService
     /// With <see cref="DrawOfferRejectedFault"/>: the match has four players, the player already has an offer pending,
     /// or the player offered too recently; the detail says why and how many own moves are left.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]
@@ -186,7 +204,10 @@ public interface IMatchService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="DrawNotPendingFault"/>: the rival has no draw offer pending, for example because it expired.
     /// </exception>
-    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(MatchNotJoinedFault))]

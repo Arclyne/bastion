@@ -46,6 +46,11 @@ public sealed class MatchConnectionService : IMatchConnectionService
         }
 
         int matchId = foundMatchId.GetValue();
+        if (_matchGate.HasPendingClosure(matchId))
+        {
+            return;
+        }
+
         Action disconnectFromMatch = () => DisconnectFromMatch(accountId, matchId, now);
         _matchGate.Run(matchId, disconnectFromMatch);
     }

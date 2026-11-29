@@ -23,6 +23,9 @@ public interface IMatchAbandonmentService
     /// The player is not playing that match, or the match is over.
     /// </exception>
     /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
     void AbandonMatch(string sessionToken, int matchId, DateTime now);
 
     /// <summary>

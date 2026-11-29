@@ -22,6 +22,9 @@ public interface IMatchDrawService
     /// The match has four players, the player already has an offer pending, or the player offered too recently.
     /// </exception>
     /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
     void OfferDraw(string sessionToken, int matchId, DateTime now);
 
     /// <summary>
@@ -38,5 +41,8 @@ public interface IMatchDrawService
     /// <exception cref="MatchNotJoinedException">The player is not playing that match, or the match is over.</exception>
     /// <exception cref="DrawNotPendingException">The rival has no draw offer pending.</exception>
     /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
     void RespondToDraw(string sessionToken, DrawResponse response, DateTime now);
 }

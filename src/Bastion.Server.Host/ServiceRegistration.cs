@@ -43,6 +43,7 @@ public static class ServiceRegistration
         services.AddScoped<IMatchCloser, MatchCloser>();
         services.AddScoped<MatchMoveFollowUp>();
         services.AddScoped<IMatchClockService, MatchClockService>();
+        services.AddScoped<IMatchClosureRetryService, MatchClosureRetryService>();
         services.AddScoped<IMatchConnectionService, MatchConnectionService>();
         services.AddScoped<IMatchRecoveryService, MatchRecoveryService>();
         services.AddScoped<MatchConnectionFollowUp>();
@@ -74,6 +75,7 @@ public static class ServiceRegistration
         services.AddSingleton<IPrivateChatRoom, PrivateChatRoom>();
         services.AddSingleton<IMatchmakingDispatcher, MatchmakingDispatcher>();
         services.AddSingleton<IMatchGate, MatchGate>();
+        services.AddSingleton<IMatchClosureStore, MatchClosureStore>();
         services.AddSingleton<RegistrationGenerators>();
         return services;
     }
@@ -100,6 +102,7 @@ public static class ServiceRegistration
         services.AddHostedService<MatchmakingBackgroundService>();
         services.AddHostedService<MatchConnectionWatcher>();
         services.AddHostedService<MatchClockBackgroundService>();
+        services.AddHostedService<MatchClosureRetryBackgroundService>();
         services.AddHostedService<RoomCleanupService>();
         services.AddTransient<AccountService>();
         services.AddTransient<TwoFactorService>();

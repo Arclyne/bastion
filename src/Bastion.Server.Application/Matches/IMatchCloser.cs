@@ -5,9 +5,11 @@ namespace Bastion.Server.Application.Matches;
 
 public interface IMatchCloser
 {
-    void CloseAfterMove(Match finishedMatch);
+    void CloseAfterMove(Match finishedMatch, int decidingAccountId, DateTime now);
 
-    void CloseWithoutMove(Match finishedMatch);
+    void CloseWithoutMove(Match finishedMatch, int decidingAccountId, DateTime now);
+
+    void CompleteClosure(MatchEnding ending);
 
     void AnnounceEnd(Match finishedMatch, int decidingAccountId);
 

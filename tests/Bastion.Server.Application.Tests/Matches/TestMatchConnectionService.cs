@@ -39,13 +39,14 @@ public sealed class TestMatchConnectionService
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new FakeMatchConnectionNotifier();
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier);
-        var followUp = new MatchConnectionFollowUp(matchCloser, _connectionNotifier, new MatchGate());
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var followUp = new MatchConnectionFollowUp(matchCloser, _connectionNotifier, new MatchGate(_closureStore));
         _connectionService = new MatchConnectionService(_sessionVerifier, _matchRepository, followUp);
         _sessionVerifier.Add(FirstToken, _firstPlayer);
         _sessionVerifier.Add(SecondToken, _secondPlayer);

@@ -54,7 +54,7 @@ public sealed class MatchMoveService : IMatchMoveService
         string fromSquare = mover.CurrentSquare;
         bool hadDrawOffer = match.HasPendingDrawOfferFor(player.AccountId);
         match.MovePawn(pawnMove, boardSize, now);
-        SaveAfterPawnMove(match);
+        SaveAfterPawnMove(match, player.AccountId, now);
         _logger.Info(
             $"A pawn moved. AccountId={player.AccountId}; MatchId={match.MatchId}; MoveNumber={chosenMove.MoveNumber}");
         NotifyPawnMoved(match, player, fromSquare);
@@ -179,11 +179,11 @@ public sealed class MatchMoveService : IMatchMoveService
         throw new IllegalMoveException();
     }
 
-    private void SaveAfterPawnMove(Match match)
+    private void SaveAfterPawnMove(Match match, int moverAccountId, DateTime now)
     {
         if (match.IsFinished())
         {
-            _matchCloser.CloseAfterMove(match);
+            _matchCloser.CloseAfterMove(match, moverAccountId, now);
             return;
         }
 

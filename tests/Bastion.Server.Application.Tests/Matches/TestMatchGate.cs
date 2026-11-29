@@ -9,7 +9,15 @@ public sealed class TestMatchGate
     private const int MatchId = 31;
     private const int Result = 7;
 
-    private readonly MatchGate _matchGate = new MatchGate();
+    private static readonly DateTime _nextAttemptAt = new DateTime(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
+
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly MatchGate _matchGate;
+
+    public TestMatchGate()
+    {
+        _matchGate = new MatchGate(_closureStore);
+    }
 
     [Fact]
     public void Run_Function_ReturnsItsResult()
@@ -40,5 +48,41 @@ public sealed class TestMatchGate
         Func<object> run = () => _matchGate.Run(MatchId, operation!);
 
         Assert.Throws<ArgumentNullException>(run);
+    }
+
+    [Fact]
+    public void Run_PendingClosure_ThrowsMatchClosurePendingException()
+    {
+        int matchId = KeepPendingClosure();
+        Func<int> operation = () => Result;
+
+        Func<object> run = () => _matchGate.Run(matchId, operation);
+
+        Assert.Throws<MatchClosurePendingException>(run);
+    }
+
+    [Fact]
+    public void HasPendingClosure_KeptClosure_ReturnsTrue()
+    {
+        int matchId = KeepPendingClosure();
+
+        bool hasPendingClosure = _matchGate.HasPendingClosure(matchId);
+
+        Assert.True(hasPendingClosure);
+    }
+
+    [Fact]
+    public void HasPendingClosure_NoKeptClosure_ReturnsFalse()
+    {
+        bool hasPendingClosure = _matchGate.HasPendingClosure(MatchId);
+
+        Assert.False(hasPendingClosure);
+    }
+
+    private int KeepPendingClosure()
+    {
+        PendingMatchClosure pendingClosure = PendingMatchClosureSampleFactory.CreateAbandoned(_nextAttemptAt);
+        _closureStore.Keep(pendingClosure);
+        return pendingClosure.Ending.FinishedMatch.MatchId;
     }
 }
