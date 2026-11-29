@@ -130,7 +130,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Loading….
+        ///   Looks up a localized string similar to Loading....
         /// </summary>
         internal static string ChatLoading {
             get {
@@ -310,7 +310,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Sending….
+        ///   Looks up a localized string similar to Sending....
         /// </summary>
         internal static string ChatSending {
             get {
@@ -661,7 +661,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No friend is called “{0}”.
+        ///   Looks up a localized string similar to No friend is called "{0}".
         /// </summary>
         internal static string FriendsNoMatchFormat {
             get {
@@ -904,7 +904,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nobody is called “{0}”.
+        ///   Looks up a localized string similar to Nobody is called "{0}".
         /// </summary>
         internal static string FriendsSearchNoResultsFormat {
             get {
@@ -1678,7 +1678,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Looking for a rival….
+        ///   Looks up a localized string similar to Looking for a rival....
         /// </summary>
         internal static string MatchSearchSearchingTitle {
             get {
@@ -1867,7 +1867,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Starts in {0}….
+        ///   Looks up a localized string similar to Starts in {0}....
         /// </summary>
         internal static string VersusStartsInFormat {
             get {
@@ -2398,7 +2398,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Reconnecting….
+        ///   Looks up a localized string similar to Reconnecting....
         /// </summary>
         internal static string LostConnectionDetail {
             get {
@@ -2425,7 +2425,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Against {0}….
+        ///   Looks up a localized string similar to Against {0}....
         /// </summary>
         internal static string ReturningToMatchDetailFormat {
             get {
@@ -2875,7 +2875,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Starting….
+        ///   Looks up a localized string similar to Starting....
         /// </summary>
         internal static string RoomStarting {
             get {
@@ -3082,7 +3082,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Joining….
+        ///   Looks up a localized string similar to Joining....
         /// </summary>
         internal static string RoomJoinEntering {
             get {
@@ -3298,7 +3298,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Verifying….
+        ///   Looks up a localized string similar to Verifying....
         /// </summary>
         internal static string TwoFactorVerifyButtonBusy {
             get {

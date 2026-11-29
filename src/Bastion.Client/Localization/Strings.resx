@@ -196,7 +196,7 @@
     <value>You have no friends yet</value>
   </data>
   <data name="FriendsNoMatchFormat" xml:space="preserve">
-    <value>No friend is called “{0}”</value>
+    <value>No friend is called "{0}"</value>
   </data>
   <data name="FriendsLoadFailed" xml:space="preserve">
     <value>Your list could not be loaded.</value>
@@ -238,7 +238,7 @@
     <value>Accept</value>
   </data>
   <data name="FriendsSearchNoResultsFormat" xml:space="preserve">
-    <value>Nobody is called “{0}”</value>
+    <value>Nobody is called "{0}"</value>
   </data>
   <data name="FriendsSearchFailed" xml:space="preserve">
     <value>The search failed. Try again.</value>
@@ -334,7 +334,7 @@
     <value>you</value>
   </data>
   <data name="ChatSending" xml:space="preserve">
-    <value>Sending…</value>
+    <value>Sending...</value>
   </data>
   <data name="ChatPlaceholder" xml:space="preserve">
     <value>Write a message</value>
@@ -406,7 +406,7 @@
     <value>Yesterday</value>
   </data>
   <data name="ChatLoading" xml:space="preserve">
-    <value>Loading…</value>
+    <value>Loading...</value>
   </data>
   <data name="PrivateGreetingFormat" xml:space="preserve">
     <value>Say hi to {0}</value>
@@ -433,7 +433,7 @@
     <value>Cancel</value>
   </data>
   <data name="MatchSearchSearchingTitle" xml:space="preserve">
-    <value>Looking for a rival…</value>
+    <value>Looking for a rival...</value>
   </data>
   <data name="MatchSearchPresenceTitle" xml:space="preserve">
     <value>Are you still there?</value>
@@ -475,7 +475,7 @@
     <value>Classic {0}×{0} · {1} walls</value>
   </data>
   <data name="VersusStartsInFormat" xml:space="preserve">
-    <value>Starts in {0}…</value>
+    <value>Starts in {0}...</value>
   </data>
   <data name="MatchEloFormat" xml:space="preserve">
     <value>Elo {0}</value>
@@ -721,7 +721,7 @@
     <value>Connection lost</value>
   </data>
   <data name="LostConnectionDetail" xml:space="preserve">
-    <value>Reconnecting…</value>
+    <value>Reconnecting...</value>
   </data>
   <data name="LostConnectionClock" xml:space="preserve">
     <value>Your clock keeps running.</value>
@@ -730,7 +730,7 @@
     <value>Back to your match</value>
   </data>
   <data name="ReturningToMatchDetailFormat" xml:space="preserve">
-    <value>Against {0}…</value>
+    <value>Against {0}...</value>
   </data>
   <data name="DrawOfferButton" xml:space="preserve">
     <value>Offer a draw</value>
@@ -880,7 +880,7 @@
     <value>Start match</value>
   </data>
   <data name="RoomStarting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Starting...</value>
   </data>
   <data name="RoomWaitingOneSeat" xml:space="preserve">
     <value>1 seat is still free.</value>
@@ -949,7 +949,7 @@
     <value>Join</value>
   </data>
   <data name="RoomJoinEntering" xml:space="preserve">
-    <value>Joining…</value>
+    <value>Joining...</value>
   </data>
   <data name="RoomJoinInvalid" xml:space="preserve">
     <value>The code has six letters or numbers.</value>
@@ -1021,7 +1021,7 @@
     <value>Verify</value>
   </data>
   <data name="TwoFactorVerifyButtonBusy" xml:space="preserve">
-    <value>Verifying…</value>
+    <value>Verifying...</value>
   </data>
   <data name="TwoFactorBackToLoginButton" xml:space="preserve">
     <value>Back to log in</value>
