@@ -49,6 +49,10 @@ public class Account
 
     public bool IsTwoFactorEnabled { get; private set; }
 
+    public byte[]? TwoFactorSecret { get; private set; }
+
+    public long? LastTwoFactorTimeStep { get; private set; }
+
     public string FriendCode { get; private set; }
 
     public DateTime? LastSeenAt { get; private set; }
@@ -122,6 +126,74 @@ public class Account
     public void RecordLastSeen(DateTime now)
     {
         LastSeenAt = now;
+    }
+
+    public void StartTwoFactorSetup(byte[] storedSecret)
+    {
+        ArgumentNullException.ThrowIfNull(storedSecret);
+        if (IsTwoFactorEnabled)
+        {
+            throw new InvalidOperationException("The second factor is already enabled.");
+        }
+
+        TwoFactorSecret = storedSecret;
+    }
+
+    public void EnableTwoFactor()
+    {
+        if (TwoFactorSecret is null)
+        {
+            throw new InvalidOperationException("The second factor has no key to enable.");
+        }
+
+        IsTwoFactorEnabled = true;
+    }
+
+    public void CancelTwoFactorSetup()
+    {
+        if (IsTwoFactorEnabled)
+        {
+            return;
+        }
+
+        TwoFactorSecret = null;
+    }
+
+    public void DisableTwoFactor()
+    {
+        IsTwoFactorEnabled = false;
+        TwoFactorSecret = null;
+        LastTwoFactorTimeStep = null;
+    }
+
+    public byte[] GetTwoFactorSecret()
+    {
+        if (TwoFactorSecret is null)
+        {
+            throw new InvalidOperationException("The account has no second-factor key.");
+        }
+
+        return TwoFactorSecret;
+    }
+
+    public bool IsTimeStepUsed(long timeStep)
+    {
+        if (LastTwoFactorTimeStep is not long lastTimeStep)
+        {
+            return false;
+        }
+
+        return timeStep <= lastTimeStep;
+    }
+
+    public void RecordTwoFactorStep(long timeStep)
+    {
+        if (IsTimeStepUsed(timeStep))
+        {
+            throw new InvalidOperationException("The accepted second-factor step can only move forward.");
+        }
+
+        LastTwoFactorTimeStep = timeStep;
     }
 
     private DateTime GetLockEnd(DateTime now)

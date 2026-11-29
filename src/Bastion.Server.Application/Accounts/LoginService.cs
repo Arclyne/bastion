@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
@@ -12,21 +13,28 @@ namespace Bastion.Server.Application.Accounts;
 /// <inheritdoc/>
 public sealed class LoginService : ILoginService
 {
+    private const AccountRestriction NoRestriction = (AccountRestriction)(-1);
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginService));
 
-    private readonly IUnitOfWork _unitOfWork;
-    private readonly IPasswordHasher _passwordHasher;
-    private readonly ISessionTokenGenerator _tokenGenerator;
+    private static readonly IReadOnlyDictionary<AccountStatus, AccountRestriction> _restrictionsByStatus =
+        new Dictionary<AccountStatus, AccountRestriction>
+        {
+            [AccountStatus.Pending] = AccountRestriction.Pending,
+            [AccountStatus.Suspended] = AccountRestriction.Suspended,
+            [AccountStatus.Banned] = AccountRestriction.Banned,
+        };
 
-    public LoginService(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher, ISessionTokenGenerator tokenGenerator)
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly AccountSecurity _security;
+
+    public LoginService(IUnitOfWork unitOfWork, AccountSecurity security)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(passwordHasher);
-        ArgumentNullException.ThrowIfNull(tokenGenerator);
+        ArgumentNullException.ThrowIfNull(security);
 
         _unitOfWork = unitOfWork;
-        _passwordHasher = passwordHasher;
-        _tokenGenerator = tokenGenerator;
+        _security = security;
     }
 
     /// <inheritdoc/>
@@ -50,29 +58,59 @@ public sealed class LoginService : ILoginService
         if (account.IsLockedAt(attempt.OccurredAt))
         {
             RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw CreateLockRestriction(account, attempt.OccurredAt);
+            throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
         }
 
-        if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
+        if (!_security.PasswordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
         {
             throw RejectPassword(account, attempt);
         }
 
-        account.RecordSuccessfulLogin();
+        if (!account.IsTwoFactorEnabled)
+        {
+            account.RecordSuccessfulLogin();
+        }
+
         return AdmitByAccountStatus(account, attempt);
+    }
+
+    /// <inheritdoc/>
+    public LoggedInPlayer CompleteLogIn(VerificationAnswer answer, ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        Account account = _security.TwoFactorVerifier.Verify(answer, connection, now);
+        account.RecordSuccessfulLogin();
+        var attempt = new AccessAttempt(account.Nickname, connection, now);
+        return OpenSession(account, attempt);
+    }
+
+    /// <inheritdoc/>
+    public void AbandonLogIn(string verificationToken, ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(verificationToken);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        Lookup<VerificationCode> foundVerification = _security.TwoFactorVerifier.FindPending(verificationToken);
+        if (!foundVerification.IsFound)
+        {
+            return;
+        }
+
+        VerificationCode verificationCode = foundVerification.GetValue();
+        verificationCode.Invalidate();
+        Lookup<Account> foundAccount = _unitOfWork.Accounts.FindById(verificationCode.AccountId);
+        Account account = foundAccount.GetValue();
+        var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RecordAccessLog(AccessLogResult.LoginAbandoned, attempt, account.AccountId);
     }
 
     private InvalidCredentialsException RejectUnknownAccount(string password, AccessAttempt attempt, int? accountId)
     {
-        _passwordHasher.SimulatePasswordCheck(password);
+        _security.PasswordHasher.SimulatePasswordCheck(password);
         RecordAccessLog(AccessLogResult.AccountNotFound, attempt, accountId);
         return new InvalidCredentialsException();
-    }
-
-    private static AccountRestrictedException CreateLockRestriction(Account account, DateTime now)
-    {
-        int remainingLockMinutes = account.GetRemainingLockMinutes(now);
-        return new AccountRestrictedException(AccountRestriction.Locked, remainingLockMinutes);
     }
 
     private Exception RejectPassword(Account account, AccessAttempt attempt)
@@ -81,7 +119,7 @@ public sealed class LoginService : ILoginService
         RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
         if (account.IsLockedAt(attempt.OccurredAt))
         {
-            return CreateLockRestriction(account, attempt.OccurredAt);
+            return LockRestrictionFactory.Create(account, attempt.OccurredAt);
         }
 
         return new InvalidCredentialsException();
@@ -89,31 +127,49 @@ public sealed class LoginService : ILoginService
 
     private LoggedInPlayer AdmitByAccountStatus(Account account, AccessAttempt attempt)
     {
-        switch (account.AccountStatus)
+        if (account.AccountStatus == AccountStatus.Active)
         {
-            case AccountStatus.Active:
-                return OpenSession(account, attempt);
-            case AccountStatus.Pending:
-                RecordAccessLog(AccessLogResult.AccountPending, attempt, account.AccountId);
-                throw new AccountRestrictedException(AccountRestriction.Pending);
-            case AccountStatus.Suspended:
-                RecordAccessLog(AccessLogResult.AccountSanctioned, attempt, account.AccountId);
-                throw new AccountRestrictedException(AccountRestriction.Suspended);
-            case AccountStatus.Banned:
-                RecordAccessLog(AccessLogResult.AccountSanctioned, attempt, account.AccountId);
-                throw new AccountRestrictedException(AccountRestriction.Banned);
-            case AccountStatus.Deleted:
-                RecordAccessLog(AccessLogResult.AccountNotFound, attempt, account.AccountId);
-                throw new InvalidCredentialsException();
-            default:
-                throw new InvalidOperationException(
-                    $"Unsupported account status. AccountStatus={account.AccountStatus}");
+            return AdmitActiveAccount(account, attempt);
         }
+
+        if (account.AccountStatus == AccountStatus.Deleted)
+        {
+            RecordAccessLog(AccessLogResult.AccountNotFound, attempt, account.AccountId);
+            throw new InvalidCredentialsException();
+        }
+
+        throw RestrictByAccountStatus(account, attempt);
+    }
+
+    private AccountRestrictedException RestrictByAccountStatus(Account account, AccessAttempt attempt)
+    {
+        AccountRestriction restriction = _restrictionsByStatus.GetValueOrDefault(account.AccountStatus, NoRestriction);
+        if (restriction == NoRestriction)
+        {
+            throw new InvalidOperationException($"Unsupported account status. AccountStatus={account.AccountStatus}");
+        }
+
+        AccessLogResult result = restriction == AccountRestriction.Pending
+            ? AccessLogResult.AccountPending
+            : AccessLogResult.AccountSanctioned;
+        RecordAccessLog(result, attempt, account.AccountId);
+        return new AccountRestrictedException(restriction);
+    }
+
+    private LoggedInPlayer AdmitActiveAccount(Account account, AccessAttempt attempt)
+    {
+        if (account.IsTwoFactorEnabled)
+        {
+            PendingVerification pendingVerification = _security.TwoFactorVerifier.Start(account, attempt.OccurredAt);
+            throw new TwoFactorRequiredException(pendingVerification);
+        }
+
+        return OpenSession(account, attempt);
     }
 
     private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt)
     {
-        GeneratedToken token = _tokenGenerator.Generate();
+        GeneratedToken token = _security.TokenGenerator.Generate();
         var ticket = new SessionTicket(token.TokenHash, attempt.OccurredAt);
         var session = new Session(account.AccountId, ticket, attempt.Connection);
         _unitOfWork.Sessions.Add(session);

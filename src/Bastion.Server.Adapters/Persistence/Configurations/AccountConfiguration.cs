@@ -14,6 +14,7 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
     private const int LanguageLength = 10;
     private const string FailedLoginCountColumn = "FailedAttempts";
     private const string LastFailedLoginAtColumn = "LastFailedAttemptAt";
+    private const int TwoFactorSecretLength = AesGcmSecretProtector.HeaderByteCount + TotpTwoFactorProvider.SecretByteCount;
 
     public void Configure(EntityTypeBuilder<Account> builder)
     {
@@ -32,6 +33,7 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(account => account.PreferredLanguage).HasMaxLength(LanguageLength).IsUnicode(false);
         builder.Property(account => account.FailedLoginCount).HasColumnName(FailedLoginCountColumn);
         builder.Property(account => account.LastFailedLoginAt).HasColumnName(LastFailedLoginAtColumn);
+        builder.Property(account => account.TwoFactorSecret).HasMaxLength(TwoFactorSecretLength);
         builder.Property(account => account.FriendCode)
             .HasMaxLength(FriendCodePolicy.Length)
             .IsFixedLength()

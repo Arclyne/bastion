@@ -21,6 +21,8 @@ public sealed class TestLoginService
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
     private const int OneSave = 1;
+    private const string WrongCode = "000000";
+    private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
@@ -33,7 +35,10 @@ public sealed class TestLoginService
     public TestLoginService()
     {
         var tokenGenerator = new FakeSessionTokenGenerator();
-        _loginService = new LoginService(_unitOfWork, _passwordHasher, tokenGenerator);
+        var twoFactorProvider = new FakeTwoFactorProvider();
+        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var security = new AccountSecurity(_passwordHasher, tokenGenerator, twoFactorVerifier);
+        _loginService = new LoginService(_unitOfWork, security);
     }
 
     [Fact]
@@ -149,6 +154,19 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_PendingAccount_RecordsAccountPending()
+    {
+        AddPendingAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Record.Exception(logIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountPending, accessLog.Result);
+    }
+
+    [Fact]
     public void LogIn_ValidCredentials_ReturnsTheSessionToken()
     {
         AddActiveAccount(Nickname);
@@ -232,6 +250,125 @@ public sealed class TestLoginService
         Assert.Equal(AccessLogResult.LoginSucceeded, accessLog.Result);
     }
 
+    [Fact]
+    public void LogIn_TwoFactorAccount_ThrowsTwoFactorRequiredException()
+    {
+        AddTwoFactorAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<TwoFactorRequiredException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorAccount_HandsOutTheVerificationToken()
+    {
+        AddTwoFactorAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var requirement = exception as TwoFactorRequiredException;
+        Assert.Equal(FakeSessionTokenGenerator.Token, requirement?.PendingVerification.VerificationToken);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorAccount_OpensNoSession()
+    {
+        AddTwoFactorAccount();
+
+        StartVerification();
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorAccountWithAFailure_KeepsTheFailure()
+    {
+        Account account = AddTwoFactorAccount();
+        account.RecordFailedLogin(_now);
+
+        StartVerification();
+
+        Assert.Equal(OneFailure, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ValidCode_ReturnsTheSessionToken()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        LoggedInPlayer player = _loginService.CompleteLogIn(answer, _connection, _now);
+
+        Assert.Equal(FakeSessionTokenGenerator.Token, player.SessionToken);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ValidCode_RecordsTheNicknameOfTheAccount()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _loginService.CompleteLogIn(answer, _connection, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(Nickname, accessLog.EnteredIdentifier);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ValidCode_ClearsTheFailures()
+    {
+        Account account = AddTwoFactorAccount();
+        account.RecordFailedLogin(_now);
+        StartVerification();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _loginService.CompleteLogIn(answer, _connection, _now);
+
+        Assert.Equal(NoFailures, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void CompleteLogIn_WrongCode_OpensNoSession()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        Action completeLogIn = CreateCompleteLogIn(WrongCode);
+
+        Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void AbandonLogIn_PendingVerification_RecordsLoginAbandoned()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+
+        _loginService.AbandonLogIn(FakeSessionTokenGenerator.Token, _connection, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.LoginAbandoned, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteLogIn_AfterAbandon_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.AbandonLogIn(FakeSessionTokenGenerator.Token, _connection, _now);
+
+        Action completeLogIn = CreateCompleteLogIn(FakeTwoFactorProvider.ValidCode);
+
+        Assert.Throws<InvalidVerificationException>(completeLogIn);
+    }
+
     private static AccessAttempt CreateAttempt(string identifier)
     {
         return new AccessAttempt(identifier, _connection, _now);
@@ -259,5 +396,32 @@ public sealed class TestLoginService
         {
             account.RecordFailedLogin(_now);
         }
+    }
+
+    private Account AddTwoFactorAccount()
+    {
+        Account account = AddActiveAccount(Nickname);
+        account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
+        account.RecordTwoFactorStep(EarlierTimeStep);
+        account.EnableTwoFactor();
+        return account;
+    }
+
+    private void StartVerification()
+    {
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+        Record.Exception(logIn);
+    }
+
+    private Action CreateCompleteLogIn(string code)
+    {
+        VerificationAnswer answer = CreateAnswer(code);
+        return () => _loginService.CompleteLogIn(answer, _connection, _now);
+    }
+
+    private static VerificationAnswer CreateAnswer(string code)
+    {
+        return new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
     }
 }

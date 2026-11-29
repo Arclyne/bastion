@@ -4,6 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -64,6 +65,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly FriendsPanelViewModel _friendsPanelViewModel;
     private readonly MatchSearchViewModel _matchSearchViewModel;
     private readonly PrivateRoomViewModel _privateRoom;
+    private readonly TwoFactorSettingsViewModel _twoFactorSettings;
 
     public MainMenuView(
         MainMenuViewModel viewModel,
@@ -77,6 +79,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _friendsPanelViewModel = friendsPanelViewModel;
         _matchSearchViewModel = matchSearchViewModel;
         _privateRoom = viewModel.PrivateRoom;
+        _twoFactorSettings = viewModel.TwoFactorSettings;
         BindingContext = viewModel;
         var requestsBinding = new BadgeBinding(
             nameof(FriendRequestsViewModel.PendingCountText),
@@ -122,11 +125,19 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(removeFriendDialogView, friendsPanelViewModel.Actions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         AddRoomDialogs();
+        var twoFactorSettingsDialogView = new TwoFactorSettingsDialogView(_twoFactorSettings);
+        AddDialog(twoFactorSettingsDialogView, _twoFactorSettings, nameof(TwoFactorSettingsViewModel.IsOpen));
         AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
     }
 
     public void ReceiveEscapeKey()
     {
+        if (_twoFactorSettings.IsOpen)
+        {
+            _twoFactorSettings.Close();
+            return;
+        }
+
         if (_privateRoom.CloseOpenDialog())
         {
             return;
@@ -236,9 +247,23 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return textColumnStackPanel;
     }
 
-    private static Button CreateSettingsButton()
+    private Button CreateSettingsButton()
     {
-        return CreateTopRightPill(nameof(Strings.MainMenuSettings), SettingsWidth, ScreenMetrics.MarginX);
+        Button button = CreateTopRightPill(nameof(Strings.MainMenuSettings), SettingsWidth, ScreenMetrics.MarginX);
+        button.Click += HandleSettingsClick;
+        return button;
+    }
+
+    private async void HandleSettingsClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _twoFactorSettings.Open();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The second-factor settings could not be read because the connection is closed.", ex);
+        }
     }
 
     private static Button CreateTopRightPill(string textKey, float width, float rightOffset)

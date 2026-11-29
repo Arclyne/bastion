@@ -1,0 +1,87 @@
+using System;
+
+namespace Bastion.Domain.Accounts;
+
+public class VerificationCode
+{
+    public const byte MaximumAttempts = 3;
+
+    public VerificationCode(int accountId, VerificationPurpose purpose, VerificationTicket ticket)
+    {
+        ArgumentNullException.ThrowIfNull(ticket);
+
+        AccountId = accountId;
+        Purpose = purpose;
+        CodeHash = ticket.CodeHash;
+        IssuedAt = ticket.IssuedAt;
+        ExpiresAt = ticket.ExpiresAt;
+        Status = VerificationStatus.Pending;
+    }
+
+    private VerificationCode()
+    {
+        CodeHash = [];
+    }
+
+    public int VerificationCodeId { get; private set; }
+
+    public int AccountId { get; private set; }
+
+    public VerificationPurpose Purpose { get; private set; }
+
+    public byte[] CodeHash { get; private set; }
+
+    public DateTime IssuedAt { get; private set; }
+
+    public DateTime ExpiresAt { get; private set; }
+
+    public byte Attempts { get; private set; }
+
+    public VerificationStatus Status { get; private set; }
+
+    public bool IsUsableAt(DateTime now)
+    {
+        bool isPending = Status == VerificationStatus.Pending;
+        return isPending && ExpiresAt > now;
+    }
+
+    public int GetRemainingAttempts()
+    {
+        int remainingAttempts = MaximumAttempts - Attempts;
+        return remainingAttempts;
+    }
+
+    public void RecordFailedAttempt()
+    {
+        if (Status != VerificationStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending code can count a failed attempt.");
+        }
+
+        Attempts++;
+        if (Attempts >= MaximumAttempts)
+        {
+            Status = VerificationStatus.Invalidated;
+        }
+    }
+
+    public void MarkUsed()
+    {
+        if (Status != VerificationStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending code can be used.");
+        }
+
+        Status = VerificationStatus.Used;
+    }
+
+    public void Invalidate()
+    {
+        if (Status != VerificationStatus.Pending)
+        {
+            throw new InvalidOperationException("Only a pending code can be invalidated.");
+        }
+
+        Status = VerificationStatus.Invalidated;
+    }
+}

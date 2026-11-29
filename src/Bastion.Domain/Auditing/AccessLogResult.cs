@@ -8,4 +8,8 @@ public enum AccessLogResult
     WrongPassword,
     AccountPending,
     AccountSanctioned,
+    TwoFactorFailed,
+    LoginAbandoned,
+    TwoFactorEnabled,
+    TwoFactorDisabled,
 }

@@ -27,6 +27,7 @@ public sealed class UnitOfWork : IUnitOfWork
         Sanctions = new SanctionRepository(context);
         BannedWords = new BannedWordRepository(context);
         Messages = new MessageRepository(context);
+        VerificationCodes = new VerificationCodeRepository(context);
     }
 
     public IAccountRepository Accounts { get; }
@@ -44,6 +45,8 @@ public sealed class UnitOfWork : IUnitOfWork
     public IBannedWordRepository BannedWords { get; }
 
     public IMessageRepository Messages { get; }
+
+    public IVerificationCodeRepository VerificationCodes { get; }
 
     public void SaveChanges()
     {

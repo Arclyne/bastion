@@ -18,12 +18,10 @@ public sealed class LoginView : ScreenView
     private const float ContentWidth = CardWidth - (CardPaddingX * HorizontalSideCount);
     private const int HorizontalSideCount = 2;
     private const float SectionSpacing = 18;
-    private const float FieldSpacing = 7;
     private const float HeaderSpacing = 4;
     private const float LanguagePickerWidth = 140;
     private const float LanguagePickerHeight = 36;
     private const float LanguagePickerMarginY = 8;
-    private const float FieldHeight = 50;
     private const float RevealButtonWidth = 96;
     private const float RevealButtonSpacing = 8;
     private const float PasswordInputWidth = ContentWidth - RevealButtonWidth - RevealButtonSpacing;
@@ -146,7 +144,7 @@ public sealed class LoginView : ScreenView
         {
             Placeholder = nameof(Strings.LoginIdentifierPlaceholder),
             Width = ContentWidth,
-            Height = FieldHeight,
+            Height = ScreenMetrics.FieldHeight,
         };
         inputTextField.SetBinding(nameof(TextField.Text), nameof(LoginViewModel.Identifier));
         inputTextField.SetBinding(nameof(TextField.HasError), nameof(LoginViewModel.HasIdentifierError));
@@ -171,7 +169,7 @@ public sealed class LoginView : ScreenView
     {
         var groupStackPanel = new StackPanel
         {
-            Spacing = FieldSpacing,
+            Spacing = ScreenMetrics.FieldSpacing,
         };
         Label captionLabel = ViewFactory.CreateLabel(captionKey, TextStyleCatalog.FieldLabel);
         groupStackPanel.AddChild(captionLabel);
@@ -200,7 +198,7 @@ public sealed class LoginView : ScreenView
         {
             Placeholder = string.Empty,
             Width = PasswordInputWidth,
-            Height = FieldHeight,
+            Height = ScreenMetrics.FieldHeight,
         };
         maskedInputPasswordField.SetBinding(nameof(PasswordField.Password), nameof(LoginViewModel.Password));
         maskedInputPasswordField.SetBinding(nameof(PasswordField.HasError), nameof(LoginViewModel.IsPasswordMissing));
@@ -211,7 +209,7 @@ public sealed class LoginView : ScreenView
         {
             Placeholder = string.Empty,
             Width = PasswordInputWidth,
-            Height = FieldHeight,
+            Height = ScreenMetrics.FieldHeight,
         };
         revealedInputTextField.SetBinding(nameof(TextField.Text), nameof(LoginViewModel.Password));
         revealedInputTextField.SetBinding(nameof(TextField.HasError), nameof(LoginViewModel.IsPasswordMissing));
@@ -222,7 +220,7 @@ public sealed class LoginView : ScreenView
         {
             Text = nameof(Strings.LoginShowPasswordButton),
             Width = RevealButtonWidth,
-            Height = FieldHeight,
+            Height = ScreenMetrics.FieldHeight,
             HeightUnits = DimensionUnitType.Absolute,
         };
         revealToggleButton.SetBinding(nameof(ToggleButton.IsChecked), nameof(LoginViewModel.IsPasswordRevealed));

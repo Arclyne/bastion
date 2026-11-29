@@ -25,15 +25,44 @@ public sealed class AccountClient : IAccountClient
             Identifier = credentials.Identifier,
             Password = credentials.Password,
         };
-        string fingerprint = DeviceIdentity.GetFingerprint();
-        var device = new ClientDevice
-        {
-            DeviceFingerprint = fingerprint,
-            ClientVersion = DeviceIdentity.GetClientVersion(),
-        };
+        ClientDevice device = CreateDevice();
         Func<IAccountService, PlayerSession> logIn = service => service.LogIn(playerCredentials, device);
         PlayerSession session = Call(logIn);
         return ToLoggedInSession(session);
+    }
+
+    public LoggedInSession CompleteLogIn(PendingVerification pendingVerification, string authenticatorCode)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(authenticatorCode);
+
+        AuthenticatorAnswer answer = AccountContractTranslator.ToAnswer(pendingVerification, authenticatorCode);
+        ClientDevice device = CreateDevice();
+        Func<IAccountService, PlayerSession> completeLogIn = service => service.CompleteLogIn(answer, device);
+        PlayerSession session = Call(completeLogIn);
+        return ToLoggedInSession(session);
+    }
+
+    public void AbandonLogIn(PendingVerification pendingVerification)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+
+        string verificationToken = pendingVerification.VerificationToken;
+        ClientDevice device = CreateDevice();
+        Func<IAccountService, bool> abandonLogIn = service => AbandonOnService(service, verificationToken, device);
+        Call(abandonLogIn);
+    }
+
+    private static ClientDevice CreateDevice()
+    {
+        string fingerprint = DeviceIdentity.GetFingerprint();
+        string clientVersion = DeviceIdentity.GetClientVersion();
+        var device = new ClientDevice
+        {
+            DeviceFingerprint = fingerprint,
+            ClientVersion = clientVersion,
+        };
+        return device;
     }
 
     private TResult Call<TResult>(Func<IAccountService, TResult> operation)
@@ -44,44 +73,11 @@ public sealed class AccountClient : IAccountClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw AccountContractTranslator.ToClientException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
-        }
-    }
-
-    private static Exception ToClientException(Exception cause)
-    {
-        if (cause is FaultException<InvalidCredentialsFault>)
-        {
-            return new InvalidCredentialsException(cause);
-        }
-
-        if (cause is FaultException<AccountRestrictedFault> restricted)
-        {
-            AccountRestriction restriction = ToRestriction(restricted.Detail.Reason);
-            return new AccountRestrictedException(restriction, restricted.Detail.LockMinutes, cause);
-        }
-
-        return ServiceFailureTranslator.ToClientException(cause);
-    }
-
-    private static AccountRestriction ToRestriction(RestrictionReason reason)
-    {
-        switch (reason)
-        {
-            case RestrictionReason.Locked:
-                return AccountRestriction.Locked;
-            case RestrictionReason.Pending:
-                return AccountRestriction.Pending;
-            case RestrictionReason.Suspended:
-                return AccountRestriction.Suspended;
-            case RestrictionReason.Banned:
-                return AccountRestriction.Banned;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported restriction reason.");
+            throw AccountContractTranslator.ToClientException(ex);
         }
     }
 
@@ -91,5 +87,11 @@ public sealed class AccountClient : IAccountClient
         string nickname = session.Nickname ?? string.Empty;
         string preferredLanguage = session.PreferredLanguage ?? string.Empty;
         return new LoggedInSession(token, nickname, preferredLanguage);
+    }
+
+    private static bool AbandonOnService(IAccountService service, string verificationToken, ClientDevice device)
+    {
+        service.AbandonLogIn(verificationToken, device);
+        return true;
     }
 }

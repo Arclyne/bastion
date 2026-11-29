@@ -5,6 +5,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Screens.Matches;
@@ -37,9 +38,12 @@ public sealed class TestMainMenuViewModel : IDisposable
         var services = new MainMenuServices(_notificationClient, _matchClient, _timeProvider);
         var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider);
         var privateRoom = new PrivateRoomViewModel(session, roomServices);
+        var twoFactorClient = new FakeTwoFactorClient();
+        var twoFactorSettings = new TwoFactorSettingsViewModel(session, twoFactorClient);
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
         {
             PrivateRoom = privateRoom,
+            TwoFactorSettings = twoFactorSettings,
         };
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }

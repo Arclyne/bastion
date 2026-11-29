@@ -20,6 +20,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         SanctionRepository = new FakeSanctionRepository();
         BannedWordRepository = new FakeBannedWordRepository();
         MessageRepository = new FakeMessageRepository();
+        VerificationCodeRepository = new FakeVerificationCodeRepository();
     }
 
     public FakeAccountRepository AccountRepository { get; }
@@ -38,6 +39,8 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public FakeMessageRepository MessageRepository { get; }
 
+    public FakeVerificationCodeRepository VerificationCodeRepository { get; }
+
     public int SaveCount { get; private set; }
 
     public IAccountRepository Accounts => AccountRepository;
@@ -55,6 +58,8 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public IBannedWordRepository BannedWords => BannedWordRepository;
 
     public IMessageRepository Messages => MessageRepository;
+
+    public IVerificationCodeRepository VerificationCodes => VerificationCodeRepository;
 
     public void SaveChanges()
     {

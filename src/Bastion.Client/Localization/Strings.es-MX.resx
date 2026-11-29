@@ -987,4 +987,97 @@
   <data name="RoomPlus" xml:space="preserve">
     <value>+</value>
   </data>
+  <data name="TwoFactorTitle" xml:space="preserve">
+    <value>Verificación en dos pasos</value>
+  </data>
+  <data name="TwoFactorCodeHint" xml:space="preserve">
+    <value>Abre Google Authenticator y escribe el código de 6 dígitos de Bastion.</value>
+  </data>
+  <data name="TwoFactorCodeLabel" xml:space="preserve">
+    <value>Código</value>
+  </data>
+  <data name="TwoFactorCodeRequired" xml:space="preserve">
+    <value>Escribe el código de tu aplicación.</value>
+  </data>
+  <data name="TwoFactorCodeMalformed" xml:space="preserve">
+    <value>El código tiene 6 dígitos.</value>
+  </data>
+  <data name="TwoFactorExpiryFormat" xml:space="preserve">
+    <value>Tienes hasta las {0:t} para escribirlo.</value>
+  </data>
+  <data name="TwoFactorVerifyButton" xml:space="preserve">
+    <value>Verificar</value>
+  </data>
+  <data name="TwoFactorVerifyButtonBusy" xml:space="preserve">
+    <value>Verificando…</value>
+  </data>
+  <data name="TwoFactorBackToLoginButton" xml:space="preserve">
+    <value>Volver al inicio de sesión</value>
+  </data>
+  <data name="TwoFactorWrongCodeFormat" xml:space="preserve">
+    <value>Ese código no es correcto. Intentos restantes: {0}.</value>
+  </data>
+  <data name="TwoFactorCodeAlreadyUsedFormat" xml:space="preserve">
+    <value>Ese código ya se usó. Espera el siguiente. Intentos restantes: {0}.</value>
+  </data>
+  <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
+    <value>Se acabaron los intentos. Empieza de nuevo.</value>
+  </data>
+  <data name="TwoFactorVerificationExpired" xml:space="preserve">
+    <value>Se acabó el tiempo. Empieza de nuevo.</value>
+  </data>
+  <data name="TwoFactorAccountLockedFormat" xml:space="preserve">
+    <value>Demasiados intentos. Inténtalo de nuevo en {0} minutos.</value>
+  </data>
+  <data name="TwoFactorServerFailure" xml:space="preserve">
+    <value>No pudimos comunicarnos con el servidor. Inténtalo de nuevo.</value>
+  </data>
+  <data name="TwoFactorSessionEnded" xml:space="preserve">
+    <value>Tu sesión terminó. Inicia sesión de nuevo.</value>
+  </data>
+  <data name="TwoFactorStatusOn" xml:space="preserve">
+    <value>Activada: al iniciar sesión también te pedimos un código de tu aplicación.</value>
+  </data>
+  <data name="TwoFactorStatusOff" xml:space="preserve">
+    <value>Desactivada: inicias sesión solo con tu contraseña.</value>
+  </data>
+  <data name="TwoFactorEnableButton" xml:space="preserve">
+    <value>Activar</value>
+  </data>
+  <data name="TwoFactorDisableButton" xml:space="preserve">
+    <value>Desactivar</value>
+  </data>
+  <data name="TwoFactorPasswordLabel" xml:space="preserve">
+    <value>Contraseña actual</value>
+  </data>
+  <data name="TwoFactorPasswordRequired" xml:space="preserve">
+    <value>Escribe tu contraseña.</value>
+  </data>
+  <data name="TwoFactorContinueButton" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="TwoFactorWrongPassword" xml:space="preserve">
+    <value>La contraseña no es correcta.</value>
+  </data>
+  <data name="TwoFactorScanHint" xml:space="preserve">
+    <value>Escanea este código con Google Authenticator y escribe los 6 dígitos que muestra.</value>
+  </data>
+  <data name="TwoFactorManualKeyFormat" xml:space="preserve">
+    <value>¿No puedes escanearlo? Escribe esta clave: {0}</value>
+  </data>
+  <data name="TwoFactorDisableHint" xml:space="preserve">
+    <value>Escribe el código que muestra tu aplicación para desactivarla.</value>
+  </data>
+  <data name="TwoFactorEnabledNotice" xml:space="preserve">
+    <value>La verificación en dos pasos quedó activada.</value>
+  </data>
+  <data name="TwoFactorDisabledNotice" xml:space="preserve">
+    <value>La verificación en dos pasos quedó desactivada.</value>
+  </data>
+  <data name="TwoFactorAlreadyChanged" xml:space="preserve">
+    <value>Ya se había cambiado desde otro dispositivo.</value>
+  </data>
+  <data name="TwoFactorCloseButton" xml:space="preserve">
+    <value>Cerrar</value>
+  </data>
 </root>
