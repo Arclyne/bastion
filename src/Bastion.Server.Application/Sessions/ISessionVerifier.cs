@@ -8,4 +8,6 @@ public interface ISessionVerifier
     ConnectedPlayer Verify(string sessionToken, DateTime now);
 
     PlayerIdentity VerifyIdentity(string sessionToken, DateTime now);
+
+    PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now);
 }

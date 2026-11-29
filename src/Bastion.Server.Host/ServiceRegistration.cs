@@ -6,11 +6,13 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.PrivateChat;
+using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Chat;
 using Bastion.Server.Host.Friends;
+using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.PrivateChat;
@@ -56,6 +58,7 @@ public static class ServiceRegistration
         services.AddScoped<IRoomPlayerVerifier, RoomPlayerVerifier>();
         services.AddScoped<IRoomSettingsValidator, RoomSettingsValidator>();
         services.AddScoped<IRoomMatchService, RoomMatchService>();
+        services.AddScoped<IRankingService, RankingService>();
         services.AddSingleton<IMatchmakingQueue, MatchmakingQueue>();
         services.AddSingleton<IRoomRegistry, RoomRegistry>();
         services.AddSingleton<IRoomKeeper, RoomKeeper>();
@@ -103,6 +106,7 @@ public static class ServiceRegistration
         services.AddTransient<FriendshipService>();
         services.AddTransient<ConversationService>();
         services.AddTransient<RoomService>();
+        services.AddTransient<LeaderboardService>();
         return services;
     }
 
@@ -119,6 +123,7 @@ public static class ServiceRegistration
         serviceBuilder.AddService<FriendshipService>();
         serviceBuilder.AddService<ConversationService>();
         serviceBuilder.AddService<RoomService>();
+        serviceBuilder.AddService<LeaderboardService>();
         return serviceBuilder;
     }
 

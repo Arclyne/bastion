@@ -6,6 +6,7 @@ using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.PrivateChat;
+using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Adapters.Persistence;
@@ -28,6 +29,7 @@ public sealed class UnitOfWork : IUnitOfWork
         BannedWords = new BannedWordRepository(context);
         Messages = new MessageRepository(context);
         VerificationCodes = new VerificationCodeRepository(context);
+        ModeStatistics = new ModeStatisticRepository(context);
     }
 
     public IAccountRepository Accounts { get; }
@@ -47,6 +49,7 @@ public sealed class UnitOfWork : IUnitOfWork
     public IMessageRepository Messages { get; }
 
     public IVerificationCodeRepository VerificationCodes { get; }
+    public IModeStatisticRepository ModeStatistics { get; }
 
     public void SaveChanges()
     {

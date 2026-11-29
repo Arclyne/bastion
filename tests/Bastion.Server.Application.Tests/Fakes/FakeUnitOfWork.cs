@@ -4,6 +4,7 @@ using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.PrivateChat;
+using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Tests.Fakes;
@@ -21,6 +22,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         BannedWordRepository = new FakeBannedWordRepository();
         MessageRepository = new FakeMessageRepository();
         VerificationCodeRepository = new FakeVerificationCodeRepository();
+        ModeStatisticRepository = new FakeModeStatisticRepository();
     }
 
     public FakeAccountRepository AccountRepository { get; }
@@ -40,6 +42,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public FakeMessageRepository MessageRepository { get; }
 
     public FakeVerificationCodeRepository VerificationCodeRepository { get; }
+    public FakeModeStatisticRepository ModeStatisticRepository { get; }
 
     public int SaveCount { get; private set; }
 
@@ -60,6 +63,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public IMessageRepository Messages => MessageRepository;
 
     public IVerificationCodeRepository VerificationCodes => VerificationCodeRepository;
+    public IModeStatisticRepository ModeStatistics => ModeStatisticRepository;
 
     public void SaveChanges()
     {

@@ -4,6 +4,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Screens.MainMenu;
+using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.Matches;
@@ -21,6 +22,7 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private const int WaitStepMilliseconds = 10;
     private const int MaximumWaitSteps = 200;
+    private const int ThreeLeaderboardRequests = 3;
 
     private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
     private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
@@ -28,6 +30,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private readonly FakeMatchClient _matchClient = new FakeMatchClient();
     private readonly FakeNotificationClient _notificationClient = new FakeNotificationClient();
     private readonly FakeRoomClient _roomClient = new FakeRoomClient();
+    private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly MainMenuViewModel _viewModel;
@@ -40,10 +43,12 @@ public sealed class TestMainMenuViewModel : IDisposable
         var privateRoom = new PrivateRoomViewModel(session, roomServices);
         var twoFactorClient = new FakeTwoFactorClient();
         var twoFactorSettings = new TwoFactorSettingsViewModel(session, twoFactorClient);
+        var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
         {
             PrivateRoom = privateRoom,
             TwoFactorSettings = twoFactorSettings,
+            Leaderboard = leaderboard,
         };
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }
@@ -82,6 +87,19 @@ public sealed class TestMainMenuViewModel : IDisposable
         await _viewModel.ConnectNotifications();
 
         Assert.False(_viewModel.IsOffline);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_LeaderboardConnectionLost_ReloadsLeaderboard()
+    {
+        await _viewModel.Leaderboard.Open();
+        _leaderboardClient.PageFailure = new ConnectionLostException();
+        await _viewModel.Leaderboard.Reload();
+        _leaderboardClient.PageFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(ThreeLeaderboardRequests, _leaderboardClient.Selections.Count);
     }
 
     [Fact]

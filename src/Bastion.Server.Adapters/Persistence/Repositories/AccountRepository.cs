@@ -97,8 +97,7 @@ public sealed class AccountRepository : IAccountRepository
     {
         IQueryable<Account> activePlayers = _context.Accounts
             .AsNoTracking()
-            .Where(account => account.AccountType == AccountType.Registered)
-            .Where(account => account.AccountStatus == AccountStatus.Active);
+            .FilterActivePlayers();
         return activePlayers;
     }
 }

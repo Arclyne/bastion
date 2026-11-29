@@ -25,6 +25,14 @@ public class Account
         FriendCode = string.Empty;
     }
 
+    private Account(string guestNickname)
+        : this()
+    {
+        Nickname = guestNickname;
+        AccountType = AccountType.Guest;
+        AccountStatus = AccountStatus.Active;
+    }
+
     public int AccountId { get; private set; }
 
     public AccountType AccountType { get; private set; }
@@ -56,6 +64,13 @@ public class Account
     public string FriendCode { get; private set; }
 
     public DateTime? LastSeenAt { get; private set; }
+
+    public static Account CreateGuest(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        return new Account(nickname);
+    }
 
     public bool HasPassword()
     {

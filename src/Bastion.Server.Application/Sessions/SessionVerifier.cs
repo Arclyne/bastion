@@ -5,11 +5,14 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
+using log4net;
 
 namespace Bastion.Server.Application.Sessions;
 
 public sealed class SessionVerifier : ISessionVerifier
 {
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(SessionVerifier));
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionTokenGenerator _tokenGenerator;
 
@@ -35,6 +38,22 @@ public sealed class SessionVerifier : ISessionVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         Account account = FindSessionAccount(sessionToken, now);
+        return PlayerIdentity.FromAccount(account);
+    }
+
+    public PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        Account account = FindSessionAccount(sessionToken, now);
+        if (account.AccountType != AccountType.Registered)
+        {
+            _logger.Warn(
+                "A guest session was rejected because the operation is only for registered players. "
+                + $"AccountId={account.AccountId}");
+            throw new GuestAccountException();
+        }
+
         return PlayerIdentity.FromAccount(account);
     }
 

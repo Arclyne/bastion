@@ -140,4 +140,23 @@ public static class TextStyleCatalog
     public static TextStyle RoomSeatName { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 16, Palette.Ink);
 
     public static TextStyle RoomFreeSeat { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 16, Palette.Body);
+
+    public static TextStyle LeaderboardTitle { get; } = new TextStyle(FontCatalog.Display, fontSize: 21, Palette.Ink);
+
+    public static TextStyle LeaderboardPosition { get; } = new TextStyle(
+        FontCatalog.ExtraBold,
+        fontSize: 15,
+        Palette.Muted);
+
+    public static TextStyle LeaderboardTopPosition { get; } = new TextStyle(
+        FontCatalog.ExtraBold,
+        fontSize: 15,
+        Palette.Accent);
+
+    public static TextStyle LeaderboardNickname { get; } = new TextStyle(
+        FontCatalog.ExtraBold,
+        fontSize: 15,
+        Palette.Ink);
+
+    public static TextStyle LeaderboardElo { get; } = new TextStyle(FontCatalog.ExtraBold, fontSize: 16, Palette.Ink);
 }

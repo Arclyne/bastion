@@ -196,7 +196,7 @@
     <value>You have no friends yet</value>
   </data>
   <data name="FriendsNoMatchFormat" xml:space="preserve">
-    <value>No friend is called “{0}”</value>
+    <value>No friend is called "{0}"</value>
   </data>
   <data name="FriendsLoadFailed" xml:space="preserve">
     <value>Your list could not be loaded.</value>
@@ -238,7 +238,7 @@
     <value>Accept</value>
   </data>
   <data name="FriendsSearchNoResultsFormat" xml:space="preserve">
-    <value>Nobody is called “{0}”</value>
+    <value>Nobody is called "{0}"</value>
   </data>
   <data name="FriendsSearchFailed" xml:space="preserve">
     <value>The search failed. Try again.</value>
@@ -334,7 +334,7 @@
     <value>you</value>
   </data>
   <data name="ChatSending" xml:space="preserve">
-    <value>Sending…</value>
+    <value>Sending...</value>
   </data>
   <data name="ChatPlaceholder" xml:space="preserve">
     <value>Write a message</value>
@@ -406,7 +406,7 @@
     <value>Yesterday</value>
   </data>
   <data name="ChatLoading" xml:space="preserve">
-    <value>Loading…</value>
+    <value>Loading...</value>
   </data>
   <data name="PrivateGreetingFormat" xml:space="preserve">
     <value>Say hi to {0}</value>
@@ -433,7 +433,7 @@
     <value>Cancel</value>
   </data>
   <data name="MatchSearchSearchingTitle" xml:space="preserve">
-    <value>Looking for a rival…</value>
+    <value>Looking for a rival...</value>
   </data>
   <data name="MatchSearchPresenceTitle" xml:space="preserve">
     <value>Are you still there?</value>
@@ -451,7 +451,7 @@
     <value>The match search is not available right now.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
-    <value>Notices are not connected. Sign in again to search for a match.</value>
+    <value>Notices are not connected yet. Try again in a moment.</value>
   </data>
   <data name="MatchSearchSessionExpired" xml:space="preserve">
     <value>Your session ended. Sign in again.</value>
@@ -475,7 +475,7 @@
     <value>Classic {0}×{0} · {1} walls</value>
   </data>
   <data name="VersusStartsInFormat" xml:space="preserve">
-    <value>Starts in {0}…</value>
+    <value>Starts in {0}...</value>
   </data>
   <data name="MatchEloFormat" xml:space="preserve">
     <value>Elo {0}</value>
@@ -721,7 +721,7 @@
     <value>Connection lost</value>
   </data>
   <data name="LostConnectionDetail" xml:space="preserve">
-    <value>Reconnecting…</value>
+    <value>Reconnecting...</value>
   </data>
   <data name="LostConnectionClock" xml:space="preserve">
     <value>Your clock keeps running.</value>
@@ -730,7 +730,7 @@
     <value>Back to your match</value>
   </data>
   <data name="ReturningToMatchDetailFormat" xml:space="preserve">
-    <value>Against {0}…</value>
+    <value>Against {0}...</value>
   </data>
   <data name="DrawOfferButton" xml:space="preserve">
     <value>Offer a draw</value>
@@ -880,7 +880,7 @@
     <value>Start match</value>
   </data>
   <data name="RoomStarting" xml:space="preserve">
-    <value>Starting…</value>
+    <value>Starting...</value>
   </data>
   <data name="RoomWaitingOneSeat" xml:space="preserve">
     <value>1 seat is still free.</value>
@@ -949,7 +949,7 @@
     <value>Join</value>
   </data>
   <data name="RoomJoinEntering" xml:space="preserve">
-    <value>Joining…</value>
+    <value>Joining...</value>
   </data>
   <data name="RoomJoinInvalid" xml:space="preserve">
     <value>The code has six letters or numbers.</value>
@@ -1021,7 +1021,7 @@
     <value>Verify</value>
   </data>
   <data name="TwoFactorVerifyButtonBusy" xml:space="preserve">
-    <value>Verifying…</value>
+    <value>Verifying...</value>
   </data>
   <data name="TwoFactorBackToLoginButton" xml:space="preserve">
     <value>Back to log in</value>
@@ -1091,5 +1091,77 @@
   </data>
   <data name="TwoFactorCloseButton" xml:space="preserve">
     <value>Close</value>
+  </data>
+  <data name="LeaderboardNoValue" xml:space="preserve">
+    <value>-</value>
+  </data>
+  <data name="LeaderboardPageFormat" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="LeaderboardUnqualifiedOneMatch" xml:space="preserve">
+    <value>Not ranked yet · 1 more match</value>
+  </data>
+  <data name="LeaderboardUnqualifiedFormat" xml:space="preserve">
+    <value>Not ranked yet · {0} more matches</value>
+  </data>
+  <data name="LeaderboardNoResultsFormat" xml:space="preserve">
+    <value>Nobody is called "{0}"</value>
+  </data>
+  <data name="MainMenuLeaderboard" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardTitle" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="LeaderboardGlobalTab" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="LeaderboardFriendsTab" xml:space="preserve">
+    <value>Friends</value>
+  </data>
+  <data name="LeaderboardClassicTab" xml:space="preserve">
+    <value>Classic</value>
+  </data>
+  <data name="LeaderboardFourPlayersTab" xml:space="preserve">
+    <value>Four</value>
+  </data>
+  <data name="LeaderboardQuickTab" xml:space="preserve">
+    <value>Quick</value>
+  </data>
+  <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
+    <value>Nickname or friend code</value>
+  </data>
+  <data name="LeaderboardSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="LeaderboardBackToRanking" xml:space="preserve">
+    <value>Back to the ranking</value>
+  </data>
+  <data name="LeaderboardSearchFailed" xml:space="preserve">
+    <value>The search failed. Try again.</value>
+  </data>
+  <data name="LeaderboardLoadFailed" xml:space="preserve">
+    <value>The ranking could not be loaded.</value>
+  </data>
+  <data name="LeaderboardConnectionLost" xml:space="preserve">
+    <value>Connection lost. The ranking reloads when it comes back.</value>
+  </data>
+  <data name="LeaderboardNoQualifiedFriends" xml:space="preserve">
+    <value>None of your friends is ranked in this mode yet.</value>
+  </data>
+  <data name="LeaderboardAddFriend" xml:space="preserve">
+    <value>Add friend</value>
+  </data>
+  <data name="LeaderboardFindMatch" xml:space="preserve">
+    <value>Find a match</value>
+  </data>
+  <data name="LeaderboardPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="LeaderboardNext" xml:space="preserve">
+    <value>Next</value>
   </data>
 </root>

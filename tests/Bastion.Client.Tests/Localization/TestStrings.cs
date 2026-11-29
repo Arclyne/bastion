@@ -15,6 +15,10 @@ public sealed class TestStrings
 {
     private const string NeutralCultureName = "";
     private const string SpanishCultureName = "es-MX";
+    private const char FirstAsciiCharacter = ' ';
+    private const char LastAsciiCharacter = '~';
+    private const char FirstLatinOneCharacter = ' ';
+    private const char LastLatinOneCharacter = 'ÿ';
 
     private static readonly CultureInfo _neutralCulture = CultureInfo.GetCultureInfo(NeutralCultureName);
     private static readonly CultureInfo _spanishCulture = CultureInfo.GetCultureInfo(SpanishCultureName);
@@ -63,6 +67,25 @@ public sealed class TestStrings
             .Where(entry => HasBrokenCharacters(entry.Value))
             .Select(entry => entry.Key);
         Assert.Empty(brokenKeys);
+    }
+
+    [Theory]
+    [InlineData(NeutralCultureName)]
+    [InlineData(SpanishCultureName)]
+    public void GetResourceSet_AnyLanguage_UsesOnlyFontCharacters(string cultureName)
+    {
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+
+        ResourceSet? resourceSet = Strings.ResourceManager.GetResourceSet(
+            culture,
+            createIfNotExists: true,
+            tryParents: false);
+
+        Dictionary<string, string> textsByKey = ReadTexts(resourceSet);
+        IEnumerable<string> keysOutsideFont = textsByKey
+            .Where(entry => HasCharactersOutsideFont(entry.Value))
+            .Select(entry => entry.Key);
+        Assert.Empty(keysOutsideFont);
     }
 
     [Fact]
@@ -115,6 +138,23 @@ public sealed class TestStrings
     private static bool HasBrokenCharacters(string text)
     {
         return _brokenCharacterMarks.Any(text.Contains);
+    }
+
+    private static bool HasCharactersOutsideFont(string text)
+    {
+        return text.Any(IsOutsideFont);
+    }
+
+    private static bool IsOutsideFont(char character)
+    {
+        bool isOutsideAscii = !IsInRange(character, FirstAsciiCharacter, LastAsciiCharacter);
+        bool isOutsideLatinOne = !IsInRange(character, FirstLatinOneCharacter, LastLatinOneCharacter);
+        return isOutsideAscii && isOutsideLatinOne;
+    }
+
+    private static bool IsInRange(char character, char first, char last)
+    {
+        return character >= first && character <= last;
     }
 
     private static bool HasOtherPlaceholders(

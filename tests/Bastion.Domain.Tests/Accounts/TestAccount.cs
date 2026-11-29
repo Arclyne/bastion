@@ -19,6 +19,7 @@ public sealed class TestAccount
     private const long ConfirmedTimeStep = 58_000_000;
     private const long EarlierTimeStep = ConfirmedTimeStep - 1;
     private const long LaterTimeStep = ConfirmedTimeStep + 1;
+    private const string GuestNickname = "guest_4821";
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _storedSecret = [7, 7, 7];
@@ -181,6 +182,14 @@ public sealed class TestAccount
         account.CancelTwoFactorSetup();
 
         Assert.Same(_storedSecret, account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void CreateGuest_AnyNickname_CreatesGuestAccount()
+    {
+        var guest = Account.CreateGuest(GuestNickname);
+
+        Assert.Equal(AccountType.Guest, guest.AccountType);
     }
 
     private static Account CreateTwoFactorAccount()
