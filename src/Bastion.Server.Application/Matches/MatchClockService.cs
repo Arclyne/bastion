@@ -50,9 +50,21 @@ public sealed class MatchClockService : IMatchClockService
 
     private void TryExpireClock(int matchId, Action expireClock)
     {
+        if (_matchGate.HasPendingClosure(matchId))
+        {
+            return;
+        }
+
         try
         {
             _matchGate.Run(matchId, expireClock);
+        }
+        catch (MatchClosurePendingException ex)
+        {
+            _logger.Warn(
+                $"A timeout ended the match but its closure is kept to try again. MatchId={matchId}; "
+                + $"IncidentId={ex.IncidentId}",
+                ex);
         }
         catch (MatchRepositoryException ex)
         {

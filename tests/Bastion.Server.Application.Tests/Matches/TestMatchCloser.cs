@@ -26,14 +26,16 @@ public sealed class TestMatchCloser
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new DateTime(2026, 11, 19, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _firstRetryAt = new DateTime(2026, 11, 19, 18, 7, 1, DateTimeKind.Utc);
 
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
     private readonly MatchCloser _matchCloser;
 
     public TestMatchCloser()
     {
-        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier);
+        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
     }
 
     [Fact]
@@ -41,7 +43,7 @@ public sealed class TestMatchCloser
     {
         Match match = StartAbandonedRankedMatch();
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Participation winner = SaveAndFindParticipation(WinnerAccountId);
         Assert.Equal(WinnerFinalElo, winner.FinalElo);
@@ -52,7 +54,7 @@ public sealed class TestMatchCloser
     {
         Match match = StartAbandonedRankedMatch();
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
         Assert.Equal(TwoStatistics, closure.StartedStatistics.Count);
@@ -64,7 +66,7 @@ public sealed class TestMatchCloser
         ModeStatistic stored = AddStoredStatistic(WinnerAccountId);
         Match match = StartAbandonedRankedMatch();
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Assert.Equal(OneMatch, stored.MatchesPlayed);
     }
@@ -75,7 +77,7 @@ public sealed class TestMatchCloser
         AddStoredStatistic(WinnerAccountId);
         Match match = StartAbandonedRankedMatch();
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
         Assert.Single(closure.StartedStatistics);
@@ -87,7 +89,7 @@ public sealed class TestMatchCloser
         ModeStatistic leaverStatistic = AddStoredStatistic(LeaverAccountId);
         Match match = StartAbandonedRankedMatch();
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Assert.Equal(OneMatch, leaverStatistic.Abandonments);
     }
@@ -98,7 +100,7 @@ public sealed class TestMatchCloser
         Match match = StartPrivateMatch();
         match.Abandon(LeaverAccountId, _endedAt);
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
         Assert.Empty(closure.StartedStatistics);
@@ -116,7 +118,7 @@ public sealed class TestMatchCloser
         var match = Match.StartRanked(format, entrants, _startedAt);
         match.Abandon(LeaverAccountId, _endedAt);
 
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Participation winner = SaveAndFindParticipation(WinnerAccountId);
         Assert.Null(winner.FinalElo);
@@ -127,9 +129,56 @@ public sealed class TestMatchCloser
     {
         Match match = StartRankedMatch();
 
-        Action close = () => _matchCloser.CloseWithoutMove(match);
+        Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Assert.Throws<InvalidOperationException>(close);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_ClosureNotSaved_ThrowsMatchClosurePendingException()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+
+        Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.Throws<MatchClosurePendingException>(close);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_ClosureNotSaved_KeepsItForTheFirstRetry()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+        Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Record.Exception(close);
+
+        PendingMatchClosure keptClosure = _closureStore.Find(match.MatchId).GetValue();
+        Assert.Equal(_firstRetryAt, keptClosure.NextAttemptAt);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_ClosureNotSaved_KeepsWhoDecidedTheMatch()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+        Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Record.Exception(close);
+
+        PendingMatchClosure keptClosure = _closureStore.Find(match.MatchId).GetValue();
+        Assert.Equal(LeaverAccountId, keptClosure.Ending.DecidingAccountId);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_ClosureSaved_KeepsNothing()
+    {
+        Match match = StartAbandonedRankedMatch();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.False(_closureStore.Find(match.MatchId).IsFound);
     }
 
     [Fact]

@@ -49,7 +49,7 @@ public sealed class MatchDrawService : IMatchDrawService
         DrawOfferOutcome outcome = match.OfferDraw(player.AccountId, now);
         if (outcome == DrawOfferOutcome.Agreed)
         {
-            CloseByAgreement(match, player);
+            CloseByAgreement(match, player, now);
             return;
         }
 
@@ -76,7 +76,7 @@ public sealed class MatchDrawService : IMatchDrawService
         if (response.IsAccepted)
         {
             match.AcceptDraw(player.AccountId, now);
-            CloseByAgreement(match, player);
+            CloseByAgreement(match, player, now);
             return;
         }
 
@@ -112,9 +112,9 @@ public sealed class MatchDrawService : IMatchDrawService
         return match;
     }
 
-    private void CloseByAgreement(Match match, ConnectedPlayer player)
+    private void CloseByAgreement(Match match, ConnectedPlayer player, DateTime now)
     {
-        _matchCloser.CloseWithoutMove(match);
+        _matchCloser.CloseWithoutMove(match, player.AccountId, now);
         _logger.Info($"The players agreed a draw. AccountId={player.AccountId}; MatchId={match.MatchId}");
         _matchCloser.AnnounceEnd(match, player.AccountId);
     }

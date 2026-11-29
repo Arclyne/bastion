@@ -9,32 +9,51 @@ namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchCloser : IMatchCloser
 {
+    private const string IncidentIdFormat = "N";
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchCloser));
 
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchEndNotifier _matchEndNotifier;
+    private readonly IMatchClosureStore _closureStore;
 
-    public MatchCloser(IMatchRepository matchRepository, IMatchEndNotifier matchEndNotifier)
+    public MatchCloser(
+        IMatchRepository matchRepository,
+        IMatchEndNotifier matchEndNotifier,
+        IMatchClosureStore closureStore)
     {
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchEndNotifier);
+        ArgumentNullException.ThrowIfNull(closureStore);
 
         _matchRepository = matchRepository;
         _matchEndNotifier = matchEndNotifier;
+        _closureStore = closureStore;
     }
 
-    public void CloseAfterMove(Match finishedMatch)
+    public void CloseAfterMove(Match finishedMatch, int decidingAccountId, DateTime now)
     {
-        MatchClosure closure = PrepareClosure(finishedMatch);
-        _matchRepository.SaveFinalMove(closure);
-        LogClosure(finishedMatch);
+        ArgumentNullException.ThrowIfNull(finishedMatch);
+
+        MatchEnding ending = CreateEnding(finishedMatch, MatchClosureKind.AfterMove, decidingAccountId);
+        Close(ending, now);
     }
 
-    public void CloseWithoutMove(Match finishedMatch)
+    public void CloseWithoutMove(Match finishedMatch, int decidingAccountId, DateTime now)
     {
-        MatchClosure closure = PrepareClosure(finishedMatch);
-        _matchRepository.SaveClosureWithoutMove(closure);
-        LogClosure(finishedMatch);
+        ArgumentNullException.ThrowIfNull(finishedMatch);
+
+        MatchEnding ending = CreateEnding(finishedMatch, MatchClosureKind.WithoutMove, decidingAccountId);
+        Close(ending, now);
+    }
+
+    public void CompleteClosure(MatchEnding ending)
+    {
+        ArgumentNullException.ThrowIfNull(ending);
+
+        MatchClosure closure = PrepareClosure(ending.FinishedMatch);
+        SaveClosure(closure, ending.ClosureKind);
+        LogClosure(ending.FinishedMatch);
     }
 
     public void AnnounceEnd(Match finishedMatch, int decidingAccountId)
@@ -60,7 +79,7 @@ public sealed class MatchCloser : IMatchCloser
         _logger.Info($"A clock ran out. AccountId={timedOut.AccountId}; MatchId={match.MatchId}");
         if (match.IsFinished())
         {
-            CloseWithoutMove(match);
+            CloseWithoutMove(match, timedOut.AccountId, now);
             AnnounceEnd(match, timedOut.AccountId);
             return;
         }
@@ -78,7 +97,7 @@ public sealed class MatchCloser : IMatchCloser
             $"A player who did not come back was taken out. AccountId={absentAccountId}; MatchId={match.MatchId}");
         if (match.IsFinished())
         {
-            CloseWithoutMove(match);
+            CloseWithoutMove(match, absentAccountId, now);
             AnnounceEnd(match, absentAccountId);
             return;
         }
@@ -131,10 +150,66 @@ public sealed class MatchCloser : IMatchCloser
         };
     }
 
+    private static MatchEnding CreateEnding(Match finishedMatch, MatchClosureKind closureKind, int decidingAccountId)
+    {
+        return new MatchEnding
+        {
+            FinishedMatch = finishedMatch,
+            ClosureKind = closureKind,
+            DecidingAccountId = decidingAccountId,
+        };
+    }
+
+    private void Close(MatchEnding ending, DateTime now)
+    {
+        try
+        {
+            CompleteClosure(ending);
+        }
+        catch (MatchRepositoryException ex)
+        {
+            PendingMatchClosure pendingClosure = KeepForRetry(ending, now, ex);
+            throw new MatchClosurePendingException(pendingClosure.IncidentId, ex);
+        }
+    }
+
+    private PendingMatchClosure KeepForRetry(MatchEnding ending, DateTime now, MatchRepositoryException cause)
+    {
+        var incidentGuid = Guid.NewGuid();
+        string incidentId = incidentGuid.ToString(IncidentIdFormat);
+        TimeSpan retryDelay = MatchClosurePolicy.GetRetryDelay(MatchClosurePolicy.FirstFailedAttemptCount);
+        var pendingClosure = new PendingMatchClosure
+        {
+            Ending = ending,
+            IncidentId = incidentId,
+            FailedAttemptCount = MatchClosurePolicy.FirstFailedAttemptCount,
+            NextAttemptAt = now + retryDelay,
+        };
+        _closureStore.Keep(pendingClosure);
+        _logger.Error(
+            "A match could not be closed; its result is kept to try again. "
+            + $"MatchId={ending.FinishedMatch.MatchId}; IncidentId={incidentId}",
+            cause);
+        return pendingClosure;
+    }
+
+    private void SaveClosure(MatchClosure closure, MatchClosureKind closureKind)
+    {
+        switch (closureKind)
+        {
+            case MatchClosureKind.AfterMove:
+                _matchRepository.SaveFinalMove(closure);
+                break;
+            case MatchClosureKind.WithoutMove:
+                _matchRepository.SaveClosureWithoutMove(closure);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(closureKind), closureKind, "Unknown closure kind.");
+        }
+    }
+
     private MatchClosure PrepareClosure(Match finishedMatch)
     {
-        ArgumentNullException.ThrowIfNull(finishedMatch);
-
         if (!finishedMatch.IsFinished())
         {
             throw new InvalidOperationException(

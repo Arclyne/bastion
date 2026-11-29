@@ -31,12 +31,13 @@ public sealed class TestMatchDrawService
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
     private readonly FakeMatchDrawNotifier _drawNotifier = new FakeMatchDrawNotifier();
     private readonly MatchDrawService _drawService;
 
     public TestMatchDrawService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
         var followUp = new MatchDrawFollowUp(matchCloser, _drawNotifier);
         _drawService = new MatchDrawService(_sessionVerifier, _matchRepository, followUp);
         _sessionVerifier.Add(FirstToken, new ConnectedPlayer(FirstAccountId, "marta_muros"));

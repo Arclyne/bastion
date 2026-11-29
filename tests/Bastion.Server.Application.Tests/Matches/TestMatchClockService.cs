@@ -17,6 +17,7 @@ public sealed class TestMatchClockService
     private const int SecondAccountId = 13;
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;
+    private const string IncidentId = "incident";
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeClockRanOut = new DateTime(2026, 11, 19, 18, 4, 0, DateTimeKind.Utc);
@@ -24,12 +25,13 @@ public sealed class TestMatchClockService
 
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
     private readonly MatchClockService _matchClockService;
 
     public TestMatchClockService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier);
-        _matchClockService = new MatchClockService(_matchRepository, matchCloser, new MatchGate());
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        _matchClockService = new MatchClockService(_matchRepository, matchCloser, new MatchGate(_closureStore));
     }
 
     [Fact]
@@ -86,6 +88,40 @@ public sealed class TestMatchClockService
     }
 
     [Fact]
+    public void ExpireRunOutClocks_ClosureNotSaved_KeepsItToTryAgain()
+    {
+        Match match = AddRankedMatch();
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.True(_closureStore.Find(match.MatchId).IsFound);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_ClosureNotSaved_ThrowsNothing()
+    {
+        AddRankedMatch();
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+
+        Action expireRunOutClocks = () => _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Exception? failure = Record.Exception(expireRunOutClocks);
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_ClosurePending_LeavesTheMatchAlone()
+    {
+        Match match = AddRankedMatchUnderItsOwnId();
+        KeepPendingClosure(match);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
     public void TakeOutAbsentPlayers_AwayTheWholeDelay_SavesTheClosure()
     {
         Match match = AddRankedMatch();
@@ -136,5 +172,31 @@ public sealed class TestMatchClockService
         _matchRepository.MatchesById[MatchId] = match;
         _matchRepository.MatchIdsWithRunOutClock.Add(MatchId);
         return match;
+    }
+
+    private Match AddRankedMatchUnderItsOwnId()
+    {
+        Match match = AddRankedMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.MatchIdsWithRunOutClock.Clear();
+        _matchRepository.MatchIdsWithRunOutClock.Add(match.MatchId);
+        return match;
+    }
+
+    private void KeepPendingClosure(Match match)
+    {
+        var pendingClosure = new PendingMatchClosure
+        {
+            Ending = new MatchEnding
+            {
+                FinishedMatch = match,
+                ClosureKind = MatchClosureKind.WithoutMove,
+                DecidingAccountId = FirstAccountId,
+            },
+            IncidentId = IncidentId,
+            FailedAttemptCount = MatchClosurePolicy.FirstFailedAttemptCount,
+            NextAttemptAt = _afterClockRanOut,
+        };
+        _closureStore.Keep(pendingClosure);
     }
 }

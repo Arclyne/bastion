@@ -44,11 +44,12 @@ public sealed class TestMatchAbandonmentService
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
+    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
     private readonly MatchAbandonmentService _abandonmentService;
 
     public TestMatchAbandonmentService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
         _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, matchCloser);
     }
 

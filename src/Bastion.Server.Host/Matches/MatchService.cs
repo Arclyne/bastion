@@ -191,6 +191,13 @@ public sealed class MatchService : IMatchService
         {
             throw MatchTranslator.ToFault(ex);
         }
+        catch (MatchClosurePendingException ex)
+        {
+            _logger.Warn(
+                "A match change was refused because the match closure is pending. "
+                + $"Operation={operationName}; MatchId={matchId}; IncidentId={ex.IncidentId}");
+            throw new FaultException($"{ServerFailureReason} IncidentId={ex.IncidentId}");
+        }
         catch (MatchRepositoryException ex)
         {
             _logger.Error($"The match repository could not be used. Operation={operationName}; MatchId={matchId}", ex);

@@ -29,6 +29,9 @@ public interface IMatchMoveService
     /// </exception>
     /// <exception cref="IllegalMoveException">The pawn cannot reach the destination square.</exception>
     /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
     void MovePawn(string sessionToken, ChosenPawnMove chosenMove, DateTime now);
 
     /// <summary>
@@ -53,5 +56,8 @@ public interface IMatchMoveService
     /// a player without a way to the goal.
     /// </exception>
     /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
     void PlaceWall(string sessionToken, ChosenWall chosenWall, DateTime now);
 }

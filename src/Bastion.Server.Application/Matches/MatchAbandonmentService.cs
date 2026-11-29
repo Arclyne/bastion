@@ -38,7 +38,7 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
         Match match = FindAbandonableMatch(player, matchId);
         match.Abandon(player.AccountId, now);
         bool isMatchOver = match.IsFinished();
-        SaveAbandonment(match);
+        SaveAbandonment(match, player.AccountId, now);
         _logger.Info(
             $"A player left the match. AccountId={player.AccountId}; MatchId={matchId}; IsMatchOver={isMatchOver}");
         AnnounceAbandonment(match, player.AccountId, now);
@@ -69,11 +69,11 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
         return foundMatch.GetValue();
     }
 
-    private void SaveAbandonment(Match match)
+    private void SaveAbandonment(Match match, int abandoningAccountId, DateTime now)
     {
         if (match.IsFinished())
         {
-            _matchCloser.CloseWithoutMove(match);
+            _matchCloser.CloseWithoutMove(match, abandoningAccountId, now);
             return;
         }
 
