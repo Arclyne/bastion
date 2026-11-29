@@ -43,8 +43,8 @@ public sealed class RankingService : IRankingService
         PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         GameMode gameMode = FindActiveGameMode(selection.GameModeCode);
         RankingFilter filter = CreateFilter(player.AccountId, selection.Scope, gameMode.GameModeId);
-        int qualifiedCount = _unitOfWork.ModeStatistics.CountQualified(filter);
-        var paging = RankingPaging.Create(qualifiedCount, selection.PageIndex, PageSize);
+        int qualifiedPlayerCount = _unitOfWork.ModeStatistics.CountQualified(filter);
+        var paging = RankingPaging.Create(qualifiedPlayerCount, selection.PageIndex, PageSize);
         List<RankingEntry> entries = ListPageEntries(filter, paging.PageIndex);
         RankingEntry ownEntry = FindOwnEntry(player, filter);
         return new RankingPage(entries, paging, ownEntry);

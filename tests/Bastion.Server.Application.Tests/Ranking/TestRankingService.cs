@@ -99,12 +99,15 @@ public sealed class TestRankingService
     }
 
     [Fact]
-    public void ListRankingPage_InactiveGameMode_ThrowsRankingRejectedException()
+    public void ListRankingPage_InactiveGameMode_RejectsGameModeUnavailable()
     {
         _sessionVerifier.Add(Token, _caller);
         Action listRankingPage = () => _rankingService.ListRankingPage(Token, _quickFirstPage, _now);
 
-        Assert.Throws<RankingRejectedException>(listRankingPage);
+        Exception? exception = Record.Exception(listRankingPage);
+
+        var rejection = exception as RankingRejectedException;
+        Assert.Equal(RankingRejection.GameModeUnavailable, rejection?.Rejection);
     }
 
     [Fact]
@@ -254,12 +257,15 @@ public sealed class TestRankingService
     }
 
     [Fact]
-    public void SearchRanking_InactiveGameMode_ThrowsRankingRejectedException()
+    public void SearchRanking_InactiveGameMode_RejectsGameModeUnavailable()
     {
         _sessionVerifier.Add(Token, _caller);
         Action searchRanking = () => _rankingService.SearchRanking(Token, _quickSearchTerm, _now);
 
-        Assert.Throws<RankingRejectedException>(searchRanking);
+        Exception? exception = Record.Exception(searchRanking);
+
+        var rejection = exception as RankingRejectedException;
+        Assert.Equal(RankingRejection.GameModeUnavailable, rejection?.Rejection);
     }
 
     [Fact]
