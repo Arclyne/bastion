@@ -1093,7 +1093,7 @@
     <value>Close</value>
   </data>
   <data name="LeaderboardNoValue" xml:space="preserve">
-    <value>—</value>
+    <value>-</value>
   </data>
   <data name="LeaderboardPageFormat" xml:space="preserve">
     <value>Page {0} of {1}</value>
@@ -1105,6 +1105,63 @@
     <value>Not ranked yet · {0} more matches</value>
   </data>
   <data name="LeaderboardNoResultsFormat" xml:space="preserve">
-    <value>Nobody is called “{0}”</value>
+    <value>Nobody is called "{0}"</value>
+  </data>
+  <data name="MainMenuLeaderboard" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardTitle" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="LeaderboardGlobalTab" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="LeaderboardFriendsTab" xml:space="preserve">
+    <value>Friends</value>
+  </data>
+  <data name="LeaderboardClassicTab" xml:space="preserve">
+    <value>Classic</value>
+  </data>
+  <data name="LeaderboardFourPlayersTab" xml:space="preserve">
+    <value>Four</value>
+  </data>
+  <data name="LeaderboardQuickTab" xml:space="preserve">
+    <value>Quick</value>
+  </data>
+  <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
+    <value>Nickname or friend code</value>
+  </data>
+  <data name="LeaderboardSearch" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="LeaderboardBackToRanking" xml:space="preserve">
+    <value>Back to the ranking</value>
+  </data>
+  <data name="LeaderboardSearchFailed" xml:space="preserve">
+    <value>The search failed. Try again.</value>
+  </data>
+  <data name="LeaderboardLoadFailed" xml:space="preserve">
+    <value>The ranking could not be loaded.</value>
+  </data>
+  <data name="LeaderboardConnectionLost" xml:space="preserve">
+    <value>Connection lost. The ranking reloads when it comes back.</value>
+  </data>
+  <data name="LeaderboardNoQualifiedFriends" xml:space="preserve">
+    <value>None of your friends is ranked in this mode yet.</value>
+  </data>
+  <data name="LeaderboardAddFriend" xml:space="preserve">
+    <value>Add friend</value>
+  </data>
+  <data name="LeaderboardFindMatch" xml:space="preserve">
+    <value>Find a match</value>
+  </data>
+  <data name="LeaderboardPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="LeaderboardNext" xml:space="preserve">
+    <value>Next</value>
   </data>
 </root>

@@ -24,6 +24,7 @@ public sealed class LeaderboardRowViewModel : ViewModel
         PositionText = DescribePosition(entry);
         EloText = DescribeElo(entry);
         DetailText = DescribeDetail(entry);
+        HasDetail = DetailText.Length > 0;
     }
 
     private LeaderboardRowViewModel(string ownNickname)
@@ -48,6 +49,8 @@ public sealed class LeaderboardRowViewModel : ViewModel
     public string EloText { get; }
 
     public string DetailText { get; }
+
+    public bool HasDetail { get; }
 
     public static LeaderboardRowViewModel CreatePending(string ownNickname)
     {

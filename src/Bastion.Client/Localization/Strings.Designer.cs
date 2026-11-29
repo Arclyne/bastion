@@ -1021,7 +1021,115 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Nobody is called “{0}”.
+        ///   Looks up a localized string similar to Add friend.
+        /// </summary>
+        internal static string LeaderboardAddFriend {
+            get {
+                return ResourceManager.GetString("LeaderboardAddFriend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the ranking.
+        /// </summary>
+        internal static string LeaderboardBackToRanking {
+            get {
+                return ResourceManager.GetString("LeaderboardBackToRanking", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic.
+        /// </summary>
+        internal static string LeaderboardClassicTab {
+            get {
+                return ResourceManager.GetString("LeaderboardClassicTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ×.
+        /// </summary>
+        internal static string LeaderboardCloseButton {
+            get {
+                return ResourceManager.GetString("LeaderboardCloseButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection lost. The ranking reloads when it comes back..
+        /// </summary>
+        internal static string LeaderboardConnectionLost {
+            get {
+                return ResourceManager.GetString("LeaderboardConnectionLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find a match.
+        /// </summary>
+        internal static string LeaderboardFindMatch {
+            get {
+                return ResourceManager.GetString("LeaderboardFindMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four.
+        /// </summary>
+        internal static string LeaderboardFourPlayersTab {
+            get {
+                return ResourceManager.GetString("LeaderboardFourPlayersTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Friends.
+        /// </summary>
+        internal static string LeaderboardFriendsTab {
+            get {
+                return ResourceManager.GetString("LeaderboardFriendsTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Global.
+        /// </summary>
+        internal static string LeaderboardGlobalTab {
+            get {
+                return ResourceManager.GetString("LeaderboardGlobalTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The ranking could not be loaded..
+        /// </summary>
+        internal static string LeaderboardLoadFailed {
+            get {
+                return ResourceManager.GetString("LeaderboardLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next.
+        /// </summary>
+        internal static string LeaderboardNext {
+            get {
+                return ResourceManager.GetString("LeaderboardNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to None of your friends is ranked in this mode yet..
+        /// </summary>
+        internal static string LeaderboardNoQualifiedFriends {
+            get {
+                return ResourceManager.GetString("LeaderboardNoQualifiedFriends", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nobody is called "{0}".
         /// </summary>
         internal static string LeaderboardNoResultsFormat {
             get {
@@ -1030,7 +1138,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to —.
+        ///   Looks up a localized string similar to -.
         /// </summary>
         internal static string LeaderboardNoValue {
             get {
@@ -1044,6 +1152,60 @@ namespace Bastion.Client.Localization {
         internal static string LeaderboardPageFormat {
             get {
                 return ResourceManager.GetString("LeaderboardPageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous.
+        /// </summary>
+        internal static string LeaderboardPrevious {
+            get {
+                return ResourceManager.GetString("LeaderboardPrevious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quick.
+        /// </summary>
+        internal static string LeaderboardQuickTab {
+            get {
+                return ResourceManager.GetString("LeaderboardQuickTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        internal static string LeaderboardSearch {
+            get {
+                return ResourceManager.GetString("LeaderboardSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The search failed. Try again..
+        /// </summary>
+        internal static string LeaderboardSearchFailed {
+            get {
+                return ResourceManager.GetString("LeaderboardSearchFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nickname or friend code.
+        /// </summary>
+        internal static string LeaderboardSearchPlaceholder {
+            get {
+                return ResourceManager.GetString("LeaderboardSearchPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ranking.
+        /// </summary>
+        internal static string LeaderboardTitle {
+            get {
+                return ResourceManager.GetString("LeaderboardTitle", resourceCulture);
             }
         }
         
@@ -1296,6 +1458,15 @@ namespace Bastion.Client.Localization {
         internal static string MainMenuJoinWithCode {
             get {
                 return ResourceManager.GetString("MainMenuJoinWithCode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ranking.
+        /// </summary>
+        internal static string MainMenuLeaderboard {
+            get {
+                return ResourceManager.GetString("MainMenuLeaderboard", resourceCulture);
             }
         }
         

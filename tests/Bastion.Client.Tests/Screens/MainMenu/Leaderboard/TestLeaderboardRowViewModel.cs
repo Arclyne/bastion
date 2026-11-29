@@ -95,6 +95,26 @@ public sealed class TestLeaderboardRowViewModel
     }
 
     [Fact]
+    public void Constructor_QualifiedEntry_HasNoDetailLine()
+    {
+        RankingEntry entry = RankingEntrySampleFactory.CreateQualified(RivalNickname, ThirdPosition);
+
+        var row = new LeaderboardRowViewModel(entry, OwnNickname);
+
+        Assert.False(row.HasDetail);
+    }
+
+    [Fact]
+    public void Constructor_UnqualifiedEntry_HasDetailLine()
+    {
+        RankingEntry entry = RankingEntrySampleFactory.CreateUnqualified(RivalNickname, MatchesThreeShort);
+
+        var row = new LeaderboardRowViewModel(entry, OwnNickname);
+
+        Assert.True(row.HasDetail);
+    }
+
+    [Fact]
     public void Constructor_ThirdPosition_IsTopThree()
     {
         RankingEntry entry = RankingEntrySampleFactory.CreateQualified(RivalNickname, ThirdPosition);

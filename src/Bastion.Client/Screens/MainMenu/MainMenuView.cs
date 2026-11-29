@@ -3,6 +3,7 @@ using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Theme;
@@ -54,9 +55,11 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private const float ChatPillWidth = 92;
     private const float FriendsPillRightOffset = ScreenMetrics.MarginX + SettingsWidth + PillSpacing;
     private const float ChatPillRightOffset = FriendsPillRightOffset + FriendsPillWidth + PillSpacing;
+    private const float LeaderboardPillWidth = 112;
+    private const float LeaderboardPillRightOffset = ChatPillRightOffset + ChatPillWidth + PillSpacing;
     private const float PillRowY = ScreenMetrics.MarginY + SettingsOffsetY;
-    private const float FriendsPanelGapY = 12;
-    private const float FriendsPanelY = PillRowY + ScreenMetrics.MenuPillHeight + FriendsPanelGapY;
+    private const float SidePanelGapY = 12;
+    private const float SidePanelY = PillRowY + ScreenMetrics.MenuPillHeight + SidePanelGapY;
     private const float BadgeOverlap = 8;
     private const float SearchPanelMarginY = 88;
 
@@ -66,6 +69,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly MatchSearchViewModel _matchSearchViewModel;
     private readonly PrivateRoomViewModel _privateRoom;
     private readonly TwoFactorSettingsViewModel _twoFactorSettings;
+    private readonly LeaderboardViewModel _leaderboard;
 
     public MainMenuView(
         MainMenuViewModel viewModel,
@@ -80,6 +84,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _matchSearchViewModel = matchSearchViewModel;
         _privateRoom = viewModel.PrivateRoom;
         _twoFactorSettings = viewModel.TwoFactorSettings;
+        _leaderboard = viewModel.Leaderboard;
         BindingContext = viewModel;
         var requestsBinding = new BadgeBinding(
             nameof(FriendRequestsViewModel.PendingCountText),
@@ -89,6 +94,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         Button settingsButton = CreateSettingsButton();
         Button friendsButton = CreateFriendsButton();
         Button chatButton = CreateChatButton();
+        Button leaderboardButton = CreateLeaderboardButton();
         Panel requestsBadgePanel = CreateCountBadge(
             friendsPanelViewModel.Requests,
             requestsBinding,
@@ -99,6 +105,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         Button howToPlayButton = CreateHowToPlayButton();
         Label versionLabel = ViewFactory.CreateVersionLabel();
         FriendsPanel friendsPanel = CreateFriendsPanel(friendsPanelViewModel);
+        LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
         FriendRequestToast friendRequestToast = CreateRequestToast(friendsPanelViewModel.Requests);
         var returningToMatchOverlay = new ReturningToMatchOverlay(viewModel);
         var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
@@ -108,6 +115,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddChild(settingsButton);
         AddChild(friendsButton);
         AddChild(chatButton);
+        AddChild(leaderboardButton);
         AddChild(requestsBadgePanel);
         AddChild(unreadBadgePanel);
         AddChild(menuCardPanel);
@@ -116,6 +124,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddChild(howToPlayButton);
         AddChild(versionLabel);
         AddChild(friendsPanel);
+        AddChild(leaderboardPanel);
         AddChild(friendRequestToast);
         AddChild(roomNoticeStrip);
         AddChild(settingsNoticeStrip);
@@ -144,6 +153,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         }
 
         _friendsPanelViewModel.Close();
+        _leaderboard.Close();
     }
 
     private RoomNoticeStrip CreateRoomNotice()
@@ -291,7 +301,13 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private void HandleFriendsClick(object? sender, EventArgs e)
     {
-        _friendsPanelViewModel.Open(FriendsTab.Friends);
+        ShowFriendsPanel(FriendsTab.Friends);
+    }
+
+    private void ShowFriendsPanel(FriendsTab tab)
+    {
+        _leaderboard.Close();
+        _friendsPanelViewModel.Open(tab);
     }
 
     private Button CreateChatButton()
@@ -303,7 +319,30 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private void HandleChatClick(object? sender, EventArgs e)
     {
-        _friendsPanelViewModel.Open(FriendsTab.Chat);
+        ShowFriendsPanel(FriendsTab.Chat);
+    }
+
+    private Button CreateLeaderboardButton()
+    {
+        Button button = CreateTopRightPill(
+            nameof(Strings.MainMenuLeaderboard),
+            LeaderboardPillWidth,
+            LeaderboardPillRightOffset);
+        button.Click += HandleLeaderboardClick;
+        return button;
+    }
+
+    private async void HandleLeaderboardClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            _friendsPanelViewModel.Close();
+            await _leaderboard.Open();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The leaderboard could not be opened because the connection is closed.", ex);
+        }
     }
 
     private static Panel CreateCountBadge(object bindingContext, BadgeBinding binding, float pillRightOffset)
@@ -501,8 +540,26 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         var friendsPanel = new FriendsPanel(friendsPanelViewModel);
         friendsPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
         friendsPanel.X = -ScreenMetrics.MarginX;
-        friendsPanel.Y = FriendsPanelY;
+        friendsPanel.Y = SidePanelY;
         return friendsPanel;
+    }
+
+    private LeaderboardPanel CreateLeaderboardPanel()
+    {
+        var leaderboardPanel = new LeaderboardPanel(
+            _leaderboard,
+            _matchSearchViewModel,
+            HandleLeaderboardAddFriendClick);
+        leaderboardPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
+        leaderboardPanel.X = -ScreenMetrics.MarginX;
+        leaderboardPanel.Y = SidePanelY;
+        return leaderboardPanel;
+    }
+
+    private void HandleLeaderboardAddFriendClick(object? sender, EventArgs e)
+    {
+        ShowFriendsPanel(FriendsTab.Friends);
+        _friendsPanelViewModel.OpenAddFriend();
     }
 
     private static FriendRequestToast CreateRequestToast(FriendRequestsViewModel requests)

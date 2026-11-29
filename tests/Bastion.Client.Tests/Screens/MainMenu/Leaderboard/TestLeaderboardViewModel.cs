@@ -269,6 +269,28 @@ public sealed class TestLeaderboardViewModel
     }
 
     [Fact]
+    public async Task SelectScope_AfterSearch_HidesSearch()
+    {
+        await SearchForRival();
+
+        await _viewModel.SelectScope(RankingScope.Friends);
+
+        Assert.False(_viewModel.IsSearchShown);
+    }
+
+    [Fact]
+    public async Task SelectGameMode_ServerErrorAfterNoQualifiedFriends_HidesNoQualifiedFriends()
+    {
+        GiveOwnRowPage(FirstPageIndex, OnePage);
+        await _viewModel.SelectScope(RankingScope.Friends);
+        _leaderboardClient.PageFailure = new ServerErrorException();
+
+        await _viewModel.SelectGameMode(RankingGameMode.Quick);
+
+        Assert.False(_viewModel.HasNoQualifiedFriends);
+    }
+
+    [Fact]
     public async Task SelectScope_ConnectionLost_KeepsShownScope()
     {
         await OpenFirstOfThreePages();
@@ -528,9 +550,7 @@ public sealed class TestLeaderboardViewModel
     [Fact]
     public async Task Search_FoundPlayer_ShowsFoundNickname()
     {
-        RankingEntry rivalEntry = RankingEntrySampleFactory.CreateUnqualified(RivalNickname, TwoMatchesPlayed);
-        _leaderboardClient.FoundEntries = [rivalEntry];
-        _viewModel.SearchText = SearchText;
+        GiveFoundRival();
 
         await _viewModel.Search();
 
@@ -541,9 +561,7 @@ public sealed class TestLeaderboardViewModel
     [Fact]
     public async Task Search_FoundPlayer_HasSearchResults()
     {
-        RankingEntry rivalEntry = RankingEntrySampleFactory.CreateUnqualified(RivalNickname, TwoMatchesPlayed);
-        _leaderboardClient.FoundEntries = [rivalEntry];
-        _viewModel.SearchText = SearchText;
+        GiveFoundRival();
 
         await _viewModel.Search();
 
@@ -595,6 +613,26 @@ public sealed class TestLeaderboardViewModel
     }
 
     [Fact]
+    public async Task Search_FoundPlayer_HidesRanking()
+    {
+        GiveFoundRival();
+
+        await _viewModel.Search();
+
+        Assert.False(_viewModel.IsRankingShown);
+    }
+
+    [Fact]
+    public async Task ClearSearch_AfterResults_ShowsRanking()
+    {
+        await SearchForRival();
+
+        _viewModel.ClearSearch();
+
+        Assert.True(_viewModel.IsRankingShown);
+    }
+
+    [Fact]
     public async Task ClearSearch_AfterResults_HidesSearch()
     {
         await SearchForRival();
@@ -641,10 +679,15 @@ public sealed class TestLeaderboardViewModel
 
     private async Task SearchForRival()
     {
+        GiveFoundRival();
+        await _viewModel.Search();
+    }
+
+    private void GiveFoundRival()
+    {
         RankingEntry rivalEntry = RankingEntrySampleFactory.CreateUnqualified(RivalNickname, TwoMatchesPlayed);
         _leaderboardClient.FoundEntries = [rivalEntry];
         _viewModel.SearchText = SearchText;
-        await _viewModel.Search();
     }
 
     private async Task LoseConnectionAfterFirstPage()

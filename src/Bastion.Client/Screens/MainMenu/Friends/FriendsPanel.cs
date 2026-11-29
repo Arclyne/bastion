@@ -10,10 +10,6 @@ namespace Bastion.Client.Screens.MainMenu.Friends;
 
 public sealed class FriendsPanel : Panel
 {
-    private const float PanelWidth = ContentWidth + (PaddingX * HorizontalSideCount);
-    private const float PanelHeight = 652;
-    private const float PaddingX = 20;
-    private const float PaddingTop = 18;
     private const float PaddingBottom = 18;
     private const float ContentWidth = PanelMetrics.ContentWidth;
     private const float ContentSpacing = 12;
@@ -22,7 +18,6 @@ public sealed class FriendsPanel : Panel
     private const float TabSpacing = 4;
     private const float CloseButtonSize = 36;
     private const int TabCount = 3;
-    private const int HorizontalSideCount = 2;
 
     private readonly FriendsPanelViewModel _viewModel;
 
@@ -32,16 +27,16 @@ public sealed class FriendsPanel : Panel
 
         _viewModel = viewModel;
         BindingContext = viewModel;
-        Width = PanelWidth;
+        Width = PanelMetrics.SidePanelWidth;
         WidthUnits = DimensionUnitType.Absolute;
-        Height = PanelHeight;
+        Height = PanelMetrics.SidePanelHeight;
         HeightUnits = DimensionUnitType.Absolute;
         this.SetBinding(nameof(IsVisible), nameof(FriendsPanelViewModel.IsOpen));
 
         var contentStackPanel = new StackPanel
         {
-            X = PaddingX,
-            Y = PaddingTop,
+            X = PanelMetrics.SidePanelPaddingX,
+            Y = PanelMetrics.SidePanelPaddingTop,
             Width = ContentWidth,
             WidthUnits = DimensionUnitType.Absolute,
             Spacing = ContentSpacing,
@@ -171,7 +166,7 @@ public sealed class FriendsPanel : Panel
     private static void PlaceAtBottomLeft(FrameworkElement element)
     {
         element.Anchor(Gum.Wireframe.Anchor.BottomLeft);
-        element.X = PaddingX;
+        element.X = PanelMetrics.SidePanelPaddingX;
         element.Y = -PaddingBottom;
     }
 

@@ -1081,7 +1081,7 @@
     <value>Cerrar</value>
   </data>
   <data name="LeaderboardNoValue" xml:space="preserve">
-    <value>—</value>
+    <value>-</value>
   </data>
   <data name="LeaderboardPageFormat" xml:space="preserve">
     <value>Página {0} de {1}</value>
@@ -1094,5 +1094,62 @@
   </data>
   <data name="LeaderboardNoResultsFormat" xml:space="preserve">
     <value>Nadie se llama «{0}»</value>
+  </data>
+  <data name="MainMenuLeaderboard" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardTitle" xml:space="preserve">
+    <value>Ranking</value>
+  </data>
+  <data name="LeaderboardCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="LeaderboardGlobalTab" xml:space="preserve">
+    <value>Global</value>
+  </data>
+  <data name="LeaderboardFriendsTab" xml:space="preserve">
+    <value>Amigos</value>
+  </data>
+  <data name="LeaderboardClassicTab" xml:space="preserve">
+    <value>Clásico</value>
+  </data>
+  <data name="LeaderboardFourPlayersTab" xml:space="preserve">
+    <value>Cuatro</value>
+  </data>
+  <data name="LeaderboardQuickTab" xml:space="preserve">
+    <value>Rápida</value>
+  </data>
+  <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
+    <value>Nickname o código de amigo</value>
+  </data>
+  <data name="LeaderboardSearch" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="LeaderboardBackToRanking" xml:space="preserve">
+    <value>Volver al ranking</value>
+  </data>
+  <data name="LeaderboardSearchFailed" xml:space="preserve">
+    <value>No se pudo buscar. Vuelve a intentarlo.</value>
+  </data>
+  <data name="LeaderboardLoadFailed" xml:space="preserve">
+    <value>No se pudo cargar el ranking.</value>
+  </data>
+  <data name="LeaderboardConnectionLost" xml:space="preserve">
+    <value>Se perdió la conexión. El ranking se recarga al volver.</value>
+  </data>
+  <data name="LeaderboardNoQualifiedFriends" xml:space="preserve">
+    <value>Ninguno de tus amigos está clasificado en este modo.</value>
+  </data>
+  <data name="LeaderboardAddFriend" xml:space="preserve">
+    <value>Añadir amigo</value>
+  </data>
+  <data name="LeaderboardFindMatch" xml:space="preserve">
+    <value>Buscar partida</value>
+  </data>
+  <data name="LeaderboardPrevious" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="LeaderboardNext" xml:space="preserve">
+    <value>Siguiente</value>
   </data>
 </root>

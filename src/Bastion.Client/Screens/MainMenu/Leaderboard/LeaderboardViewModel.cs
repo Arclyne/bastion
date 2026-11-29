@@ -166,6 +166,9 @@ public sealed class LeaderboardViewModel : ViewModel
         private set => Set(value);
     }
 
+    [DependsOn(nameof(IsSearchShown))]
+    public bool IsRankingShown => !IsSearchShown;
+
     public bool HasSearchFailed
     {
         get => Get<bool>();
@@ -198,6 +201,7 @@ public sealed class LeaderboardViewModel : ViewModel
     public Task SelectScope(RankingScope scope)
     {
         RankingSelection selection = _shownSelection with { Scope = scope, PageIndex = FirstPageIndex };
+        ClearSearch();
         return LoadPage(selection);
     }
 
@@ -380,6 +384,7 @@ public sealed class LeaderboardViewModel : ViewModel
     private void ShowLoadFailure()
     {
         IsConnectionLost = false;
+        HasNoQualifiedFriends = false;
         HasLoadFailed = true;
     }
 

@@ -31,6 +31,16 @@ public static class ViewFactory
         return label;
     }
 
+    public static Label CreateLabel(string textKey, TextStyle style, float width)
+    {
+        ArgumentNullException.ThrowIfNull(textKey);
+        ArgumentNullException.ThrowIfNull(style);
+
+        Label label = style.CreateFixedWidthLabel(width);
+        label.Text = textKey;
+        return label;
+    }
+
     public static Label CreateBoundLabel(string viewModelProperty, TextStyle style, float width)
     {
         ArgumentNullException.ThrowIfNull(viewModelProperty);
