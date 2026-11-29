@@ -439,7 +439,7 @@
     <value>La búsqueda de partida no está disponible en este momento.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
-    <value>Los avisos no están conectados. Vuelve a iniciar sesión para buscar partida.</value>
+    <value>Los avisos aún no están conectados. Inténtalo en un momento.</value>
   </data>
   <data name="MatchSearchSessionExpired" xml:space="preserve">
     <value>Tu sesión terminó. Vuelve a iniciar sesión.</value>

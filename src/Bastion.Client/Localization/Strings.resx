@@ -451,7 +451,7 @@
     <value>The match search is not available right now.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
-    <value>Notices are not connected. Sign in again to search for a match.</value>
+    <value>Notices are not connected yet. Try again in a moment.</value>
   </data>
   <data name="MatchSearchSessionExpired" xml:space="preserve">
     <value>Your session ended. Sign in again.</value>

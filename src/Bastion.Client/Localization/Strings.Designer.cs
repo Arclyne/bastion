@@ -1633,7 +1633,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Notices are not connected. Sign in again to search for a match..
+        ///   Looks up a localized string similar to Notices are not connected yet. Try again in a moment..
         /// </summary>
         internal static string MatchSearchNotificationsUnavailable {
             get {
