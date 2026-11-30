@@ -16,4 +16,7 @@ public sealed class RoomState
 
     [DataMember]
     public RoomMemberState[]? Members { get; set; }
+
+    [DataMember]
+    public RoomInviteeState[]? Invitees { get; set; }
 }

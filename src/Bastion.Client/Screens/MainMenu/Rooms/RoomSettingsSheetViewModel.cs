@@ -24,6 +24,7 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
             minutes => new RoomClockOptionViewModel(minutes));
         Clocks = [.. clocks];
         ErrorText = string.Empty;
+        ChallengedNickname = string.Empty;
         ShowOptions(PrivateRoomGameMode.Classic, PrivateRoomModes.GetProposedWalls(PrivateRoomGameMode.Classic));
         SelectClock(DefaultClockMinutes);
     }
@@ -38,11 +39,29 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
         private set => Set(value);
     }
 
-    public bool IsEditing
+    public RoomSheetPurpose Purpose
     {
-        get => Get<bool>();
+        get => Get<RoomSheetPurpose>();
         private set => Set(value);
     }
+
+    [DependsOn(nameof(Purpose))]
+    public bool IsEditing => Purpose == RoomSheetPurpose.Edit;
+
+    [DependsOn(nameof(Purpose))]
+    public bool IsChallenging => Purpose == RoomSheetPurpose.Challenge;
+
+    public string ChallengedNickname
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(ChallengedNickname))]
+    public string ChallengeHintText => string.Format(
+        CultureInfo.CurrentCulture,
+        Strings.RoomChallengeHintFormat,
+        ChallengedNickname);
 
     public PrivateRoomGameMode Mode
     {
@@ -83,11 +102,11 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
     [DependsOn(nameof(ErrorText))]
     public bool HasError => ErrorText.Length > 0;
 
-    [DependsOn(nameof(IsEditing))]
-    public string TitleKey => IsEditing ? nameof(Strings.RoomEditTitle) : nameof(Strings.RoomCreateTitle);
+    [DependsOn(nameof(Purpose))]
+    public string TitleKey => DescribeTitleKey(Purpose);
 
-    [DependsOn(nameof(IsEditing))]
-    public string ConfirmKey => IsEditing ? nameof(Strings.RoomSave) : nameof(Strings.RoomOpen);
+    [DependsOn(nameof(Purpose))]
+    public string ConfirmKey => DescribeConfirmKey(Purpose);
 
     [DependsOn(nameof(Walls))]
     public string WallsText => Walls.ToString(CultureInfo.CurrentCulture);
@@ -116,19 +135,22 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
 
     public void OpenToCreate()
     {
-        IsEditing = false;
-        MemberCount = 1;
-        ShowMemberCount();
-        ShowOptions(PrivateRoomGameMode.Classic, PrivateRoomModes.GetProposedWalls(PrivateRoomGameMode.Classic));
-        SelectClock(DefaultClockMinutes);
-        Open();
+        OpenWithDefaults(RoomSheetPurpose.Create);
+    }
+
+    public void OpenToChallenge(string friendNickname)
+    {
+        ArgumentNullException.ThrowIfNull(friendNickname);
+
+        ChallengedNickname = friendNickname;
+        OpenWithDefaults(RoomSheetPurpose.Challenge);
     }
 
     public void OpenToEdit(PrivateRoomOptions options, int memberCount)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        IsEditing = true;
+        Purpose = RoomSheetPurpose.Edit;
         MemberCount = memberCount;
         ShowMemberCount();
         ShowOptions(options.GameMode, options.WallsPerPlayer);
@@ -188,6 +210,46 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
     {
         IsOpen = false;
         IsSending = false;
+    }
+
+    private static string DescribeTitleKey(RoomSheetPurpose purpose)
+    {
+        switch (purpose)
+        {
+            case RoomSheetPurpose.Create:
+                return nameof(Strings.RoomCreateTitle);
+            case RoomSheetPurpose.Edit:
+                return nameof(Strings.RoomEditTitle);
+            case RoomSheetPurpose.Challenge:
+                return nameof(Strings.RoomChallengeTitle);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported room sheet purpose.");
+        }
+    }
+
+    private static string DescribeConfirmKey(RoomSheetPurpose purpose)
+    {
+        switch (purpose)
+        {
+            case RoomSheetPurpose.Create:
+                return nameof(Strings.RoomOpen);
+            case RoomSheetPurpose.Edit:
+                return nameof(Strings.RoomSave);
+            case RoomSheetPurpose.Challenge:
+                return nameof(Strings.RoomChallengeSend);
+            default:
+                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported room sheet purpose.");
+        }
+    }
+
+    private void OpenWithDefaults(RoomSheetPurpose purpose)
+    {
+        Purpose = purpose;
+        MemberCount = 1;
+        ShowMemberCount();
+        ShowOptions(PrivateRoomGameMode.Classic, PrivateRoomModes.GetProposedWalls(PrivateRoomGameMode.Classic));
+        SelectClock(DefaultClockMinutes);
+        Open();
     }
 
     private void ShowOptions(PrivateRoomGameMode mode, byte walls)

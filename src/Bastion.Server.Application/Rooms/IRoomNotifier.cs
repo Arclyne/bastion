@@ -7,4 +7,8 @@ public interface IRoomNotifier
     void NotifyRoomClosed(RoomSnapshot room, int originAccountId);
 
     void NotifyKicked(RoomSnapshot room, int kickedAccountId);
+
+    void NotifyInvited(RoomSnapshot room, InvitationSnapshot invitation);
+
+    void NotifyInvitationEnded(EndedInvitation endedInvitation);
 }

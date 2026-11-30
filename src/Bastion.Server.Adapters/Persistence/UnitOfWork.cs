@@ -7,6 +7,7 @@ using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.GameModes;
 using Bastion.Server.Application.Moderation;
+using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Ranking;
@@ -55,6 +56,7 @@ public sealed class UnitOfWork : IUnitOfWork
         GameModes = new GameModeRepository(context);
         ModeStatistics = new ModeStatisticRepository(context);
         SocialLinks = new SocialLinkRepository(context);
+        PlayedMatches = new PlayedMatchRepository(context);
     }
 
     public IAccountRepository Accounts { get; }
@@ -80,6 +82,8 @@ public sealed class UnitOfWork : IUnitOfWork
     public IModeStatisticRepository ModeStatistics { get; }
 
     public ISocialLinkRepository SocialLinks { get; }
+
+    public IPlayedMatchRepository PlayedMatches { get; }
 
     public void SaveChanges()
     {

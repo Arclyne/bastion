@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 
@@ -7,6 +8,8 @@ namespace Bastion.Server.Application.Rooms;
 
 public sealed class RoomRegistry : IRoomRegistry
 {
+    private const int NoInvitations = 0;
+
     private readonly object _roomsLock;
     private readonly Dictionary<string, WaitingRoom> _roomsByCode;
     private readonly Dictionary<int, WaitingRoom> _roomsByAccountId;
@@ -206,6 +209,139 @@ public sealed class RoomRegistry : IRoomRegistry
             RemoveRoom(room);
             return result;
         }
+    }
+
+    public RoomSnapshot Invite(int hostAccountId, RoomInvitation invitation, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(invitation);
+
+        lock (_roomsLock)
+        {
+            WaitingRoom room = GetHostedRoom(hostAccountId);
+            int inviteeAccountId = invitation.Invitee.AccountId;
+            Lookup<RoomInvitation> foundInvitation = room.FindInvitation(inviteeAccountId);
+            if (foundInvitation.IsFound)
+            {
+                TimeSpan remainingTime = foundInvitation.GetValue().GetRemainingTime(now);
+                throw new RoomInvitationRejectedException(RoomInvitationRejection.AlreadyInvited, remainingTime);
+            }
+
+            if (_roomsByAccountId.ContainsKey(inviteeAccountId))
+            {
+                throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendInRoom);
+            }
+
+            if (room.IsFull())
+            {
+                throw new RoomRejectedException(RoomRejection.RoomFull);
+            }
+
+            room.Invite(invitation);
+            return RoomSnapshot.Capture(room);
+        }
+    }
+
+    public RoomSnapshot AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(hostNickname);
+
+        lock (_roomsLock)
+        {
+            WaitingRoom room = GetInvitingRoom(hostNickname, inviteeAccountId);
+            RoomInvitation invitation = room.FindInvitation(inviteeAccountId).GetValue();
+            if (invitation.IsExpiredAt(now))
+            {
+                throw new RoomInvitationRejectedException(RoomInvitationRejection.NoLongerValid);
+            }
+
+            if (_roomsByAccountId.ContainsKey(inviteeAccountId))
+            {
+                throw new RoomRejectedException(RoomRejection.InRoom);
+            }
+
+            room.AdmitInvitee(inviteeAccountId);
+            _roomsByAccountId.Add(inviteeAccountId, room);
+            return RoomSnapshot.Capture(room);
+        }
+    }
+
+    public EndedInvitation DeclineInvitation(string hostNickname, int inviteeAccountId)
+    {
+        ArgumentNullException.ThrowIfNull(hostNickname);
+
+        lock (_roomsLock)
+        {
+            WaitingRoom room = GetInvitingRoom(hostNickname, inviteeAccountId);
+            RoomInvitation invitation = room.FindInvitation(inviteeAccountId).GetValue();
+            room.WithdrawInvitation(inviteeAccountId);
+            var remainingRoom = RoomSnapshot.Capture(room);
+            var declinedInvitation = InvitationSnapshot.Capture(invitation);
+            return new EndedInvitation(remainingRoom, declinedInvitation, RoomInvitationEndReason.Declined);
+        }
+    }
+
+    public IReadOnlyList<EndedInvitation> RemoveExpiredInvitations(DateTime now)
+    {
+        lock (_roomsLock)
+        {
+            List<EndedInvitation> endedInvitations = [];
+            foreach (WaitingRoom room in _roomsByCode.Values)
+            {
+                IReadOnlyList<RoomInvitation> expiredInvitations = room.RemoveExpiredInvitations(now);
+                AddEndedInvitations(endedInvitations, room, expiredInvitations);
+            }
+
+            return endedInvitations;
+        }
+    }
+
+    public IReadOnlyList<EndedInvitation> RemoveInvitationsTo(int inviteeAccountId)
+    {
+        lock (_roomsLock)
+        {
+            List<EndedInvitation> endedInvitations = [];
+            IEnumerable<WaitingRoom> invitingRooms = _roomsByCode.Values
+                .Where(room => room.HasInvited(inviteeAccountId));
+            foreach (WaitingRoom room in invitingRooms)
+            {
+                RoomInvitation invitation = room.FindInvitation(inviteeAccountId).GetValue();
+                room.WithdrawInvitation(inviteeAccountId);
+                AddEndedInvitations(endedInvitations, room, [invitation]);
+            }
+
+            return endedInvitations;
+        }
+    }
+
+    private static void AddEndedInvitations(
+        List<EndedInvitation> endedInvitations,
+        WaitingRoom room,
+        IReadOnlyList<RoomInvitation> removedInvitations)
+    {
+        if (removedInvitations.Count == NoInvitations)
+        {
+            return;
+        }
+
+        var remainingRoom = RoomSnapshot.Capture(room);
+        foreach (RoomInvitation invitation in removedInvitations)
+        {
+            var endedInvitation = InvitationSnapshot.Capture(invitation);
+            var ended = new EndedInvitation(remainingRoom, endedInvitation, RoomInvitationEndReason.Expired);
+            endedInvitations.Add(ended);
+        }
+    }
+
+    private WaitingRoom GetInvitingRoom(string hostNickname, int inviteeAccountId)
+    {
+        WaitingRoom? room = _roomsByCode.Values.FirstOrDefault(
+            candidate => candidate.IsHostNamed(hostNickname) && candidate.HasInvited(inviteeAccountId));
+        if (room is null)
+        {
+            throw new RoomInvitationRejectedException(RoomInvitationRejection.NoLongerValid);
+        }
+
+        return room;
     }
 
     private WaitingRoom ClaimRoomToJoin(string code, int accountId, DateTime now)

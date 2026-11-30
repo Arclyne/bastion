@@ -1,3 +1,5 @@
+using System;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Domain.Rooms;
@@ -106,5 +108,39 @@ public sealed class TestRoomSettingsSheetViewModel
         PrivateRoomOptions options = _sheet.GetOptions();
 
         Assert.Equal(PrivateRoomSampleFactory.ThreeMinutes, options.ClockMinutes);
+    }
+
+    [Fact]
+    public void OpenToChallenge_Friend_UsesTheChallengeTitle()
+    {
+        _sheet.OpenToChallenge(PrivateRoomSampleFactory.GuestNickname);
+
+        Assert.Equal(nameof(Strings.RoomChallengeTitle), _sheet.TitleKey);
+    }
+
+    [Fact]
+    public void OpenToChallenge_Friend_UsesTheSendChallengeButton()
+    {
+        _sheet.OpenToChallenge(PrivateRoomSampleFactory.GuestNickname);
+
+        Assert.Equal(nameof(Strings.RoomChallengeSend), _sheet.ConfirmKey);
+    }
+
+    [Fact]
+    public void OpenToChallenge_Friend_NamesTheFriendInTheHint()
+    {
+        _sheet.OpenToChallenge(PrivateRoomSampleFactory.GuestNickname);
+
+        Assert.Contains(PrivateRoomSampleFactory.GuestNickname, _sheet.ChallengeHintText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void OpenToCreate_AfterChallenge_StopsChallenging()
+    {
+        _sheet.OpenToChallenge(PrivateRoomSampleFactory.GuestNickname);
+
+        _sheet.OpenToCreate();
+
+        Assert.False(_sheet.IsChallenging);
     }
 }

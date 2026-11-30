@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 
@@ -27,4 +28,14 @@ public interface IRoomRegistry
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     TResult StartMatch<TResult>(int hostAccountId, Func<RoomSnapshot, TResult> matchStarter);
+
+    RoomSnapshot Invite(int hostAccountId, RoomInvitation invitation, DateTime now);
+
+    RoomSnapshot AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now);
+
+    EndedInvitation DeclineInvitation(string hostNickname, int inviteeAccountId);
+
+    IReadOnlyList<EndedInvitation> RemoveExpiredInvitations(DateTime now);
+
+    IReadOnlyList<EndedInvitation> RemoveInvitationsTo(int inviteeAccountId);
 }

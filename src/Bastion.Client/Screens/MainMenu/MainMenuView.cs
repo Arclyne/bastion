@@ -3,6 +3,7 @@ using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
@@ -61,6 +62,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private const float LeaderboardPillRightOffset = ChatPillRightOffset + ChatPillWidth + PillSpacing;
     private const float PillRowY = ScreenMetrics.MarginY + SettingsOffsetY;
     private const float SidePanelGapY = 12;
+    private const float InvitationToastOffsetY = 76;
     private const float SidePanelY = PillRowY + ScreenMetrics.MenuPillHeight + SidePanelGapY;
     private const float BadgeOverlap = 8;
     private const float SearchPanelMarginY = 88;
@@ -73,6 +75,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly SettingsViewModel _settings;
     private readonly LeaderboardViewModel _leaderboard;
     private readonly PlayerCardViewModel _playerCard;
+    private readonly MatchHistoryViewModel _matchHistory;
 
     public MainMenuView(
         MainMenuViewModel viewModel,
@@ -89,6 +92,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _settings = viewModel.Settings;
         _leaderboard = viewModel.Leaderboard;
         _playerCard = viewModel.PlayerCard;
+        _matchHistory = viewModel.MatchHistory;
         BindingContext = viewModel;
         var requestsBinding = new BadgeBinding(
             nameof(FriendRequestsViewModel.PendingCountText),
@@ -110,6 +114,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         Label versionLabel = ViewFactory.CreateVersionLabel();
         FriendsPanel friendsPanel = CreateFriendsPanel(friendsPanelViewModel);
         LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
+        MatchHistoryPanel matchHistoryPanel = CreateMatchHistoryPanel();
         FriendRequestToast friendRequestToast = CreateRequestToast(friendsPanelViewModel.Requests);
         var returningToMatchOverlay = new ReturningToMatchOverlay(viewModel);
         var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
@@ -130,6 +135,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddChild(versionLabel);
         AddChild(friendsPanel);
         AddChild(leaderboardPanel);
+        AddChild(matchHistoryPanel);
         AddChild(settingsPanel);
         AddChild(friendRequestToast);
         AddChild(roomNoticeStrip);
@@ -140,10 +146,11 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(removeFriendDialogView, friendsPanelViewModel.Actions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         AddRoomDialogs();
-        var playerCardView = new PlayerCardView(_playerCard);
+        var playerCardView = new PlayerCardView(_playerCard, HandleHistoryClick);
         AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddSettingsDialogs();
         AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
+        AddChild(CreateInvitationToast());
     }
 
     public void ReceiveEscapeKey()
@@ -173,6 +180,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
         _friendsPanelViewModel.Close();
         _leaderboard.Close();
+        _matchHistory.Close();
     }
 
     private RoomNoticeStrip CreateRoomNotice()
@@ -370,6 +378,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         {
             _friendsPanelViewModel.Close();
             _leaderboard.Close();
+            _matchHistory.Close();
             _settings.Close();
             await _playerCard.Open();
         }
@@ -409,6 +418,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         {
             _friendsPanelViewModel.Close();
             _leaderboard.Close();
+            _matchHistory.Close();
             await _settings.Open();
         }
         catch (ObjectDisposedException ex)
@@ -449,6 +459,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     {
         _settings.Close();
         _leaderboard.Close();
+        _matchHistory.Close();
         _friendsPanelViewModel.Open(tab);
     }
 
@@ -480,6 +491,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         {
             _friendsPanelViewModel.Close();
             _settings.Close();
+            _matchHistory.Close();
             await _leaderboard.Open();
         }
         catch (ObjectDisposedException ex)
@@ -699,10 +711,43 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return leaderboardPanel;
     }
 
+    private MatchHistoryPanel CreateMatchHistoryPanel()
+    {
+        var matchHistoryPanel = new MatchHistoryPanel(_matchHistory, _matchSearchViewModel);
+        matchHistoryPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
+        matchHistoryPanel.X = -ScreenMetrics.MarginX;
+        matchHistoryPanel.Y = SidePanelY;
+        return matchHistoryPanel;
+    }
+
+    private async void HandleHistoryClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            _playerCard.Close();
+            _friendsPanelViewModel.Close();
+            _leaderboard.Close();
+            _settings.Close();
+            await _matchHistory.Open();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The match history could not be opened because the connection is closed.", ex);
+        }
+    }
+
     private void HandleLeaderboardAddFriendClick(object? sender, EventArgs e)
     {
         ShowFriendsPanel(FriendsTab.Friends);
         _friendsPanelViewModel.OpenAddFriend();
+    }
+
+    private RoomInvitationToast CreateInvitationToast()
+    {
+        var invitationToast = new RoomInvitationToast(_privateRoom.Invitation);
+        invitationToast.Anchor(Gum.Wireframe.Anchor.Top);
+        invitationToast.Y = ScreenMetrics.MarginY + InvitationToastOffsetY;
+        return invitationToast;
     }
 
     private static FriendRequestToast CreateRequestToast(FriendRequestsViewModel requests)

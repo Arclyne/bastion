@@ -10,6 +10,7 @@ using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
@@ -33,6 +34,7 @@ public sealed class Navigator : INavigator, IDisposable
     private JoinedMatch? _joinedMatch;
     private JoinedMatchViewModelSet? _joinedMatchViewModels;
     private MatchSearchViewModel? _shownMatchSearch;
+    private PrivateRoomViewModel? _shownPrivateRoom;
 
     public Navigator(ServerConnection connection, LocalServiceSet localServices, IScreenHost screenHost)
     {
@@ -155,8 +157,12 @@ public sealed class Navigator : INavigator, IDisposable
         var privateRoomServices = new PrivateRoomServices(
             _connection.Rooms,
             _localServices.Clipboard,
-            _localServices.TimeProvider);
+            _localServices.TimeProvider)
+        {
+            Invitations = _connection.RoomInvitations,
+        };
         var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
+        _shownPrivateRoom = privateRoomViewModel;
         var settingsServices = new SettingsServices(
             _connection.AccountSettings,
             _connection.TwoFactor,
@@ -168,17 +174,21 @@ public sealed class Navigator : INavigator, IDisposable
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
         var playerCardViewModel = new PlayerCardViewModel(session, _connection.Profiles, settingsViewModel.ProfileEdit);
         playerCardViewModel.SessionEnded += HandleSessionExpired;
+        var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
+        matchHistoryViewModel.SessionExpired += HandleSessionExpired;
         var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
         {
             PrivateRoom = privateRoomViewModel,
             Settings = settingsViewModel,
             Leaderboard = leaderboardViewModel,
             PlayerCard = playerCardViewModel,
+            MatchHistory = matchHistoryViewModel,
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
         var clients = new SocialClientSet(_connection.Friends, chatClients);
         var friendsPanel = new FriendsPanelViewModel(session, clients, _localServices);
+        friendsPanel.Actions.ChallengeRequested += HandleChallengeRequested;
         var matchSearchViewModel = new MatchSearchViewModel(
             session,
             _connection.Matchmaking,
@@ -317,6 +327,16 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         _ = RunSafely(_shownMatchSearch.StartSearch());
+    }
+
+    private void HandleChallengeRequested(object? sender, ChallengeRequestedEventArgs e)
+    {
+        if (_shownPrivateRoom is null)
+        {
+            return;
+        }
+
+        _ = RunSafely(_shownPrivateRoom.ChallengeFriend(e.Friend));
     }
 
     private void HandleCountdownFinished(object? sender, EventArgs e)

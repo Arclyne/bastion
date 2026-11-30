@@ -1,8 +1,10 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
@@ -17,11 +19,21 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private const int GuestSeatIndex = 1;
     private const int HostSeatIndex = 0;
     private const string TypedCode = "k7m-tq3";
+    private const string ThirdNickname = "luis_quo";
+    private const string ThirdFriendCode = "QST3NB";
+    private const int InvitationSeconds = 60;
 
     private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly PlayerTag _guestTag = new PlayerTag(
+        PrivateRoomSampleFactory.GuestNickname,
+        PrivateRoomSampleFactory.GuestFriendCode);
+
+    private static readonly PlayerTag _thirdTag = new PlayerTag(ThirdNickname, ThirdFriendCode);
+    private static readonly TimeSpan _invitationTime = TimeSpan.FromSeconds(InvitationSeconds);
     private static readonly TimeSpan _copiedTime = TimeSpan.FromSeconds(PrivateRoomViewModel.CopiedSeconds);
 
     private readonly FakeRoomClient _roomClient = new FakeRoomClient();
+    private readonly FakeRoomInvitationClient _invitationClient = new FakeRoomInvitationClient();
     private readonly FakeClipboard _clipboard = new FakeClipboard();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private PrivateRoomViewModel? _viewModel;
@@ -337,6 +349,141 @@ public sealed class TestPrivateRoomViewModel : IDisposable
         Assert.True(guest.IsInRoom);
     }
 
+    [Fact]
+    public async Task ChallengeFriend_OutsideRoom_OpensTheChallengeSheet()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+
+        await host.ChallengeFriend(_guestTag);
+
+        Assert.True(host.Sheet.IsChallenging);
+    }
+
+    [Fact]
+    public async Task ConfirmSheet_Challenge_InvitesTheFriend()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateHostWithInvitee();
+        await host.ChallengeFriend(_guestTag);
+
+        await host.ConfirmSheet();
+
+        Assert.Equal(PrivateRoomSampleFactory.GuestFriendCode, Assert.Single(_invitationClient.InvitedFriendCodes));
+    }
+
+    [Fact]
+    public async Task ConfirmSheet_Challenge_ShowsTheInviteeInTheSecondSeat()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateHostWithInvitee();
+        await host.ChallengeFriend(_guestTag);
+
+        await host.ConfirmSheet();
+
+        Assert.True(host.Seats[GuestSeatIndex].IsInvited);
+    }
+
+    [Fact]
+    public async Task ConfirmSheet_Challenge_KeepsStartDisabled()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateHostWithInvitee();
+        await host.ChallengeFriend(_guestTag);
+
+        await host.ConfirmSheet();
+
+        Assert.False(host.CanStart);
+    }
+
+    [Fact]
+    public async Task ConfirmSheet_FriendAlreadyChallenged_ShowsTheTimeLeft()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+        var remainingTime = TimeSpan.FromSeconds(PrivateRoomSampleFactory.InviteeSecondsLeft);
+        _invitationClient.Failure = new InvitationRejectedException(
+            InvitationRejection.AlreadyInvited,
+            remainingTime,
+            new InvalidOperationException());
+        await host.ChallengeFriend(_guestTag);
+
+        await host.ConfirmSheet();
+
+        string secondsText = PrivateRoomSampleFactory.InviteeSecondsLeft.ToString(CultureInfo.CurrentCulture);
+        Assert.Contains(secondsText, host.Sheet.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChallengeFriend_HostWithFreeSeat_InvitesWithTheRoomOptions()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostAlone());
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateHostWithInvitee();
+
+        await host.ChallengeFriend(_guestTag);
+
+        Assert.Equal(PrivateRoomSampleFactory.ClassicOptions, _invitationClient.InvitedOptions);
+    }
+
+    [Fact]
+    public async Task ChallengeFriend_HostWithReservedLastSeat_ShowsRoomFullNotice()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostWithInvitee());
+
+        await host.ChallengeFriend(_thirdTag);
+
+        Assert.Equal(Strings.RoomChallengeRoomFull, host.NoticeText);
+    }
+
+    [Fact]
+    public async Task ChallengeFriend_GuestInRoom_ShowsOnlyHostNotice()
+    {
+        PrivateRoomViewModel guest = await JoinRoomAsWaitingGuest();
+
+        await guest.ChallengeFriend(_thirdTag);
+
+        Assert.Equal(Strings.RoomChallengeOnlyHost, guest.NoticeText);
+    }
+
+    [Fact]
+    public async Task InvitationEnded_FriendDeclined_ShowsDeclinedNotice()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostWithInvitee());
+
+        _invitationClient.RaiseInvitationEnded(
+            PrivateRoomSampleFactory.HostNickname,
+            PrivateRoomSampleFactory.GuestNickname,
+            InvitationEndReason.Declined);
+
+        Assert.Contains(PrivateRoomSampleFactory.GuestNickname, host.NoticeText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InvitationEnded_RoomWithdrawn_ShowsNoNotice()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostWithInvitee());
+
+        _invitationClient.RaiseInvitationEnded(
+            PrivateRoomSampleFactory.HostNickname,
+            PrivateRoomSampleFactory.GuestNickname,
+            InvitationEndReason.Withdrawn);
+
+        Assert.False(host.HasNotice);
+    }
+
+    [Fact]
+    public async Task InvitationAccepted_Invitee_ShowsTheRoom()
+    {
+        PrivateRoomViewModel guest = CreateViewModel(PrivateRoomSampleFactory.GuestNickname);
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
+        _invitationClient.RaiseInvitationReceived(
+            PrivateRoomSampleFactory.HostNickname,
+            PrivateRoomSampleFactory.ClassicOptions,
+            _invitationTime);
+
+        await guest.Invitation.Accept();
+
+        Assert.True(guest.IsInRoom);
+    }
+
     private static RoomRejectedException CreateRejection(RoomRejection rejection)
     {
         return new RoomRejectedException(rejection, TimeSpan.Zero, new InvalidOperationException());
@@ -345,7 +492,10 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private PrivateRoomViewModel CreateViewModel(string nickname)
     {
         var session = new LoggedInSession(SessionToken, nickname, PreferredLanguage);
-        var services = new PrivateRoomServices(_roomClient, _clipboard, _timeProvider);
+        var services = new PrivateRoomServices(_roomClient, _clipboard, _timeProvider)
+        {
+            Invitations = _invitationClient,
+        };
         Func<PrivateRoomViewModel> createViewModel = () => new PrivateRoomViewModel(session, services);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
         return _viewModel;

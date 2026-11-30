@@ -4,7 +4,6 @@ using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Ranking;
-using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Profiles;
 
 namespace Bastion.Client.Networking.Profiles;
@@ -12,7 +11,6 @@ namespace Bastion.Client.Networking.Profiles;
 public static class ProfileContractTranslator
 {
     private const ProfileRejection NoRejection = (ProfileRejection)(-1);
-    private const RankingGameMode NoRankingGameMode = (RankingGameMode)(-1);
 
     private static readonly IReadOnlyDictionary<ProfileRejectionReason, ProfileRejection> _rejectionsByReason =
         new Dictionary<ProfileRejectionReason, ProfileRejection>
@@ -22,14 +20,6 @@ public static class ProfileContractTranslator
             [ProfileRejectionReason.TooManyLinks] = ProfileRejection.TooManyLinks,
             [ProfileRejectionReason.InvalidLinks] = ProfileRejection.InvalidLinks,
             [ProfileRejectionReason.PlayerNotFound] = ProfileRejection.PlayerNotFound,
-        };
-
-    private static readonly IReadOnlyDictionary<LeaderboardGameMode, RankingGameMode> _rankingModesByLeaderboardMode =
-        new Dictionary<LeaderboardGameMode, RankingGameMode>
-        {
-            [LeaderboardGameMode.Classic] = RankingGameMode.Classic,
-            [LeaderboardGameMode.FourPlayers] = RankingGameMode.FourPlayers,
-            [LeaderboardGameMode.Quick] = RankingGameMode.Quick,
         };
 
     public static Exception ToClientException(Exception cause)
@@ -81,12 +71,7 @@ public static class ProfileContractTranslator
 
     private static ModeRecord ToModeRecord(ProfileModeRecord entry)
     {
-        RankingGameMode gameMode = _rankingModesByLeaderboardMode.GetValueOrDefault(entry.GameMode, NoRankingGameMode);
-        if (gameMode == NoRankingGameMode)
-        {
-            throw new ArgumentOutOfRangeException(nameof(entry), entry.GameMode, "Unsupported game mode.");
-        }
-
+        var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
         var matches = new MatchTally(entry.MatchesPlayed, entry.MatchesWon, entry.MatchesLost);
         return new ModeRecord(gameMode, entry.EloRating, matches);
     }

@@ -35,6 +35,10 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
+    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+
+    public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
+
     public event EventHandler? Disconnected;
 
     public event EventHandler<OpponentConnectionEventArgs>? OpponentDisconnected;
@@ -94,6 +98,8 @@ public sealed class FakeNotificationClient : INotificationClient
             PrivateMessageReceived,
             RoomUpdated,
             RoomClosed,
+            RoomInvitationReceived,
+            RoomInvitationEnded,
             Disconnected,
             OpponentDisconnected,
             OpponentReconnected,

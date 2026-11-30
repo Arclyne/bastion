@@ -12,6 +12,8 @@ public static class EndpointCatalog
     public const string TwoFactorPath = "twofactor";
     public const string AccountSettingsPath = "accountsettings";
     public const string ProfilesPath = "profiles";
+    public const string MatchHistoryPath = "matchhistory";
+    public const string RoomInvitationsPath = "roominvitations";
     public const string SessionsPath = "sessions";
     public const string ChatPath = "chat";
     public const string MatchmakingPath = "matchmaking";

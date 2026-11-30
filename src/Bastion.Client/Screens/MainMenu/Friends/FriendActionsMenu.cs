@@ -45,6 +45,9 @@ public sealed class FriendActionsMenu : Panel
         viewProfileButton.IsEnabled = false;
         Button sendMessageButton = CreateItem(nameof(Strings.FriendsSendMessage), ButtonLookCatalog.Secondary);
         sendMessageButton.Click += HandleSendMessageClick;
+        Button challengeButton = CreateItem(nameof(Strings.FriendsChallenge), ButtonLookCatalog.Secondary);
+        challengeButton.SetBinding(nameof(IsEnabled), nameof(FriendActionsViewModel.IsFriendConnected));
+        challengeButton.Click += HandleChallengeClick;
         Button removeButton = CreateItem(nameof(Strings.FriendsRemoveFriend), ButtonLookCatalog.Secondary);
         removeButton.Click += HandleRemoveClick;
         Button cancelButton = CreateItem(nameof(Strings.FriendsCancel), ButtonLookCatalog.Pill);
@@ -59,6 +62,7 @@ public sealed class FriendActionsMenu : Panel
         contentStackPanel.AddChild(nicknameLabel);
         contentStackPanel.AddChild(viewProfileButton);
         contentStackPanel.AddChild(sendMessageButton);
+        contentStackPanel.AddChild(challengeButton);
         contentStackPanel.AddChild(removeButton);
         contentStackPanel.AddChild(cancelButton);
         return contentStackPanel;
@@ -74,6 +78,11 @@ public sealed class FriendActionsMenu : Panel
     private void HandleSendMessageClick(object? sender, EventArgs e)
     {
         _actions.RequestMessage();
+    }
+
+    private void HandleChallengeClick(object? sender, EventArgs e)
+    {
+        _actions.RequestChallenge();
     }
 
     private void HandleRemoveClick(object? sender, EventArgs e)

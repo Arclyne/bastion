@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Profiles;
-using Bastion.Domain.GameModes;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
@@ -15,7 +14,6 @@ namespace Bastion.Server.Host.Profiles;
 public static class ProfileTranslator
 {
     private const ProfileRejectionReason NoReason = (ProfileRejectionReason)(-1);
-    private const LeaderboardGameMode NoLeaderboardGameMode = (LeaderboardGameMode)(-1);
 
     private static readonly IReadOnlyDictionary<ProfileRejection, ProfileRejectionReason> _reasonsByRejection =
         new Dictionary<ProfileRejection, ProfileRejectionReason>
@@ -25,14 +23,6 @@ public static class ProfileTranslator
             [ProfileRejection.TooManyLinks] = ProfileRejectionReason.TooManyLinks,
             [ProfileRejection.InvalidLinks] = ProfileRejectionReason.InvalidLinks,
             [ProfileRejection.PlayerNotFound] = ProfileRejectionReason.PlayerNotFound,
-        };
-
-    private static readonly IReadOnlyDictionary<GameModeCode, LeaderboardGameMode> _leaderboardModesByCode =
-        new Dictionary<GameModeCode, LeaderboardGameMode>
-        {
-            [GameModeCode.Classic] = LeaderboardGameMode.Classic,
-            [GameModeCode.FourPlayers] = LeaderboardGameMode.FourPlayers,
-            [GameModeCode.Quick] = LeaderboardGameMode.Quick,
         };
 
     public static EditableProfile RequireProfile(ProfileContent? profile)
@@ -124,7 +114,7 @@ public static class ProfileTranslator
 
     private static ProfileModeRecord ToProfileModeRecord(ModeRecord modeRecord)
     {
-        LeaderboardGameMode gameMode = ToLeaderboardGameMode(modeRecord.GameModeCode);
+        var gameMode = GameModeTranslator.ToLeaderboardGameMode(modeRecord.GameModeCode);
         return new ProfileModeRecord
         {
             GameMode = gameMode,
@@ -133,17 +123,6 @@ public static class ProfileTranslator
             MatchesWon = modeRecord.Statistic.MatchesWon,
             MatchesLost = modeRecord.Statistic.MatchesLost,
         };
-    }
-
-    private static LeaderboardGameMode ToLeaderboardGameMode(GameModeCode code)
-    {
-        LeaderboardGameMode gameMode = _leaderboardModesByCode.GetValueOrDefault(code, NoLeaderboardGameMode);
-        if (gameMode == NoLeaderboardGameMode)
-        {
-            throw new ArgumentOutOfRangeException(nameof(code), code, "Unsupported game mode.");
-        }
-
-        return gameMode;
     }
 
     private static ProfileRejectionReason ToReason(ProfileRejection rejection)

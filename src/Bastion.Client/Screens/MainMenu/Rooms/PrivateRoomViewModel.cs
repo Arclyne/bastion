@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Networking.Sessions;
@@ -25,12 +26,14 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private readonly LoggedInSession _session;
     private readonly IRoomClient _rooms;
+    private readonly IRoomInvitationClient _invitations;
     private readonly IClipboard _clipboard;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private PrivateRoom? _room;
     private ITimer? _copiedTimer;
     private string _pendingKickNickname;
+    private PlayerTag? _challengedFriend;
 
     public PrivateRoomViewModel(LoggedInSession session, PrivateRoomServices services)
     {
@@ -39,12 +42,14 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         _session = session;
         _rooms = services.Rooms;
+        _invitations = services.Invitations;
         _clipboard = services.Clipboard;
         _timeProvider = services.TimeProvider;
         _uiContext = SynchronizationContext.Current;
         _pendingKickNickname = string.Empty;
         Sheet = new RoomSettingsSheetViewModel();
         JoinDialog = new JoinRoomDialogViewModel(services.TimeProvider);
+        Invitation = new RoomInvitationViewModel(session, services.Invitations, services.TimeProvider);
         IEnumerable<RoomSeatViewModel> seats = Enumerable.Range(0, MaximumSeatCount)
             .Select(seatIndex => new RoomSeatViewModel(seatIndex));
         Seats = [.. seats];
@@ -62,11 +67,15 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _rooms.RoomUpdated += HandleRoomUpdated;
         _rooms.RoomClosed += HandleRoomClosed;
         _rooms.Disconnected += HandleDisconnected;
+        _invitations.InvitationEnded += HandleInvitationEnded;
+        Invitation.InvitationAccepted += HandleInvitationAccepted;
     }
 
     public RoomSettingsSheetViewModel Sheet { get; }
 
     public JoinRoomDialogViewModel JoinDialog { get; }
+
+    public RoomInvitationViewModel Invitation { get; }
 
     public IReadOnlyList<RoomSeatViewModel> Seats { get; }
 
@@ -282,7 +291,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
-        Sheet.OpenToEdit(_room.Options, _room.Members.Count);
+        Sheet.OpenToEdit(_room.Options, _room.Members.Count + _room.Invitees.Count);
     }
 
     public async Task ConfirmSheet()
@@ -293,9 +302,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         PrivateRoomOptions options = Sheet.GetOptions();
-        Func<PrivateRoom> request = Sheet.IsEditing
-            ? () => _rooms.ChangeOptions(_session.Token, options)
-            : () => _rooms.CreateRoom(_session.Token, options);
+        Func<PrivateRoom> request = CreateSheetRequest(options);
         Sheet.IsSending = true;
         Lookup<PrivateRoom> answer = await SendRoomRequest(request, Sheet.ShowError);
         Sheet.IsSending = false;
@@ -306,6 +313,48 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         Sheet.Close();
         ShowRoom(answer.GetValue());
+    }
+
+    public async Task ChallengeFriend(PlayerTag friend)
+    {
+        ArgumentNullException.ThrowIfNull(friend);
+
+        NoticeText = string.Empty;
+        if (_room is null)
+        {
+            _challengedFriend = friend;
+            JoinDialog.Close();
+            Sheet.OpenToChallenge(friend.Nickname);
+            return;
+        }
+
+        if (!IsHost)
+        {
+            NoticeText = Strings.RoomChallengeOnlyHost;
+            return;
+        }
+
+        if (_room.Members.Count + _room.Invitees.Count >= _room.SeatCount)
+        {
+            NoticeText = Strings.RoomChallengeRoomFull;
+            return;
+        }
+
+        if (IsSending)
+        {
+            return;
+        }
+
+        PrivateRoomOptions options = _room.Options;
+        IsSending = true;
+        Lookup<PrivateRoom> answer = await SendRoomRequest(
+            () => _invitations.InviteFriend(_session.Token, friend.FriendCode, options),
+            ShowError);
+        IsSending = false;
+        if (answer.IsFound)
+        {
+            ShowRoom(answer.GetValue());
+        }
     }
 
     public void OpenJoinDialog()
@@ -564,6 +613,9 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     {
         Interlocked.Exchange(ref _copiedTimer, value: null)?.Dispose();
         JoinDialog.Dispose();
+        Invitation.InvitationAccepted -= HandleInvitationAccepted;
+        Invitation.Dispose();
+        _invitations.InvitationEnded -= HandleInvitationEnded;
         _rooms.RoomUpdated -= HandleRoomUpdated;
         _rooms.RoomClosed -= HandleRoomClosed;
         _rooms.Disconnected -= HandleDisconnected;
@@ -580,6 +632,11 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         {
             _logger.Info($"The server turned down the room request. Rejection={ex.Rejection}");
             reportError(RoomRejectionText.Describe(ex.Rejection));
+        }
+        catch (InvitationRejectedException ex)
+        {
+            _logger.Info($"The server turned down the challenge. Rejection={ex.Rejection}");
+            reportError(RoomInvitationRejectionText.Describe(ex.Rejection, ex.RemainingTime));
         }
         catch (InvalidSessionException ex)
         {
@@ -605,6 +662,22 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     {
         _logger.Error("The room request could not be completed.", cause);
         reportError(Strings.RoomRequestFailed);
+    }
+
+    private Func<PrivateRoom> CreateSheetRequest(PrivateRoomOptions options)
+    {
+        switch (Sheet.Purpose)
+        {
+            case RoomSheetPurpose.Create:
+                return () => _rooms.CreateRoom(_session.Token, options);
+            case RoomSheetPurpose.Edit:
+                return () => _rooms.ChangeOptions(_session.Token, options);
+            case RoomSheetPurpose.Challenge:
+                string friendCode = _challengedFriend?.FriendCode ?? string.Empty;
+                return () => _invitations.InviteFriend(_session.Token, friendCode, options);
+            default:
+                throw new InvalidOperationException($"Unsupported room sheet purpose. Purpose={Sheet.Purpose}");
+        }
     }
 
     private void ShowRoom(PrivateRoom room)
@@ -645,16 +718,24 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private void ShowSeats(PrivateRoom room)
     {
+        var invitees = new Queue<PrivateRoomInvitee>(room.Invitees);
         foreach (RoomSeatViewModel seat in Seats)
         {
             PrivateRoomMember? member = room.Members.FirstOrDefault(candidate => candidate.SeatIndex == seat.SeatIndex);
-            if (member is null)
+            if (member is not null)
             {
-                seat.ShowFree();
+                seat.ShowMember(member, _session.Nickname, IsHost);
                 continue;
             }
 
-            seat.ShowMember(member, _session.Nickname, IsHost);
+            bool isSeatInRoom = seat.SeatIndex < room.SeatCount;
+            if (isSeatInRoom && invitees.TryDequeue(out PrivateRoomInvitee? invitee))
+            {
+                seat.ShowInvitee(invitee);
+                continue;
+            }
+
+            seat.ShowFree();
         }
 
         PlayersText = string.Format(
@@ -666,15 +747,16 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private void ShowFooter(PrivateRoom room)
     {
-        int freeSeatCount = room.SeatCount - room.Members.Count;
+        int openSeatCount = room.SeatCount - room.Members.Count;
         List<PrivateRoomMember> waitingMembers = [.. room.Members.Where(member => !member.IsReady)];
-        IsRoomFilledAndReady = freeSeatCount == 0 && waitingMembers.Count == 0;
+        IsRoomFilledAndReady = openSeatCount == 0 && waitingMembers.Count == 0;
         IsFooterPositive = IsHost ? IsRoomFilledAndReady : IsOwnReady;
-        FooterText = IsHost ? DescribeHostWait(freeSeatCount, waitingMembers) : DescribeGuestWait();
+        FooterText = IsHost ? DescribeHostWait(room, waitingMembers) : DescribeGuestWait();
     }
 
-    private static string DescribeHostWait(int freeSeatCount, List<PrivateRoomMember> waitingMembers)
+    private static string DescribeHostWait(PrivateRoom room, List<PrivateRoomMember> waitingMembers)
     {
+        int freeSeatCount = room.SeatCount - room.Members.Count - room.Invitees.Count;
         if (freeSeatCount == 1)
         {
             return Strings.RoomWaitingOneSeat;
@@ -683,6 +765,12 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         if (freeSeatCount > 1)
         {
             return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingSeatsFormat, freeSeatCount);
+        }
+
+        if (room.Invitees.Count > 0)
+        {
+            string inviteeNickname = room.Invitees[0].Nickname;
+            return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingInviteeFormat, inviteeNickname);
         }
 
         if (waitingMembers.Count == 1)
@@ -794,6 +882,51 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             ? Strings.RoomKickedNoticeFormat
             : Strings.RoomClosedNoticeFormat;
         NoticeText = string.Format(CultureInfo.CurrentCulture, format, hostNickname);
+    }
+
+    private void HandleInvitationAccepted(object? sender, InvitationAcceptedEventArgs e)
+    {
+        NoticeText = string.Empty;
+        Sheet.Close();
+        JoinDialog.Close();
+        ShowRoom(e.Room);
+    }
+
+    private void HandleInvitationEnded(object? sender, RoomInvitationEndedEventArgs e)
+    {
+        Action showEndedChallenge = () => ShowEndedChallenge(e);
+        UiThread.Run(_uiContext, showEndedChallenge);
+    }
+
+    private void ShowEndedChallenge(RoomInvitationEndedEventArgs endedInvitation)
+    {
+        if (endedInvitation.HostNickname != _session.Nickname)
+        {
+            return;
+        }
+
+        switch (endedInvitation.Reason)
+        {
+            case InvitationEndReason.Declined:
+                NoticeText = string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.RoomChallengeDeclinedFormat,
+                    endedInvitation.InviteeNickname);
+                break;
+            case InvitationEndReason.Expired:
+                NoticeText = string.Format(
+                    CultureInfo.CurrentCulture,
+                    Strings.RoomChallengeExpiredFormat,
+                    endedInvitation.InviteeNickname);
+                break;
+            case InvitationEndReason.Withdrawn:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(endedInvitation),
+                    endedInvitation.Reason,
+                    "Unsupported invitation end reason.");
+        }
     }
 
     private void HandleDisconnected(object? sender, EventArgs e)

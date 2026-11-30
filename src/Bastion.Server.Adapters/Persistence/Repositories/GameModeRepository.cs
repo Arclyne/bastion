@@ -35,4 +35,12 @@ public sealed class GameModeRepository : IGameModeRepository
             .OrderBy(gameMode => gameMode.GameModeId);
         return [.. activeGameModes];
     }
+
+    public IReadOnlyList<GameMode> ListGameModes()
+    {
+        IQueryable<GameMode> gameModes = _context.GameModes
+            .AsNoTracking()
+            .OrderBy(gameMode => gameMode.GameModeId);
+        return [.. gameModes];
+    }
 }

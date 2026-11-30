@@ -56,4 +56,27 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
 
         return player;
     }
+
+    public void VerifyPlayerCanBeInvited(int accountId)
+    {
+        if (!_playerActivity.HasNotificationChannel(accountId))
+        {
+            throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendOffline);
+        }
+
+        if (_playerActivity.IsInRoom(accountId))
+        {
+            throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendInRoom);
+        }
+
+        if (_playerActivity.IsSearchingMatch(accountId))
+        {
+            throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendSearchingMatch);
+        }
+
+        if (_matchRepository.HasUnfinishedParticipation(accountId))
+        {
+            throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendInMatch);
+        }
+    }
 }

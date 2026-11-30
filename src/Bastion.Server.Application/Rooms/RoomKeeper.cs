@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Sessions;
@@ -43,6 +44,7 @@ public sealed class RoomKeeper : IRoomKeeper
             throw new RoomRejectedException(RoomRejection.InRoom);
         }
 
+        EndInvitationsTo(host.AccountId);
         return openedRoom;
     }
 
@@ -54,6 +56,7 @@ public sealed class RoomKeeper : IRoomKeeper
         var member = new RoomMember(player.AccountId, player.Nickname);
         RoomSnapshot room = AdmitToOpenRoom(member, code, now);
         _roomNotifier.NotifyRoomUpdated(room, player.AccountId);
+        EndInvitationsTo(player.AccountId);
         return room;
     }
 
@@ -110,6 +113,7 @@ public sealed class RoomKeeper : IRoomKeeper
         }
 
         _roomNotifier.NotifyRoomClosed(departure.Room, accountId);
+        WithdrawInvitations(departure.Room);
         _roomRepository.CloseRoom(departure.Room.Identity.RoomId, now);
     }
 
@@ -121,6 +125,67 @@ public sealed class RoomKeeper : IRoomKeeper
     public int CloseRoomsLeftOpen(DateTime now)
     {
         return _roomRepository.CloseOpenRooms(now);
+    }
+
+    public RoomSnapshot Invite(int hostAccountId, RoomMember invitee, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(invitee);
+
+        var invitation = new RoomInvitation(invitee, now);
+        RoomSnapshot room = _roomRegistry.Invite(hostAccountId, invitation, now);
+        InvitationSnapshot sentInvitation = room.GetInvitation(invitee.AccountId);
+        _roomNotifier.NotifyInvited(room, sentInvitation);
+        _roomNotifier.NotifyRoomUpdated(room, hostAccountId);
+        return room;
+    }
+
+    public RoomSnapshot JoinInvited(string hostNickname, int inviteeAccountId, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(hostNickname);
+
+        RoomSnapshot room = _roomRegistry.AdmitInvitee(hostNickname, inviteeAccountId, now);
+        _roomNotifier.NotifyRoomUpdated(room, inviteeAccountId);
+        EndInvitationsTo(inviteeAccountId);
+        return room;
+    }
+
+    public void DeclineInvitation(string hostNickname, int inviteeAccountId)
+    {
+        ArgumentNullException.ThrowIfNull(hostNickname);
+
+        EndedInvitation endedInvitation = _roomRegistry.DeclineInvitation(hostNickname, inviteeAccountId);
+        _roomNotifier.NotifyInvitationEnded(endedInvitation);
+        _roomNotifier.NotifyRoomUpdated(endedInvitation.Room, inviteeAccountId);
+    }
+
+    public void ExpireInvitations(DateTime now)
+    {
+        IReadOnlyList<EndedInvitation> endedInvitations = _roomRegistry.RemoveExpiredInvitations(now);
+        AnnounceEndedInvitations(endedInvitations);
+    }
+
+    public void EndInvitationsTo(int inviteeAccountId)
+    {
+        IReadOnlyList<EndedInvitation> endedInvitations = _roomRegistry.RemoveInvitationsTo(inviteeAccountId);
+        AnnounceEndedInvitations(endedInvitations);
+    }
+
+    private void AnnounceEndedInvitations(IReadOnlyList<EndedInvitation> endedInvitations)
+    {
+        foreach (EndedInvitation endedInvitation in endedInvitations)
+        {
+            _roomNotifier.NotifyInvitationEnded(endedInvitation);
+            _roomNotifier.NotifyRoomUpdated(endedInvitation.Room, endedInvitation.Invitation.AccountId);
+        }
+    }
+
+    private void WithdrawInvitations(RoomSnapshot closedRoom)
+    {
+        foreach (InvitationSnapshot invitation in closedRoom.Invitations)
+        {
+            var endedInvitation = new EndedInvitation(closedRoom, invitation, RoomInvitationEndReason.Withdrawn);
+            _roomNotifier.NotifyInvitationEnded(endedInvitation);
+        }
     }
 
     private string CreateFreeCode()

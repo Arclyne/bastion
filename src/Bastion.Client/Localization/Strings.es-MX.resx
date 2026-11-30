@@ -1587,4 +1587,175 @@
   <data name="PlayerCardCloseButton" xml:space="preserve">
     <value>×</value>
   </data>
+  <data name="PlayerCardHistoryButton" xml:space="preserve">
+    <value>Historial</value>
+  </data>
+  <data name="MatchHistoryTitle" xml:space="preserve">
+    <value>Historial de partidas</value>
+  </data>
+  <data name="MatchHistoryCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="MatchHistoryAnyTab" xml:space="preserve">
+    <value>Todos</value>
+  </data>
+  <data name="MatchHistoryClassicTab" xml:space="preserve">
+    <value>Clásico</value>
+  </data>
+  <data name="MatchHistoryFourPlayersTab" xml:space="preserve">
+    <value>Cuatro</value>
+  </data>
+  <data name="MatchHistoryQuickTab" xml:space="preserve">
+    <value>Rápida</value>
+  </data>
+  <data name="MatchHistoryGoalTab" xml:space="preserve">
+    <value>Meta</value>
+  </data>
+  <data name="MatchHistoryTimeoutTab" xml:space="preserve">
+    <value>Reloj</value>
+  </data>
+  <data name="MatchHistoryDrawTab" xml:space="preserve">
+    <value>Tablas</value>
+  </data>
+  <data name="MatchHistoryAbandonmentTab" xml:space="preserve">
+    <value>Abandono</value>
+  </data>
+  <data name="MatchHistoryWon" xml:space="preserve">
+    <value>Victoria</value>
+  </data>
+  <data name="MatchHistoryWonOnTime" xml:space="preserve">
+    <value>Victoria por reloj</value>
+  </data>
+  <data name="MatchHistoryLost" xml:space="preserve">
+    <value>Derrota</value>
+  </data>
+  <data name="MatchHistoryLostOnTime" xml:space="preserve">
+    <value>Derrota por reloj</value>
+  </data>
+  <data name="MatchHistoryDraw" xml:space="preserve">
+    <value>Tablas</value>
+  </data>
+  <data name="MatchHistoryRivalsFormat" xml:space="preserve">
+    <value>contra {0}</value>
+  </data>
+  <data name="MatchHistoryRivalSeparator" xml:space="preserve">
+    <value>, </value>
+  </data>
+  <data name="MatchHistoryDetailFormat" xml:space="preserve">
+    <value>{0} · {1} · {2} · {3}</value>
+  </data>
+  <data name="MatchHistoryEndGoal" xml:space="preserve">
+    <value>Llegada a la meta</value>
+  </data>
+  <data name="MatchHistoryEndTimeout" xml:space="preserve">
+    <value>Se acabó el reloj</value>
+  </data>
+  <data name="MatchHistoryEndDraw" xml:space="preserve">
+    <value>Tablas acordadas</value>
+  </data>
+  <data name="MatchHistoryEndAbandonment" xml:space="preserve">
+    <value>Abandono</value>
+  </data>
+  <data name="MatchHistoryUnranked" xml:space="preserve">
+    <value>Sin elo</value>
+  </data>
+  <data name="MatchHistoryEloFormat" xml:space="preserve">
+    <value>{0} elo</value>
+  </data>
+  <data name="MatchHistoryNoMatches" xml:space="preserve">
+    <value>Todavía no has jugado ninguna partida.</value>
+  </data>
+  <data name="MatchHistoryFindMatch" xml:space="preserve">
+    <value>Buscar partida</value>
+  </data>
+  <data name="MatchHistoryNoFilteredMatches" xml:space="preserve">
+    <value>Ninguna partida coincide con los filtros.</value>
+  </data>
+  <data name="MatchHistoryClearFilters" xml:space="preserve">
+    <value>Quitar filtros</value>
+  </data>
+  <data name="MatchHistoryLoadFailed" xml:space="preserve">
+    <value>No pudimos cargar tu historial.</value>
+  </data>
+  <data name="MatchHistoryConnectionLost" xml:space="preserve">
+    <value>Se perdió la conexión. Las partidas que ya ves siguen aquí.</value>
+  </data>
+  <data name="MatchHistoryPrevious" xml:space="preserve">
+    <value>Anterior</value>
+  </data>
+  <data name="MatchHistoryNext" xml:space="preserve">
+    <value>Siguiente</value>
+  </data>
+  <data name="MatchHistoryPageFormat" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="FriendsChallenge" xml:space="preserve">
+    <value>Retar a jugar</value>
+  </data>
+  <data name="RoomChallengeTitle" xml:space="preserve">
+    <value>Retar a un amigo</value>
+  </data>
+  <data name="RoomChallengeSend" xml:space="preserve">
+    <value>Enviar reto</value>
+  </data>
+  <data name="RoomChallengeHintFormat" xml:space="preserve">
+    <value>{0} tendrá un minuto para responder. La partida es amistosa y no cambia el elo.</value>
+  </data>
+  <data name="RoomInvitedChip" xml:space="preserve">
+    <value>Reto enviado</value>
+  </data>
+  <data name="RoomChallengeOnlyHost" xml:space="preserve">
+    <value>Solo el anfitrión puede retar amigos a esta sala.</value>
+  </data>
+  <data name="RoomChallengeRoomFull" xml:space="preserve">
+    <value>Tu sala no tiene plazas libres para retar a alguien más.</value>
+  </data>
+  <data name="RoomChallengeDeclinedFormat" xml:space="preserve">
+    <value>{0} rechazó tu reto.</value>
+  </data>
+  <data name="RoomChallengeExpiredFormat" xml:space="preserve">
+    <value>Tu reto a {0} ya no está disponible.</value>
+  </data>
+  <data name="RoomChallengeGuest" xml:space="preserve">
+    <value>Los invitados no pueden retar amigos. Crea una cuenta para tener amigos.</value>
+  </data>
+  <data name="RoomChallengeNotFriends" xml:space="preserve">
+    <value>Ese jugador ya no es tu amigo.</value>
+  </data>
+  <data name="RoomChallengeFriendOffline" xml:space="preserve">
+    <value>Tu amigo no está conectado.</value>
+  </data>
+  <data name="RoomChallengeFriendInMatch" xml:space="preserve">
+    <value>Tu amigo está jugando una partida.</value>
+  </data>
+  <data name="RoomChallengeFriendSearching" xml:space="preserve">
+    <value>Tu amigo está buscando partida.</value>
+  </data>
+  <data name="RoomChallengeFriendInRoom" xml:space="preserve">
+    <value>Tu amigo ya está en una sala.</value>
+  </data>
+  <data name="RoomChallengeAlreadySentFormat" xml:space="preserve">
+    <value>Ya le enviaste un reto. Le quedan {0} s.</value>
+  </data>
+  <data name="RoomChallengeNoLongerValid" xml:space="preserve">
+    <value>El reto ya no está disponible.</value>
+  </data>
+  <data name="RoomInvitationTitleFormat" xml:space="preserve">
+    <value>{0} te reta a una partida</value>
+  </data>
+  <data name="RoomInvitationDetailFormat" xml:space="preserve">
+    <value>{0} · {1} min · amistosa · {2} s para responder</value>
+  </data>
+  <data name="RoomInvitationAccept" xml:space="preserve">
+    <value>Aceptar</value>
+  </data>
+  <data name="RoomInvitationDecline" xml:space="preserve">
+    <value>Rechazar</value>
+  </data>
+  <data name="RoomInvitationFailed" xml:space="preserve">
+    <value>No se pudo responder el reto. Intenta de nuevo.</value>
+  </data>
+  <data name="RoomWaitingInviteeFormat" xml:space="preserve">
+    <value>Reto enviado a {0}. Esperando respuesta.</value>
+  </data>
 </root>

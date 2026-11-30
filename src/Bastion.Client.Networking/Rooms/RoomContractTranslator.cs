@@ -64,20 +64,30 @@ public static class RoomContractTranslator
 
         string code = state.Code ?? string.Empty;
         RoomOptions options = state.Options ?? new RoomOptions();
-        PrivateRoomGameMode gameMode = ToPrivateRoomGameMode(options.GameMode);
-        var privateOptions = new PrivateRoomOptions(gameMode, options.WallsPerPlayer, options.ClockMinutes);
+        PrivateRoomOptions privateOptions = ToPrivateRoomOptions(options);
         RoomMemberState[] stateMembers = state.Members ?? Array.Empty<RoomMemberState>();
         IEnumerable<PrivateRoomMember> seatedMembers = stateMembers
             .Select(ToMember)
             .OrderBy(member => member.SeatIndex);
         List<PrivateRoomMember> members = [.. seatedMembers];
+        RoomInviteeState[] stateInvitees = state.Invitees ?? Array.Empty<RoomInviteeState>();
+        IEnumerable<PrivateRoomInvitee> invitees = stateInvitees.Select(ToInvitee);
         return new PrivateRoom
         {
             Code = code,
             Options = privateOptions,
             SeatCount = state.SeatCount,
             Members = members,
+            Invitees = [.. invitees],
         };
+    }
+
+    public static PrivateRoomOptions ToPrivateRoomOptions(RoomOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        PrivateRoomGameMode gameMode = ToPrivateRoomGameMode(options.GameMode);
+        return new PrivateRoomOptions(gameMode, options.WallsPerPlayer, options.ClockMinutes);
     }
 
     public static RoomCloseReason ToCloseReason(RoomClosedReason reason)
@@ -135,6 +145,16 @@ public static class RoomContractTranslator
             default:
                 throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported room game mode.");
         }
+    }
+
+    private static PrivateRoomInvitee ToInvitee(RoomInviteeState invitee)
+    {
+        string nickname = invitee.Nickname ?? string.Empty;
+        return new PrivateRoomInvitee
+        {
+            Nickname = nickname,
+            RemainingTime = TimeSpan.FromSeconds(invitee.RemainingSeconds),
+        };
     }
 
     private static PrivateRoomMember ToMember(RoomMemberState member)

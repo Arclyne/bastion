@@ -51,6 +51,7 @@ public sealed class RoomSettingsSheetView : DialogCard
             TextStyleCatalog.DialogTitle,
             DialogMetrics.ContentWidth);
         Content.AddChild(titleLabel);
+        Content.AddChild(CreateChallengeHint());
         Content.AddChild(ViewFactory.CreateLabel(nameof(Strings.RoomModeLabel), TextStyleCatalog.FieldLabel));
         Content.AddChild(CreateModes());
         Content.AddChild(ViewFactory.CreateLabel(nameof(Strings.RoomWallsLabel), TextStyleCatalog.FieldLabel));
@@ -241,6 +242,16 @@ public sealed class RoomSettingsSheetView : DialogCard
         messageLabel.Y = NoticePadding;
         noticePanel.AddChild(messageLabel);
         return noticePanel;
+    }
+
+    private static Label CreateChallengeHint()
+    {
+        Label hintLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(RoomSettingsSheetViewModel.ChallengeHintText),
+            TextStyleCatalog.Hint,
+            DialogMetrics.ContentWidth);
+        hintLabel.SetBinding(nameof(IsVisible), nameof(RoomSettingsSheetViewModel.IsChallenging));
+        return hintLabel;
     }
 
     private static Label CreateError()

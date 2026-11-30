@@ -4,6 +4,7 @@ using Bastion.Server.Application.Auditing;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.GameModes;
 using Bastion.Server.Application.Moderation;
+using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Ranking;
@@ -36,6 +37,8 @@ public interface IUnitOfWork
     IModeStatisticRepository ModeStatistics { get; }
 
     ISocialLinkRepository SocialLinks { get; }
+
+    IPlayedMatchRepository PlayedMatches { get; }
 
     void SaveChanges();
 

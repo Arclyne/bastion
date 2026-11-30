@@ -45,6 +45,12 @@ public sealed class FriendActionsViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsFriendConnected
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public bool IsDialogOpen
     {
         get => Get<bool>();
@@ -85,12 +91,15 @@ public sealed class FriendActionsViewModel : ViewModel
 
     public event EventHandler<MessageRequestedEventArgs>? MessageRequested;
 
+    public event EventHandler<ChallengeRequestedEventArgs>? ChallengeRequested;
+
     public void OpenMenu(FriendRowViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
 
         _friendCode = row.FriendCode;
         Nickname = row.Nickname;
+        IsFriendConnected = row.IsConnected;
         IsDialogOpen = false;
         IsMenuOpen = true;
     }
@@ -101,6 +110,19 @@ public sealed class FriendActionsViewModel : ViewModel
         var friend = new PlayerTag(Nickname, _friendCode);
         var messageRequest = new MessageRequestedEventArgs(friend);
         OnMessageRequested(messageRequest);
+    }
+
+    public void RequestChallenge()
+    {
+        if (!IsFriendConnected)
+        {
+            return;
+        }
+
+        IsMenuOpen = false;
+        var friend = new PlayerTag(Nickname, _friendCode);
+        var challengeRequest = new ChallengeRequestedEventArgs(friend);
+        ChallengeRequested?.Invoke(this, challengeRequest);
     }
 
     public void AskRemoval()

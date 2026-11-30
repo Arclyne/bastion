@@ -4,6 +4,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Screens.MainMenu;
+using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
@@ -40,7 +41,10 @@ public sealed class TestMainMenuViewModel : IDisposable
     {
         var session = new LoggedInSession(SessionToken, JoinedMatchSampleFactory.OwnNickname, PreferredLanguage);
         var services = new MainMenuServices(_notificationClient, _matchClient, _timeProvider);
-        var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider);
+        var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider)
+        {
+            Invitations = new FakeRoomInvitationClient(),
+        };
         var privateRoom = new PrivateRoomViewModel(session, roomServices);
         var twoFactorClient = new FakeTwoFactorClient();
         var accountSettingsClient = new FakeAccountSettingsClient();
@@ -49,12 +53,15 @@ public sealed class TestMainMenuViewModel : IDisposable
         var settings = new SettingsViewModel(session, settingsServices);
         var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
         var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);
+        var matchHistoryClient = new FakeMatchHistoryClient();
+        var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
         {
             PrivateRoom = privateRoom,
             Settings = settings,
             Leaderboard = leaderboard,
             PlayerCard = playerCard,
+            MatchHistory = matchHistory,
         };
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }

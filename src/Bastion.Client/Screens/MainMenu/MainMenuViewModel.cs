@@ -10,6 +10,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
@@ -60,6 +61,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public required PlayerCardViewModel PlayerCard { get; init; }
 
+    public required MatchHistoryViewModel MatchHistory { get; init; }
+
     public bool IsReturningToMatch
     {
         get => Get<bool>();
@@ -87,7 +90,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             await Task.Run(() => _notifications.Connect(_session.Token));
             _attemptNumber = 0;
             IsOffline = false;
-            await ReloadLeaderboardUnlessClosed();
+            await ReloadPanelsUnlessClosed();
         }
         catch (InvalidSessionException ex)
         {
@@ -178,14 +181,15 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         _ = ConnectNotifications();
     }
 
-    private Task ReloadLeaderboardUnlessClosed()
+    private async Task ReloadPanelsUnlessClosed()
     {
         if (_isClosed)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        return Leaderboard.ReloadAfterReconnection();
+        await Leaderboard.ReloadAfterReconnection();
+        await MatchHistory.ReloadAfterReconnection();
     }
 
     private void ReportConnectFailure(Exception cause)
