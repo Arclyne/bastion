@@ -1255,6 +1255,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your session ended. Sign in again..
+        /// </summary>
+        internal static string LoginSessionEnded {
+            get {
+                return ResourceManager.GetString("LoginSessionEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {

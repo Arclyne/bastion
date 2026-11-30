@@ -107,6 +107,14 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public void ShowSessionEnded_Always_AsksToSignInAgain()
+    {
+        _viewModel.ShowSessionEnded();
+
+        Assert.Equal(Strings.LoginSessionEnded, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public void ShowSanction_Suspension_ShowsSuspensionTitle()
     {
         var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _expiresAt);

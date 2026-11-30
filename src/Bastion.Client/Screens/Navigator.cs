@@ -196,6 +196,7 @@ public sealed class Navigator : INavigator, IDisposable
             ReportDialog = new ReportDialogViewModel(session, _connection.Reports),
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
+        mainMenuViewModel.SessionEnded += HandleSessionExpired;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
         var clients = new SocialClientSet(_connection.Friends, chatClients);
         var friendsPanel = new FriendsPanelViewModel(session, clients, _localServices);
@@ -229,7 +230,9 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         _loggedInSession = null;
-        ShowLogin();
+        _connection.Notifications.Disconnect();
+        LoginViewModel loginViewModel = OpenLogin();
+        loginViewModel.ShowSessionEnded();
     }
 
     private void HandleLoggedOut(object? sender, EventArgs e)
@@ -300,6 +303,7 @@ public sealed class Navigator : INavigator, IDisposable
             matchPlayViewModel,
             connectionServices);
         matchConnectionViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        matchConnectionViewModel.SessionEnded += HandleSessionExpired;
         var matchDrawViewModel = new MatchDrawViewModel(joinedMatch, matchPlayViewModel, connectionServices);
         return new JoinedMatchViewModelSet(matchChatViewModel, matchAbandonmentViewModel, matchPlayViewModel)
         {

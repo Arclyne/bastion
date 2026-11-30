@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
@@ -146,6 +147,30 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         _matchClient.RaiseOpponentDisconnected(CreateConnection(OtherMatchId));
 
         Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_SessionClosed_EndsTheSession()
+    {
+        bool hasSessionEnded = false;
+        _connection.SessionEnded += (_, _) => hasSessionEnded = true;
+        _notificationClient.ConnectFailure = new InvalidSessionException();
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_SessionClosed_StopsReconnecting()
+    {
+        _notificationClient.ConnectFailure = new InvalidSessionException();
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.False(_connection.IsReconnecting);
     }
 
     [Fact]

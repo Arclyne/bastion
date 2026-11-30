@@ -5,6 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
@@ -29,6 +30,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const int WaitStepMilliseconds = 10;
     private const int MaximumWaitSteps = 200;
     private const int ThreeLeaderboardRequests = 3;
+    private const int OneRejoin = 1;
 
     private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
     private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
@@ -162,6 +164,29 @@ public sealed class TestMainMenuViewModel : IDisposable
         await _viewModel.ReturnToOngoingMatch();
 
         Assert.Equal(0, _matchClient.RejoinCount);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_SessionClosed_EndsTheSession()
+    {
+        _notificationClient.ConnectFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_SessionClosed_StopsRejoining()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new InvalidSessionException();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
     }
 
     [Fact]

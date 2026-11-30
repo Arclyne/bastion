@@ -87,6 +87,9 @@
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Your account is suspended and can't sign in right now.</value>
   </data>
+  <data name="LoginSessionEnded" xml:space="preserve">
+    <value>Your session ended. Sign in again.</value>
+  </data>
   <data name="SanctionSuspendedTitle" xml:space="preserve">
     <value>Your account was suspended</value>
   </data>

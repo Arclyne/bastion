@@ -261,6 +261,11 @@ public sealed class LoginViewModel : ViewModel
         ShowNotice(NoticeTone.Success, string.Empty, Strings.LoginAccountVerified);
     }
 
+    public void ShowSessionEnded()
+    {
+        ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginSessionEnded);
+    }
+
     public void ShowSanction(SanctionAppliedEventArgs sanction, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(sanction);

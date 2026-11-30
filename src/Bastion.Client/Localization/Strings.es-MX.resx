@@ -75,6 +75,9 @@
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Tu cuenta está suspendida y no puede iniciar sesión por ahora.</value>
   </data>
+  <data name="LoginSessionEnded" xml:space="preserve">
+    <value>Tu sesión terminó. Vuelve a iniciar sesión.</value>
+  </data>
   <data name="SanctionSuspendedTitle" xml:space="preserve">
     <value>Tu cuenta fue suspendida</value>
   </data>
