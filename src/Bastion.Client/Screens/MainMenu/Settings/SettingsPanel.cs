@@ -6,6 +6,7 @@ using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
+using log4net;
 
 namespace Bastion.Client.Screens.MainMenu.Settings;
 
@@ -42,6 +43,8 @@ public sealed class SettingsPanel : Panel
     private const float RowTextWidth = ContentWidth - RowButtonWidth - ContentSpacing;
     private const float LogoutButtonHeight = 48;
     private const int HorizontalSideCount = 2;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(SettingsPanel));
 
     private readonly SettingsViewModel _viewModel;
 
@@ -166,7 +169,7 @@ public sealed class SettingsPanel : Panel
         };
     }
 
-    private static Panel CreateIdentity()
+    private Panel CreateIdentity()
     {
         Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.IdentityAccent, AvatarRingWidth);
         Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
@@ -183,13 +186,31 @@ public sealed class SettingsPanel : Panel
         identityStackPanel.AddChild(nicknameLabel);
         ViewFactory.CenterVertically(identityStackPanel);
 
+        Button editProfileButton = CreateRowButton(nameof(Strings.SettingsEditProfileButton));
+        editProfileButton.Anchor(Gum.Wireframe.Anchor.Right);
+        editProfileButton.X = -IdentityPaddingX;
+        editProfileButton.Click += HandleEditProfileClick;
+
         Panel identityPanel = CreateRow(IdentityHeight);
         identityPanel.AddChild(identityStackPanel);
+        identityPanel.AddChild(editProfileButton);
         RectangleRuntime surface = ShapeFactory.CreateRounded(Palette.White, IdentityRadius);
         surface.StrokeColor = Palette.BorderStrong;
         surface.StrokeWidth = SurfaceBorderWidth;
         ShapeFactory.InsertBehindContent(identityPanel.Visual, surface);
         return identityPanel;
+    }
+
+    private async void HandleEditProfileClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.OpenProfileEdit();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile could not be loaded because the connection is closed.", ex);
+        }
     }
 
     private Panel CreatePasswordRow()

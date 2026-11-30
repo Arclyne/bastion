@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Accounts;
+using Bastion.Domain.Profiles;
 using Xunit;
 
 namespace Bastion.Domain.Tests.Accounts;
@@ -26,6 +27,9 @@ public sealed class TestAccount
     private const int NoSecondsLeft = 0;
     private const int OneSecondLeft = 1;
     private const int HalfSecondMilliseconds = 500;
+    private const byte ChosenIconId = 19;
+    private const byte NoIconId = 0;
+    private const byte IconAfterLast = ProfilePolicy.LastIconId + 1;
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _storedSecret = [7, 7, 7];
@@ -33,6 +37,52 @@ public sealed class TestAccount
     private static readonly TermsAcceptance _terms = new TermsAcceptance(
         TermsOfUse.CurrentVersion,
         AccountPolicy.SpanishLanguageCode);
+
+    [Fact]
+    public void Constructor_NewAccount_StartsWithFirstIcon()
+    {
+        Account account = CreateActiveAccount();
+
+        Assert.Equal(ProfilePolicy.FirstIconId, account.IconId);
+    }
+
+    [Fact]
+    public void CreateGuest_NewGuest_StartsWithFirstIcon()
+    {
+        var guest = Account.CreateGuest(GuestNickname);
+
+        Assert.Equal(ProfilePolicy.FirstIconId, guest.IconId);
+    }
+
+    [Fact]
+    public void ChangeIcon_PredefinedIcon_ChangesIcon()
+    {
+        Account account = CreateActiveAccount();
+
+        account.ChangeIcon(ChosenIconId);
+
+        Assert.Equal(ChosenIconId, account.IconId);
+    }
+
+    [Fact]
+    public void ChangeIcon_IconZero_ThrowsArgumentOutOfRangeException()
+    {
+        Account account = CreateActiveAccount();
+
+        Action changeIcon = () => account.ChangeIcon(NoIconId);
+
+        Assert.Throws<ArgumentOutOfRangeException>(changeIcon);
+    }
+
+    [Fact]
+    public void ChangeIcon_IconAfterLast_ThrowsArgumentOutOfRangeException()
+    {
+        Account account = CreateActiveAccount();
+
+        Action changeIcon = () => account.ChangeIcon(IconAfterLast);
+
+        Assert.Throws<ArgumentOutOfRangeException>(changeIcon);
+    }
 
     [Fact]
     public void Activate_ActiveAccount_ThrowsInvalidOperationException()

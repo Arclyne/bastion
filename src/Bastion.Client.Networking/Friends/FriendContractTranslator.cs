@@ -104,6 +104,25 @@ public static class FriendContractTranslator
         }
     }
 
+    public static FriendRelationship ToRelationship(PlayerRelationship relationship)
+    {
+        switch (relationship)
+        {
+            case PlayerRelationship.NotRelated:
+                return FriendRelationship.None;
+            case PlayerRelationship.RequestSent:
+                return FriendRelationship.RequestSent;
+            case PlayerRelationship.RequestReceived:
+                return FriendRelationship.RequestReceived;
+            case PlayerRelationship.Friends:
+                return FriendRelationship.AlreadyFriends;
+            case PlayerRelationship.Self:
+                return FriendRelationship.OwnAccount;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship.");
+        }
+    }
+
     private static ListedFriend ToListedFriend(FriendListEntry entry)
     {
         PlayerTag friend = ToPlayerTag(entry.Nickname, entry.FriendCode);
@@ -129,25 +148,6 @@ public static class FriendContractTranslator
         PlayerTag player = ToPlayerTag(entry.Nickname, entry.FriendCode);
         FriendRelationship relationship = ToRelationship(entry.Relationship);
         return new FoundPlayer(player, relationship);
-    }
-
-    private static FriendRelationship ToRelationship(PlayerRelationship relationship)
-    {
-        switch (relationship)
-        {
-            case PlayerRelationship.NotRelated:
-                return FriendRelationship.None;
-            case PlayerRelationship.RequestSent:
-                return FriendRelationship.RequestSent;
-            case PlayerRelationship.RequestReceived:
-                return FriendRelationship.RequestReceived;
-            case PlayerRelationship.Friends:
-                return FriendRelationship.AlreadyFriends;
-            case PlayerRelationship.Self:
-                return FriendRelationship.OwnAccount;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship.");
-        }
     }
 
     private static List<PendingFriendRequest> ToPendingRequests(FriendRequestEntry[]? entries)

@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Domain.Accounts;
 
@@ -29,6 +30,7 @@ public class Account
         Nickname = string.Empty;
         PreferredLanguage = DefaultPreferredLanguage;
         FriendCode = string.Empty;
+        IconId = ProfilePolicy.FirstIconId;
     }
 
     private Account(string guestNickname)
@@ -69,6 +71,8 @@ public class Account
 
     public string FriendCode { get; private set; }
 
+    public byte IconId { get; private set; }
+
     public DateTime? LastSeenAt { get; private set; }
 
     public DateOnly? BirthDate { get; private set; }
@@ -102,6 +106,14 @@ public class Account
 
         PasswordHash = hash;
         PasswordSalt = salt;
+    }
+
+    public void ChangeIcon(byte iconId)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(iconId, ProfilePolicy.FirstIconId);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(iconId, ProfilePolicy.LastIconId);
+
+        IconId = iconId;
     }
 
     public void Activate()

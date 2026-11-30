@@ -4,6 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
@@ -71,6 +72,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly PrivateRoomViewModel _privateRoom;
     private readonly SettingsViewModel _settings;
     private readonly LeaderboardViewModel _leaderboard;
+    private readonly PlayerCardViewModel _playerCard;
 
     public MainMenuView(
         MainMenuViewModel viewModel,
@@ -86,6 +88,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _privateRoom = viewModel.PrivateRoom;
         _settings = viewModel.Settings;
         _leaderboard = viewModel.Leaderboard;
+        _playerCard = viewModel.PlayerCard;
         BindingContext = viewModel;
         var requestsBinding = new BadgeBinding(
             nameof(FriendRequestsViewModel.PendingCountText),
@@ -137,6 +140,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(removeFriendDialogView, friendsPanelViewModel.Actions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         AddRoomDialogs();
+        var playerCardView = new PlayerCardView(_playerCard);
+        AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddSettingsDialogs();
         AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
     }
@@ -146,6 +151,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         if (_settings.HasOpenDialog)
         {
             _settings.CloseOpenDialog();
+            return;
+        }
+
+        if (_playerCard.IsOpen)
+        {
+            _playerCard.Close();
             return;
         }
 
@@ -210,12 +221,51 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     {
         TwoFactorSettingsViewModel twoFactor = _settings.TwoFactor;
         PasswordChangeViewModel passwordChange = _settings.PasswordChange;
+        ProfileEditViewModel profileEdit = _settings.ProfileEdit;
         var twoFactorDialogView = new TwoFactorSettingsDialogView(twoFactor);
         var passwordChangeDialogView = new PasswordChangeDialogView(passwordChange);
+        var profileEditDialogView = new ProfileEditDialogView(profileEdit);
+        ChoiceDialogView discardDialogView = CreateProfileDiscardDialog(profileEdit);
         ChoiceDialogView logoutDialogView = CreateLogoutDialog();
         AddDialog(twoFactorDialogView, twoFactor, nameof(TwoFactorSettingsViewModel.IsDialogOpen));
         AddDialog(passwordChangeDialogView, passwordChange, nameof(PasswordChangeViewModel.IsOpen));
+        AddDialog(profileEditDialogView, profileEdit, nameof(ProfileEditViewModel.IsOpen));
+        AddDialog(discardDialogView, profileEdit, nameof(ProfileEditViewModel.IsDiscardDialogOpen));
         AddDialog(logoutDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
+    }
+
+    private ChoiceDialogView CreateProfileDiscardDialog(ProfileEditViewModel profileEdit)
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditDiscardTitle),
+            TextStyleCatalog.DialogTitle);
+        Label messageLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditDiscardMessage),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
+        var discardDialogView = new ChoiceDialogView(titleLabel, messageLabel)
+        {
+            BindingContext = profileEdit,
+        };
+        discardDialogView.AddChoice(
+            nameof(Strings.ProfileEditKeepEditingButton),
+            ButtonLookCatalog.Secondary,
+            HandleKeepEditingClick);
+        discardDialogView.AddChoice(
+            nameof(Strings.ProfileEditDiscardButton),
+            ButtonLookCatalog.Danger,
+            HandleDiscardClick);
+        return discardDialogView;
+    }
+
+    private void HandleKeepEditingClick(object? sender, EventArgs e)
+    {
+        _settings.ProfileEdit.KeepEditing();
+    }
+
+    private void HandleDiscardClick(object? sender, EventArgs e)
+    {
+        _settings.ProfileEdit.Discard();
     }
 
     private ChoiceDialogView CreateLogoutDialog()
@@ -273,7 +323,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return badge;
     }
 
-    private static Panel CreateIdentityChip()
+    private Panel CreateIdentityChip()
     {
         var contentStackPanel = new StackPanel
         {
@@ -297,10 +347,36 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             HeightUnits = DimensionUnitType.Absolute,
         };
         chipPanel.AddChild(contentStackPanel);
+        Button openCardButton = CreateChipCover();
+        chipPanel.AddChild(openCardButton);
 
         RectangleRuntime surface = ShapeFactory.CreateRaisedSurface(ChipRadius, ChipShadowOffsetY, ChipShadowBlur);
         ShapeFactory.InsertBehindContent(chipPanel.Visual, surface);
         return chipPanel;
+    }
+
+    private Button CreateChipCover()
+    {
+        Button coverButton = ViewFactory.CreateUntranslatedButton(string.Empty, ChipHeight, ChipHeight);
+        ShapeFactory.HideDefaultParts(coverButton);
+        coverButton.Dock(Gum.Wireframe.Dock.Fill);
+        coverButton.Click += HandleIdentityChipClick;
+        return coverButton;
+    }
+
+    private async void HandleIdentityChipClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            _friendsPanelViewModel.Close();
+            _leaderboard.Close();
+            _settings.Close();
+            await _playerCard.Open();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be opened because the connection is closed.", ex);
+        }
     }
 
     private static StackPanel CreateIdentityText()

@@ -1479,4 +1479,124 @@
   <data name="PasswordChangeSucceededFormat" xml:space="preserve">
     <value>Password changed. We logged you out on {0} other devices.</value>
   </data>
+  <data name="SettingsEditProfileButton" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="ProfileEditTitle" xml:space="preserve">
+    <value>Edit profile</value>
+  </data>
+  <data name="ProfileEditIconLabel" xml:space="preserve">
+    <value>Icon</value>
+  </data>
+  <data name="ProfileEditIconHint" xml:space="preserve">
+    <value>Pick one of the 32 icons. Everyone sees it next to your username.</value>
+  </data>
+  <data name="ProfileEditLinksLabel" xml:space="preserve">
+    <value>Social links</value>
+  </data>
+  <data name="ProfileEditLinkCountFormat" xml:space="preserve">
+    <value>{0} of 4</value>
+  </data>
+  <data name="ProfileEditLinkPlaceholder" xml:space="preserve">
+    <value>https://</value>
+  </data>
+  <data name="ProfileEditAddLinkButton" xml:space="preserve">
+    <value>Add link</value>
+  </data>
+  <data name="ProfileEditRemoveLinkButton" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="ProfileEditLinkLimit" xml:space="preserve">
+    <value>You can add up to 4 links.</value>
+  </data>
+  <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
+    <value>Type the full address, starting with https://.</value>
+  </data>
+  <data name="ProfileEditLinkShortener" xml:space="preserve">
+    <value>Link shorteners are not allowed: paste the full address.</value>
+  </data>
+  <data name="ProfileEditLinkTooLong" xml:space="preserve">
+    <value>The address is too long.</value>
+  </data>
+  <data name="ProfileEditLinkRejectedByServer" xml:space="preserve">
+    <value>The server did not accept this link.</value>
+  </data>
+  <data name="ProfileEditServerRejectedLinks" xml:space="preserve">
+    <value>The server did not accept a link. Check it and save again.</value>
+  </data>
+  <data name="ProfileEditUnknownIcon" xml:space="preserve">
+    <value>That icon does not exist. Pick another one.</value>
+  </data>
+  <data name="ProfileEditIdentityNote" xml:space="preserve">
+    <value>Your username, email and password are not changed here.</value>
+  </data>
+  <data name="ProfileEditSaveButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ProfileEditSaveButtonBusy" xml:space="preserve">
+    <value>Saving...</value>
+  </data>
+  <data name="ProfileEditGuestAccount" xml:space="preserve">
+    <value>Guest accounts have no profile to edit.</value>
+  </data>
+  <data name="ProfileEditLoadFailure" xml:space="preserve">
+    <value>We could not load your profile. Try again.</value>
+  </data>
+  <data name="ProfileEditServerFailure" xml:space="preserve">
+    <value>We could not save your profile. No change was applied.</value>
+  </data>
+  <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
+    <value>We do not know whether it was saved. Open your profile again to check.</value>
+  </data>
+  <data name="ProfileEditDiscardTitle" xml:space="preserve">
+    <value>Discard the changes?</value>
+  </data>
+  <data name="ProfileEditDiscardMessage" xml:space="preserve">
+    <value>If you leave now, they are not saved.</value>
+  </data>
+  <data name="ProfileEditKeepEditingButton" xml:space="preserve">
+    <value>Keep editing</value>
+  </data>
+  <data name="ProfileEditDiscardButton" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="ProfileEditSaved" xml:space="preserve">
+    <value>Profile saved. Others now see your icon and your links.</value>
+  </data>
+  <data name="PlayerCardModeClassic" xml:space="preserve">
+    <value>Classic 9×9</value>
+  </data>
+  <data name="PlayerCardModeFourPlayers" xml:space="preserve">
+    <value>Four players</value>
+  </data>
+  <data name="PlayerCardModeQuick" xml:space="preserve">
+    <value>Quick 7×7</value>
+  </data>
+  <data name="PlayerCardMatchSummaryFormat" xml:space="preserve">
+    <value>{0} matches · {1}% wins</value>
+  </data>
+  <data name="PlayerCardNoMatches" xml:space="preserve">
+    <value>No matches yet</value>
+  </data>
+  <data name="PlayerCardOwnViewTitle" xml:space="preserve">
+    <value>HOW OTHERS SEE YOU</value>
+  </data>
+  <data name="PlayerCardOwnViewDetail" xml:space="preserve">
+    <value>This is the same card other players open from the leaderboard, friends or the end of a match.</value>
+  </data>
+  <data name="PlayerCardGuestDetail" xml:space="preserve">
+    <value>Guests have no statistics or links. Create an account to keep them.</value>
+  </data>
+  <data name="PlayerCardLoading" xml:space="preserve">
+    <value>Loading the profile...</value>
+  </data>
+  <data name="PlayerCardLoadFailure" xml:space="preserve">
+    <value>We couldn't load the profile. Try again in a moment.</value>
+  </data>
+  <data name="PlayerCardPlayerNotFound" xml:space="preserve">
+    <value>This player is no longer available.</value>
+  </data>
+  <data name="PlayerCardCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
 </root>

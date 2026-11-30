@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Friends;
+using Bastion.Server.Application.Common;
 
 namespace Bastion.Server.Application.Friends;
 
@@ -22,6 +23,17 @@ public sealed class FriendRelationshipResolver
         _ownAccountId = ownAccountId;
         _friendAccountIds = friendAccountIds;
         _pendingRequests = pendingRequests;
+    }
+
+    public static FriendRelationshipResolver Load(IUnitOfWork unitOfWork, int accountId, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+
+        IReadOnlyList<int> friendAccountIds = unitOfWork.Friendships.ListFriendAccountIds(accountId);
+        IReadOnlyList<FriendRequest> involvedRequests = unitOfWork.FriendRequests.ListInvolving(accountId);
+        IEnumerable<FriendRequest> unexpiredRequests = involvedRequests.Where(request => !request.IsExpiredAt(now));
+        List<FriendRequest> pendingRequests = [.. unexpiredRequests];
+        return new FriendRelationshipResolver(accountId, friendAccountIds, pendingRequests);
     }
 
     public FriendRelationship Resolve(int otherAccountId)

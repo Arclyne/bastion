@@ -25,6 +25,15 @@ public sealed class ModeStatisticRepository : IModeStatisticRepository
         _context.ModeStatistics.Add(modeStatistic);
     }
 
+    public IReadOnlyList<ModeStatistic> ListByAccount(int accountId)
+    {
+        IQueryable<ModeStatistic> accountStatistics = _context.ModeStatistics
+            .AsNoTracking()
+            .Where(statistic => statistic.AccountId == accountId)
+            .OrderBy(statistic => statistic.GameModeId);
+        return [.. accountStatistics];
+    }
+
     public int CountQualified(RankingFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);

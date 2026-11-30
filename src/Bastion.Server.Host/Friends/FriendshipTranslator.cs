@@ -110,6 +110,25 @@ public static class FriendshipTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
+    public static PlayerRelationship ToRelationship(FriendRelationship relationship)
+    {
+        switch (relationship)
+        {
+            case FriendRelationship.None:
+                return PlayerRelationship.NotRelated;
+            case FriendRelationship.RequestSent:
+                return PlayerRelationship.RequestSent;
+            case FriendRelationship.RequestReceived:
+                return PlayerRelationship.RequestReceived;
+            case FriendRelationship.AlreadyFriends:
+                return PlayerRelationship.Friends;
+            case FriendRelationship.OwnAccount:
+                return PlayerRelationship.Self;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship.");
+        }
+    }
+
     private static FriendListEntry ToFriendListEntry(FriendStatus status)
     {
         PresenceState presence = ToPresenceState(status.Presence);
@@ -144,25 +163,6 @@ public static class FriendshipTranslator
             FriendCode = result.Player.FriendCode,
             Relationship = relationship,
         };
-    }
-
-    private static PlayerRelationship ToRelationship(FriendRelationship relationship)
-    {
-        switch (relationship)
-        {
-            case FriendRelationship.None:
-                return PlayerRelationship.NotRelated;
-            case FriendRelationship.RequestSent:
-                return PlayerRelationship.RequestSent;
-            case FriendRelationship.RequestReceived:
-                return PlayerRelationship.RequestReceived;
-            case FriendRelationship.AlreadyFriends:
-                return PlayerRelationship.Friends;
-            case FriendRelationship.OwnAccount:
-                return PlayerRelationship.Self;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship.");
-        }
     }
 
     private static FriendRequestEntry ToRequestEntry(FriendRequestSummary request)

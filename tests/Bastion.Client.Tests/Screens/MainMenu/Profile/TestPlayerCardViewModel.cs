@@ -1,0 +1,193 @@
+using System.Globalization;
+using System.Threading.Tasks;
+using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Profiles;
+using Bastion.Client.Networking.Ranking;
+using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Profile;
+using Bastion.Client.Screens.MainMenu.Settings;
+using Bastion.Client.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
+
+public sealed class TestPlayerCardViewModel
+{
+    private const string SessionToken = "session-token";
+    private const string Nickname = "luis_quo";
+    private const string PreferredLanguage = "es-MX";
+    private const string YouTubeLink = "https://www.youtube.com/@luisquo";
+    private const string TwitchLink = "https://twitch.tv/luisquo";
+    private const string YouTubeHost = "youtube.com";
+    private const byte ChosenIconId = 19;
+    private const short ClassicElo = 1016;
+    private const short QuickElo = 1000;
+    private const int PlayedMatches = 3;
+    private const int WonMatches = 2;
+    private const int LostMatches = 1;
+    private const int RoundedWinPercentage = 67;
+    private const int NoMatches = 0;
+    private const int ClassicTile = 0;
+    private const int FourPlayersTile = 1;
+    private const int QuickTile = 2;
+    private const int FirstChip = 0;
+
+    private readonly FakeProfileClient _profiles = new FakeProfileClient();
+    private readonly PlayerCardViewModel _viewModel;
+
+    public TestPlayerCardViewModel()
+    {
+        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
+        var profileEdit = new ProfileEditViewModel(session, _profiles);
+        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit);
+    }
+
+    [Fact]
+    public async Task Open_OwnCard_AsksForTheOwnNickname()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.Equal(Nickname, _profiles.RequestedNickname);
+    }
+
+    [Fact]
+    public async Task Open_RegisteredPlayer_ShowsTheIcon()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        string expectedIconText = ChosenIconId.ToString(CultureInfo.CurrentCulture);
+        Assert.Equal(expectedIconText, _viewModel.IconText);
+    }
+
+    [Fact]
+    public async Task Open_RegisteredPlayer_ShowsTheRatingOfEachMode()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        string expectedEloText = ClassicElo.ToString(CultureInfo.CurrentCulture);
+        Assert.Equal(expectedEloText, _viewModel.ModeTiles[ClassicTile].EloText);
+    }
+
+    [Fact]
+    public async Task Open_ModeWithoutRecord_HidesItsTile()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.ModeTiles[FourPlayersTile].IsShown);
+    }
+
+    [Fact]
+    public async Task Open_PlayedMatches_ShowsTheRoundedWinShare()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        string expectedSummary = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.PlayerCardMatchSummaryFormat,
+            PlayedMatches,
+            RoundedWinPercentage);
+        Assert.Equal(expectedSummary, _viewModel.ModeTiles[ClassicTile].SummaryText);
+    }
+
+    [Fact]
+    public async Task Open_NoMatchesInMode_SaysThereAreNone()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.Equal(Strings.PlayerCardNoMatches, _viewModel.ModeTiles[QuickTile].SummaryText);
+    }
+
+    [Fact]
+    public async Task Open_SavedLinks_ShowsTheHostWithoutWww()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.Equal(YouTubeHost, _viewModel.LinkChips[FirstChip].Text);
+    }
+
+    [Fact]
+    public async Task Open_RegisteredPlayer_LetsTheProfileBeEdited()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.CanEditProfile);
+    }
+
+    [Fact]
+    public async Task Open_Guest_DoesNotLetTheProfileBeEdited()
+    {
+        var owner = new ProfileOwner(Nickname, ChosenIconId, isGuest: true);
+        var showcase = new ProfileShowcase([], []);
+        _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);
+
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.CanEditProfile);
+    }
+
+    [Fact]
+    public async Task Open_LoadFails_ShowsTheLoadFailure()
+    {
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.Open();
+
+        Assert.Equal(Strings.PlayerCardLoadFailure, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Open_SessionEnded_RaisesSessionEnded()
+    {
+        _profiles.ProfileFailure = new InvalidSessionException();
+        bool isSessionEnded = false;
+        _viewModel.SessionEnded += (sender, e) => isSessionEnded = true;
+
+        await _viewModel.Open();
+
+        Assert.True(isSessionEnded);
+    }
+
+    [Fact]
+    public async Task Close_OpenCard_ClosesIt()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+
+        _viewModel.Close();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    private void GiveRegisteredProfile()
+    {
+        var owner = new ProfileOwner(Nickname, ChosenIconId, isGuest: false);
+        var classicMatches = new MatchTally(PlayedMatches, WonMatches, LostMatches);
+        var quickMatches = new MatchTally(NoMatches, NoMatches, NoMatches);
+        ModeRecord[] modeRecords =
+        [
+            new ModeRecord(RankingGameMode.Classic, ClassicElo, classicMatches),
+            new ModeRecord(RankingGameMode.Quick, QuickElo, quickMatches),
+        ];
+        var showcase = new ProfileShowcase([YouTubeLink, TwitchLink], modeRecords);
+        _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);
+    }
+}

@@ -51,6 +51,13 @@ public sealed class FakeAccountRepository : IAccountRepository
         return Lookup.FromNullable(account, $"AccountId={accountId}");
     }
 
+    public Lookup<Account> FindByNickname(string nickname)
+    {
+        Account? account = _accounts.Find(
+            candidate => string.Equals(candidate.Nickname, nickname, StringComparison.OrdinalIgnoreCase));
+        return Lookup.FromNullable(account, "Search=Nickname");
+    }
+
     public Lookup<PlayerIdentity> FindPlayerIdentity(int accountId)
     {
         PlayerIdentity? identity = _playerIdentities.Find(playerIdentity => playerIdentity.AccountId == accountId);

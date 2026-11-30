@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Bastion.Client.Controls;
+using Bastion.Client.Localization;
+using Bastion.Client.Theme;
+using Gum.DataTypes;
+using Gum.Forms.Controls;
+using log4net;
+
+namespace Bastion.Client.Screens.MainMenu.Settings;
+
+public sealed class ProfileEditDialogView : DialogCard
+{
+    private const float CardWidth = 880;
+    private const float ContentWidth = CardWidth - (DialogMetrics.PaddingX * HorizontalSideCount);
+    private const float IconColumnWidth = 428;
+    private const float ColumnSpacing = 36;
+    private const float LinkColumnWidth = ContentWidth - IconColumnWidth - ColumnSpacing;
+    private const float PreviewSize = 64;
+    private const float PreviewRingWidth = 3;
+    private const float PreviewSpacing = 14;
+    private const float PreviewHintWidth = IconColumnWidth - PreviewSize - PreviewSpacing;
+    private const float IconTileSize = 44;
+    private const float IconTileSpacing = 9;
+    private const int IconsPerRow = 8;
+    private const float RemoveButtonWidth = 84;
+    private const float LinkFieldSpacing = 8;
+    private const float LinkFieldWidth = LinkColumnWidth - RemoveButtonWidth - LinkFieldSpacing;
+    private const float LinkButtonHeight = 44;
+    private const float ColumnSpacingY = 10;
+    private const float FooterNoteWidth = ContentWidth - (DialogMetrics.ButtonWidth * ButtonsInFooter)
+        - (DialogMetrics.ButtonSpacing * ButtonsInFooter);
+    private const float FitToChildren = 0;
+    private const int ButtonsInFooter = 2;
+    private const int HorizontalSideCount = 2;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(ProfileEditDialogView));
+
+    private readonly ProfileEditViewModel _viewModel;
+
+    public ProfileEditDialogView(ProfileEditViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+        Width = CardWidth;
+        Anchor(Gum.Wireframe.Anchor.Center);
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.ProfileEditTitle), TextStyleCatalog.DialogTitle);
+        NoticeBox noticeBox = CreateNotice();
+        StackPanel columnsStackPanel = CreateColumns();
+        StackPanel footerStackPanel = CreateFooter();
+        Content.AddChild(titleLabel);
+        Content.AddChild(noticeBox);
+        Content.AddChild(columnsStackPanel);
+        Content.AddChild(footerStackPanel);
+    }
+
+    private static NoticeBox CreateNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth);
+        noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(ProfileEditViewModel.NoticeTone));
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(ProfileEditViewModel.NoticeMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(ProfileEditViewModel.HasNotice));
+        return noticeBox;
+    }
+
+    private StackPanel CreateColumns()
+    {
+        StackPanel iconStackPanel = CreateIconColumn();
+        StackPanel linkStackPanel = CreateLinkColumn();
+        var columnsStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ColumnSpacing,
+        };
+        columnsStackPanel.AddChild(iconStackPanel);
+        columnsStackPanel.AddChild(linkStackPanel);
+        return columnsStackPanel;
+    }
+
+    private StackPanel CreateIconColumn()
+    {
+        Label captionLabel = ViewFactory.CreateLabel(nameof(Strings.ProfileEditIconLabel), TextStyleCatalog.FieldLabel);
+        StackPanel previewStackPanel = CreatePreview();
+        StackPanel gridStackPanel = CreateIconGrid();
+        var columnStackPanel = new StackPanel
+        {
+            Spacing = ColumnSpacingY,
+        };
+        ViewFactory.SetFixedWidth(columnStackPanel, IconColumnWidth);
+        columnStackPanel.AddChild(captionLabel);
+        columnStackPanel.AddChild(previewStackPanel);
+        columnStackPanel.AddChild(gridStackPanel);
+        return columnStackPanel;
+    }
+
+    private static StackPanel CreatePreview()
+    {
+        Panel avatarPanel = ShapeFactory.CreateAvatar(PreviewSize, Palette.IdentityAccent, PreviewRingWidth);
+        Label numberLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(ProfileEditViewModel.SelectedIconText),
+            TextStyleCatalog.IdentityName);
+        ViewFactory.CenterHorizontally(numberLabel);
+        ViewFactory.CenterVertically(numberLabel);
+        avatarPanel.AddChild(numberLabel);
+        Label hintLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditIconHint),
+            TextStyleCatalog.Hint,
+            PreviewHintWidth);
+        ViewFactory.CenterVertically(hintLabel);
+        var previewStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = PreviewSpacing,
+        };
+        previewStackPanel.AddChild(avatarPanel);
+        previewStackPanel.AddChild(hintLabel);
+        return previewStackPanel;
+    }
+
+    private StackPanel CreateIconGrid()
+    {
+        var gridStackPanel = new StackPanel
+        {
+            Spacing = IconTileSpacing,
+        };
+        IEnumerable<IconChoiceViewModel[]> iconRows = _viewModel.IconChoices
+            .Chunk(IconsPerRow);
+        foreach (IconChoiceViewModel[] iconRow in iconRows)
+        {
+            StackPanel rowStackPanel = CreateIconRow(iconRow);
+            gridStackPanel.AddChild(rowStackPanel);
+        }
+
+        return gridStackPanel;
+    }
+
+    private StackPanel CreateIconRow(IReadOnlyList<IconChoiceViewModel> iconRow)
+    {
+        var rowStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = IconTileSpacing,
+        };
+        foreach (IconChoiceViewModel iconChoice in iconRow)
+        {
+            Panel tilePanel = CreateIconTile(iconChoice);
+            rowStackPanel.AddChild(tilePanel);
+        }
+
+        return rowStackPanel;
+    }
+
+    private Panel CreateIconTile(IconChoiceViewModel iconChoice)
+    {
+        EventHandler selectIcon = (sender, e) => _viewModel.SelectIcon(iconChoice.IconId);
+        Button selectedButton = CreateIconButton(iconChoice, ButtonLookCatalog.Primary, selectIcon);
+        selectedButton.SetBinding(nameof(IsVisible), nameof(IconChoiceViewModel.IsSelected));
+        Button unselectedButton = CreateIconButton(iconChoice, ButtonLookCatalog.Secondary, selectIcon);
+        unselectedButton.SetBinding(nameof(IsVisible), nameof(IconChoiceViewModel.IsUnselected));
+        var tilePanel = new Panel
+        {
+            Width = IconTileSize,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = IconTileSize,
+            HeightUnits = DimensionUnitType.Absolute,
+            BindingContext = iconChoice,
+        };
+        tilePanel.AddChild(selectedButton);
+        tilePanel.AddChild(unselectedButton);
+        return tilePanel;
+    }
+
+    private static Button CreateIconButton(
+        IconChoiceViewModel iconChoice,
+        ButtonLook buttonLook,
+        EventHandler selectIcon)
+    {
+        Button iconButton = ViewFactory.CreateUntranslatedButton(iconChoice.NumberText, IconTileSize, IconTileSize);
+        ButtonSkin.CreateAndAttach(iconButton, buttonLook);
+        iconButton.BindingContext = iconChoice;
+        iconButton.Click += selectIcon;
+        return iconButton;
+    }
+
+    private StackPanel CreateLinkColumn()
+    {
+        Panel headerPanel = CreateLinkHeader();
+        var columnStackPanel = new StackPanel
+        {
+            Spacing = ColumnSpacingY,
+        };
+        ViewFactory.SetFixedWidth(columnStackPanel, LinkColumnWidth);
+        columnStackPanel.AddChild(headerPanel);
+        foreach (LinkSlotViewModel slot in _viewModel.LinkSlots)
+        {
+            StackPanel slotStackPanel = CreateLinkSlot(slot);
+            columnStackPanel.AddChild(slotStackPanel);
+        }
+
+        Button addButton = ViewFactory.CreateButton(
+            nameof(Strings.ProfileEditAddLinkButton),
+            LinkColumnWidth,
+            LinkButtonHeight);
+        ButtonSkin.CreateAndAttach(addButton, ButtonLookCatalog.Secondary);
+        addButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.CanAddLink));
+        addButton.Click += HandleAddLinkClick;
+        Label limitLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.ProfileEditLinkLimit),
+            nameof(ProfileEditViewModel.IsAtLinkLimit),
+            TextStyleCatalog.Hint);
+        columnStackPanel.AddChild(addButton);
+        columnStackPanel.AddChild(limitLabel);
+        return columnStackPanel;
+    }
+
+    private static Panel CreateLinkHeader()
+    {
+        Label captionLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditLinksLabel),
+            TextStyleCatalog.FieldLabel);
+        Label countLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(ProfileEditViewModel.LinkCountText),
+            TextStyleCatalog.Hint);
+        countLabel.Anchor(Gum.Wireframe.Anchor.Right);
+        var headerPanel = new Panel
+        {
+            Height = FitToChildren,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        ViewFactory.SetFixedWidth(headerPanel, LinkColumnWidth);
+        headerPanel.AddChild(captionLabel);
+        headerPanel.AddChild(countLabel);
+        return headerPanel;
+    }
+
+    private StackPanel CreateLinkSlot(LinkSlotViewModel slot)
+    {
+        var linkTextField = new TextField
+        {
+            Placeholder = Strings.ProfileEditLinkPlaceholder,
+            Width = LinkFieldWidth,
+            Height = ScreenMetrics.FieldHeight,
+        };
+        linkTextField.SetBinding(nameof(TextField.Text), nameof(LinkSlotViewModel.Text));
+        linkTextField.SetBinding(nameof(TextField.HasError), nameof(LinkSlotViewModel.HasError));
+        EventHandler removeLink = (sender, e) => _viewModel.RemoveLink(slot.Position);
+        Button removeButton = ViewFactory.CreateButton(
+            nameof(Strings.ProfileEditRemoveLinkButton),
+            RemoveButtonWidth,
+            ScreenMetrics.FieldHeight);
+        ButtonSkin.CreateAndAttach(removeButton, ButtonLookCatalog.Secondary);
+        removeButton.Click += removeLink;
+        var fieldStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = LinkFieldSpacing,
+        };
+        fieldStackPanel.AddChild(linkTextField);
+        fieldStackPanel.AddChild(removeButton);
+        Label errorLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(LinkSlotViewModel.ErrorText),
+            TextStyleCatalog.FieldError,
+            LinkColumnWidth);
+        errorLabel.SetBinding(nameof(IsVisible), nameof(LinkSlotViewModel.HasError));
+        var slotStackPanel = new StackPanel
+        {
+            Spacing = ScreenMetrics.FieldSpacing,
+            BindingContext = slot,
+        };
+        slotStackPanel.SetBinding(nameof(IsVisible), nameof(LinkSlotViewModel.IsShown));
+        slotStackPanel.AddChild(fieldStackPanel);
+        slotStackPanel.AddChild(errorLabel);
+        return slotStackPanel;
+    }
+
+    private void HandleAddLinkClick(object? sender, EventArgs e)
+    {
+        _viewModel.AddLink();
+    }
+
+    private StackPanel CreateFooter()
+    {
+        Label noteLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditIdentityNote),
+            TextStyleCatalog.Hint,
+            FooterNoteWidth);
+        ViewFactory.CenterVertically(noteLabel);
+        Button cancelButton = CreateDialogButton(nameof(Strings.CommonCancelButton), ButtonLookCatalog.Secondary);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.IsIdle));
+        cancelButton.Click += HandleCancelClick;
+        Button saveButton = ViewFactory.CreateBoundButton(
+            nameof(ProfileEditViewModel.SaveButtonTextKey),
+            DialogMetrics.ButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(saveButton, ButtonLookCatalog.Primary);
+        saveButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.IsIdle));
+        saveButton.Click += HandleSaveClick;
+        var footerStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = DialogMetrics.ButtonSpacing,
+        };
+        footerStackPanel.AddChild(noteLabel);
+        footerStackPanel.AddChild(cancelButton);
+        footerStackPanel.AddChild(saveButton);
+        return footerStackPanel;
+    }
+
+    private void HandleCancelClick(object? sender, EventArgs e)
+    {
+        _viewModel.Cancel();
+    }
+
+    private async void HandleSaveClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Save();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile could not be sent because the connection is closed.", ex);
+        }
+    }
+}

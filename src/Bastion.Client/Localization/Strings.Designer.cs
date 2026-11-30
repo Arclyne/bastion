@@ -4139,6 +4139,365 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("PasswordChangeSucceededFormat", resourceCulture);
             }
         }
-
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit profile.
+        /// </summary>
+        internal static string SettingsEditProfileButton {
+            get {
+                return ResourceManager.GetString("SettingsEditProfileButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Edit profile.
+        /// </summary>
+        internal static string ProfileEditTitle {
+            get {
+                return ResourceManager.GetString("ProfileEditTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Icon.
+        /// </summary>
+        internal static string ProfileEditIconLabel {
+            get {
+                return ResourceManager.GetString("ProfileEditIconLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pick one of the 32 icons. Everyone sees it next to your username..
+        /// </summary>
+        internal static string ProfileEditIconHint {
+            get {
+                return ResourceManager.GetString("ProfileEditIconHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Social links.
+        /// </summary>
+        internal static string ProfileEditLinksLabel {
+            get {
+                return ResourceManager.GetString("ProfileEditLinksLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} of 4.
+        /// </summary>
+        internal static string ProfileEditLinkCountFormat {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkCountFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to https://.
+        /// </summary>
+        internal static string ProfileEditLinkPlaceholder {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add link.
+        /// </summary>
+        internal static string ProfileEditAddLinkButton {
+            get {
+                return ResourceManager.GetString("ProfileEditAddLinkButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove.
+        /// </summary>
+        internal static string ProfileEditRemoveLinkButton {
+            get {
+                return ResourceManager.GetString("ProfileEditRemoveLinkButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can add up to 4 links..
+        /// </summary>
+        internal static string ProfileEditLinkLimit {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkLimit", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Type the full address, starting with https://..
+        /// </summary>
+        internal static string ProfileEditLinkNotWebAddress {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkNotWebAddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Link shorteners are not allowed: paste the full address..
+        /// </summary>
+        internal static string ProfileEditLinkShortener {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkShortener", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The address is too long..
+        /// </summary>
+        internal static string ProfileEditLinkTooLong {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkTooLong", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server did not accept this link..
+        /// </summary>
+        internal static string ProfileEditLinkRejectedByServer {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkRejectedByServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server did not accept a link. Check it and save again..
+        /// </summary>
+        internal static string ProfileEditServerRejectedLinks {
+            get {
+                return ResourceManager.GetString("ProfileEditServerRejectedLinks", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That icon does not exist. Pick another one..
+        /// </summary>
+        internal static string ProfileEditUnknownIcon {
+            get {
+                return ResourceManager.GetString("ProfileEditUnknownIcon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your username, email and password are not changed here..
+        /// </summary>
+        internal static string ProfileEditIdentityNote {
+            get {
+                return ResourceManager.GetString("ProfileEditIdentityNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Save.
+        /// </summary>
+        internal static string ProfileEditSaveButton {
+            get {
+                return ResourceManager.GetString("ProfileEditSaveButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saving....
+        /// </summary>
+        internal static string ProfileEditSaveButtonBusy {
+            get {
+                return ResourceManager.GetString("ProfileEditSaveButtonBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guest accounts have no profile to edit..
+        /// </summary>
+        internal static string ProfileEditGuestAccount {
+            get {
+                return ResourceManager.GetString("ProfileEditGuestAccount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not load your profile. Try again..
+        /// </summary>
+        internal static string ProfileEditLoadFailure {
+            get {
+                return ResourceManager.GetString("ProfileEditLoadFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not save your profile. No change was applied..
+        /// </summary>
+        internal static string ProfileEditServerFailure {
+            get {
+                return ResourceManager.GetString("ProfileEditServerFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We do not know whether it was saved. Open your profile again to check..
+        /// </summary>
+        internal static string ProfileEditOutcomeUnknown {
+            get {
+                return ResourceManager.GetString("ProfileEditOutcomeUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Discard the changes?.
+        /// </summary>
+        internal static string ProfileEditDiscardTitle {
+            get {
+                return ResourceManager.GetString("ProfileEditDiscardTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If you leave now, they are not saved..
+        /// </summary>
+        internal static string ProfileEditDiscardMessage {
+            get {
+                return ResourceManager.GetString("ProfileEditDiscardMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep editing.
+        /// </summary>
+        internal static string ProfileEditKeepEditingButton {
+            get {
+                return ResourceManager.GetString("ProfileEditKeepEditingButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Discard.
+        /// </summary>
+        internal static string ProfileEditDiscardButton {
+            get {
+                return ResourceManager.GetString("ProfileEditDiscardButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Profile saved. Others now see your icon and your links..
+        /// </summary>
+        internal static string ProfileEditSaved {
+            get {
+                return ResourceManager.GetString("ProfileEditSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic 9×9.
+        /// </summary>
+        internal static string PlayerCardModeClassic {
+            get {
+                return ResourceManager.GetString("PlayerCardModeClassic", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four players.
+        /// </summary>
+        internal static string PlayerCardModeFourPlayers {
+            get {
+                return ResourceManager.GetString("PlayerCardModeFourPlayers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quick 7×7.
+        /// </summary>
+        internal static string PlayerCardModeQuick {
+            get {
+                return ResourceManager.GetString("PlayerCardModeQuick", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} matches · {1}% wins.
+        /// </summary>
+        internal static string PlayerCardMatchSummaryFormat {
+            get {
+                return ResourceManager.GetString("PlayerCardMatchSummaryFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No matches yet.
+        /// </summary>
+        internal static string PlayerCardNoMatches {
+            get {
+                return ResourceManager.GetString("PlayerCardNoMatches", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to HOW OTHERS SEE YOU.
+        /// </summary>
+        internal static string PlayerCardOwnViewTitle {
+            get {
+                return ResourceManager.GetString("PlayerCardOwnViewTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This is the same card other players open from the leaderboard, friends or the end of a match..
+        /// </summary>
+        internal static string PlayerCardOwnViewDetail {
+            get {
+                return ResourceManager.GetString("PlayerCardOwnViewDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guests have no statistics or links. Create an account to keep them..
+        /// </summary>
+        internal static string PlayerCardGuestDetail {
+            get {
+                return ResourceManager.GetString("PlayerCardGuestDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading the profile....
+        /// </summary>
+        internal static string PlayerCardLoading {
+            get {
+                return ResourceManager.GetString("PlayerCardLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't load the profile. Try again in a moment..
+        /// </summary>
+        internal static string PlayerCardLoadFailure {
+            get {
+                return ResourceManager.GetString("PlayerCardLoadFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This player is no longer available..
+        /// </summary>
+        internal static string PlayerCardPlayerNotFound {
+            get {
+                return ResourceManager.GetString("PlayerCardPlayerNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ×.
+        /// </summary>
+        internal static string PlayerCardCloseButton {
+            get {
+                return ResourceManager.GetString("PlayerCardCloseButton", resourceCulture);
+            }
+        }
     }
 }

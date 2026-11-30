@@ -35,6 +35,16 @@ public sealed class AccountRepository : IAccountRepository
         return Lookup.FromNullable(matchingAccount, $"AccountId={accountId}");
     }
 
+    public Lookup<Account> FindByNickname(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        Account? matchingAccount = _context.Accounts
+            .AsNoTracking()
+            .FirstOrDefault(account => account.Nickname == nickname);
+        return Lookup.FromNullable(matchingAccount, "Search=Nickname");
+    }
+
     public Lookup<PlayerIdentity> FindPlayerIdentity(int accountId)
     {
         IQueryable<Account> matchingAccounts = _context.Accounts

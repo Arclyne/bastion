@@ -11,6 +11,7 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Gum.Mvvm;
@@ -54,7 +55,10 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public required PrivateRoomViewModel PrivateRoom { get; init; }
 
     public required SettingsViewModel Settings { get; init; }
+
     public required LeaderboardViewModel Leaderboard { get; init; }
+
+    public required PlayerCardViewModel PlayerCard { get; init; }
 
     public bool IsReturningToMatch
     {

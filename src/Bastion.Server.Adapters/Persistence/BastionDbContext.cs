@@ -6,6 +6,7 @@ using Bastion.Domain.Friends;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Moderation;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
@@ -47,6 +48,8 @@ public sealed class BastionDbContext : DbContext
     public DbSet<Room> Rooms => Set<Room>();
 
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
+
+    public DbSet<SocialLink> SocialLinks => Set<SocialLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
