@@ -16,6 +16,8 @@ public interface IMatchRepository
 
     IReadOnlyDictionary<int, short> FindEloRatingsByAccountId(byte gameModeId, IReadOnlyCollection<int> accountIds);
 
+    Lookup<short> FindEloRating(int accountId, GameModeCode code);
+
     int SaveMatch(Match match);
 
     IReadOnlyList<int> FindAccountIdsWithUnfinishedParticipation(int matchId);

@@ -5,6 +5,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
+using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Rooms;
@@ -102,7 +103,7 @@ public sealed class TestPrivateRoomService
     public void CreateRoom_PlayerSearchingMatch_RejectsSearchingMatch()
     {
         AddPlayer(HostToken, _host);
-        var matchSearch = new MatchSearch(HostAccountId, HostNickname, _classicChoice, _now);
+        var matchSearch = new MatchSearch(HostAccountId, HostNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now);
         _matchmakingQueue.TryAdd(matchSearch);
         RequestedRoomSettings settings = CreateClassicSettings();
         Action create = () => _privateRoomService.CreateRoom(HostToken, settings, _now);

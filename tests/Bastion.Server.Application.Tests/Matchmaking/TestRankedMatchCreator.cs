@@ -136,8 +136,8 @@ public sealed class TestRankedMatchCreator
         var quickChoice = new SearchChoice(GameModeCode.Quick, TenMinutes);
         MatchSearch[] players =
         {
-            new MatchSearch(FirstAccountId, FirstNickname, quickChoice, _startedAt),
-            new MatchSearch(SecondAccountId, SecondNickname, quickChoice, _startedAt),
+            new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
+            new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
         };
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(quickChoice, players), _startedAt);
@@ -153,10 +153,10 @@ public sealed class TestRankedMatchCreator
         var fourPlayersChoice = new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
         MatchSearch[] players =
         {
-            new MatchSearch(FirstAccountId, FirstNickname, fourPlayersChoice, _startedAt),
-            new MatchSearch(SecondAccountId, SecondNickname, fourPlayersChoice, _startedAt),
-            new MatchSearch(ThirdAccountId, ThirdNickname, fourPlayersChoice, _startedAt),
-            new MatchSearch(FourthAccountId, FourthNickname, fourPlayersChoice, _startedAt),
+            new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new MatchSearch(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new MatchSearch(FourthAccountId, FourthNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
         };
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(fourPlayersChoice, players), _startedAt);
@@ -179,8 +179,8 @@ public sealed class TestRankedMatchCreator
 
     private static MatchPairing CreatePairing(string firstNickname)
     {
-        var firstSearch = new MatchSearch(FirstAccountId, firstNickname, _classicChoice, _startedAt);
-        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _classicChoice, _startedAt);
+        var firstSearch = new MatchSearch(FirstAccountId, firstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
+        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
         MatchSearch[] players = { firstSearch, secondSearch };
         return new MatchPairing(_classicChoice, players);
     }
