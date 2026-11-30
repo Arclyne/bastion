@@ -14,6 +14,8 @@ public sealed class ParticipationEndedEventArgs : EventArgs
 
     public required int ActivePlayerCount { get; init; }
 
+    public required bool IsRanked { get; init; }
+
     public required byte NextTurnOrder { get; init; }
 
     public required short NextMoveNumber { get; init; }

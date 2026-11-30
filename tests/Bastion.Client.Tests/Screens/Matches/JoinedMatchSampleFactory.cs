@@ -16,10 +16,10 @@ public static class JoinedMatchSampleFactory
     public const byte WallsPerPlayer = 10;
     public const string SecondRivalNickname = "luis_quo";
     public const string ThirdRivalNickname = "sofia_salto";
+    public const byte FourPlayerWallsPerPlayer = 5;
 
     private const short OwnEloRating = 1210;
     private const byte ClockMinutes = 5;
-    private const byte FourPlayerWallsPerPlayer = 5;
     private const string SessionToken = "session-token";
     private const string PreferredLanguage = "es-MX";
 

@@ -196,6 +196,7 @@ public static class MatchTranslator
             EndReason = endReason,
             DepartingTurnOrder = notice.DepartingTurnOrder,
             ActivePlayerCount = notice.ActivePlayerCount,
+            IsRanked = notice.IsRanked,
             NextTurnOrder = notice.NextTurnOrder,
             NextMoveNumber = notice.NextMoveNumber,
             MoveCount = notice.MoveCount,

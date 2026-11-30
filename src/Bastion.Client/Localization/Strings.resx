@@ -493,7 +493,10 @@
     <value>VS</value>
   </data>
   <data name="VersusModeFormat" xml:space="preserve">
-    <value>Classic {0}×{0} · {1} walls</value>
+    <value>{0} {1}×{1} · {2} walls</value>
+  </data>
+  <data name="VersusFreeForAllFormat" xml:space="preserve">
+    <value>{0} · free-for-all</value>
   </data>
   <data name="VersusStartsInFormat" xml:space="preserve">
     <value>Starts in {0}...</value>
@@ -588,6 +591,9 @@
   <data name="MatchEndOwnPartKind" xml:space="preserve">
     <value>YOUR MATCH IS OVER · PRIVATE</value>
   </data>
+  <data name="MatchEndOwnPartRankedKind" xml:space="preserve">
+    <value>YOUR MATCH IS OVER · RANKED</value>
+  </data>
   <data name="MatchEndVictoryTitle" xml:space="preserve">
     <value>Victory!</value>
   </data>
@@ -681,11 +687,20 @@
   <data name="MatchAbandonConfirmGroupFormat" xml:space="preserve">
     <value>You take place {0} and your pawn leaves the board; your walls stay. The match goes on for the other {1} players.</value>
   </data>
+  <data name="MatchAbandonConfirmGroupEndFormat" xml:space="preserve">
+    <value>You take place {0} and the match ends.</value>
+  </data>
   <data name="MatchAbandonConfirmPending" xml:space="preserve">
     <value>It counts as a loss. Your clock keeps running while you decide.</value>
   </data>
   <data name="MatchAbandonEloLossFormat" xml:space="preserve">
     <value>You will lose {0} elo: from {1} to {2}.</value>
+  </data>
+  <data name="MatchAbandonEloGainFormat" xml:space="preserve">
+    <value>You will gain {0} elo: from {1} to {2}.</value>
+  </data>
+  <data name="MatchAbandonEloSameFormat" xml:space="preserve">
+    <value>Your elo stays at {0}.</value>
   </data>
   <data name="MatchAbandonEloCalculating" xml:space="preserve">
     <value>Working out how much elo you would lose...</value>

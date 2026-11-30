@@ -1921,11 +1921,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Classic {0}×{0} · {1} walls.
+        ///   Looks up a localized string similar to {0} {1}×{1} · {2} walls.
         /// </summary>
         internal static string VersusModeFormat {
             get {
                 return ResourceManager.GetString("VersusModeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · free-for-all.
+        /// </summary>
+        internal static string VersusFreeForAllFormat {
+            get {
+                return ResourceManager.GetString("VersusFreeForAllFormat", resourceCulture);
             }
         }
         
@@ -1998,6 +2007,15 @@ namespace Bastion.Client.Localization {
         internal static string MatchEndOwnPartKind {
             get {
                 return ResourceManager.GetString("MatchEndOwnPartKind", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to YOUR MATCH IS OVER · RANKED.
+        /// </summary>
+        internal static string MatchEndOwnPartRankedKind {
+            get {
+                return ResourceManager.GetString("MatchEndOwnPartRankedKind", resourceCulture);
             }
         }
         
@@ -2281,6 +2299,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You take place {0} and the match ends..
+        /// </summary>
+        internal static string MatchAbandonConfirmGroupEndFormat {
+            get {
+                return ResourceManager.GetString("MatchAbandonConfirmGroupEndFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to It counts as a loss. Your clock keeps running while you decide..
         /// </summary>
         internal static string MatchAbandonConfirmPending {
@@ -2295,6 +2322,24 @@ namespace Bastion.Client.Localization {
         internal static string MatchAbandonEloLossFormat {
             get {
                 return ResourceManager.GetString("MatchAbandonEloLossFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You will gain {0} elo: from {1} to {2}..
+        /// </summary>
+        internal static string MatchAbandonEloGainFormat {
+            get {
+                return ResourceManager.GetString("MatchAbandonEloGainFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your elo stays at {0}..
+        /// </summary>
+        internal static string MatchAbandonEloSameFormat {
+            get {
+                return ResourceManager.GetString("MatchAbandonEloSameFormat", resourceCulture);
             }
         }
         

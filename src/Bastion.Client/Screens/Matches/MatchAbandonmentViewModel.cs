@@ -262,8 +262,9 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
             return;
         }
 
-        string eloLossText = AbandonmentText.FormatEloLoss(initialElo, finalElo);
-        ShowPreviewNotice(eloLossText, AbandonmentPreviewTone.Loss);
+        string eloChangeText = AbandonmentText.FormatEloChange(initialElo, finalElo);
+        AbandonmentPreviewTone tone = finalElo < initialElo ? AbandonmentPreviewTone.Loss : AbandonmentPreviewTone.Information;
+        ShowPreviewNotice(eloChangeText, tone);
     }
 
     private void ReportPreviewFailure(Exception cause)

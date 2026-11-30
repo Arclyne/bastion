@@ -82,6 +82,7 @@ public sealed class TestVersusViewModel
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.VersusModeFormat,
+            Strings.RoomClassicName,
             JoinedMatchSampleFactory.BoardSize,
             JoinedMatchSampleFactory.WallsPerPlayer);
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
@@ -90,6 +91,46 @@ public sealed class TestVersusViewModel
         using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
 
         Assert.Equal(expectedText, viewModel.ModeText);
+    }
+
+    [Fact]
+    public void Constructor_FourPlayers_ShowsFourPlayerModeAsFreeForAll()
+    {
+        string modeText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.VersusModeFormat,
+            Strings.RoomFourPlayersName,
+            JoinedMatchSampleFactory.BoardSize,
+            JoinedMatchSampleFactory.FourPlayerWallsPerPlayer);
+        string expectedText = string.Format(CultureInfo.CurrentCulture, Strings.VersusFreeForAllFormat, modeText);
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        Func<VersusViewModel> createViewModel = () => new VersusViewModel(joinedMatch, _timeProvider);
+
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
+
+        Assert.Equal(expectedText, viewModel.ModeText);
+    }
+
+    [Fact]
+    public void Constructor_FourPlayers_IsFreeForAll()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        Func<VersusViewModel> createViewModel = () => new VersusViewModel(joinedMatch, _timeProvider);
+
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
+
+        Assert.True(viewModel.IsFreeForAll);
+    }
+
+    [Fact]
+    public void Constructor_TwoPlayers_IsNotFreeForAll()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        Func<VersusViewModel> createViewModel = () => new VersusViewModel(joinedMatch, _timeProvider);
+
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
+
+        Assert.False(viewModel.IsFreeForAll);
     }
 
     [Fact]

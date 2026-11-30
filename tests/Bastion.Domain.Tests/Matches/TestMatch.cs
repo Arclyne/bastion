@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Tests.GameModes;
@@ -862,6 +863,48 @@ public sealed class TestMatch
     }
 
     [Fact]
+    public void FindDecidedFinalElo_RankedFirstPlaceByGoalWhileOthersPlay_FindsFirstPlaceElo()
+    {
+        Match match = PlayFourPlayerMatchUntilFirstGoal(StartRankedFourPlayerMatch());
+
+        Lookup<short> decidedElo = match.FindDecidedFinalElo(FirstAccountId);
+
+        Assert.Equal(FirstPlaceFinalElo, decidedElo.GetValue());
+    }
+
+    [Fact]
+    public void FindDecidedFinalElo_RankedLeaverWhileOthersPlay_FindsLastPlaceElo()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(FourthAccountId, _endedAt);
+
+        Lookup<short> decidedElo = match.FindDecidedFinalElo(FourthAccountId);
+
+        Assert.Equal(LastPlaceFinalElo, decidedElo.GetValue());
+    }
+
+    [Fact]
+    public void FindDecidedFinalElo_PlayerStillPlaying_FindsNothing()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(FourthAccountId, _endedAt);
+
+        Lookup<short> decidedElo = match.FindDecidedFinalElo(FirstAccountId);
+
+        Assert.False(decidedElo.IsFound);
+    }
+
+    [Fact]
+    public void FindDecidedFinalElo_PrivateMatch_FindsNothing()
+    {
+        Match match = StartFourPlayerMatchAfterFirstLeaver();
+
+        Lookup<short> decidedElo = match.FindDecidedFinalElo(FirstAccountId);
+
+        Assert.False(decidedElo.IsFound);
+    }
+
+    [Fact]
     public void Rate_MatchInProgress_ThrowsInvalidOperationException()
     {
         Match match = StartClassicMatch();
@@ -1293,6 +1336,11 @@ public sealed class TestMatch
     private static Match PlayFourPlayerMatchUntilFirstGoal()
     {
         Match match = StartFourPlayerMatch();
+        return PlayFourPlayerMatchUntilFirstGoal(match);
+    }
+
+    private static Match PlayFourPlayerMatchUntilFirstGoal(Match match)
+    {
         int[] accountIdsInTurnOrder = { FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId };
         for (int moveIndex = 0; moveIndex < _fourPlayerMovesBeforeFirstGoal.Length; moveIndex++)
         {

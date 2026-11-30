@@ -1,6 +1,8 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms;
 
 namespace Bastion.Client.Screens.Matches;
 
@@ -48,8 +50,10 @@ public static class MatchScreenText
         return string.Format(CultureInfo.CurrentCulture, Strings.MatchWallsFormat, wallCount);
     }
 
-    public static string FormatMode(byte boardSize, byte wallsPerPlayer)
+    public static string FormatMode(int seatCount, byte boardSize, byte wallsPerPlayer)
     {
-        return string.Format(CultureInfo.CurrentCulture, Strings.VersusModeFormat, boardSize, wallsPerPlayer);
+        PrivateRoomGameMode mode = PrivateRoomModes.FindMode(seatCount, boardSize);
+        string modeName = PrivateRoomModes.GetName(mode);
+        return string.Format(CultureInfo.CurrentCulture, Strings.VersusModeFormat, modeName, boardSize, wallsPerPlayer);
     }
 }

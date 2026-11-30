@@ -4,7 +4,7 @@ namespace Bastion.Client.Screens.MainMenu;
 
 public interface ISearchChoiceStore
 {
-    RankedSearchChoice LoadChoice();
+    RankedSearchChoice LoadChoice(string nickname);
 
-    void SaveChoice(RankedSearchChoice choice);
+    void SaveChoice(string nickname, RankedSearchChoice choice);
 }

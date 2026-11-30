@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.Common;
 using Bastion.Domain.Statistics;
 
 namespace Bastion.Domain.Matches;
@@ -487,6 +488,20 @@ public class Match
         }
     }
 
+    public Lookup<short> FindDecidedFinalElo(int accountId)
+    {
+        Participation participation = GetParticipation(accountId);
+        bool isRated = MatchType == MatchType.Ranked
+            && _participations.All(candidate => candidate.InitialElo.HasValue);
+        if (!isRated || !participation.Result.HasValue)
+        {
+            return Lookup.Missing<short>($"AccountId={accountId}");
+        }
+
+        short finalElo = CalculateFinalElo(participation);
+        return Lookup.Found(finalElo);
+    }
+
     public bool HasAbandoned(int accountId)
     {
         Participation participation = GetParticipation(accountId);
@@ -700,13 +715,18 @@ public class Match
 
     private void RateParticipation(Participation participation)
     {
+        short finalElo = CalculateFinalElo(participation);
+        participation.RecordFinalElo(finalElo);
+    }
+
+    private short CalculateFinalElo(Participation participation)
+    {
         IEnumerable<EloDuel> duels = _participations
             .Where(rival => rival.AccountId != participation.AccountId)
             .Select(rival => CreateDuel(participation, rival));
         List<EloDuel> ownDuels = [.. duels];
         short ownElo = participation.InitialElo.GetValueOrDefault();
-        short finalElo = EloPolicy.CalculateFinalElo(ownElo, ownDuels);
-        participation.RecordFinalElo(finalElo);
+        return EloPolicy.CalculateFinalElo(ownElo, ownDuels);
     }
 
     private EloDuel CreateDuel(Participation participation, Participation rival)
@@ -718,7 +738,9 @@ public class Match
             return new EloDuel(rivalElo, result);
         }
 
-        bool isPlacedAbove = participation.Placement < rival.Placement;
+        bool isPlacedAbove = rival.Placement.HasValue
+            ? participation.Placement < rival.Placement
+            : participation.EndReason == MatchEndReason.Goal;
         ParticipationResult resultAgainstRival = isPlacedAbove ? ParticipationResult.Won : ParticipationResult.Lost;
         return new EloDuel(rivalElo, resultAgainstRival);
     }

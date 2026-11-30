@@ -14,13 +14,19 @@ public sealed class FakeSearchChoiceStore : ISearchChoiceStore
 
     public int SaveCount { get; private set; }
 
-    public RankedSearchChoice LoadChoice()
+    public string LoadedNickname { get; private set; } = string.Empty;
+
+    public string SavedNickname { get; private set; } = string.Empty;
+
+    public RankedSearchChoice LoadChoice(string nickname)
     {
+        LoadedNickname = nickname;
         return StoredChoice;
     }
 
-    public void SaveChoice(RankedSearchChoice choice)
+    public void SaveChoice(string nickname, RankedSearchChoice choice)
     {
+        SavedNickname = nickname;
         StoredChoice = choice;
         SaveCount++;
     }
