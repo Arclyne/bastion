@@ -187,6 +187,13 @@ public sealed class PrivateConversationViewModel : ModeratedChatViewModel
             _logger.Warn($"The server turned down the private conversation. Rejection={ex.Rejection}", ex);
             ShowLoadFailure();
         }
+        catch (ChatChannelForbiddenException ex)
+        {
+            _logger.Warn(
+                "The private conversation could not be loaded because it is only for registered accounts.",
+                ex);
+            ShowLoadFailure();
+        }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The private conversation could not be loaded because the session is no longer valid.", ex);
@@ -282,6 +289,12 @@ public sealed class PrivateConversationViewModel : ModeratedChatViewModel
         {
             _logger.Warn(
                 $"The server turned down marking the private conversation as read. Rejection={ex.Rejection}",
+                ex);
+        }
+        catch (ChatChannelForbiddenException ex)
+        {
+            _logger.Warn(
+                "The private conversation could not be marked as read because it is only for registered accounts.",
                 ex);
         }
         catch (InvalidSessionException ex)

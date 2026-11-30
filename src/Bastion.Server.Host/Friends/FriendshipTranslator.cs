@@ -4,6 +4,7 @@ using Bastion.Contracts.Friends;
 using Bastion.Contracts.Notifications;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 
@@ -106,6 +107,17 @@ public static class FriendshipTranslator
         var fault = new FriendshipRejectedFault
         {
             Reason = ToReason(rejection.Rejection),
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<FriendshipRejectedFault> ToFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new FriendshipRejectedFault
+        {
+            Reason = FriendshipRejectionReason.GuestAccount,
         };
         return FaultExceptionFactory.Create(fault, rejection);
     }

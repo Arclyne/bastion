@@ -28,4 +28,7 @@ public enum FriendshipRejectionReason
 
     [EnumMember]
     NotFriends,
+
+    [EnumMember]
+    GuestAccount,
 }

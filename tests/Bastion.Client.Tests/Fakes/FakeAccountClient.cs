@@ -7,6 +7,8 @@ public sealed class FakeAccountClient : IAccountClient
 {
     private const string SessionToken = "session-token";
     private const string Nickname = "marta_muros";
+    private const string GuestNickname = "Guest#3";
+    private const string SpanishLanguage = "es-MX";
 
     public int LogInCount { get; private set; }
 
@@ -17,6 +19,12 @@ public sealed class FakeAccountClient : IAccountClient
     public Exception? CodeFailure { get; set; }
 
     public string? LastAuthenticatorCode { get; private set; }
+
+    public int GuestEntryCount { get; private set; }
+
+    public Exception? GuestEntryFailure { get; set; }
+
+    public string GuestPreferredLanguage { get; set; } = SpanishLanguage;
 
     public LoggedInSession LogIn(LoginCredentials credentials)
     {
@@ -43,5 +51,20 @@ public sealed class FakeAccountClient : IAccountClient
 
     public void AbandonLogIn(PendingVerification pendingVerification)
     {
+    }
+
+    public LoggedInSession EnterAsGuest()
+    {
+        GuestEntryCount++;
+        if (GuestEntryFailure is not null)
+        {
+            throw GuestEntryFailure;
+        }
+
+        var guestSession = new LoggedInSession(SessionToken, GuestNickname, GuestPreferredLanguage)
+        {
+            IsGuest = true,
+        };
+        return guestSession;
     }
 }

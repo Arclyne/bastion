@@ -13,6 +13,7 @@ namespace Bastion.Server.Application.Tests.PlayedMatches;
 public sealed class TestPlayedMatchService
 {
     private const string ClosedSessionToken = "closed-session-token";
+    private const string GuestToken = "guest-token";
     private const int OwnAccountId = 7;
     private const int RivalAccountId = 9;
     private const string OwnNickname = "luis_quo";
@@ -150,6 +151,20 @@ public sealed class TestPlayedMatchService
             _now);
 
         Assert.Throws<InvalidSessionException>(listPlayedMatches);
+    }
+
+    [Fact]
+    public void ListPlayedMatches_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        var selection = new PlayedMatchSelection([], [], FirstPageIndex);
+
+        Action listPlayedMatches = () => _playedMatchService.ListPlayedMatches(
+            GuestToken,
+            selection,
+            _now);
+
+        Assert.Throws<GuestAccountException>(listPlayedMatches);
     }
 
     private void AddPlayedMatch(GameMode gameMode)

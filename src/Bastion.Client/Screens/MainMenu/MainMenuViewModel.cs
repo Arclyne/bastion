@@ -47,11 +47,17 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         _timeProvider = services.TimeProvider;
         _uiContext = SynchronizationContext.Current;
         Nickname = session.Nickname;
+        IsGuest = session.IsGuest;
         ReturningDetailText = string.Empty;
         _notifications.Disconnected += HandleDisconnected;
     }
 
     public string Nickname { get; }
+
+    public bool IsGuest { get; }
+
+    public string IdentityDetailKey =>
+        IsGuest ? nameof(Strings.MainMenuGuestMark) : nameof(Strings.MainMenuClassicMode);
 
     public required PrivateRoomViewModel PrivateRoom { get; init; }
 
@@ -239,10 +245,10 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     private string ListRivals(MatchFoundEventArgs foundMatch)
     {
-        IEnumerable<string> rivalNicknames = foundMatch.Participants
+        IEnumerable<string> rivalNames = foundMatch.Participants
             .Where(participant => !string.Equals(participant.Nickname, _session.Nickname, StringComparison.Ordinal))
-            .Select(participant => participant.Nickname);
-        return string.Join(RivalSeparator, rivalNicknames);
+            .Select(participant => PlayerNameText.Show(participant.Nickname));
+        return string.Join(RivalSeparator, rivalNames);
     }
 
     private async Task RejoinUntilBack(int matchId)

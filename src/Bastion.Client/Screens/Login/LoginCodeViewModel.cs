@@ -243,6 +243,9 @@ public sealed class LoginCodeViewModel : ViewModel
             case TwoFactorRejection.AttemptsExhausted:
                 EndVerification(Strings.TwoFactorAttemptsExhausted);
                 break;
+            case TwoFactorRejection.GuestAccount:
+                EndVerification(Strings.RegisteredAccountsOnly);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported login rejection.");
         }

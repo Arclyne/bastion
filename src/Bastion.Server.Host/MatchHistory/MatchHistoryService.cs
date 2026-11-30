@@ -58,6 +58,10 @@ public sealed class MatchHistoryService : IMatchHistoryService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw MatchHistoryTranslator.ToFault(ex);
+        }
         catch (DbException ex)
         {
             throw ReportServerFailure(operationName, ex);

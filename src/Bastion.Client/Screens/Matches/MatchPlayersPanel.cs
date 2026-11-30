@@ -58,7 +58,8 @@ public sealed class MatchPlayersPanel : Panel
             Width = NameWidth,
             WidthUnits = DimensionUnitType.Absolute,
         };
-        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(player.Nickname, TextStyleCatalog.IdentityName);
+        string playerName = PlayerNameText.Show(player.Nickname);
+        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(playerName, TextStyleCatalog.IdentityName);
         nameColumnStackPanel.AddChild(nicknameLabel);
         Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(MatchPlayerViewModel.DetailText),

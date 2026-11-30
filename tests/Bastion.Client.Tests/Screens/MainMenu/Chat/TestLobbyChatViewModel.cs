@@ -88,6 +88,18 @@ public sealed class TestLobbyChatViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SendMessage_ChannelForbidden_ShowsRegisteredAccountsOnlyOnRow()
+    {
+        _chatClient.LobbyChatSendFailure = new ChatChannelForbiddenException();
+        _viewModel.Draft = MessageText;
+
+        await _viewModel.SendMessage();
+
+        ChatMessageRowViewModel ownRow = _viewModel.Messages[0];
+        Assert.Equal(Strings.RegisteredAccountsOnly, ownRow.StateText);
+    }
+
+    [Fact]
     public async Task SendMessage_InvalidSession_ShowsSendFailedOnRow()
     {
         _chatClient.LobbyChatSendFailure = new InvalidSessionException();

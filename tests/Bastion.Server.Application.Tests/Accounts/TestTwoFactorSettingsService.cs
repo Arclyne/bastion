@@ -18,6 +18,7 @@ public sealed class TestTwoFactorSettingsService
     private const string WrongCode = "000000";
     private const string SessionToken = "session-of-marta";
     private const string UnknownSessionToken = "nobody-session";
+    private const string GuestToken = "guest-token";
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
     private const byte OneFailure = 1;
     private const int FailuresThatLock = 3;
@@ -26,6 +27,7 @@ public sealed class TestTwoFactorSettingsService
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
     private static readonly SessionAttempt _sessionAttempt = new SessionAttempt(SessionToken, _connection, _now);
     private static readonly SessionAttempt _unknownSessionAttempt = new SessionAttempt(UnknownSessionToken, _connection, _now);
+    private static readonly SessionAttempt _guestAttempt = new SessionAttempt(GuestToken, _connection, _now);
     private static readonly byte[] _salt = [9];
 
     private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
@@ -50,6 +52,15 @@ public sealed class TestTwoFactorSettingsService
         bool isEnabled = _twoFactorSettingsService.IsTwoFactorEnabled(SessionToken, _now);
 
         Assert.True(isEnabled);
+    }
+
+    [Fact]
+    public void IsTwoFactorEnabled_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action isTwoFactorEnabled = () => _twoFactorSettingsService.IsTwoFactorEnabled(GuestToken, _now);
+
+        Assert.Throws<GuestAccountException>(isTwoFactorEnabled);
     }
 
     [Fact]
@@ -82,6 +93,15 @@ public sealed class TestTwoFactorSettingsService
 
         var rejection = exception as TwoFactorRejectedException;
         Assert.Equal(TwoFactorRejection.AlreadyEnabled, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action startEnabling = () => _twoFactorSettingsService.StartEnablingTwoFactor(_guestAttempt, Password);
+
+        Assert.Throws<GuestAccountException>(startEnabling);
     }
 
     [Fact]
@@ -123,6 +143,17 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void CompleteEnablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_guestAttempt, answer);
+
+        Assert.Throws<GuestAccountException>(completeEnabling);
+    }
+
+    [Fact]
     public void AbandonEnablingTwoFactor_PendingSetup_DropsTheKey()
     {
         Account account = AddActiveAccount();
@@ -131,6 +162,17 @@ public sealed class TestTwoFactorSettingsService
         _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
 
         Assert.Null(account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action abandonEnabling = () => _twoFactorSettingsService.AbandonEnablingTwoFactor(
+            _guestAttempt,
+            FakeSessionTokenGenerator.Token);
+
+        Assert.Throws<GuestAccountException>(abandonEnabling);
     }
 
     [Fact]
@@ -216,6 +258,15 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void StartDisablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_guestAttempt, Password);
+
+        Assert.Throws<GuestAccountException>(startDisabling);
+    }
+
+    [Fact]
     public void CompleteDisablingTwoFactor_ValidCode_TurnsTheSecondFactorOff()
     {
         Account account = AddTwoFactorAccount();
@@ -265,6 +316,17 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void CompleteDisablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_guestAttempt, answer);
+
+        Assert.Throws<GuestAccountException>(completeDisabling);
+    }
+
+    [Fact]
     public void AbandonDisablingTwoFactor_PendingVerification_InvalidatesIt()
     {
         AddTwoFactorAccount();
@@ -274,6 +336,17 @@ public sealed class TestTwoFactorSettingsService
 
         VerificationCode verification = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
         Assert.Equal(VerificationStatus.Invalidated, verification.Status);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action abandonDisabling = () => _twoFactorSettingsService.AbandonDisablingTwoFactor(
+            _guestAttempt,
+            FakeSessionTokenGenerator.Token);
+
+        Assert.Throws<GuestAccountException>(abandonDisabling);
     }
 
     private Account AddTwoFactorAccount()

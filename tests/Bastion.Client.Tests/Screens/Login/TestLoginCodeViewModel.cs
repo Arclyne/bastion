@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
@@ -113,6 +114,17 @@ public sealed class TestLoginCodeViewModel
         await _viewModel.Verify();
 
         Assert.False(_viewModel.CanVerify);
+    }
+
+    [Fact]
+    public async Task Verify_GuestAccount_ShowsRegisteredAccountsOnly()
+    {
+        _accounts.CodeFailure = CreateRejection(TwoFactorRejection.GuestAccount, NoAttemptsLeft);
+        _viewModel.AuthenticatorCode = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.RegisteredAccountsOnly, _viewModel.NoticeMessage);
     }
 
     [Fact]

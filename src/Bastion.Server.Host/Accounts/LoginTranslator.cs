@@ -41,6 +41,7 @@ public static class LoginTranslator
             Token = player.SessionToken,
             Nickname = player.Nickname,
             PreferredLanguage = player.PreferredLanguage,
+            IsGuest = player.IsGuest,
         };
     }
 
@@ -60,6 +61,17 @@ public static class LoginTranslator
         {
             Reason = ToReason(rejection.Restriction),
             LockMinutes = rejection.LockMinutes,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<GuestEntryRejectedFault> ToFault(GuestEntryRejectedException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new GuestEntryRejectedFault
+        {
+            RetryAfterMinutes = rejection.RemainingMinutes,
         };
         return FaultExceptionFactory.Create(fault, rejection);
     }

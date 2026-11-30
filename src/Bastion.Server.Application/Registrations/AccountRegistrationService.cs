@@ -18,9 +18,7 @@ namespace Bastion.Server.Application.Registrations;
 /// <inheritdoc/>
 public sealed class AccountRegistrationService : IAccountRegistrationService
 {
-    private const int MaximumFriendCodeDraws = 10;
     private const string FieldSeparator = ",";
-    private const string FriendCodeTakenMessage = "Another account took the drawn friend code first.";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(AccountRegistrationService));
     private static readonly int _resendIntervalSeconds = (int)VerificationCodePolicy.ResendInterval.TotalSeconds;
@@ -299,26 +297,12 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private Account CreatePendingAccount(RegistrationForm form, string email, DateTime now)
     {
-        string friendCode = CreateFreeFriendCode();
+        string friendCode = FriendCodeDraw.DrawFreeCode(_generators.FriendCodeGenerator, _unitOfWork.Accounts);
         NewPlayerAccount registration = ToNewPlayerAccount(form, email, friendCode);
         var account = new Account(registration, now);
         HashedPassword hashedPassword = _generators.PasswordHasher.HashNewPassword(form.Password);
         account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
         return account;
-    }
-
-    private string CreateFreeFriendCode()
-    {
-        for (int draw = 0; draw < MaximumFriendCodeDraws; draw++)
-        {
-            string friendCode = _generators.FriendCodeGenerator.CreateCode();
-            if (!_unitOfWork.Accounts.IsFriendCodeTaken(friendCode))
-            {
-                return friendCode;
-            }
-        }
-
-        throw new FriendCodeUnavailableException();
     }
 
     private static NewPlayerAccount ToNewPlayerAccount(RegistrationForm form, string email, string friendCode)
@@ -366,7 +350,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
                 rejection = Reject(_emailInUse, attempt);
                 break;
             case AccountUniqueField.FriendCode:
-                rejection = new FriendCodeUnavailableException(FriendCodeTakenMessage, duplicate);
+                rejection = new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, duplicate);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(

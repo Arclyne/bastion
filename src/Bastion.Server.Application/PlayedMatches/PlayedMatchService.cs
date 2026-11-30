@@ -35,7 +35,7 @@ public sealed class PlayedMatchService : IPlayedMatchService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(selection);
 
-        PlayerIdentity player = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         IReadOnlyList<GameMode> gameModes = _unitOfWork.GameModes.ListGameModes();
         IEnumerable<byte> chosenGameModeIds = gameModes
             .Where(gameMode => selection.GameModes.Contains(gameMode.Code))

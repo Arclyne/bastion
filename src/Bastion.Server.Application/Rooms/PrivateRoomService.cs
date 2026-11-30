@@ -32,7 +32,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(requestedSettings);
 
-        ConnectedPlayer host = _playerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
+        ConnectedPlayer host = _playerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
         RoomSettings settings = _settingsValidator.Validate(requestedSettings);
         return _roomKeeper.Open(host, settings, now);
     }

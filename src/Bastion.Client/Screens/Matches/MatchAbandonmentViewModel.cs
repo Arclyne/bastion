@@ -179,7 +179,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         string departureFormat = endReason == EndedMatchReason.Goal
             ? Strings.MatchPlayerReachedGoalFormat
             : Strings.MatchPlayerLeftFormat;
-        PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, nickname);
+        string playerName = PlayerNameText.Show(nickname);
+        PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
         OnPlayerLeft(departure);
     }
 

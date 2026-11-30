@@ -49,4 +49,7 @@ public enum RoomRejectionReason
 
     [EnumMember]
     HostNotKickable,
+
+    [EnumMember]
+    GuestAccount,
 }

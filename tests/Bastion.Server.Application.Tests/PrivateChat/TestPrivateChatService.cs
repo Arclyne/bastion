@@ -20,6 +20,7 @@ public sealed class TestPrivateChatService
     private const string FriendCode = "QU7K2P";
     private const string Token = "luis-token";
     private const string UnknownToken = "unknown-token";
+    private const string GuestToken = "guest-token";
     private const int FriendAccountId = 4;
     private const string FriendNickname = "marta_muros";
     private const string FriendFriendCode = "MA3R7T";
@@ -85,6 +86,17 @@ public sealed class TestPrivateChatService
         Action send = () => _privateChatService.SendPrivateMessage(UnknownToken, draft, _now);
 
         Assert.Throws<InvalidSessionException>(send);
+    }
+
+    [Fact]
+    public void SendPrivateMessage_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        PrivateMessageDraft draft = CreateDraftToFriend(CleanText);
+
+        Action send = () => _privateChatService.SendPrivateMessage(GuestToken, draft, _now);
+
+        Assert.Throws<GuestAccountException>(send);
     }
 
     [Fact]
@@ -256,6 +268,15 @@ public sealed class TestPrivateChatService
     }
 
     [Fact]
+    public void OpenConversation_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action open = () => _privateChatService.OpenConversation(GuestToken, FriendFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(open);
+    }
+
+    [Fact]
     public void OpenConversation_Friend_ReturnsMessagesInOrder()
     {
         AddPlayers();
@@ -348,6 +369,15 @@ public sealed class TestPrivateChatService
     }
 
     [Fact]
+    public void ListConversations_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action list = () => _privateChatService.ListConversations(GuestToken, _now);
+
+        Assert.Throws<GuestAccountException>(list);
+    }
+
+    [Fact]
     public void ListConversations_TwoPartners_OrdersByLatestMessage()
     {
         AddPlayers();
@@ -400,6 +430,15 @@ public sealed class TestPrivateChatService
 
         ConversationSummary conversation = conversations[0];
         Assert.False(conversation.Partner.IsFriend);
+    }
+
+    [Fact]
+    public void MarkConversationRead_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action markRead = () => _privateChatService.MarkConversationRead(GuestToken, FriendFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(markRead);
     }
 
     [Fact]

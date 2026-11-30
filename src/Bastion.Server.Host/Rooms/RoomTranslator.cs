@@ -73,6 +73,17 @@ public static class RoomTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
+    public static FaultException<RoomRejectedFault> ToRoomRejectedFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new RoomRejectedFault
+        {
+            Reason = RoomRejectionReason.GuestAccount,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
     public static RequestedRoomSettings ToRequestedSettings(RoomOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -147,7 +158,7 @@ public static class RoomTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
-    public static FaultException<RoomInvitationRejectedFault> ToFault(GuestAccountException rejection)
+    public static FaultException<RoomInvitationRejectedFault> ToInvitationRejectedFault(GuestAccountException rejection)
     {
         ArgumentNullException.ThrowIfNull(rejection);
 

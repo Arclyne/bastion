@@ -56,6 +56,16 @@ public sealed class FakeSessionVerifier : ISessionVerifier
         return identity;
     }
 
+    public ConnectedPlayer VerifyRegistered(string sessionToken, DateTime now)
+    {
+        if (_guestTokens.Contains(sessionToken))
+        {
+            throw new GuestAccountException();
+        }
+
+        return Verify(sessionToken, now);
+    }
+
     public PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now)
     {
         if (_guestTokens.Contains(sessionToken))

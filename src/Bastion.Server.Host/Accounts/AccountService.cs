@@ -5,6 +5,7 @@ using Bastion.Contracts.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Friends;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;
@@ -81,6 +82,21 @@ public sealed class AccountService : IAccountService
         LogOneWayFailures(nameof(AbandonLogIn), connection.IpAddress, abandonLogIn);
     }
 
+    /// <inheritdoc/>
+    public PlayerSession EnterAsGuest(ClientDevice? device)
+    {
+        if (device is null)
+        {
+            var missingDevice = new InvalidCredentialsException();
+            throw LoginTranslator.ToFault(missingDevice);
+        }
+
+        ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
+        DateTime now = GetUtcNow();
+        Func<PlayerSession> enterAsGuest = () => EnterAsGuestInRequestScope(connection, now);
+        return TranslateLoginFailures(nameof(EnterAsGuest), connection.IpAddress, enterAsGuest);
+    }
+
     private PlayerSession LogInInRequestScope(AccessAttempt attempt, string password)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
@@ -114,6 +130,20 @@ public sealed class AccountService : IAccountService
         catch (TwoFactorRejectedException ex)
         {
             throw TwoFactorTranslator.ToFault(ex);
+        }
+        catch (GuestEntryRejectedException ex)
+        {
+            throw LoginTranslator.ToFault(ex);
+        }
+        catch (FriendCodeUnavailableException ex)
+        {
+            _logger.Error($"No free friend code was found. Operation={operationName}; IpAddress={ipAddress}", ex);
+            throw new FaultException(ServerFailureReason);
+        }
+        catch (DuplicateAccountFieldException ex)
+        {
+            _logger.Error($"An account value is already taken. Operation={operationName}; IpAddress={ipAddress}", ex);
+            throw new FaultException(ServerFailureReason);
         }
         catch (CryptographicException ex)
         {
@@ -161,6 +191,14 @@ public sealed class AccountService : IAccountService
         {
             _logger.Error($"A database command failed. Operation={operationName}; IpAddress={ipAddress}", ex);
         }
+    }
+
+    private PlayerSession EnterAsGuestInRequestScope(ClientConnection connection, DateTime now)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IGuestEntryService guestEntryService = scope.ServiceProvider.GetRequiredService<IGuestEntryService>();
+        LoggedInPlayer guest = guestEntryService.EnterAsGuest(connection, now);
+        return LoginTranslator.ToSession(guest);
     }
 
     private DateTime GetUtcNow()

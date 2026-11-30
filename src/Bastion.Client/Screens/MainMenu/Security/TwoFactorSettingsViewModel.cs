@@ -453,6 +453,9 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             case TwoFactorRejection.AttemptsExhausted:
                 EndChange(Strings.TwoFactorAttemptsExhausted);
                 break;
+            case TwoFactorRejection.GuestAccount:
+                EndChange(Strings.RegisteredAccountsOnly);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported second-factor rejection.");
         }

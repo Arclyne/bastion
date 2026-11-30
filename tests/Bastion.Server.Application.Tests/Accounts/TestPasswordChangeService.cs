@@ -19,7 +19,8 @@ public sealed class TestPasswordChangeService
     private const string WeakPassword = "short";
     private const string OtherSessionToken = "session-of-marta-on-the-laptop";
     private const string PasswordWithNickname = Nickname + "#A1";
-    private const string GuestNickname = "guest_4821";
+    private const int GuestNumber = 4821;
+    private const string GuestFriendCode = "GST4K2";
     private const int FailuresBeforeLock = 2;
     private const int FailuresThatLock = 3;
     private const byte OneFailure = 1;
@@ -250,7 +251,7 @@ public sealed class TestPasswordChangeService
     [Fact]
     public void ChangePassword_GuestAccount_ThrowsGuestAccount()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _now);
         _unitOfWork.AccountRepository.AddAccount(guest);
         var guestPlayer = new ConnectedPlayer(guest.AccountId, guest.Nickname);
         _sessionVerifier.Add(FakeSessionTokenGenerator.Token, guestPlayer);

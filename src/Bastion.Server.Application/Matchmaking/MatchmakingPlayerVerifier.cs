@@ -36,7 +36,7 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = VerifySession(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         if (!_playerActivity.HasNotificationChannel(player.AccountId))
         {
             throw new SearchRejectedException(SearchRejection.NotificationsUnavailable);

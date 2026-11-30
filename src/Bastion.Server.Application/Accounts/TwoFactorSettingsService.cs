@@ -33,7 +33,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         Account account = FindAccount(player.AccountId);
         return account.IsTwoFactorEnabled;
     }
@@ -44,7 +44,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(password);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(attempt.SessionToken, attempt.OccurredAt);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         Account account = FindAccount(player.AccountId);
         if (account.IsTwoFactorEnabled)
         {
@@ -74,7 +74,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(verificationToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(attempt.SessionToken, attempt.OccurredAt);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         InvalidateOwnVerification(player, verificationToken);
         Account account = FindAccount(player.AccountId);
         account.CancelTwoFactorSetup();
@@ -87,7 +87,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(password);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(attempt.SessionToken, attempt.OccurredAt);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         Account account = FindAccount(player.AccountId);
         if (!account.IsTwoFactorEnabled)
         {
@@ -117,7 +117,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(verificationToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(attempt.SessionToken, attempt.OccurredAt);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         InvalidateOwnVerification(player, verificationToken);
         _unitOfWork.SaveChanges();
     }
@@ -161,7 +161,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private Account VerifyOwnCode(SessionAttempt attempt, VerificationAnswer answer)
     {
-        ConnectedPlayer player = _sessionVerifier.Verify(attempt.SessionToken, attempt.OccurredAt);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         RequireOwnVerification(player, answer.VerificationToken);
         return _security.TwoFactorVerifier.Verify(answer, attempt.Connection, attempt.OccurredAt);
     }

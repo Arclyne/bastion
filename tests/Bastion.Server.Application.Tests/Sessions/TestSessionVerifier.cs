@@ -15,7 +15,8 @@ public sealed class TestSessionVerifier
     private const string Email = "marta@example.com";
     private const string UnknownToken = "other-token";
     private const int MinutesAfterIssue = 1;
-    private const string GuestNickname = "guest_4821";
+    private const int GuestNumber = 4821;
+    private const string GuestFriendCode = "GST4K2";
 
     private static readonly DateTime _issuedAt = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
@@ -95,6 +96,33 @@ public sealed class TestSessionVerifier
     }
 
     [Fact]
+    public void VerifyRegistered_UnknownToken_ThrowsInvalidSessionException()
+    {
+        Action verifyRegistered = () => _verifier.VerifyRegistered(UnknownToken, _beforeExpiry);
+
+        Assert.Throws<InvalidSessionException>(verifyRegistered);
+    }
+
+    [Fact]
+    public void VerifyRegistered_GuestSession_ThrowsGuestAccountException()
+    {
+        AddGuestSession();
+        Action verifyRegistered = () => _verifier.VerifyRegistered(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Throws<GuestAccountException>(verifyRegistered);
+    }
+
+    [Fact]
+    public void VerifyRegistered_RegisteredSession_ReturnsNickname()
+    {
+        AddSession(Nickname);
+
+        ConnectedPlayer player = _verifier.VerifyRegistered(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(Nickname, player.Nickname);
+    }
+
+    [Fact]
     public void VerifyRegisteredIdentity_UnknownToken_ThrowsInvalidSessionException()
     {
         AddSession(Nickname);
@@ -153,7 +181,7 @@ public sealed class TestSessionVerifier
 
     private void AddGuestSession()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _issuedAt);
         AddSessionFor(guest);
     }
 }

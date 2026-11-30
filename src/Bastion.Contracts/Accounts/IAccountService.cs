@@ -3,8 +3,9 @@ using System.ServiceModel;
 namespace Bastion.Contracts.Accounts;
 
 /// <summary>
-/// Logs registered players in and opens their session. When an account has the second factor on, the login takes two
-/// steps: the password first and then the code of the authenticator app.
+/// Logs players in and opens their session: registered players with their credentials, and guests without an account.
+/// When an account has the second factor on, the login takes two steps: the password first and then the code of the
+/// authenticator app.
 /// </summary>
 [ServiceContract]
 public interface IAccountService
@@ -72,4 +73,27 @@ public interface IAccountService
     /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>
     [OperationContract(IsOneWay = true)]
     void AbandonLogIn(string? verificationToken, ClientDevice? device);
+
+    /// <summary>
+    /// Lets a person play without registering: creates a guest account named Guest# followed by the next guest number,
+    /// opens its session and records the entry in the access log. A guest can only join a private room by its code. An
+    /// address can enter as a guest five times in sixty minutes.
+    /// </summary>
+    /// <param name="device">The fingerprint and the version of the client the guest enters from.</param>
+    /// <returns>
+    /// The token of the new session, with the guest nickname, the default language and
+    /// <see cref="PlayerSession.IsGuest"/> turned on.
+    /// </returns>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidCredentialsFault"/>: the device is missing.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="GuestEntryRejectedFault"/>: the address reached the limit of guest entries; the detail says how
+    /// many minutes are left until it can enter again.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not create the guest account or read the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidCredentialsFault))]
+    [FaultContract(typeof(GuestEntryRejectedFault))]
+    PlayerSession EnterAsGuest(ClientDevice? device);
 }

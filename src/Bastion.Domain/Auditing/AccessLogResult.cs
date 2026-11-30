@@ -18,4 +18,5 @@ public enum AccessLogResult
     AccountVerified,
     PasswordChanged,
     VoluntaryLogout,
+    GuestCreated,
 }

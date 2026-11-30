@@ -332,8 +332,8 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void ShowRivalOffer(byte offererTurnOrder)
     {
-        string nickname = FindNickname(offererTurnOrder);
-        RivalOfferTitleText = string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferTitleFormat, nickname);
+        string offererName = PlayerNameText.Show(FindNickname(offererTurnOrder));
+        RivalOfferTitleText = string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferTitleFormat, offererName);
         HasRivalOffer = true;
     }
 
@@ -362,8 +362,8 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     private void ReceiveRejection()
     {
         CloseOwnOffer();
-        string rivalNickname = FindRivalNickname();
-        ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawRejectedFormat, rivalNickname));
+        string rivalName = PlayerNameText.Show(FindRivalNickname());
+        ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawRejectedFormat, rivalName));
     }
 
     private void CloseOwnOffer()
@@ -403,8 +403,8 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
 
         CloseOwnOffer();
-        string rivalNickname = FindRivalNickname();
-        ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawExpiredFormat, rivalNickname));
+        string rivalName = PlayerNameText.Show(FindRivalNickname());
+        ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawExpiredFormat, rivalName));
     }
 
     private void HandlePawnMoved(object? sender, PawnMovedEventArgs e)

@@ -21,6 +21,7 @@ public sealed class LoginViewModel : ViewModel
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
+    private bool _lastRequestWasGuestEntry;
 
     public LoginViewModel(ILanguageService languages, IAccountClient accounts, INavigator navigator)
     {
@@ -175,6 +176,12 @@ public sealed class LoginViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsGuestNoticeOpen
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public async Task LogIn()
     {
         if (IsBusy)
@@ -189,6 +196,7 @@ public sealed class LoginViewModel : ViewModel
         }
 
         ClearNotice();
+        _lastRequestWasGuestEntry = false;
         IsBusy = true;
         try
         {
@@ -203,12 +211,44 @@ public sealed class LoginViewModel : ViewModel
     public Task RetryLogIn()
     {
         CloseDialog();
+        if (_lastRequestWasGuestEntry)
+        {
+            return EnterAsGuest();
+        }
+
         return LogIn();
     }
 
     public void OpenRegistration()
     {
         _navigator.ShowRegistration();
+    }
+
+    public void AskToEnterAsGuest()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        ClearNotice();
+        IsGuestNoticeOpen = true;
+    }
+
+    public void CancelGuestEntry()
+    {
+        IsGuestNoticeOpen = false;
+    }
+
+    public Task ConfirmGuestEntry()
+    {
+        if (!IsGuestNoticeOpen)
+        {
+            return Task.CompletedTask;
+        }
+
+        IsGuestNoticeOpen = false;
+        return EnterAsGuest();
     }
 
     public void ShowAccountVerified(string identifier)
@@ -277,26 +317,17 @@ public sealed class LoginViewModel : ViewModel
         catch (ServerUnreachableException ex)
         {
             _logger.Error("The server could not be reached.", ex);
-            ShowDialog(
-                nameof(Strings.DialogServerUnreachableTitle),
-                nameof(Strings.DialogServerUnreachableMessage),
-                canRetry: true);
+            ShowServerUnreachable();
         }
         catch (ConnectionLostException ex)
         {
             _logger.Error("The connection with the server was lost.", ex);
-            ShowDialog(
-                nameof(Strings.DialogConnectionLostTitle),
-                nameof(Strings.DialogConnectionLostMessage),
-                canRetry: false);
+            ShowConnectionLost();
         }
         catch (ServerErrorException ex)
         {
             _logger.Error("The server could not complete the login.", ex);
-            ShowDialog(
-                nameof(Strings.DialogServerErrorTitle),
-                nameof(Strings.DialogServerErrorMessage),
-                canRetry: false);
+            ShowServerError();
         }
     }
 
@@ -308,7 +339,11 @@ public sealed class LoginViewModel : ViewModel
 
     private void EnterMainMenu(LoggedInSession session)
     {
-        ApplyPreferredLanguage(session.PreferredLanguage);
+        if (!session.IsGuest)
+        {
+            ApplyPreferredLanguage(session.PreferredLanguage);
+        }
+
         _navigator.ShowMainMenu(session);
     }
 
@@ -358,11 +393,90 @@ public sealed class LoginViewModel : ViewModel
         _navigator.ShowEmailVerification(pendingAccount);
     }
 
+    private void ShowServerUnreachable()
+    {
+        ShowDialog(
+            nameof(Strings.DialogServerUnreachableTitle),
+            nameof(Strings.DialogServerUnreachableMessage),
+            canRetry: true);
+    }
+
     private void ShowDialog(string titleKey, string messageKey, bool canRetry)
     {
         DialogTitleKey = titleKey;
         DialogMessageKey = messageKey;
         CanRetry = canRetry;
         IsDialogOpen = true;
+    }
+
+    private void ShowConnectionLost()
+    {
+        ShowDialog(
+            nameof(Strings.DialogConnectionLostTitle),
+            nameof(Strings.DialogConnectionLostMessage),
+            canRetry: false);
+    }
+
+    private void ShowServerError()
+    {
+        ShowDialog(
+            nameof(Strings.DialogServerErrorTitle),
+            nameof(Strings.DialogServerErrorMessage),
+            canRetry: false);
+    }
+
+    private async Task EnterAsGuest()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        ClearNotice();
+        _lastRequestWasGuestEntry = true;
+        IsBusy = true;
+        try
+        {
+            await RequestGuestSession();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private async Task RequestGuestSession()
+    {
+        try
+        {
+            LoggedInSession session = await Task.Run(() => _accounts.EnterAsGuest());
+            EnterMainMenu(session);
+        }
+        catch (GuestEntryRejectedException ex)
+        {
+            _logger.Warn($"The server turned down the guest entry. RetryAfterMinutes={ex.RetryAfterMinutes}", ex);
+            ShowGuestEntryLimit(ex.RetryAfterMinutes);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            _logger.Error("The server could not be reached.", ex);
+            ShowServerUnreachable();
+        }
+        catch (ConnectionLostException ex)
+        {
+            _logger.Error("The connection with the server was lost.", ex);
+            ShowConnectionLost();
+        }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server could not complete the guest entry.", ex);
+            ShowServerError();
+        }
+    }
+
+    private void ShowGuestEntryLimit(int retryAfterMinutes)
+    {
+        string message = FormatWithCurrentCulture(Strings.LoginGuestEntryLimit, retryAfterMinutes);
+        ShowNotice(NoticeTone.Warning, string.Empty, message);
     }
 }

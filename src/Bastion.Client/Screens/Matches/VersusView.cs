@@ -93,7 +93,8 @@ public sealed class VersusView : ScreenView
             WidthUnits = DimensionUnitType.Absolute,
             Spacing = PlayerSpacing,
         };
-        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(player.Nickname, TextStyleCatalog.IdentityName);
+        string playerName = PlayerNameText.Show(player.Nickname);
+        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(playerName, TextStyleCatalog.IdentityName);
         Label eloLabel = ViewFactory.CreateUntranslatedLabel(player.EloText, TextStyleCatalog.IdentityDetail);
         cardStackPanel.AddChild(avatarPanel);
         cardStackPanel.AddChild(nicknameLabel);

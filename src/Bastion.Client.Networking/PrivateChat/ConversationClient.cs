@@ -89,6 +89,11 @@ public sealed class ConversationClient : IConversationClient
             return ChatContractTranslator.ToMessageRejectedException(rejected);
         }
 
+        if (cause is FaultException<ChatChannelForbiddenFault>)
+        {
+            return new ChatChannelForbiddenException(cause);
+        }
+
         return ServiceFailureTranslator.ToClientException(cause);
     }
 

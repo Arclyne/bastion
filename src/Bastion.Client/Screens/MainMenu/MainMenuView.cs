@@ -56,6 +56,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private const float PillSpacing = 10;
     private const float FriendsPillWidth = 112;
     private const float ChatPillWidth = 92;
+    private const float ExitPillWidth = 92;
     private const float FriendsPillRightOffset = ScreenMetrics.MarginX + SettingsWidth + PillSpacing;
     private const float ChatPillRightOffset = FriendsPillRightOffset + FriendsPillWidth + PillSpacing;
     private const float LeaderboardPillWidth = 112;
@@ -76,6 +77,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly LeaderboardViewModel _leaderboard;
     private readonly PlayerCardViewModel _playerCard;
     private readonly MatchHistoryViewModel _matchHistory;
+    private readonly Panel _identityChipPanel;
+    private readonly StackPanel _menuOptionsStackPanel;
 
     public MainMenuView(
         MainMenuViewModel viewModel,
@@ -94,63 +97,19 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _playerCard = viewModel.PlayerCard;
         _matchHistory = viewModel.MatchHistory;
         BindingContext = viewModel;
-        var requestsBinding = new BadgeBinding(
-            nameof(FriendRequestsViewModel.PendingCountText),
-            nameof(FriendRequestsViewModel.HasPending));
-        var unreadBinding = new BadgeBinding(nameof(ChatTabViewModel.UnreadText), nameof(ChatTabViewModel.HasUnread));
-        Panel identityChipPanel = CreateIdentityChip();
-        Button settingsButton = CreateSettingsButton();
-        Button friendsButton = CreateFriendsButton();
-        Button chatButton = CreateChatButton();
-        Button leaderboardButton = CreateLeaderboardButton();
-        Panel requestsBadgePanel = CreateCountBadge(
-            friendsPanelViewModel.Requests,
-            requestsBinding,
-            FriendsPillRightOffset);
-        Panel unreadBadgePanel = CreateCountBadge(friendsPanelViewModel.Chat, unreadBinding, ChatPillRightOffset);
-        Panel menuCardPanel = CreateMenuCard();
-        MatchSearchPanel matchSearchPanel = CreateMatchSearchPanel();
-        Button howToPlayButton = CreateHowToPlayButton();
-        Label versionLabel = ViewFactory.CreateVersionLabel();
-        FriendsPanel friendsPanel = CreateFriendsPanel(friendsPanelViewModel);
-        LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
-        MatchHistoryPanel matchHistoryPanel = CreateMatchHistoryPanel();
-        FriendRequestToast friendRequestToast = CreateRequestToast(friendsPanelViewModel.Requests);
-        var returningToMatchOverlay = new ReturningToMatchOverlay(viewModel);
-        var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
-        RoomNoticeStrip roomNoticeStrip = CreateRoomNotice();
-        RoomNoticeStrip settingsNoticeStrip = CreateSettingsNotice();
-        var settingsPanel = new SettingsPanel(_settings);
-        AddChild(identityChipPanel);
-        AddChild(settingsButton);
-        AddChild(friendsButton);
-        AddChild(chatButton);
-        AddChild(leaderboardButton);
-        AddChild(requestsBadgePanel);
-        AddChild(unreadBadgePanel);
-        AddChild(menuCardPanel);
-        AddChild(privateRoomPanel);
-        AddChild(matchSearchPanel);
-        AddChild(howToPlayButton);
-        AddChild(versionLabel);
-        AddChild(friendsPanel);
-        AddChild(leaderboardPanel);
-        AddChild(matchHistoryPanel);
-        AddChild(settingsPanel);
-        AddChild(friendRequestToast);
-        AddChild(roomNoticeStrip);
-        AddChild(settingsNoticeStrip);
-        AddChild(returningToMatchOverlay);
-        var removeFriendDialogView = new RemoveFriendDialogView(friendsPanelViewModel.Actions);
-        var presenceDialogView = new PresenceDialogView(matchSearchViewModel);
-        AddDialog(removeFriendDialogView, friendsPanelViewModel.Actions, nameof(FriendActionsViewModel.IsDialogOpen));
-        AddDialog(presenceDialogView, matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
-        AddRoomDialogs();
-        var playerCardView = new PlayerCardView(_playerCard, HandleHistoryClick);
-        AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
-        AddSettingsDialogs();
-        AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
-        AddChild(CreateInvitationToast());
+        _identityChipPanel = CreateIdentityChip();
+        _menuOptionsStackPanel = CreateMenuOptions();
+        AddSharedControls();
+        if (viewModel.IsGuest)
+        {
+            AddGuestControls();
+        }
+        else
+        {
+            AddRegisteredControls();
+        }
+
+        AddSharedOverlays(viewModel);
     }
 
     public void ReceiveEscapeKey()
@@ -183,155 +142,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _matchHistory.Close();
     }
 
-    private RoomNoticeStrip CreateRoomNotice()
-    {
-        var binding = new NoticeBinding(
-            nameof(PrivateRoomViewModel.NoticeText),
-            nameof(PrivateRoomViewModel.HasNotice));
-        return new RoomNoticeStrip(Palette.InfoSoft, binding, HandleRoomNoticeClose)
-        {
-            BindingContext = _privateRoom,
-        };
-    }
-
-    private void HandleRoomNoticeClose(object? sender, EventArgs e)
-    {
-        _privateRoom.DismissNotice();
-    }
-
-    private RoomNoticeStrip CreateSettingsNotice()
-    {
-        var binding = new NoticeBinding(
-            nameof(PrivateRoomViewModel.SettingsNoticeText),
-            nameof(PrivateRoomViewModel.HasSettingsNotice));
-        return new RoomNoticeStrip(Palette.WarningSoft, binding, HandleSettingsNoticeClose)
-        {
-            BindingContext = _privateRoom,
-        };
-    }
-
-    private void HandleSettingsNoticeClose(object? sender, EventArgs e)
-    {
-        _privateRoom.DismissSettingsNotice();
-    }
-
-    private void AddRoomDialogs()
-    {
-        var settingsSheetView = new RoomSettingsSheetView(_privateRoom);
-        var joinDialogView = new JoinRoomDialogView(_privateRoom);
-        var kickDialogView = new KickPlayerDialogView(_privateRoom);
-        AddDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
-        AddDialog(joinDialogView, _privateRoom.JoinDialog, nameof(JoinRoomDialogViewModel.IsOpen));
-        AddDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
-    }
-
-    private void AddSettingsDialogs()
-    {
-        TwoFactorSettingsViewModel twoFactor = _settings.TwoFactor;
-        PasswordChangeViewModel passwordChange = _settings.PasswordChange;
-        ProfileEditViewModel profileEdit = _settings.ProfileEdit;
-        var twoFactorDialogView = new TwoFactorSettingsDialogView(twoFactor);
-        var passwordChangeDialogView = new PasswordChangeDialogView(passwordChange);
-        var profileEditDialogView = new ProfileEditDialogView(profileEdit);
-        ChoiceDialogView discardDialogView = CreateProfileDiscardDialog(profileEdit);
-        ChoiceDialogView logoutDialogView = CreateLogoutDialog();
-        AddDialog(twoFactorDialogView, twoFactor, nameof(TwoFactorSettingsViewModel.IsDialogOpen));
-        AddDialog(passwordChangeDialogView, passwordChange, nameof(PasswordChangeViewModel.IsOpen));
-        AddDialog(profileEditDialogView, profileEdit, nameof(ProfileEditViewModel.IsOpen));
-        AddDialog(discardDialogView, profileEdit, nameof(ProfileEditViewModel.IsDiscardDialogOpen));
-        AddDialog(logoutDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
-    }
-
-    private ChoiceDialogView CreateProfileDiscardDialog(ProfileEditViewModel profileEdit)
-    {
-        Label titleLabel = ViewFactory.CreateLabel(
-            nameof(Strings.ProfileEditDiscardTitle),
-            TextStyleCatalog.DialogTitle);
-        Label messageLabel = ViewFactory.CreateLabel(
-            nameof(Strings.ProfileEditDiscardMessage),
-            TextStyleCatalog.DialogMessage,
-            DialogMetrics.ContentWidth);
-        var discardDialogView = new ChoiceDialogView(titleLabel, messageLabel)
-        {
-            BindingContext = profileEdit,
-        };
-        discardDialogView.AddChoice(
-            nameof(Strings.ProfileEditKeepEditingButton),
-            ButtonLookCatalog.Secondary,
-            HandleKeepEditingClick);
-        discardDialogView.AddChoice(
-            nameof(Strings.ProfileEditDiscardButton),
-            ButtonLookCatalog.Danger,
-            HandleDiscardClick);
-        return discardDialogView;
-    }
-
-    private void HandleKeepEditingClick(object? sender, EventArgs e)
-    {
-        _settings.ProfileEdit.KeepEditing();
-    }
-
-    private void HandleDiscardClick(object? sender, EventArgs e)
-    {
-        _settings.ProfileEdit.Discard();
-    }
-
-    private ChoiceDialogView CreateLogoutDialog()
-    {
-        Label titleLabel = ViewFactory.CreateLabel(
-            nameof(Strings.SettingsLogoutDialogTitle),
-            TextStyleCatalog.DialogTitle);
-        Label messageLabel = ViewFactory.CreateLabel(
-            nameof(Strings.SettingsLogoutDialogMessage),
-            TextStyleCatalog.DialogMessage,
-            DialogMetrics.ContentWidth);
-        var logoutDialogView = new ChoiceDialogView(titleLabel, messageLabel)
-        {
-            BindingContext = _settings,
-        };
-        Button cancelButton = logoutDialogView.AddChoice(
-            nameof(Strings.CommonCancelButton),
-            ButtonLookCatalog.Secondary,
-            HandleLogoutCancelClick);
-        cancelButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
-        Button confirmButton = logoutDialogView.AddChoice(
-            nameof(Strings.SettingsLogoutButton),
-            ButtonLookCatalog.Danger,
-            HandleLogoutConfirmClick);
-        confirmButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
-        return logoutDialogView;
-    }
-
-    private void HandleLogoutCancelClick(object? sender, EventArgs e)
-    {
-        _settings.CancelLogOut();
-    }
-
-    private async void HandleLogoutConfirmClick(object? sender, EventArgs e)
-    {
-        try
-        {
-            await _settings.ConfirmLogOut();
-        }
-        catch (ObjectDisposedException ex)
-        {
-            _logger.Warn("The logout ended after the main menu was closed.", ex);
-        }
-    }
-
-    private static ConnectionBadge CreateOfflineBadge()
-    {
-        Label[] lines =
-        [
-            ViewFactory.CreateLabel(nameof(Strings.LostConnectionTitle), TextStyleCatalog.BadgeTitle),
-            ViewFactory.CreateLabel(nameof(Strings.LostConnectionDetail), TextStyleCatalog.BadgeDetail),
-        ];
-        var badge = new ConnectionBadge(IconCatalog.LostConnection, Palette.ErrorSoft, lines);
-        badge.Anchor(Gum.Wireframe.Anchor.Center);
-        return badge;
-    }
-
-    private Panel CreateIdentityChip()
+    private static Panel CreateIdentityChip()
     {
         var contentStackPanel = new StackPanel
         {
@@ -355,12 +166,244 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             HeightUnits = DimensionUnitType.Absolute,
         };
         chipPanel.AddChild(contentStackPanel);
-        Button openCardButton = CreateChipCover();
-        chipPanel.AddChild(openCardButton);
 
         RectangleRuntime surface = ShapeFactory.CreateRaisedSurface(ChipRadius, ChipShadowOffsetY, ChipShadowBlur);
         ShapeFactory.InsertBehindContent(chipPanel.Visual, surface);
         return chipPanel;
+    }
+
+    private static StackPanel CreateIdentityText()
+    {
+        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
+            nameof(MainMenuViewModel.Nickname),
+            TextStyleCatalog.IdentityName);
+        Label detailLabel = ViewFactory.CreateLabel(string.Empty, TextStyleCatalog.IdentityDetail);
+        detailLabel.SetBinding(nameof(Label.Text), nameof(MainMenuViewModel.IdentityDetailKey));
+
+        var textColumnStackPanel = new StackPanel
+        {
+            Spacing = IdentitySpacing,
+        };
+        textColumnStackPanel.AddChild(nicknameLabel);
+        textColumnStackPanel.AddChild(detailLabel);
+        ViewFactory.CenterVertically(textColumnStackPanel);
+        return textColumnStackPanel;
+    }
+
+    private static StackPanel CreateMenuOptions()
+    {
+        var contentStackPanel = new StackPanel
+        {
+            X = MenuCardPaddingX,
+            Y = MenuCardPaddingTop,
+            Width = MenuCardContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Spacing = MenuCardSpacing,
+        };
+        Panel brandPanel = CreateBrand();
+        contentStackPanel.AddChild(brandPanel);
+        return contentStackPanel;
+    }
+
+    private static Panel CreateBrand()
+    {
+        var brandStackPanel = new StackPanel
+        {
+            Spacing = BrandSpacing,
+        };
+        Label appNameLabel = ViewFactory.CreateLabel(nameof(Strings.AppName), TextStyleCatalog.MenuTitle);
+        Label taglineLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTagline), TextStyleCatalog.MenuTagline);
+        brandStackPanel.AddChild(appNameLabel);
+        brandStackPanel.AddChild(taglineLabel);
+        return CreateCenteredRow(brandStackPanel);
+    }
+
+    private static Panel CreateCenteredRow(FrameworkElement element)
+    {
+        ViewFactory.CenterHorizontally(element);
+
+        var rowPanel = new Panel
+        {
+            Width = MenuCardContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        rowPanel.AddChild(element);
+        return rowPanel;
+    }
+
+    private void AddSharedControls()
+    {
+        Panel menuCardPanel = CreateMenuCard();
+        var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
+        Button howToPlayButton = CreateHowToPlayButton();
+        Label versionLabel = ViewFactory.CreateVersionLabel();
+        AddChild(_identityChipPanel);
+        AddChild(menuCardPanel);
+        AddChild(privateRoomPanel);
+        AddChild(howToPlayButton);
+        AddChild(versionLabel);
+        AddRoomDialogs();
+    }
+
+    private Panel CreateMenuCard()
+    {
+        var cardPanel = new Panel
+        {
+            Width = MenuCardWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = MenuCardPaddingBottom,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        cardPanel.Anchor(Gum.Wireframe.Anchor.Top);
+        cardPanel.Y = MenuCardY;
+        cardPanel.BindingContext = _privateRoom;
+        cardPanel.SetBinding(nameof(IsVisible), nameof(PrivateRoomViewModel.IsMenuShown));
+        cardPanel.AddChild(_menuOptionsStackPanel);
+        CardSkin.Apply(cardPanel.Visual);
+        return cardPanel;
+    }
+
+    private static Button CreateHowToPlayButton()
+    {
+        Button button = CreatePillButton(nameof(Strings.MainMenuHowToPlay), HowToPlayWidth);
+        button.Anchor(Gum.Wireframe.Anchor.BottomLeft);
+        button.X = ScreenMetrics.MarginX;
+        button.Y = -ScreenMetrics.MarginY;
+        return button;
+    }
+
+    private static Button CreatePillButton(string textKey, float width)
+    {
+        Button button = ViewFactory.CreateButton(textKey, width, ScreenMetrics.MenuPillHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
+        return button;
+    }
+
+    private void AddRoomDialogs()
+    {
+        var settingsSheetView = new RoomSettingsSheetView(_privateRoom);
+        var joinDialogView = new JoinRoomDialogView(_privateRoom);
+        var kickDialogView = new KickPlayerDialogView(_privateRoom);
+        AddDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
+        AddDialog(joinDialogView, _privateRoom.JoinDialog, nameof(JoinRoomDialogViewModel.IsOpen));
+        AddDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
+    }
+
+    private void AddGuestControls()
+    {
+        Panel privateMatchHeadingPanel = CreatePrivateMatchHeading();
+        Button joinWithCodeButton = CreateJoinWithCodeButton(MenuCardContentWidth);
+        Button exitButton = CreateExitButton();
+        ChoiceDialogView exitDialogView = CreateLogoutDialog(
+            nameof(Strings.GuestExitTitle),
+            nameof(Strings.GuestExitMessage),
+            nameof(Strings.CommonExitButton));
+        _menuOptionsStackPanel.AddChild(privateMatchHeadingPanel);
+        _menuOptionsStackPanel.AddChild(joinWithCodeButton);
+        AddChild(exitButton);
+        AddDialog(exitDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
+    }
+
+    private static Panel CreatePrivateMatchHeading()
+    {
+        Label privateMatchLabel = ViewFactory.CreateLabel(
+            nameof(Strings.MainMenuPrivateMatch),
+            TextStyleCatalog.SectionLabel);
+        return CreateCenteredRow(privateMatchLabel);
+    }
+
+    private Button CreateJoinWithCodeButton(float width)
+    {
+        Button button = CreatePrivateMatchButton(nameof(Strings.MainMenuJoinWithCode), width);
+        button.Click += HandleJoinWithCodeClick;
+        return button;
+    }
+
+    private Button CreatePrivateMatchButton(string textKey, float width)
+    {
+        Button button = ViewFactory.CreateButton(textKey, width, PrivateButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        button.BindingContext = _matchSearchViewModel;
+        button.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
+        return button;
+    }
+
+    private void HandleJoinWithCodeClick(object? sender, EventArgs e)
+    {
+        _privateRoom.OpenJoinDialog();
+    }
+
+    private Button CreateExitButton()
+    {
+        Button button = CreateTopRightPill(nameof(Strings.CommonExitButton), ExitPillWidth, ScreenMetrics.MarginX);
+        button.Click += HandleExitClick;
+        return button;
+    }
+
+    private static Button CreateTopRightPill(string textKey, float width, float rightOffset)
+    {
+        Button button = CreatePillButton(textKey, width);
+        button.Anchor(Gum.Wireframe.Anchor.TopRight);
+        button.X = -rightOffset;
+        button.Y = PillRowY;
+        return button;
+    }
+
+    private void HandleExitClick(object? sender, EventArgs e)
+    {
+        _settings.AskToLogOut();
+    }
+
+    private ChoiceDialogView CreateLogoutDialog(string titleKey, string messageKey, string confirmKey)
+    {
+        Label titleLabel = ViewFactory.CreateLabel(titleKey, TextStyleCatalog.DialogTitle);
+        Label messageLabel = ViewFactory.CreateLabel(
+            messageKey,
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
+        var logoutDialogView = new ChoiceDialogView(titleLabel, messageLabel)
+        {
+            BindingContext = _settings,
+        };
+        Button cancelButton = logoutDialogView.AddChoice(
+            nameof(Strings.CommonCancelButton),
+            ButtonLookCatalog.Secondary,
+            HandleLogoutCancelClick);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        Button confirmButton = logoutDialogView.AddChoice(
+            confirmKey,
+            ButtonLookCatalog.Danger,
+            HandleLogoutConfirmClick);
+        confirmButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        return logoutDialogView;
+    }
+
+    private void HandleLogoutCancelClick(object? sender, EventArgs e)
+    {
+        _settings.CancelLogOut();
+    }
+
+    private async void HandleLogoutConfirmClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _settings.ConfirmLogOut();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The logout ended after the main menu was closed.", ex);
+        }
+    }
+
+    private void AddRegisteredControls()
+    {
+        Button openCardButton = CreateChipCover();
+        _identityChipPanel.AddChild(openCardButton);
+        AddRegisteredMenuOptions();
+        AddRegisteredPills();
+        AddRegisteredPanels();
+        AddRegisteredDialogs();
     }
 
     private Button CreateChipCover()
@@ -388,21 +431,116 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         }
     }
 
-    private static StackPanel CreateIdentityText()
+    private void AddRegisteredMenuOptions()
     {
-        Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(MainMenuViewModel.Nickname),
-            TextStyleCatalog.IdentityName);
-        Label modeLabel = ViewFactory.CreateLabel(nameof(Strings.MainMenuClassicMode), TextStyleCatalog.IdentityDetail);
+        Button findMatchButton = CreateFindMatchButton();
+        Label matchSearchStatusLabel = CreateMatchSearchStatus();
+        Panel privateMatchHeadingPanel = CreatePrivateMatchHeading();
+        StackPanel privateMatchButtonsStackPanel = CreatePrivateMatchButtons();
+        _menuOptionsStackPanel.AddChild(findMatchButton);
+        _menuOptionsStackPanel.AddChild(matchSearchStatusLabel);
+        _menuOptionsStackPanel.AddChild(privateMatchHeadingPanel);
+        _menuOptionsStackPanel.AddChild(privateMatchButtonsStackPanel);
+    }
+
+    private Button CreateFindMatchButton()
+    {
+        Button button = ViewFactory.CreateButton(string.Empty, MenuCardContentWidth, HeroHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Hero);
+        button.BindingContext = _matchSearchViewModel;
+        button.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
+        button.Click += HandleFindMatchClick;
+
+        button.Visual.ExposeChildrenEvents = false;
+        RectangleRuntime icon = ShapeFactory.CreateRounded(Palette.HeroIconFill, HeroIconRadius);
+        icon.Anchor(Gum.Wireframe.Anchor.Left);
+        icon.X = HeroPaddingX;
+        icon.Width = HeroIconSize;
+        icon.WidthUnits = DimensionUnitType.Absolute;
+        icon.Height = HeroIconSize;
+        icon.HeightUnits = DimensionUnitType.Absolute;
+        button.AddChild(icon);
 
         var textColumnStackPanel = new StackPanel
         {
-            Spacing = IdentitySpacing,
+            X = HeroTextX,
+            Spacing = HeroTextSpacing,
         };
-        textColumnStackPanel.AddChild(nicknameLabel);
-        textColumnStackPanel.AddChild(modeLabel);
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.MainMenuFindMatch), TextStyleCatalog.HeroTitle);
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.MainMenuFindMatchDetail),
+            TextStyleCatalog.HeroDetail);
+        textColumnStackPanel.AddChild(titleLabel);
+        textColumnStackPanel.AddChild(detailLabel);
         ViewFactory.CenterVertically(textColumnStackPanel);
-        return textColumnStackPanel;
+        button.AddChild(textColumnStackPanel);
+        return button;
+    }
+
+    private async void HandleFindMatchClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _matchSearchViewModel.StartSearch();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The match search could not be started because the connection is closed.", ex);
+        }
+    }
+
+    private Label CreateMatchSearchStatus()
+    {
+        Label statusLabel = ViewFactory.CreateBoundLabel(
+            nameof(MatchSearchViewModel.StatusKey),
+            TextStyleCatalog.FieldError,
+            MenuCardContentWidth);
+        statusLabel.BindingContext = _matchSearchViewModel;
+        statusLabel.SetBinding(nameof(IsVisible), nameof(MatchSearchViewModel.HasStatus));
+        return statusLabel;
+    }
+
+    private StackPanel CreatePrivateMatchButtons()
+    {
+        var rowStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = PrivateButtonSpacing,
+        };
+        Button createRoomButton = CreatePrivateMatchButton(nameof(Strings.MainMenuCreateRoom), PrivateButtonWidth);
+        createRoomButton.Click += HandleCreateRoomClick;
+        Button joinWithCodeButton = CreateJoinWithCodeButton(PrivateButtonWidth);
+        rowStackPanel.AddChild(createRoomButton);
+        rowStackPanel.AddChild(joinWithCodeButton);
+        return rowStackPanel;
+    }
+
+    private void HandleCreateRoomClick(object? sender, EventArgs e)
+    {
+        _privateRoom.OpenCreateSheet();
+    }
+
+    private void AddRegisteredPills()
+    {
+        var requestsBinding = new BadgeBinding(
+            nameof(FriendRequestsViewModel.PendingCountText),
+            nameof(FriendRequestsViewModel.HasPending));
+        var unreadBinding = new BadgeBinding(nameof(ChatTabViewModel.UnreadText), nameof(ChatTabViewModel.HasUnread));
+        Button settingsButton = CreateSettingsButton();
+        Button friendsButton = CreateFriendsButton();
+        Button chatButton = CreateChatButton();
+        Button leaderboardButton = CreateLeaderboardButton();
+        Panel requestsBadgePanel = CreateCountBadge(
+            _friendsPanelViewModel.Requests,
+            requestsBinding,
+            FriendsPillRightOffset);
+        Panel unreadBadgePanel = CreateCountBadge(_friendsPanelViewModel.Chat, unreadBinding, ChatPillRightOffset);
+        AddChild(settingsButton);
+        AddChild(friendsButton);
+        AddChild(chatButton);
+        AddChild(leaderboardButton);
+        AddChild(requestsBadgePanel);
+        AddChild(unreadBadgePanel);
     }
 
     private Button CreateSettingsButton()
@@ -425,22 +563,6 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         {
             _logger.Warn("The settings could not be opened because the connection is closed.", ex);
         }
-    }
-
-    private static Button CreateTopRightPill(string textKey, float width, float rightOffset)
-    {
-        Button button = CreatePillButton(textKey, width);
-        button.Anchor(Gum.Wireframe.Anchor.TopRight);
-        button.X = -rightOffset;
-        button.Y = PillRowY;
-        return button;
-    }
-
-    private static Button CreatePillButton(string textKey, float width)
-    {
-        Button button = ViewFactory.CreateButton(textKey, width, ScreenMetrics.MenuPillHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
-        return button;
     }
 
     private Button CreateFriendsButton()
@@ -514,163 +636,20 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return countBadge;
     }
 
-    private Panel CreateMenuCard()
+    private void AddRegisteredPanels()
     {
-        var contentStackPanel = new StackPanel
-        {
-            X = MenuCardPaddingX,
-            Y = MenuCardPaddingTop,
-            Width = MenuCardContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Spacing = MenuCardSpacing,
-        };
-        Panel brandPanel = CreateBrand();
-        Button findMatchButton = CreateFindMatchButton();
-        Label matchSearchStatusLabel = CreateMatchSearchStatus();
-        Label privateMatchLabel = ViewFactory.CreateLabel(
-            nameof(Strings.MainMenuPrivateMatch),
-            TextStyleCatalog.SectionLabel);
-        Panel privateMatchHeadingPanel = CreateCenteredRow(privateMatchLabel);
-        StackPanel privateMatchButtonsStackPanel = CreatePrivateMatchButtons();
-        contentStackPanel.AddChild(brandPanel);
-        contentStackPanel.AddChild(findMatchButton);
-        contentStackPanel.AddChild(matchSearchStatusLabel);
-        contentStackPanel.AddChild(privateMatchHeadingPanel);
-        contentStackPanel.AddChild(privateMatchButtonsStackPanel);
-
-        var cardPanel = new Panel
-        {
-            Width = MenuCardWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = MenuCardPaddingBottom,
-            HeightUnits = DimensionUnitType.RelativeToChildren,
-        };
-        cardPanel.Anchor(Gum.Wireframe.Anchor.Top);
-        cardPanel.Y = MenuCardY;
-        cardPanel.BindingContext = _privateRoom;
-        cardPanel.SetBinding(nameof(IsVisible), nameof(PrivateRoomViewModel.IsMenuShown));
-        cardPanel.AddChild(contentStackPanel);
-        CardSkin.Apply(cardPanel.Visual);
-        return cardPanel;
-    }
-
-    private static Panel CreateBrand()
-    {
-        var brandStackPanel = new StackPanel
-        {
-            Spacing = BrandSpacing,
-        };
-        Label appNameLabel = ViewFactory.CreateLabel(nameof(Strings.AppName), TextStyleCatalog.MenuTitle);
-        Label taglineLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTagline), TextStyleCatalog.MenuTagline);
-        brandStackPanel.AddChild(appNameLabel);
-        brandStackPanel.AddChild(taglineLabel);
-        return CreateCenteredRow(brandStackPanel);
-    }
-
-    private static Panel CreateCenteredRow(FrameworkElement element)
-    {
-        ViewFactory.CenterHorizontally(element);
-
-        var rowPanel = new Panel
-        {
-            Width = MenuCardContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            HeightUnits = DimensionUnitType.RelativeToChildren,
-        };
-        rowPanel.AddChild(element);
-        return rowPanel;
-    }
-
-    private Button CreateFindMatchButton()
-    {
-        Button button = ViewFactory.CreateButton(string.Empty, MenuCardContentWidth, HeroHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Hero);
-        button.BindingContext = _matchSearchViewModel;
-        button.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
-        button.Click += HandleFindMatchClick;
-
-        button.Visual.ExposeChildrenEvents = false;
-        RectangleRuntime icon = ShapeFactory.CreateRounded(Palette.HeroIconFill, HeroIconRadius);
-        icon.Anchor(Gum.Wireframe.Anchor.Left);
-        icon.X = HeroPaddingX;
-        icon.Width = HeroIconSize;
-        icon.WidthUnits = DimensionUnitType.Absolute;
-        icon.Height = HeroIconSize;
-        icon.HeightUnits = DimensionUnitType.Absolute;
-        button.AddChild(icon);
-
-        var textColumnStackPanel = new StackPanel
-        {
-            X = HeroTextX,
-            Spacing = HeroTextSpacing,
-        };
-        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.MainMenuFindMatch), TextStyleCatalog.HeroTitle);
-        Label detailLabel = ViewFactory.CreateLabel(
-            nameof(Strings.MainMenuFindMatchDetail),
-            TextStyleCatalog.HeroDetail);
-        textColumnStackPanel.AddChild(titleLabel);
-        textColumnStackPanel.AddChild(detailLabel);
-        ViewFactory.CenterVertically(textColumnStackPanel);
-        button.AddChild(textColumnStackPanel);
-        return button;
-    }
-
-    private async void HandleFindMatchClick(object? sender, EventArgs e)
-    {
-        try
-        {
-            await _matchSearchViewModel.StartSearch();
-        }
-        catch (ObjectDisposedException ex)
-        {
-            _logger.Warn("The match search could not be started because the connection is closed.", ex);
-        }
-    }
-
-    private Label CreateMatchSearchStatus()
-    {
-        Label statusLabel = ViewFactory.CreateBoundLabel(
-            nameof(MatchSearchViewModel.StatusKey),
-            TextStyleCatalog.FieldError,
-            MenuCardContentWidth);
-        statusLabel.BindingContext = _matchSearchViewModel;
-        statusLabel.SetBinding(nameof(IsVisible), nameof(MatchSearchViewModel.HasStatus));
-        return statusLabel;
-    }
-
-    private StackPanel CreatePrivateMatchButtons()
-    {
-        var rowStackPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = PrivateButtonSpacing,
-        };
-        Button createRoomButton = CreatePrivateMatchButton(nameof(Strings.MainMenuCreateRoom));
-        createRoomButton.Click += HandleCreateRoomClick;
-        Button joinWithCodeButton = CreatePrivateMatchButton(nameof(Strings.MainMenuJoinWithCode));
-        joinWithCodeButton.Click += HandleJoinWithCodeClick;
-        rowStackPanel.AddChild(createRoomButton);
-        rowStackPanel.AddChild(joinWithCodeButton);
-        return rowStackPanel;
-    }
-
-    private Button CreatePrivateMatchButton(string textKey)
-    {
-        Button button = ViewFactory.CreateButton(textKey, PrivateButtonWidth, PrivateButtonHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
-        button.BindingContext = _matchSearchViewModel;
-        button.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
-        return button;
-    }
-
-    private void HandleCreateRoomClick(object? sender, EventArgs e)
-    {
-        _privateRoom.OpenCreateSheet();
-    }
-
-    private void HandleJoinWithCodeClick(object? sender, EventArgs e)
-    {
-        _privateRoom.OpenJoinDialog();
+        MatchSearchPanel matchSearchPanel = CreateMatchSearchPanel();
+        FriendsPanel friendsPanel = CreateFriendsPanel(_friendsPanelViewModel);
+        LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
+        MatchHistoryPanel matchHistoryPanel = CreateMatchHistoryPanel();
+        var settingsPanel = new SettingsPanel(_settings);
+        FriendRequestToast friendRequestToast = CreateRequestToast(_friendsPanelViewModel.Requests);
+        AddChild(matchSearchPanel);
+        AddChild(friendsPanel);
+        AddChild(leaderboardPanel);
+        AddChild(matchHistoryPanel);
+        AddChild(settingsPanel);
+        AddChild(friendRequestToast);
     }
 
     private MatchSearchPanel CreateMatchSearchPanel()
@@ -679,15 +658,6 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         matchSearchPanel.Anchor(Gum.Wireframe.Anchor.Bottom);
         matchSearchPanel.Y = -SearchPanelMarginY;
         return matchSearchPanel;
-    }
-
-    private static Button CreateHowToPlayButton()
-    {
-        Button button = CreatePillButton(nameof(Strings.MainMenuHowToPlay), HowToPlayWidth);
-        button.Anchor(Gum.Wireframe.Anchor.BottomLeft);
-        button.X = ScreenMetrics.MarginX;
-        button.Y = -ScreenMetrics.MarginY;
-        return button;
     }
 
     private static FriendsPanel CreateFriendsPanel(FriendsPanelViewModel friendsPanelViewModel)
@@ -711,6 +681,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return leaderboardPanel;
     }
 
+    private void HandleLeaderboardAddFriendClick(object? sender, EventArgs e)
+    {
+        ShowFriendsPanel(FriendsTab.Friends);
+        _friendsPanelViewModel.OpenAddFriend();
+    }
+
     private MatchHistoryPanel CreateMatchHistoryPanel()
     {
         var matchHistoryPanel = new MatchHistoryPanel(_matchHistory, _matchSearchViewModel);
@@ -718,6 +694,26 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         matchHistoryPanel.X = -ScreenMetrics.MarginX;
         matchHistoryPanel.Y = SidePanelY;
         return matchHistoryPanel;
+    }
+
+    private static FriendRequestToast CreateRequestToast(FriendRequestsViewModel requests)
+    {
+        var friendRequestToast = new FriendRequestToast(requests);
+        friendRequestToast.Anchor(Gum.Wireframe.Anchor.Top);
+        friendRequestToast.Y = ScreenMetrics.MarginY;
+        return friendRequestToast;
+    }
+
+    private void AddRegisteredDialogs()
+    {
+        FriendActionsViewModel friendActions = _friendsPanelViewModel.Actions;
+        var removeFriendDialogView = new RemoveFriendDialogView(friendActions);
+        var presenceDialogView = new PresenceDialogView(_matchSearchViewModel);
+        var playerCardView = new PlayerCardView(_playerCard, HandleHistoryClick);
+        AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
+        AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
+        AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
+        AddSettingsDialogs();
     }
 
     private async void HandleHistoryClick(object? sender, EventArgs e)
@@ -736,10 +732,114 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         }
     }
 
-    private void HandleLeaderboardAddFriendClick(object? sender, EventArgs e)
+    private void AddSettingsDialogs()
     {
-        ShowFriendsPanel(FriendsTab.Friends);
-        _friendsPanelViewModel.OpenAddFriend();
+        TwoFactorSettingsViewModel twoFactor = _settings.TwoFactor;
+        PasswordChangeViewModel passwordChange = _settings.PasswordChange;
+        ProfileEditViewModel profileEdit = _settings.ProfileEdit;
+        var twoFactorDialogView = new TwoFactorSettingsDialogView(twoFactor);
+        var passwordChangeDialogView = new PasswordChangeDialogView(passwordChange);
+        var profileEditDialogView = new ProfileEditDialogView(profileEdit);
+        ChoiceDialogView discardDialogView = CreateProfileDiscardDialog(profileEdit);
+        ChoiceDialogView logoutDialogView = CreateLogoutDialog(
+            nameof(Strings.SettingsLogoutDialogTitle),
+            nameof(Strings.SettingsLogoutDialogMessage),
+            nameof(Strings.SettingsLogoutButton));
+        AddDialog(twoFactorDialogView, twoFactor, nameof(TwoFactorSettingsViewModel.IsDialogOpen));
+        AddDialog(passwordChangeDialogView, passwordChange, nameof(PasswordChangeViewModel.IsOpen));
+        AddDialog(profileEditDialogView, profileEdit, nameof(ProfileEditViewModel.IsOpen));
+        AddDialog(discardDialogView, profileEdit, nameof(ProfileEditViewModel.IsDiscardDialogOpen));
+        AddDialog(logoutDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
+    }
+
+    private ChoiceDialogView CreateProfileDiscardDialog(ProfileEditViewModel profileEdit)
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditDiscardTitle),
+            TextStyleCatalog.DialogTitle);
+        Label messageLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditDiscardMessage),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
+        var discardDialogView = new ChoiceDialogView(titleLabel, messageLabel)
+        {
+            BindingContext = profileEdit,
+        };
+        discardDialogView.AddChoice(
+            nameof(Strings.ProfileEditKeepEditingButton),
+            ButtonLookCatalog.Secondary,
+            HandleKeepEditingClick);
+        discardDialogView.AddChoice(
+            nameof(Strings.ProfileEditDiscardButton),
+            ButtonLookCatalog.Danger,
+            HandleDiscardClick);
+        return discardDialogView;
+    }
+
+    private void HandleKeepEditingClick(object? sender, EventArgs e)
+    {
+        _settings.ProfileEdit.KeepEditing();
+    }
+
+    private void HandleDiscardClick(object? sender, EventArgs e)
+    {
+        _settings.ProfileEdit.Discard();
+    }
+
+    private void AddSharedOverlays(MainMenuViewModel viewModel)
+    {
+        RoomNoticeStrip roomNoticeStrip = CreateRoomNotice();
+        RoomNoticeStrip settingsNoticeStrip = CreateSettingsNotice();
+        var returningToMatchOverlay = new ReturningToMatchOverlay(viewModel);
+        AddChild(roomNoticeStrip);
+        AddChild(settingsNoticeStrip);
+        AddChild(returningToMatchOverlay);
+        AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
+        AddChild(CreateInvitationToast());
+    }
+
+    private RoomNoticeStrip CreateRoomNotice()
+    {
+        var binding = new NoticeBinding(
+            nameof(PrivateRoomViewModel.NoticeText),
+            nameof(PrivateRoomViewModel.HasNotice));
+        return new RoomNoticeStrip(Palette.InfoSoft, binding, HandleRoomNoticeClose)
+        {
+            BindingContext = _privateRoom,
+        };
+    }
+
+    private void HandleRoomNoticeClose(object? sender, EventArgs e)
+    {
+        _privateRoom.DismissNotice();
+    }
+
+    private RoomNoticeStrip CreateSettingsNotice()
+    {
+        var binding = new NoticeBinding(
+            nameof(PrivateRoomViewModel.SettingsNoticeText),
+            nameof(PrivateRoomViewModel.HasSettingsNotice));
+        return new RoomNoticeStrip(Palette.WarningSoft, binding, HandleSettingsNoticeClose)
+        {
+            BindingContext = _privateRoom,
+        };
+    }
+
+    private void HandleSettingsNoticeClose(object? sender, EventArgs e)
+    {
+        _privateRoom.DismissSettingsNotice();
+    }
+
+    private static ConnectionBadge CreateOfflineBadge()
+    {
+        Label[] lines =
+        [
+            ViewFactory.CreateLabel(nameof(Strings.LostConnectionTitle), TextStyleCatalog.BadgeTitle),
+            ViewFactory.CreateLabel(nameof(Strings.LostConnectionDetail), TextStyleCatalog.BadgeDetail),
+        ];
+        var badge = new ConnectionBadge(IconCatalog.LostConnection, Palette.ErrorSoft, lines);
+        badge.Anchor(Gum.Wireframe.Anchor.Center);
+        return badge;
     }
 
     private RoomInvitationToast CreateInvitationToast()
@@ -748,13 +848,5 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         invitationToast.Anchor(Gum.Wireframe.Anchor.Top);
         invitationToast.Y = ScreenMetrics.MarginY + InvitationToastOffsetY;
         return invitationToast;
-    }
-
-    private static FriendRequestToast CreateRequestToast(FriendRequestsViewModel requests)
-    {
-        var friendRequestToast = new FriendRequestToast(requests);
-        friendRequestToast.Anchor(Gum.Wireframe.Anchor.Top);
-        friendRequestToast.Y = ScreenMetrics.MarginY;
-        return friendRequestToast;
     }
 }

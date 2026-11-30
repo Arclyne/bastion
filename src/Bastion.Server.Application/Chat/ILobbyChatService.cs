@@ -21,6 +21,7 @@ public interface ILobbyChatService
     /// <paramref name="sessionToken"/> or <paramref name="text"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="ChatMessageRejectedException">
     /// The text is invalid or has a banned term, the author is muted, or the author writes too fast.
     /// </exception>
@@ -37,5 +38,6 @@ public interface ILobbyChatService
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     LobbyChatHistory OpenLobbyChat(string sessionToken, DateTime now);
 }

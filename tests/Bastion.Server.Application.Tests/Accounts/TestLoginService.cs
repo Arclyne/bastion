@@ -178,6 +178,17 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_ValidCredentials_DoesNotMarkThePlayerAsGuest()
+    {
+        AddActiveAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        LoggedInPlayer player = _loginService.LogIn(attempt, Password);
+
+        Assert.False(player.IsGuest);
+    }
+
+    [Fact]
     public void LogIn_ValidEmail_ReturnsThePlayerNickname()
     {
         AddActiveAccount(Nickname);

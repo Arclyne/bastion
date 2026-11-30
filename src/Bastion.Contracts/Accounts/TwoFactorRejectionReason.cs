@@ -22,4 +22,7 @@ public enum TwoFactorRejectionReason
 
     [EnumMember]
     AlreadyDisabled,
+
+    [EnumMember]
+    GuestAccount,
 }

@@ -70,6 +70,10 @@ public sealed class MatchmakingService : IMatchmakingService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw MatchmakingTranslator.ToFault(ex);
+        }
         catch (SearchRejectedException ex)
         {
             throw MatchmakingTranslator.ToFault(ex);

@@ -42,10 +42,10 @@ public static class HistoryText
     {
         ArgumentNullException.ThrowIfNull(rivals);
 
-        IEnumerable<string> rivalNicknames = rivals
-            .Select(rival => rival.Nickname);
-        string joinedNicknames = string.Join(Strings.MatchHistoryRivalSeparator, rivalNicknames);
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchHistoryRivalsFormat, joinedNicknames);
+        IEnumerable<string> rivalNames = rivals
+            .Select(rival => PlayerNameText.Show(rival.Nickname));
+        string joinedNames = string.Join(Strings.MatchHistoryRivalSeparator, rivalNames);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchHistoryRivalsFormat, joinedNames);
     }
 
     public static string DescribeDetail(HistoryMatch match)

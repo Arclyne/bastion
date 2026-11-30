@@ -73,10 +73,11 @@ public sealed class RoomSeatViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(ownNickname);
 
         bool isOwn = member.Nickname == ownNickname;
+        string playerName = PlayerNameText.Show(member.Nickname);
         Nickname = member.Nickname;
         NameText = isOwn
-            ? string.Format(CultureInfo.CurrentCulture, Strings.RoomOwnNameFormat, member.Nickname)
-            : member.Nickname;
+            ? string.Format(CultureInfo.CurrentCulture, Strings.RoomOwnNameFormat, playerName)
+            : playerName;
         IsHost = member.IsHost;
         IsReady = member.IsReady;
         IsKickable = isHostView && !isOwn;
@@ -89,7 +90,7 @@ public sealed class RoomSeatViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(invitee);
 
         Nickname = invitee.Nickname;
-        NameText = invitee.Nickname;
+        NameText = PlayerNameText.Show(invitee.Nickname);
         IsHost = false;
         IsReady = false;
         IsKickable = false;

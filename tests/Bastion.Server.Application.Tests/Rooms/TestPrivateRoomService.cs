@@ -73,6 +73,17 @@ public sealed class TestPrivateRoomService
     }
 
     [Fact]
+    public void CreateRoom_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(HostToken);
+        RequestedRoomSettings settings = CreateClassicSettings();
+
+        Action create = () => _privateRoomService.CreateRoom(HostToken, settings, _now);
+
+        Assert.Throws<GuestAccountException>(create);
+    }
+
+    [Fact]
     public void CreateRoom_PlayerWithoutNotifications_RejectsNotificationsUnavailable()
     {
         _sessionVerifier.Add(HostToken, _host);

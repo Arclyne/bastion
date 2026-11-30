@@ -108,6 +108,16 @@ public sealed class AccountRepository : IAccountRepository
         return accountsWithFriendCode.Any();
     }
 
+    public int TakeNextGuestNumber()
+    {
+        IQueryable<int> nextGuestNumbers = _context.Database.SqlQuery<int>(
+            $"SELECT NEXT VALUE FOR dbo.GuestNumber AS Value");
+        int guestNumber = nextGuestNumbers
+            .AsEnumerable()
+            .Single();
+        return guestNumber;
+    }
+
     public void Add(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);

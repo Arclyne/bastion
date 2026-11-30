@@ -15,12 +15,19 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public bool IsEnabled { get; set; }
 
+    public Exception? StatusFailure { get; set; }
+
     public Exception? PasswordFailure { get; set; }
 
     public Exception? CodeFailure { get; set; }
 
     public bool IsTwoFactorEnabled(string sessionToken)
     {
+        if (StatusFailure is not null)
+        {
+            throw StatusFailure;
+        }
+
         return IsEnabled;
     }
 

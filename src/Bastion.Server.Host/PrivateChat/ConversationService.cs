@@ -125,6 +125,10 @@ public sealed class ConversationService : IConversationService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw ChatTranslator.ToFault(ex);
+        }
         catch (ChatMessageRejectedException ex)
         {
             throw ChatTranslator.ToFault(ex);

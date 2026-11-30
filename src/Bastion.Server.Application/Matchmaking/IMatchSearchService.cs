@@ -16,6 +16,7 @@ public interface IMatchSearchService
     /// <param name="now">The current UTC time, used as the start of the search.</param>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="SearchRejectedException">The player cannot search; the rejection says why.</exception>
     /// <exception cref="MatchRepositoryException">The unfinished matches of the player could not be checked.</exception>
     void StartSearch(string sessionToken, DateTime now);

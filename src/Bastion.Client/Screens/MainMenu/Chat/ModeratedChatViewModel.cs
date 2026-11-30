@@ -55,6 +55,13 @@ public abstract class ModeratedChatViewModel : ChatComposerViewModel
             _logger.Warn($"The server turned down the chat message. Rejection={ex.Rejection}", ex);
             ShowRejection(row, ex.Rejection, ex.MutedUntil);
         }
+        catch (ChatChannelForbiddenException ex)
+        {
+            _logger.Warn(
+                "The server turned down the chat message because the channel is only for registered accounts.",
+                ex);
+            row.Fail(Strings.RegisteredAccountsOnly);
+        }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The chat message could not be sent because the session is no longer valid.", ex);

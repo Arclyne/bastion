@@ -13,4 +13,7 @@ public enum SearchRejectionReason
 
     [EnumMember]
     InRoom,
+
+    [EnumMember]
+    GuestAccount,
 }

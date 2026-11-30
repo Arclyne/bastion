@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.PrivateChat;
@@ -115,6 +116,13 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
             IEnumerable<ConversationRowViewModel> rows = previews.Select(
                 preview => new ConversationRowViewModel(preview, today, _timeProvider));
             ShowPreviews(rows);
+        }
+        catch (ChatChannelForbiddenException ex)
+        {
+            _logger.Warn(
+                "The private conversations could not be loaded because they are only for registered accounts.",
+                ex);
+            HasConversationsLoadFailed = true;
         }
         catch (InvalidSessionException ex)
         {

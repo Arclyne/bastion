@@ -46,7 +46,8 @@ public interface IRoomInvitationService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="RoomInvitationRejectedFault"/>: the invitation expired or the room is gone.
+    /// With <see cref="RoomInvitationRejectedFault"/>: the player is a guest, the invitation expired or the room is
+    /// gone.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="RoomRejectedFault"/>: the player is searching a match, playing one or already in a room.
@@ -67,7 +68,7 @@ public interface IRoomInvitationService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="RoomInvitationRejectedFault"/>: the invitation already ended.
+    /// With <see cref="RoomInvitationRejectedFault"/>: the player is a guest or the invitation already ended.
     /// </exception>
     /// <exception cref="FaultException">The server could not read the database.</exception>
     [OperationContract]

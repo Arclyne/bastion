@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
@@ -21,6 +23,7 @@ public sealed class TestMainMenuViewModel : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string PreferredLanguage = "es-MX";
+    private const string GuestNickname = "Guest#7";
 
     private const int WaitStepMilliseconds = 10;
     private const int MaximumWaitSteps = 200;
@@ -35,44 +38,22 @@ public sealed class TestMainMenuViewModel : IDisposable
     private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+    private readonly List<MainMenuViewModel> _createdViewModels = [];
     private readonly MainMenuViewModel _viewModel;
 
     public TestMainMenuViewModel()
     {
         var session = new LoggedInSession(SessionToken, JoinedMatchSampleFactory.OwnNickname, PreferredLanguage);
-        var services = new MainMenuServices(_notificationClient, _matchClient, _timeProvider);
-        var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider)
-        {
-            Invitations = new FakeRoomInvitationClient(),
-        };
-        var privateRoom = new PrivateRoomViewModel(session, roomServices);
-        var twoFactorClient = new FakeTwoFactorClient();
-        var accountSettingsClient = new FakeAccountSettingsClient();
-        var profileClient = new FakeProfileClient();
-        var settingsServices = new SettingsServices(accountSettingsClient, twoFactorClient, profileClient)
-        {
-            PhotoTools = PhotoToolsSampleFactory.Create(),
-        };
-        var settings = new SettingsViewModel(session, settingsServices);
-        var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
-        var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);
-        var matchHistoryClient = new FakeMatchHistoryClient();
-        var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
-        Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
-        {
-            PrivateRoom = privateRoom,
-            Settings = settings,
-            Leaderboard = leaderboard,
-            PlayerCard = playerCard,
-            MatchHistory = matchHistory,
-        };
-        _viewModel = InlineUiContext.CreateViewModel(createViewModel);
+        _viewModel = CreateViewModel(session);
     }
 
     public void Dispose()
     {
-        _viewModel.Dispose();
-        _viewModel.PrivateRoom.Dispose();
+        foreach (MainMenuViewModel viewModel in _createdViewModels)
+        {
+            viewModel.Dispose();
+            viewModel.PrivateRoom.Dispose();
+        }
     }
 
     [Fact]
@@ -193,6 +174,70 @@ public sealed class TestMainMenuViewModel : IDisposable
         await _viewModel.ReturnToOngoingMatch();
 
         Assert.False(isResumed);
+    }
+
+    [Fact]
+    public void Constructor_GuestSession_MarksGuest()
+    {
+        MainMenuViewModel viewModel = CreateGuestViewModel();
+
+        Assert.True(viewModel.IsGuest);
+    }
+
+    [Fact]
+    public void Constructor_GuestSession_ShowsGuestMarkUnderNickname()
+    {
+        MainMenuViewModel viewModel = CreateGuestViewModel();
+
+        Assert.Equal(nameof(Strings.MainMenuGuestMark), viewModel.IdentityDetailKey);
+    }
+
+    [Fact]
+    public void Constructor_RegisteredSession_ShowsClassicModeUnderNickname()
+    {
+        Assert.Equal(nameof(Strings.MainMenuClassicMode), _viewModel.IdentityDetailKey);
+    }
+
+    private MainMenuViewModel CreateGuestViewModel()
+    {
+        var guestSession = new LoggedInSession(SessionToken, GuestNickname, PreferredLanguage)
+        {
+            IsGuest = true,
+        };
+        return CreateViewModel(guestSession);
+    }
+
+    private MainMenuViewModel CreateViewModel(LoggedInSession session)
+    {
+        var services = new MainMenuServices(_notificationClient, _matchClient, _timeProvider);
+        var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider)
+        {
+            Invitations = new FakeRoomInvitationClient(),
+        };
+        var privateRoom = new PrivateRoomViewModel(session, roomServices);
+        var twoFactorClient = new FakeTwoFactorClient();
+        var accountSettingsClient = new FakeAccountSettingsClient();
+        var profileClient = new FakeProfileClient();
+        var settingsServices = new SettingsServices(accountSettingsClient, twoFactorClient, profileClient)
+        {
+            PhotoTools = PhotoToolsSampleFactory.Create(),
+        };
+        var settings = new SettingsViewModel(session, settingsServices);
+        var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
+        var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);
+        var matchHistoryClient = new FakeMatchHistoryClient();
+        var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
+        Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
+        {
+            PrivateRoom = privateRoom,
+            Settings = settings,
+            Leaderboard = leaderboard,
+            PlayerCard = playerCard,
+            MatchHistory = matchHistory,
+        };
+        MainMenuViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
+        _createdViewModels.Add(viewModel);
+        return viewModel;
     }
 
     private async Task WaitUntilConnected()

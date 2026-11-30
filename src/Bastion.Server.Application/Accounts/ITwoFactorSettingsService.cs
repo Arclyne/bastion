@@ -18,6 +18,7 @@ public interface ITwoFactorSettingsService
     /// <returns><see langword="true"/> when the second factor is on.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     bool IsTwoFactorEnabled(string sessionToken, DateTime now);
 
     /// <summary>
@@ -33,6 +34,7 @@ public interface ITwoFactorSettingsService
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="password"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="TwoFactorRejectedException">
     /// The second factor was already on, or the password is wrong; the exception says which.
     /// </exception>
@@ -50,6 +52,7 @@ public interface ITwoFactorSettingsService
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="answer"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
@@ -68,6 +71,7 @@ public interface ITwoFactorSettingsService
     /// <param name="verificationToken">The verification token that <see cref="StartEnablingTwoFactor"/> handed out.</param>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="verificationToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     void AbandonEnablingTwoFactor(SessionAttempt attempt, string verificationToken);
 
     /// <summary>
@@ -79,6 +83,7 @@ public interface ITwoFactorSettingsService
     /// <returns>The verification token that <see cref="CompleteDisablingTwoFactor"/> needs and the moment it expires.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="password"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="TwoFactorRejectedException">
     /// The second factor was already off, so no code is asked for, or the password is wrong; the exception says which.
     /// </exception>
@@ -95,6 +100,7 @@ public interface ITwoFactorSettingsService
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="answer"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
@@ -114,5 +120,6 @@ public interface ITwoFactorSettingsService
     /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="verificationToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     void AbandonDisablingTwoFactor(SessionAttempt attempt, string verificationToken);
 }

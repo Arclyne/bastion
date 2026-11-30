@@ -111,6 +111,10 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw TwoFactorTranslator.ToFault(ex);
+        }
         catch (InvalidVerificationException ex)
         {
             throw TwoFactorTranslator.ToFault(ex);
@@ -202,6 +206,10 @@ public sealed class TwoFactorService : ITwoFactorService
             _logger.Warn(
                 $"A one-way second-factor request was ignored because the session is not valid. Operation={operationName}",
                 ex);
+        }
+        catch (GuestAccountException ex)
+        {
+            _logger.Warn($"A one-way second-factor request from a guest was ignored. Operation={operationName}", ex);
         }
         catch (DbUpdateException ex)
         {

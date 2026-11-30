@@ -104,4 +104,12 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
 
         Assert.Equal(Strings.RoomJoinFull, _dialog.ErrorText);
     }
+
+    [Fact]
+    public void ShowRejection_GuestAccount_SaysOnlyRegisteredAccountsCanJoin()
+    {
+        _dialog.ShowRejection(RoomRejection.GuestAccount, TimeSpan.Zero);
+
+        Assert.Equal(Strings.RegisteredAccountsOnly, _dialog.ErrorText);
+    }
 }

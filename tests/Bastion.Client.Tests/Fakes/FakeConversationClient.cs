@@ -8,7 +8,7 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeConversationClient : IConversationClient
 {
-    private const string CallNotSupported = "The tests that use this fake never list or mark private conversations.";
+    private const string CallNotSupported = "These tests only list private conversations to fail and never mark them.";
 
     private static readonly ChatMuteStatus _notMuted = new ChatMuteStatus(IsMuted: false, EndsAt: null);
 
@@ -16,12 +16,22 @@ public sealed class FakeConversationClient : IConversationClient
 
     public Exception? SendFailure { get; set; }
 
+    public Exception? ListFailure { get; set; }
+
+    public int ListCount { get; private set; }
+
     public string? LastSentFriendCode { get; private set; }
 
     public string? LastSentText { get; private set; }
 
     public IReadOnlyList<ConversationPreview> ListConversations(string sessionToken)
     {
+        ListCount++;
+        if (ListFailure is not null)
+        {
+            throw ListFailure;
+        }
+
         throw new NotSupportedException(CallNotSupported);
     }
 

@@ -51,6 +51,8 @@ public sealed class LoginView : ScreenView
         AddChild(versionLabel);
         var serverFailureDialogView = new ServerFailureDialogView(viewModel);
         AddDialog(serverFailureDialogView, viewModel, nameof(LoginViewModel.IsDialogOpen));
+        ChoiceDialogView guestNoticeDialogView = CreateGuestNoticeDialog();
+        AddDialog(guestNoticeDialogView, viewModel, nameof(LoginViewModel.IsGuestNoticeOpen));
     }
 
     private Panel CreateCard()
@@ -87,6 +89,7 @@ public sealed class LoginView : ScreenView
         Button logInButton = CreateLogInButton();
         Label noAccountLabel = ViewFactory.CreateLabel(nameof(Strings.LoginNoAccount), TextStyleCatalog.Divider);
         Button createAccountButton = CreateCreateAccountButton();
+        Button guestButton = CreateGuestButton();
         Label twoFactorHintLabel = CreateTwoFactorHint();
         contentStackPanel.AddChild(headerPanel);
         contentStackPanel.AddChild(identifierFieldStackPanel);
@@ -95,6 +98,7 @@ public sealed class LoginView : ScreenView
         contentStackPanel.AddChild(logInButton);
         contentStackPanel.AddChild(noAccountLabel);
         contentStackPanel.AddChild(createAccountButton);
+        contentStackPanel.AddChild(guestButton);
         contentStackPanel.AddChild(twoFactorHintLabel);
         return contentStackPanel;
     }
@@ -281,6 +285,18 @@ public sealed class LoginView : ScreenView
         return button;
     }
 
+    private Button CreateGuestButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.LoginGuestButton),
+            ContentWidth,
+            SecondaryButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        BindEnabledToIdle(button);
+        button.Click += (_, _) => _viewModel.AskToEnterAsGuest();
+        return button;
+    }
+
     private static Label CreateTwoFactorHint()
     {
         Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTwoFactorHint), TextStyleCatalog.Hint);
@@ -296,5 +312,39 @@ public sealed class LoginView : ScreenView
         button.X = -ScreenMetrics.MarginX;
         button.Y = ScreenMetrics.MarginY;
         return button;
+    }
+
+    private ChoiceDialogView CreateGuestNoticeDialog()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.GuestNoticeTitle),
+            TextStyleCatalog.DialogTitle,
+            DialogMetrics.ContentWidth);
+        Label messageLabel = ViewFactory.CreateLabel(
+            nameof(Strings.GuestNoticeMessage),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
+        var guestNoticeDialogView = new ChoiceDialogView(titleLabel, messageLabel);
+        guestNoticeDialogView.AddChoice(
+            nameof(Strings.CommonContinueButton),
+            ButtonLookCatalog.Primary,
+            HandleGuestContinueClick);
+        guestNoticeDialogView.AddChoice(
+            nameof(Strings.CommonCancelButton),
+            ButtonLookCatalog.Secondary,
+            (_, _) => _viewModel.CancelGuestEntry());
+        return guestNoticeDialogView;
+    }
+
+    private async void HandleGuestContinueClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.ConfirmGuestEntry();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The guest entry could not be completed because the connection is closed.", ex);
+        }
     }
 }

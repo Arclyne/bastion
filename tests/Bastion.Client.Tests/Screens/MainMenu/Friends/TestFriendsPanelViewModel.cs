@@ -1,5 +1,8 @@
 using System;
+using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Friends;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
@@ -12,12 +15,17 @@ public sealed class TestFriendsPanelViewModel
 {
     private const string SessionToken = "session-token";
     private const string OwnNickname = "marta_muros";
+    private const string GuestNickname = "Guest#7";
     private const string PreferredLanguage = "es-MX";
+    private const int NoLoads = 0;
+    private const int OneLoad = 1;
 
     private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
     private readonly FakeNotificationClient _notifications = new FakeNotificationClient();
     private readonly FakeClipboard _clipboard = new FakeClipboard();
+    private readonly FakeFriendClient _friends = new FakeFriendClient();
+    private readonly FakeConversationClient _conversations = new FakeConversationClient();
     private readonly LoggedInSession _session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
     private readonly SocialClientSet _clients;
     private readonly LocalServiceSet _localServices;
@@ -25,10 +33,8 @@ public sealed class TestFriendsPanelViewModel
     public TestFriendsPanelViewModel()
     {
         var chatClient = new FakeChatClient();
-        var conversationClient = new FakeConversationClient();
-        var chatClients = new ChatClientSet(chatClient, conversationClient, _notifications);
-        var friendClient = new FakeFriendClient();
-        _clients = new SocialClientSet(friendClient, chatClients);
+        var chatClients = new ChatClientSet(chatClient, _conversations, _notifications);
+        _clients = new SocialClientSet(_friends, chatClients);
         var languages = new FakeLanguageService();
         var timeProvider = new ManualTimeProvider(_now);
         _localServices = new LocalServiceSet(languages, _clipboard, timeProvider)
@@ -83,12 +89,63 @@ public sealed class TestFriendsPanelViewModel
         Assert.False(viewModel.IsCodeCopied);
     }
 
+    [Fact]
+    public async Task LoadFriends_GuestAccount_MarksLoadFailed()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        _friends.ListFailure = CreateRejection(FriendshipRejection.GuestAccount);
+
+        await viewModel.LoadFriends();
+
+        Assert.True(viewModel.HasLoadFailed);
+    }
+
+    [Fact]
+    public async Task LoadAll_GuestSession_LoadsNoFriendsRequestsOrConversations()
+    {
+        var guestSession = new LoggedInSession(SessionToken, GuestNickname, PreferredLanguage)
+        {
+            IsGuest = true,
+        };
+        using FriendsPanelViewModel viewModel = CreateViewModel(guestSession);
+
+        await viewModel.LoadAll();
+
+        int loadCount = _friends.ListCount + _friends.RequestsCount + _conversations.ListCount;
+        Assert.Equal(NoLoads, loadCount);
+    }
+
+    [Fact]
+    public async Task LoadAll_RegisteredSession_LoadsFriendsRequestsAndConversations()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        _friends.ListFailure = new ServerUnreachableException();
+        _friends.RequestsFailure = new ServerUnreachableException();
+        _conversations.ListFailure = new ServerUnreachableException();
+        (int, int, int) expectedLoads = (OneLoad, OneLoad, OneLoad);
+
+        await viewModel.LoadAll();
+
+        Assert.Equal(expectedLoads, (_friends.ListCount, _friends.RequestsCount, _conversations.ListCount));
+    }
+
     private FriendsPanelViewModel CreateViewModel()
     {
+        return CreateViewModel(_session);
+    }
+
+    private FriendsPanelViewModel CreateViewModel(LoggedInSession session)
+    {
         Func<FriendsPanelViewModel> createViewModel = () => new FriendsPanelViewModel(
-            _session,
+            session,
             _clients,
             _localServices);
         return InlineUiContext.CreateViewModel(createViewModel);
+    }
+
+    private static FriendshipRejectedException CreateRejection(FriendshipRejection rejection)
+    {
+        var cause = new InvalidOperationException();
+        return new FriendshipRejectedException(rejection, cause);
     }
 }

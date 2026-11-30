@@ -116,7 +116,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
         }
         catch (GuestAccountException ex)
         {
-            throw RoomTranslator.ToFault(ex);
+            throw RoomTranslator.ToInvitationRejectedFault(ex);
         }
         catch (RoomInvitationRejectedException ex)
         {

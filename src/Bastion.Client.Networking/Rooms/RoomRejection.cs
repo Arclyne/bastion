@@ -17,4 +17,5 @@ public enum RoomRejection
     NotReadyToStart,
     MatchStarted,
     HostNotKickable,
+    GuestAccount,
 }

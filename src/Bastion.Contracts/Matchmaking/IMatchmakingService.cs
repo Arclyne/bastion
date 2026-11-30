@@ -18,8 +18,8 @@ public interface IMatchmakingService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="SearchRejectedFault"/>: the player has no notification channel, has an unfinished match, or is
-    /// in a room.
+    /// With <see cref="SearchRejectedFault"/>: the player is a guest, has no notification channel, has an unfinished
+    /// match, or is in a room.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read the session or the unfinished matches of the player.

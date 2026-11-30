@@ -13,7 +13,7 @@ public sealed class ChatMessageRowViewModel : MessageRowViewModel
 
         IsOwn = message.Author.IsOwn;
         Text = message.Text;
-        AuthorText = IsOwn ? Strings.ChatOwnAuthor : message.Author.Nickname;
+        AuthorText = IsOwn ? Strings.ChatOwnAuthor : PlayerNameText.Show(message.Author.Nickname);
         ShowSentTime(message.SentAt);
     }
 

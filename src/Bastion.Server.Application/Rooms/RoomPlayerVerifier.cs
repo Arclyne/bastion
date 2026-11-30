@@ -34,26 +34,16 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = VerifySession(sessionToken, now);
-        if (!_playerActivity.HasNotificationChannel(player.AccountId))
-        {
-            throw new RoomRejectedException(RoomRejection.NotificationsUnavailable);
-        }
+        VerifyAccountCanEnterRoom(player.AccountId);
+        return player;
+    }
 
-        if (_playerActivity.IsInRoom(player.AccountId))
-        {
-            throw new RoomRejectedException(RoomRejection.InRoom);
-        }
+    public ConnectedPlayer VerifyRegisteredPlayerCanEnterRoom(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
 
-        if (_playerActivity.IsSearchingMatch(player.AccountId))
-        {
-            throw new RoomRejectedException(RoomRejection.SearchingMatch);
-        }
-
-        if (_matchRepository.HasUnfinishedParticipation(player.AccountId))
-        {
-            throw new RoomRejectedException(RoomRejection.UnfinishedMatch);
-        }
-
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
+        VerifyAccountCanEnterRoom(player.AccountId);
         return player;
     }
 
@@ -77,6 +67,29 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         if (_matchRepository.HasUnfinishedParticipation(accountId))
         {
             throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendInMatch);
+        }
+    }
+
+    private void VerifyAccountCanEnterRoom(int accountId)
+    {
+        if (!_playerActivity.HasNotificationChannel(accountId))
+        {
+            throw new RoomRejectedException(RoomRejection.NotificationsUnavailable);
+        }
+
+        if (_playerActivity.IsInRoom(accountId))
+        {
+            throw new RoomRejectedException(RoomRejection.InRoom);
+        }
+
+        if (_playerActivity.IsSearchingMatch(accountId))
+        {
+            throw new RoomRejectedException(RoomRejection.SearchingMatch);
+        }
+
+        if (_matchRepository.HasUnfinishedParticipation(accountId))
+        {
+            throw new RoomRejectedException(RoomRejection.UnfinishedMatch);
         }
     }
 }
