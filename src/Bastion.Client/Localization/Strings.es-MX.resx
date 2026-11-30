@@ -1860,6 +1860,9 @@
   <data name="ReportFromFriends" xml:space="preserve">
     <value>Desde tu lista de amigos</value>
   </data>
+  <data name="ReportFromLobbyChat" xml:space="preserve">
+    <value>Desde el chat del lobby</value>
+  </data>
   <data name="ReportReasonHeading" xml:space="preserve">
     <value>Motivo</value>
   </data>

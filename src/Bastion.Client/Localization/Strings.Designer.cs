@@ -5290,6 +5290,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to From the lobby chat.
+        /// </summary>
+        internal static string ReportFromLobbyChat {
+            get {
+                return ResourceManager.GetString("ReportFromLobbyChat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Reason.
         /// </summary>
         internal static string ReportReasonHeading {

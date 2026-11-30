@@ -2,6 +2,7 @@ using System;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -22,13 +23,16 @@ public sealed class LobbyChatView : StackPanel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LobbyChatView));
 
     private readonly LobbyChatViewModel _chat;
+    private readonly ReportDialogViewModel _reportDialog;
     private readonly ItemsControl _messagesItemsControl;
 
-    public LobbyChatView(LobbyChatViewModel chat)
+    public LobbyChatView(LobbyChatViewModel chat, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         _chat = chat;
+        _reportDialog = reportDialog;
         BindingContext = chat;
         Width = ConversationPartFactory.ViewWidth;
         WidthUnits = DimensionUnitType.Absolute;
@@ -61,8 +65,9 @@ public sealed class LobbyChatView : StackPanel
     private ItemsControl CreateMessages()
     {
         ItemsControl messagesItemsControl = ConversationPartFactory.CreateMessageList(ScrollHeight, RowSpacing);
-        messagesItemsControl.VisualTemplate = ChatMessageRowView.CreateTemplate(
-            ConversationPartFactory.MessageRowWidth);
+        messagesItemsControl.VisualTemplate = ChatMessageRowView.CreateReportableTemplate(
+            ConversationPartFactory.MessageRowWidth,
+            _reportDialog);
         messagesItemsControl.Items = _chat.Messages;
         var messagesVisual = (ScrollViewerVisual)messagesItemsControl.Visual;
         var scrollBarVisual = (InteractiveGue)messagesVisual.VerticalScrollBarInstance;

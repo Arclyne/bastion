@@ -185,6 +185,12 @@ public sealed class ReportDialogViewModel : ViewModel
         Open(nickname, evidence, Strings.ReportFromFriends, Strings.ReportEvidenceNone);
     }
 
+    public void OpenFromLobbyChat(string nickname)
+    {
+        var evidence = new ReportEvidence(MatchId: null, IsFromRoom: false);
+        Open(nickname, evidence, Strings.ReportFromLobbyChat, Strings.ReportEvidenceNone);
+    }
+
     public void OpenFromProfile(string nickname)
     {
         var evidence = new ReportEvidence(MatchId: null, IsFromRoom: false);

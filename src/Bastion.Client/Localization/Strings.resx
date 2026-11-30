@@ -1872,6 +1872,9 @@
   <data name="ReportFromFriends" xml:space="preserve">
     <value>From your friends list</value>
   </data>
+  <data name="ReportFromLobbyChat" xml:space="preserve">
+    <value>From the lobby chat</value>
+  </data>
   <data name="ReportReasonHeading" xml:space="preserve">
     <value>Reason</value>
   </data>

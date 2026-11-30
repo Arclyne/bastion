@@ -48,7 +48,7 @@ public sealed class FriendsPanel : Panel
         FriendListView friendListView = CreateFriendList(viewModel);
         Panel addFriendPanel = CreateAddFriend(viewModel);
         Panel requestsPanel = CreateRequests(viewModel);
-        Panel chatPanel = CreateChat(viewModel);
+        Panel chatPanel = CreateChat(viewModel, reportDialog);
         contentStackPanel.AddChild(tabRowStackPanel);
         contentStackPanel.AddChild(headerLabel);
         contentStackPanel.AddChild(friendListView);
@@ -151,9 +151,9 @@ public sealed class FriendsPanel : Panel
         return ViewFactory.CreateToggledContainer(friendRequestsView, nameof(FriendsPanelViewModel.IsRequestsTab));
     }
 
-    private static Panel CreateChat(FriendsPanelViewModel viewModel)
+    private static Panel CreateChat(FriendsPanelViewModel viewModel, ReportDialogViewModel reportDialog)
     {
-        var chatTabView = new ChatTabView(viewModel.Chat);
+        var chatTabView = new ChatTabView(viewModel.Chat, reportDialog);
         return ViewFactory.CreateToggledContainer(chatTabView, nameof(FriendsPanelViewModel.IsChatTab));
     }
 
