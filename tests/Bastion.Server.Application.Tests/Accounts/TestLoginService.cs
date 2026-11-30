@@ -1,6 +1,7 @@
 using System;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
+using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
@@ -380,6 +381,28 @@ public sealed class TestLoginService
         Assert.Throws<InvalidVerificationException>(completeLogIn);
     }
 
+    [Fact]
+    public void LogIn_SuspensionOver_ReactivatesTheAccount()
+    {
+        Account account = AddSuspendedAccount(_now.AddDays(-1));
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        _loginService.LogIn(attempt, Password);
+
+        Assert.Equal(AccountStatus.Active, account.AccountStatus);
+    }
+
+    [Fact]
+    public void LogIn_SuspensionInEffect_ThrowsAccountRestrictedException()
+    {
+        AddSuspendedAccount(_now.AddDays(1));
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<AccountRestrictedException>(logIn);
+    }
+
     private static AccessAttempt CreateAttempt(string identifier)
     {
         return new AccessAttempt(identifier, _connection, _now);
@@ -389,6 +412,15 @@ public sealed class TestLoginService
     {
         Account account = AddPendingAccount(nickname);
         account.Activate();
+        return account;
+    }
+
+    private Account AddSuspendedAccount(DateTime suspensionEnd)
+    {
+        Account account = AddActiveAccount(Nickname);
+        var sanction = new Sanction(account.AccountId, SanctionScope.Account, suspensionEnd);
+        account.ApplySanction(sanction);
+        _unitOfWork.SanctionRepository.Add(sanction);
         return account;
     }
 

@@ -9,6 +9,7 @@ using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -77,6 +78,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly LeaderboardViewModel _leaderboard;
     private readonly PlayerCardViewModel _playerCard;
     private readonly MatchHistoryViewModel _matchHistory;
+    private readonly ReportDialogViewModel _reportDialog;
     private readonly Panel _identityChipPanel;
     private readonly StackPanel _menuOptionsStackPanel;
 
@@ -96,6 +98,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _leaderboard = viewModel.Leaderboard;
         _playerCard = viewModel.PlayerCard;
         _matchHistory = viewModel.MatchHistory;
+        _reportDialog = viewModel.ReportDialog;
         BindingContext = viewModel;
         _identityChipPanel = CreateIdentityChip();
         _menuOptionsStackPanel = CreateMenuOptions();
@@ -114,6 +117,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     public void ReceiveEscapeKey()
     {
+        if (_reportDialog.IsOpen)
+        {
+            _reportDialog.Close();
+            return;
+        }
+
         if (_settings.HasOpenDialog)
         {
             _settings.CloseOpenDialog();
@@ -235,7 +244,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private void AddSharedControls()
     {
         Panel menuCardPanel = CreateMenuCard();
-        var privateRoomPanel = new PrivateRoomPanel(_privateRoom);
+        var privateRoomPanel = new PrivateRoomPanel(_privateRoom, _reportDialog);
         Button howToPlayButton = CreateHowToPlayButton();
         Label versionLabel = ViewFactory.CreateVersionLabel();
         AddChild(_identityChipPanel);
@@ -288,6 +297,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
         AddDialog(joinDialogView, _privateRoom.JoinDialog, nameof(JoinRoomDialogViewModel.IsOpen));
         AddDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
+        var reportDialogView = new ReportDialogView(_reportDialog);
+        AddDialog(reportDialogView, _reportDialog, nameof(ReportDialogViewModel.IsOpen));
     }
 
     private void AddGuestControls()
@@ -639,7 +650,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private void AddRegisteredPanels()
     {
         MatchSearchPanel matchSearchPanel = CreateMatchSearchPanel();
-        FriendsPanel friendsPanel = CreateFriendsPanel(_friendsPanelViewModel);
+        FriendsPanel friendsPanel = CreateFriendsPanel();
         LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
         MatchHistoryPanel matchHistoryPanel = CreateMatchHistoryPanel();
         var settingsPanel = new SettingsPanel(_settings);
@@ -660,9 +671,9 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return matchSearchPanel;
     }
 
-    private static FriendsPanel CreateFriendsPanel(FriendsPanelViewModel friendsPanelViewModel)
+    private FriendsPanel CreateFriendsPanel()
     {
-        var friendsPanel = new FriendsPanel(friendsPanelViewModel);
+        var friendsPanel = new FriendsPanel(_friendsPanelViewModel, _reportDialog);
         friendsPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
         friendsPanel.X = -ScreenMetrics.MarginX;
         friendsPanel.Y = SidePanelY;

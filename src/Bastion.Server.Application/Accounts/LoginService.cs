@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
+using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
@@ -128,6 +130,12 @@ public sealed class LoginService : ILoginService
 
     private LoggedInPlayer AdmitByAccountStatus(Account account, AccessAttempt attempt)
     {
+        if (IsSuspensionOver(account, attempt.OccurredAt))
+        {
+            account.LiftSuspension();
+            _logger.Info($"Suspension lifted at login. AccountId={account.AccountId}");
+        }
+
         if (account.AccountStatus == AccountStatus.Active)
         {
             return AdmitActiveAccount(account, attempt);
@@ -140,6 +148,17 @@ public sealed class LoginService : ILoginService
         }
 
         throw RestrictByAccountStatus(account, attempt);
+    }
+
+    private bool IsSuspensionOver(Account account, DateTime now)
+    {
+        if (account.AccountStatus != AccountStatus.Suspended)
+        {
+            return false;
+        }
+
+        IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(account.AccountId);
+        return !accountSanctions.Any(sanction => sanction.IsInEffectAt(now));
     }
 
     private AccountRestrictedException RestrictByAccountStatus(Account account, AccessAttempt attempt)

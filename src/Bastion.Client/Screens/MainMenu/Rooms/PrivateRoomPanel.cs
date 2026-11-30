@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -59,13 +60,16 @@ public sealed class PrivateRoomPanel : Panel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PrivateRoomPanel));
 
     private readonly PrivateRoomViewModel _room;
+    private readonly ReportDialogViewModel _reportDialog;
     private readonly RoomCodeBoxes _codeBoxes;
 
-    public PrivateRoomPanel(PrivateRoomViewModel room)
+    public PrivateRoomPanel(PrivateRoomViewModel room, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         _room = room;
+        _reportDialog = reportDialog;
         BindingContext = room;
         Width = PanelWidth;
         WidthUnits = DimensionUnitType.Absolute;
@@ -320,7 +324,7 @@ public sealed class PrivateRoomPanel : Panel
         };
         for (int seatIndex = 0; seatIndex < seatCount; seatIndex++)
         {
-            var seatCard = new RoomSeatCard(_room, _room.Seats[seatIndex], isWide);
+            var seatCard = new RoomSeatCard(_room, _room.Seats[seatIndex], _reportDialog, isWide);
             rowStackPanel.AddChild(seatCard);
         }
 

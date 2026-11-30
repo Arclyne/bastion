@@ -12,6 +12,7 @@ using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Screens.Matches;
 using Bastion.Domain.Matches;
@@ -227,6 +228,7 @@ public sealed class TestMainMenuViewModel : IDisposable
         var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);
         var matchHistoryClient = new FakeMatchHistoryClient();
         var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
+        var reportDialog = new ReportDialogViewModel(session, new FakeReportClient());
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
         {
             PrivateRoom = privateRoom,
@@ -234,6 +236,7 @@ public sealed class TestMainMenuViewModel : IDisposable
             Leaderboard = leaderboard,
             PlayerCard = playerCard,
             MatchHistory = matchHistory,
+            ReportDialog = reportDialog,
         };
         MainMenuViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
         _createdViewModels.Add(viewModel);

@@ -1,5 +1,8 @@
 using System;
+using System.Globalization;
+using System.Linq;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -25,10 +28,12 @@ public sealed class MatchPlayersPanel : Panel
     private const float ClockRadius = 15;
     private const int HorizontalSideCount = 2;
     private const float RowWidth = PanelWidth - (PaddingX * HorizontalSideCount);
+    private const float ReportHeight = 34;
 
-    public MatchPlayersPanel(MatchViewModel viewModel)
+    public MatchPlayersPanel(MatchViewModel viewModel, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         Width = PanelWidth;
         WidthUnits = DimensionUnitType.Absolute;
@@ -45,6 +50,15 @@ public sealed class MatchPlayersPanel : Panel
         {
             Panel playerRowPanel = CreatePlayerRow(player);
             rowsStackPanel.AddChild(playerRowPanel);
+        }
+
+        if (reportDialog.CanReport)
+        {
+            foreach (MatchPlayerViewModel rival in viewModel.Players.Where(player => !player.IsOwn))
+            {
+                Button reportButton = CreateReportButton(rival.Nickname, viewModel.MatchId, reportDialog);
+                rowsStackPanel.AddChild(reportButton);
+            }
         }
 
         AddChild(rowsStackPanel);
@@ -108,6 +122,16 @@ public sealed class MatchPlayersPanel : Panel
         rowPanel.AddChild(turnHighlightPanel);
         rowPanel.AddChild(contentStackPanel);
         return rowPanel;
+    }
+
+    private static Button CreateReportButton(string nickname, int matchId, ReportDialogViewModel reportDialog)
+    {
+        string playerName = PlayerNameText.Show(nickname);
+        string text = string.Format(CultureInfo.CurrentCulture, Strings.ReportRivalFormat, playerName);
+        Button reportButton = ViewFactory.CreateUntranslatedButton(text, RowWidth, ReportHeight);
+        ButtonSkin.CreateAndAttach(reportButton, ButtonLookCatalog.Pill);
+        reportButton.Click += (_, _) => reportDialog.OpenFromMatch(nickname, matchId);
+        return reportButton;
     }
 
     private static Panel CreatePawn(MatchPlayerViewModel player)

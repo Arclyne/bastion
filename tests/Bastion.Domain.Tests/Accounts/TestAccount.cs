@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Accounts;
+using Bastion.Domain.Moderation;
 using Bastion.Domain.Profiles;
 using Xunit;
 
@@ -93,6 +94,49 @@ public sealed class TestAccount
         Action activate = account.Activate;
 
         Assert.Throws<InvalidOperationException>(activate);
+    }
+
+    [Fact]
+    public void ApplySanction_ChatSanction_KeepsTheAccountActive()
+    {
+        Account account = CreateActiveAccount();
+        var sanction = new Sanction(account.AccountId, SanctionScope.Chat, _now.AddDays(1));
+
+        account.ApplySanction(sanction);
+
+        Assert.Equal(AccountStatus.Active, account.AccountStatus);
+    }
+
+    [Fact]
+    public void ApplySanction_TemporaryAccountSanction_SuspendsTheAccount()
+    {
+        Account account = CreateActiveAccount();
+        var sanction = new Sanction(account.AccountId, SanctionScope.Account, _now.AddDays(7));
+
+        account.ApplySanction(sanction);
+
+        Assert.Equal(AccountStatus.Suspended, account.AccountStatus);
+    }
+
+    [Fact]
+    public void ApplySanction_PermanentAccountSanction_BansTheAccount()
+    {
+        Account account = CreateActiveAccount();
+        var sanction = new Sanction(account.AccountId, SanctionScope.Account, null);
+
+        account.ApplySanction(sanction);
+
+        Assert.Equal(AccountStatus.Banned, account.AccountStatus);
+    }
+
+    [Fact]
+    public void LiftSuspension_ActiveAccount_ThrowsInvalidOperationException()
+    {
+        Account account = CreateActiveAccount();
+
+        Action liftSuspension = account.LiftSuspension;
+
+        Assert.Throws<InvalidOperationException>(liftSuspension);
     }
 
     [Fact]

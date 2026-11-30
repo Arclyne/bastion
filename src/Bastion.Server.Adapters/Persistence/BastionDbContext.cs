@@ -41,6 +41,10 @@ public sealed class BastionDbContext : DbContext
 
     public DbSet<Sanction> Sanctions => Set<Sanction>();
 
+    public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<ModerationLogEntry> ModerationLogEntries => Set<ModerationLogEntry>();
+
     public DbSet<BannedWord> BannedWords => Set<BannedWord>();
 
     public DbSet<Message> Messages => Set<Message>();

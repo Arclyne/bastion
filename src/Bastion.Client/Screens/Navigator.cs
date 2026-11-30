@@ -17,6 +17,7 @@ using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Registration;
+using Bastion.Client.Screens.Reports;
 using log4net;
 
 namespace Bastion.Client.Screens;
@@ -186,6 +187,7 @@ public sealed class Navigator : INavigator, IDisposable
             Leaderboard = leaderboardViewModel,
             PlayerCard = playerCardViewModel,
             MatchHistory = matchHistoryViewModel,
+            ReportDialog = new ReportDialogViewModel(session, _connection.Reports),
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
@@ -272,6 +274,7 @@ public sealed class Navigator : INavigator, IDisposable
         {
             Connection = matchConnectionViewModel,
             Draw = matchDrawViewModel,
+            ReportDialog = new ReportDialogViewModel(joinedMatch.Session, _connection.Reports),
         };
     }
 

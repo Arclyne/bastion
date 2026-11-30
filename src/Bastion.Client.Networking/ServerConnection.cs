@@ -12,6 +12,7 @@ using Bastion.Client.Networking.PrivateChat;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts;
 using Bastion.Contracts.Accounts;
@@ -24,6 +25,7 @@ using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.PrivateChat;
 using Bastion.Contracts.Profiles;
 using Bastion.Contracts.Registrations;
+using Bastion.Contracts.Reports;
 using Bastion.Contracts.Rooms;
 
 namespace Bastion.Client.Networking;
@@ -44,6 +46,7 @@ public sealed class ServerConnection : IDisposable
     private readonly ServiceChannel<IRoomInvitationService> _roomInvitationChannel;
     private readonly ServiceChannel<ILeaderboardService> _leaderboardChannel;
     private readonly ServiceChannel<IRegistrationService> _registrationChannel;
+    private readonly ServiceChannel<IReportService> _reportChannel;
     private readonly SessionChannelFactory _sessionChannelFactory;
     private readonly NotificationClient _notifications;
 
@@ -66,6 +69,7 @@ public sealed class ServerConnection : IDisposable
         _roomInvitationChannel = new ServiceChannel<IRoomInvitationService>(EndpointCatalog.RoomInvitationsPath);
         _leaderboardChannel = new ServiceChannel<ILeaderboardService>(EndpointCatalog.LeaderboardPath);
         _registrationChannel = new ServiceChannel<IRegistrationService>(EndpointCatalog.RegistrationsPath);
+        _reportChannel = new ServiceChannel<IReportService>(EndpointCatalog.ReportsPath);
         var notificationCallback = new NotificationCallback();
         _sessionChannelFactory = new SessionChannelFactory(notificationCallback);
         _notifications = new NotificationClient(notificationCallback, _sessionChannelFactory, timeProvider);
@@ -84,6 +88,7 @@ public sealed class ServerConnection : IDisposable
         RoomInvitations = new RoomInvitationClient(_roomInvitationChannel, _notifications);
         Leaderboard = new LeaderboardClient(_leaderboardChannel);
         Registrations = new RegistrationClient(_registrationChannel);
+        Reports = new ReportClient(_reportChannel);
     }
 
     public IAccountClient Accounts { get; }
@@ -116,6 +121,8 @@ public sealed class ServerConnection : IDisposable
 
     public IRegistrationClient Registrations { get; }
 
+    public IReportClient Reports { get; }
+
     public void Dispose()
     {
         _notifications.Dispose();
@@ -133,6 +140,7 @@ public sealed class ServerConnection : IDisposable
         _matchHistoryChannel.Dispose();
         _leaderboardChannel.Dispose();
         _registrationChannel.Dispose();
+        _reportChannel.Dispose();
         _accountChannel.Dispose();
     }
 }

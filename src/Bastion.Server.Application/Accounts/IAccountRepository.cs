@@ -28,5 +28,7 @@ public interface IAccountRepository
 
     int TakeNextGuestNumber();
 
+    void LockForUpdate(int accountId);
+
     void Add(Account account);
 }

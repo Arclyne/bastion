@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Moderation;
 using Bastion.Domain.Profiles;
 
 namespace Bastion.Domain.Accounts;
@@ -146,6 +147,33 @@ public class Account
         if (AccountStatus != AccountStatus.Pending)
         {
             throw new InvalidOperationException("Only a pending account can be activated.");
+        }
+
+        AccountStatus = AccountStatus.Active;
+    }
+
+    public void ApplySanction(Sanction sanction)
+    {
+        ArgumentNullException.ThrowIfNull(sanction);
+
+        if (sanction.AccountId != AccountId)
+        {
+            throw new ArgumentException("The sanction belongs to another account.", nameof(sanction));
+        }
+
+        if (sanction.Scope != SanctionScope.Account)
+        {
+            return;
+        }
+
+        AccountStatus = sanction.IsPermanent() ? AccountStatus.Banned : AccountStatus.Suspended;
+    }
+
+    public void LiftSuspension()
+    {
+        if (AccountStatus != AccountStatus.Suspended)
+        {
+            throw new InvalidOperationException("Only a suspended account can have its suspension lifted.");
         }
 
         AccountStatus = AccountStatus.Active;

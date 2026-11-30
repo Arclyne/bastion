@@ -26,6 +26,10 @@ public interface IUnitOfWork
 
     ISanctionRepository Sanctions { get; }
 
+    IReportRepository Reports { get; }
+
+    IModerationLogRepository ModerationLogs { get; }
+
     IBannedWordRepository BannedWords { get; }
 
     IMessageRepository Messages { get; }

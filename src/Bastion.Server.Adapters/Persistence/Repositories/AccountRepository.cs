@@ -118,6 +118,15 @@ public sealed class AccountRepository : IAccountRepository
         return guestNumber;
     }
 
+    public void LockForUpdate(int accountId)
+    {
+        IQueryable<int> lockedAccountIds = _context.Database.SqlQuery<int>(
+            $"SELECT AccountId AS Value FROM dbo.Account WITH (UPDLOCK, ROWLOCK) WHERE AccountId = {accountId}");
+        _ = lockedAccountIds
+            .AsEnumerable()
+            .Single();
+    }
+
     public void Add(Account account)
     {
         ArgumentNullException.ThrowIfNull(account);

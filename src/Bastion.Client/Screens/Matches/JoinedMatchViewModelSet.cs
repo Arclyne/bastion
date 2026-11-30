@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Screens.Reports;
 
 namespace Bastion.Client.Screens.Matches;
 
@@ -27,4 +28,6 @@ public sealed record JoinedMatchViewModelSet
     public required MatchConnectionViewModel Connection { get; init; }
 
     public required MatchDrawViewModel Draw { get; init; }
+
+    public required ReportDialogViewModel ReportDialog { get; init; }
 }

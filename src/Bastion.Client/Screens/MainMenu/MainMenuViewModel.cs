@@ -15,6 +15,7 @@ using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Settings;
+using Bastion.Client.Screens.Reports;
 using Gum.Mvvm;
 using log4net;
 
@@ -68,6 +69,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public required PlayerCardViewModel PlayerCard { get; init; }
 
     public required MatchHistoryViewModel MatchHistory { get; init; }
+
+    public required ReportDialogViewModel ReportDialog { get; init; }
 
     public bool IsReturningToMatch
     {

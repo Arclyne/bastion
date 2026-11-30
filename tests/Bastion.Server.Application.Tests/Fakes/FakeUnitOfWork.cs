@@ -23,6 +23,8 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         FriendshipRepository = new FakeFriendshipRepository();
         FriendRequestRepository = new FakeFriendRequestRepository();
         SanctionRepository = new FakeSanctionRepository();
+        ReportRepository = new FakeReportRepository();
+        ModerationLogRepository = new FakeModerationLogRepository();
         BannedWordRepository = new FakeBannedWordRepository();
         MessageRepository = new FakeMessageRepository();
         VerificationCodeRepository = new FakeVerificationCodeRepository();
@@ -43,6 +45,10 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public FakeFriendRequestRepository FriendRequestRepository { get; }
 
     public FakeSanctionRepository SanctionRepository { get; }
+
+    public FakeReportRepository ReportRepository { get; }
+
+    public FakeModerationLogRepository ModerationLogRepository { get; }
 
     public FakeBannedWordRepository BannedWordRepository { get; }
 
@@ -77,6 +83,10 @@ public sealed class FakeUnitOfWork : IUnitOfWork
     public IFriendRequestRepository FriendRequests => FriendRequestRepository;
 
     public ISanctionRepository Sanctions => SanctionRepository;
+
+    public IReportRepository Reports => ReportRepository;
+
+    public IModerationLogRepository ModerationLogs => ModerationLogRepository;
 
     public IBannedWordRepository BannedWords => BannedWordRepository;
 

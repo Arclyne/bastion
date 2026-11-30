@@ -72,6 +72,26 @@ public sealed class TestRoomSeatViewModel : IDisposable
         Assert.Equal(RegisteredNickname, _seat.NameText);
     }
 
+    [Fact]
+    public void ShowMember_OtherPlayer_IsReportable()
+    {
+        PrivateRoomMember member = CreateMember(RegisteredNickname);
+
+        _seat.ShowMember(member, PrivateRoomSampleFactory.HostNickname, isHostView: false);
+
+        Assert.True(_seat.IsReportable);
+    }
+
+    [Fact]
+    public void ShowMember_OwnSeat_IsNotReportable()
+    {
+        PrivateRoomMember member = CreateMember(RegisteredNickname);
+
+        _seat.ShowMember(member, RegisteredNickname, isHostView: false);
+
+        Assert.False(_seat.IsReportable);
+    }
+
     private static PrivateRoomMember CreateMember(string nickname)
     {
         return new PrivateRoomMember
