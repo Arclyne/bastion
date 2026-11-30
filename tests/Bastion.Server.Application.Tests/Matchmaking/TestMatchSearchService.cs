@@ -3,6 +3,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
+using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Rooms;
@@ -24,6 +25,9 @@ public sealed class TestMatchSearchService
     private const string RoomCode = "K7MTQ3";
     private const byte PrivateRoomClockMinutes = 10;
     private const byte FourMinutes = 4;
+    private const int RivalAccountId = 8;
+    private const string RivalNickname = "leo_peon";
+    private const short StrongEloRating = 1300;
 
     private static readonly DateTime _now = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _now.Add(MatchmakingPolicy.PresenceCheckInterval);
@@ -44,7 +48,11 @@ public sealed class TestMatchSearchService
         _roomRegistry = new RoomRegistry(codeGenerator);
         var playerActivity = new PlayerActivity(_matchmakingNotifier, _matchmakingQueue, _roomRegistry);
         var playerVerifier = new MatchmakingPlayerVerifier(_sessionVerifier, playerActivity, _matchRepository);
-        _matchSearchService = new MatchSearchService(playerVerifier, _matchmakingQueue, _matchmakingNotifier);
+        _matchSearchService = new MatchSearchService(
+            playerVerifier,
+            _matchmakingQueue,
+            _matchmakingNotifier,
+            _matchRepository);
     }
 
     [Fact]
@@ -154,6 +162,24 @@ public sealed class TestMatchSearchService
         Lookup<DateTime> foundSearchStart = _matchmakingQueue.FindSearchStart(AccountId);
         DateTime searchStart = foundSearchStart.GetValue();
         Assert.Equal(_now, searchStart);
+    }
+
+    [Fact]
+    public void StartSearch_PlayerWithStoredElo_SearchesWithThatElo()
+    {
+        _matchRepository.EloRatingsByAccountId[AccountId] = StrongEloRating;
+        AddSearchingPlayer();
+        var rivalSearch = new MatchSearch(
+            RivalAccountId,
+            RivalNickname,
+            ModeStatistic.DefaultEloRating,
+            _classicChoice,
+            _now);
+        _matchmakingQueue.TryAdd(rivalSearch);
+
+        QueueReview review = _matchmakingQueue.Review(_now);
+
+        Assert.Empty(review.Pairings);
     }
 
     [Fact]

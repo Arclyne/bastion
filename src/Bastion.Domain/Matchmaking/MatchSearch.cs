@@ -8,13 +8,14 @@ public class MatchSearch
     private DateTime? _presenceRequestedAt;
     private SearchStatus _status;
 
-    public MatchSearch(int accountId, string nickname, SearchChoice choice, DateTime startedAt)
+    public MatchSearch(int accountId, string nickname, short eloRating, SearchChoice choice, DateTime startedAt)
     {
         ArgumentNullException.ThrowIfNull(nickname);
         ArgumentNullException.ThrowIfNull(choice);
 
         AccountId = accountId;
         Nickname = nickname;
+        EloRating = eloRating;
         Choice = choice;
         StartedAt = startedAt;
         _lastConfirmedAt = startedAt;
@@ -25,6 +26,8 @@ public class MatchSearch
 
     public string Nickname { get; }
 
+    public short EloRating { get; }
+
     public SearchChoice Choice { get; }
 
     public DateTime StartedAt { get; }
@@ -32,6 +35,15 @@ public class MatchSearch
     public bool IsSearching()
     {
         return _status == SearchStatus.Searching;
+    }
+
+    public bool CanFace(MatchSearch rival, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(rival);
+
+        int eloDifference = Math.Abs(EloRating - rival.EloRating);
+        int widestEloWindow = Math.Max(GetEloWindow(now), rival.GetEloWindow(now));
+        return eloDifference <= widestEloWindow;
     }
 
     public bool ShouldStartPresenceCheck(DateTime now)
@@ -74,5 +86,12 @@ public class MatchSearch
         _status = SearchStatus.Searching;
         _presenceRequestedAt = null;
         _lastConfirmedAt = now;
+    }
+
+    private int GetEloWindow(DateTime now)
+    {
+        TimeSpan elapsedTime = now - StartedAt;
+        TimeSpan waitingTime = elapsedTime > TimeSpan.Zero ? elapsedTime : TimeSpan.Zero;
+        return MatchmakingPolicy.GetEloWindow(waitingTime);
     }
 }

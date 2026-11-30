@@ -108,6 +108,16 @@ public sealed class FakeMatchRepository : IMatchRepository
         return EloRatingsByAccountId;
     }
 
+    public Lookup<short> FindEloRating(int accountId, GameModeCode code)
+    {
+        if (!EloRatingsByAccountId.TryGetValue(accountId, out short eloRating))
+        {
+            return Lookup.Missing<short>($"AccountId={accountId}; GameModeCode={code}");
+        }
+
+        return Lookup.Found(eloRating);
+    }
+
     public int SaveMatch(Match match)
     {
         if (MatchSaveFailure is not null)

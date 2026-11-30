@@ -1,6 +1,7 @@
 using System;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
+using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Tests.Fakes;
@@ -31,7 +32,7 @@ public sealed class TestMatchmakingDispatcher
         var turnOrderShuffler = new FakeTurnOrderShuffler();
         var rankedMatchCreator = new RankedMatchCreator(_matchRepository, turnOrderShuffler, _matchmakingNotifier);
         _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingQueue, _matchmakingNotifier, rankedMatchCreator);
-        var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, _classicChoice, _startedAt);
+        var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
         _matchmakingQueue.TryAdd(firstSearch);
     }
 
@@ -80,7 +81,7 @@ public sealed class TestMatchmakingDispatcher
 
     private void AddSecondSearch()
     {
-        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _classicChoice, _startedAt);
+        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
         _matchmakingQueue.TryAdd(secondSearch);
     }
 }

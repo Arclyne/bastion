@@ -53,6 +53,12 @@ public sealed class MatchRepository : IMatchRepository
         return _newContextRunner.Run(findEloRatings);
     }
 
+    public Lookup<short> FindEloRating(int accountId, GameModeCode code)
+    {
+        Func<BastionDbContext, Lookup<short>> findEloRating = context => LoadEloRating(context, accountId, code);
+        return _newContextRunner.Run(findEloRating);
+    }
+
     public int SaveMatch(Match match)
     {
         ArgumentNullException.ThrowIfNull(match);
@@ -223,6 +229,23 @@ public sealed class MatchRepository : IMatchRepository
             .Where(statistic => accountIds.Contains(statistic.AccountId))
             .Select(statistic => new KeyValuePair<int, short>(statistic.AccountId, statistic.EloRating));
         return new Dictionary<int, short>(eloRatings);
+    }
+
+    private static Lookup<short> LoadEloRating(BastionDbContext context, int accountId, GameModeCode code)
+    {
+        IQueryable<short> eloRatings = context.ModeStatistics
+            .AsNoTracking()
+            .Where(statistic => statistic.AccountId == accountId)
+            .Where(statistic => context.GameModes.Any(
+                gameMode => gameMode.GameModeId == statistic.GameModeId && gameMode.Code == code))
+            .Select(statistic => statistic.EloRating);
+        short[] foundEloRatings = [.. eloRatings.Take(1)];
+        if (foundEloRatings.Length == 0)
+        {
+            return Lookup.Missing<short>($"AccountId={accountId}; GameModeCode={code}");
+        }
+
+        return Lookup.Found(foundEloRatings[0]);
     }
 
     private static int AddMatch(BastionDbContext context, Match match)

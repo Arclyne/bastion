@@ -3,6 +3,7 @@ using Bastion.Domain.Friends;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
+using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matchmaking;
@@ -128,7 +129,7 @@ public sealed class TestFriendInvitationService
     {
         AddOnlinePlayer(HostToken, _host);
         AddOnlineFriend(FriendToken, _friend);
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _classicChoice, _now));
+        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
         RequestedInvitation invitation = CreateInvitation(FriendCode);
 
         RoomInvitationRejection? rejection = RecordInvitationRejection(HostToken, invitation);
@@ -366,7 +367,7 @@ public sealed class TestFriendInvitationService
     public void AcceptInvitation_FriendStartedSearching_RejectsSearchingMatch()
     {
         InviteFriend();
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _classicChoice, _now));
+        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
         Action accept = () => _invitationService.AcceptInvitation(FriendToken, HostNickname, _now);
 
         Exception? exception = Record.Exception(accept);

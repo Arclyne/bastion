@@ -85,7 +85,7 @@ public sealed class MatchmakingQueue : IMatchmakingQueue
         lock (_searchesLock)
         {
             List<MatchSearch> expiredSearches = RemoveExpiredSearches(now);
-            List<MatchPairing> pairings = TakePairings();
+            List<MatchPairing> pairings = TakePairings(now);
             List<PresenceRequest> presenceRequests = StartPresenceChecks(now);
             return new QueueReview(expiredSearches, pairings, presenceRequests);
         }
@@ -108,13 +108,18 @@ public sealed class MatchmakingQueue : IMatchmakingQueue
         }
     }
 
-    private List<MatchPairing> TakePairings()
+    private List<MatchPairing> TakePairings(DateTime now)
     {
-        IEnumerable<MatchPairing> completePairings = _searches.Values
+        IEnumerable<IGrouping<SearchChoice, MatchSearch>> searchesByChoice = _searches.Values
             .Where(matchSearch => matchSearch.IsSearching())
-            .GroupBy(matchSearch => matchSearch.Choice)
-            .SelectMany(PairWithinChoice);
-        List<MatchPairing> pairings = [.. completePairings];
+            .GroupBy(matchSearch => matchSearch.Choice);
+        var pairings = new List<MatchPairing>();
+        foreach (IGrouping<SearchChoice, MatchSearch> choiceSearches in searchesByChoice)
+        {
+            IEnumerable<MatchPairing> choicePairings = PairWithinChoice(choiceSearches, now);
+            pairings.AddRange(choicePairings);
+        }
+
         foreach (MatchPairing pairing in pairings)
         {
             RemoveAll(pairing.Players);
@@ -123,16 +128,52 @@ public sealed class MatchmakingQueue : IMatchmakingQueue
         return pairings;
     }
 
-    private static IEnumerable<MatchPairing> PairWithinChoice(IGrouping<SearchChoice, MatchSearch> choiceSearches)
+    private static List<MatchPairing> PairWithinChoice(IGrouping<SearchChoice, MatchSearch> choiceSearches, DateTime now)
     {
         SearchChoice choice = choiceSearches.Key;
         int playersPerMatch = MatchmakingPolicy.GetPlayersPerMatch(choice.GameModeCode);
-        IEnumerable<MatchPairing> pairings = choiceSearches
-            .OrderBy(matchSearch => matchSearch.StartedAt)
-            .Chunk(playersPerMatch)
-            .Where(players => players.Length == playersPerMatch)
-            .Select(players => new MatchPairing(choice, players));
+        IEnumerable<MatchSearch> searchesByWait = choiceSearches.OrderBy(matchSearch => matchSearch.StartedAt);
+        List<MatchSearch> waitingSearches = [.. searchesByWait];
+        var pairings = new List<MatchPairing>();
+        while (waitingSearches.Count >= playersPerMatch)
+        {
+            MatchSearch longestWaiting = waitingSearches[0];
+            waitingSearches.RemoveAt(0);
+            List<MatchSearch> players = GatherRivals(longestWaiting, waitingSearches, playersPerMatch, now);
+            if (players.Count == playersPerMatch)
+            {
+                waitingSearches.RemoveAll(players.Contains);
+                var pairing = new MatchPairing(choice, players);
+                pairings.Add(pairing);
+            }
+        }
+
         return pairings;
+    }
+
+    private static List<MatchSearch> GatherRivals(
+        MatchSearch longestWaiting,
+        IEnumerable<MatchSearch> candidates,
+        int playersPerMatch,
+        DateTime now)
+    {
+        List<MatchSearch> players = [longestWaiting];
+        IEnumerable<MatchSearch> closestCandidates = candidates
+            .OrderBy(candidate => Math.Abs(candidate.EloRating - longestWaiting.EloRating));
+        foreach (MatchSearch candidate in closestCandidates)
+        {
+            if (players.Count == playersPerMatch)
+            {
+                break;
+            }
+
+            if (players.TrueForAll(player => player.CanFace(candidate, now)))
+            {
+                players.Add(candidate);
+            }
+        }
+
+        return players;
     }
 
     private List<PresenceRequest> StartPresenceChecks(DateTime now)
