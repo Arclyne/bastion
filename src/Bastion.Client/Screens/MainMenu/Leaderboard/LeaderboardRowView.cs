@@ -52,9 +52,9 @@ public sealed class LeaderboardRowView : Panel
         contentStackPanel.X = PanelMetrics.RowContentPaddingX;
         Label eloLabel = CreateElo(row);
         Button profileButton = CreateProfileButton();
-        AddChild(profileButton);
         AddChild(contentStackPanel);
         AddChild(eloLabel);
+        AddChild(profileButton);
     }
 
     public static VisualTemplate CreateTemplate(LeaderboardViewModel leaderboard)
