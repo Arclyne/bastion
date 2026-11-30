@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.GameModes;
 using Bastion.Server.Application.GameModes;
+using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Adapters.Persistence.Repositories;
 
@@ -23,5 +25,14 @@ public sealed class GameModeRepository : IGameModeRepository
             .OrderBy(gameMode => gameMode.GameModeId)
             .Select(gameMode => gameMode.GameModeId);
         return [.. activeGameModeIds];
+    }
+
+    public IReadOnlyList<GameMode> ListActiveGameModes()
+    {
+        IQueryable<GameMode> activeGameModes = _context.GameModes
+            .AsNoTracking()
+            .Where(gameMode => gameMode.IsActive)
+            .OrderBy(gameMode => gameMode.GameModeId);
+        return [.. activeGameModes];
     }
 }

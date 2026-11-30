@@ -7,6 +7,8 @@ public interface IModeStatisticRepository
 {
     void Add(ModeStatistic modeStatistic);
 
+    IReadOnlyList<ModeStatistic> ListByAccount(int accountId);
+
     int CountQualified(RankingFilter filter);
 
     IReadOnlyList<ModeStatistic> ListQualifiedPage(RankingFilter filter, int skippedCount, int pageSize);

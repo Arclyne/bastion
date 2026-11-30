@@ -11,6 +11,7 @@ using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Matches;
@@ -156,16 +157,23 @@ public sealed class Navigator : INavigator, IDisposable
             _localServices.Clipboard,
             _localServices.TimeProvider);
         var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
-        var settingsViewModel = new SettingsViewModel(session, _connection.AccountSettings, _connection.TwoFactor);
+        var settingsServices = new SettingsServices(
+            _connection.AccountSettings,
+            _connection.TwoFactor,
+            _connection.Profiles);
+        var settingsViewModel = new SettingsViewModel(session, settingsServices);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
+        var playerCardViewModel = new PlayerCardViewModel(session, _connection.Profiles, settingsViewModel.ProfileEdit);
+        playerCardViewModel.SessionEnded += HandleSessionExpired;
         var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
         {
             PrivateRoom = privateRoomViewModel,
             Settings = settingsViewModel,
             Leaderboard = leaderboardViewModel,
+            PlayerCard = playerCardViewModel,
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);

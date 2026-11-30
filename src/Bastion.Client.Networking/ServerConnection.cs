@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.PrivateChat;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Networking.Rooms;
@@ -18,6 +19,7 @@ using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Matches;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.PrivateChat;
+using Bastion.Contracts.Profiles;
 using Bastion.Contracts.Registrations;
 using Bastion.Contracts.Rooms;
 
@@ -28,6 +30,7 @@ public sealed class ServerConnection : IDisposable
     private readonly ServiceChannel<IAccountService> _accountChannel;
     private readonly ServiceChannel<ITwoFactorService> _twoFactorChannel;
     private readonly ServiceChannel<IAccountSettingsService> _accountSettingsChannel;
+    private readonly ServiceChannel<IProfileService> _profileChannel;
     private readonly ServiceChannel<IChatService> _chatChannel;
     private readonly ServiceChannel<IMatchmakingService> _matchmakingChannel;
     private readonly ServiceChannel<IMatchService> _matchChannel;
@@ -46,6 +49,7 @@ public sealed class ServerConnection : IDisposable
         _accountChannel = new ServiceChannel<IAccountService>(EndpointCatalog.AccountsPath);
         _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
         _accountSettingsChannel = new ServiceChannel<IAccountSettingsService>(EndpointCatalog.AccountSettingsPath);
+        _profileChannel = new ServiceChannel<IProfileService>(EndpointCatalog.ProfilesPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);
         _matchmakingChannel = new ServiceChannel<IMatchmakingService>(EndpointCatalog.MatchmakingPath);
         _matchChannel = new ServiceChannel<IMatchService>(EndpointCatalog.MatchesPath);
@@ -60,6 +64,7 @@ public sealed class ServerConnection : IDisposable
         Accounts = new AccountClient(_accountChannel);
         TwoFactor = new TwoFactorClient(_twoFactorChannel);
         AccountSettings = new AccountSettingsClient(_accountSettingsChannel);
+        Profiles = new ProfileClient(_profileChannel);
         Notifications = _notifications;
         Chat = new ChatClient(_chatChannel, _notifications);
         Matchmaking = new MatchmakingClient(_matchmakingChannel, _notifications);
@@ -76,6 +81,8 @@ public sealed class ServerConnection : IDisposable
     public ITwoFactorClient TwoFactor { get; }
 
     public IAccountSettingsClient AccountSettings { get; }
+
+    public IProfileClient Profiles { get; }
 
     public INotificationClient Notifications { get; }
 
@@ -107,6 +114,7 @@ public sealed class ServerConnection : IDisposable
         _roomChannel.Dispose();
         _twoFactorChannel.Dispose();
         _accountSettingsChannel.Dispose();
+        _profileChannel.Dispose();
         _leaderboardChannel.Dispose();
         _registrationChannel.Dispose();
         _accountChannel.Dispose();

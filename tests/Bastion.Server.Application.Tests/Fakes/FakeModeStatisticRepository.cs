@@ -27,6 +27,14 @@ public sealed class FakeModeStatisticRepository : IModeStatisticRepository
         ModeStatistics.Add(modeStatistic);
     }
 
+    public IReadOnlyList<ModeStatistic> ListByAccount(int accountId)
+    {
+        IEnumerable<ModeStatistic> accountStatistics = ModeStatistics
+            .Where(statistic => statistic.AccountId == accountId)
+            .OrderBy(statistic => statistic.GameModeId);
+        return [.. accountStatistics];
+    }
+
     public void AddQualifiedStatistic(ModeStatistic statistic)
     {
         _qualifiedStatistics.Add(statistic);

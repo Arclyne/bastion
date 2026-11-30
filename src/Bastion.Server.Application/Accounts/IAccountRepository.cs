@@ -10,6 +10,8 @@ public interface IAccountRepository
 
     Lookup<Account> FindById(int accountId);
 
+    Lookup<Account> FindByNickname(string nickname);
+
     Lookup<PlayerIdentity> FindPlayerIdentity(int accountId);
 
     Lookup<PlayerIdentity> FindPlayerIdentityByFriendCode(string friendCode);

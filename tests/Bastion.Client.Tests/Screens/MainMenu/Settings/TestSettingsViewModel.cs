@@ -20,12 +20,14 @@ public sealed class TestSettingsViewModel
 
     private readonly FakeAccountSettingsClient _accountSettings = new FakeAccountSettingsClient();
     private readonly FakeTwoFactorClient _twoFactor = new FakeTwoFactorClient();
+    private readonly FakeProfileClient _profiles = new FakeProfileClient();
     private readonly SettingsViewModel _viewModel;
 
     public TestSettingsViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _viewModel = new SettingsViewModel(session, _accountSettings, _twoFactor);
+        var services = new SettingsServices(_accountSettings, _twoFactor, _profiles);
+        _viewModel = new SettingsViewModel(session, services);
     }
 
     [Fact]

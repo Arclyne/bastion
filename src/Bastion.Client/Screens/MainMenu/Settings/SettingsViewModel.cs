@@ -21,21 +21,20 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     private readonly LoggedInSession _session;
     private readonly IAccountSettingsClient _accountSettings;
 
-    public SettingsViewModel(
-        LoggedInSession session,
-        IAccountSettingsClient accountSettings,
-        ITwoFactorClient twoFactor)
+    public SettingsViewModel(LoggedInSession session, SettingsServices services)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(accountSettings);
-        ArgumentNullException.ThrowIfNull(twoFactor);
+        ArgumentNullException.ThrowIfNull(services);
 
         _session = session;
-        _accountSettings = accountSettings;
-        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
-        PasswordChange = new PasswordChangeViewModel(session, accountSettings);
+        _accountSettings = services.AccountSettings;
+        TwoFactor = new TwoFactorSettingsViewModel(session, services.TwoFactor);
+        PasswordChange = new PasswordChangeViewModel(session, services.AccountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
         PasswordChange.SessionEnded += HandleSessionEnded;
+        ProfileEdit = new ProfileEditViewModel(session, services.Profiles);
+        ProfileEdit.ProfileSaved += HandleProfileSaved;
+        ProfileEdit.SessionEnded += HandleSessionEnded;
         NoticeMessage = string.Empty;
     }
 
@@ -46,6 +45,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     public TwoFactorSettingsViewModel TwoFactor { get; }
 
     public PasswordChangeViewModel PasswordChange { get; }
+
+    public ProfileEditViewModel ProfileEdit { get; }
 
     public string Nickname => _session.Nickname;
 
@@ -70,7 +71,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsLoggingOut))]
     public bool IsIdle => !IsLoggingOut;
 
-    public bool HasOpenDialog => IsLogoutDialogOpen || PasswordChange.IsOpen || TwoFactor.IsDialogOpen;
+    public bool HasOpenDialog =>
+        IsLogoutDialogOpen || PasswordChange.IsOpen || TwoFactor.IsDialogOpen || ProfileEdit.IsOpen;
 
     public NoticeTone NoticeTone
     {
@@ -103,6 +105,12 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     {
         ClearNotice();
         PasswordChange.Open();
+    }
+
+    public async Task OpenProfileEdit()
+    {
+        ClearNotice();
+        await ProfileEdit.Open();
     }
 
     public void BeginTwoFactorChange()
@@ -184,6 +192,18 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
             return;
         }
 
+        if (ProfileEdit.IsDiscardDialogOpen)
+        {
+            ProfileEdit.KeepEditing();
+            return;
+        }
+
+        if (ProfileEdit.IsOpen)
+        {
+            ProfileEdit.Cancel();
+            return;
+        }
+
         if (!TwoFactor.IsDialogOpen)
         {
             throw new InvalidOperationException("Settings has no open dialog to close.");
@@ -206,6 +226,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     {
         PasswordChange.PasswordChanged -= HandlePasswordChanged;
         PasswordChange.SessionEnded -= HandleSessionEnded;
+        ProfileEdit.ProfileSaved -= HandleProfileSaved;
+        ProfileEdit.SessionEnded -= HandleSessionEnded;
         TwoFactor.Dispose();
     }
 
@@ -213,6 +235,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     {
         IsLogoutDialogOpen = false;
         PasswordChange.Close();
+        ProfileEdit.Close();
         TwoFactor.Close();
         ClearNotice();
         IsOpen = false;
@@ -237,6 +260,12 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         }
 
         return string.Format(CultureInfo.CurrentCulture, Strings.PasswordChangeSucceededFormat, closedSessionCount);
+    }
+
+    private void HandleProfileSaved(object? sender, EventArgs e)
+    {
+        NoticeMessage = Strings.ProfileEditSaved;
+        NoticeTone = NoticeTone.Success;
     }
 
     private void HandleSessionEnded(object? sender, EventArgs e)

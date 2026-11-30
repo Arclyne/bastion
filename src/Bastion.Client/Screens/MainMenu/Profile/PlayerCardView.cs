@@ -1,0 +1,298 @@
+using System;
+using Bastion.Client.Controls;
+using Bastion.Client.Localization;
+using Bastion.Client.Theme;
+using Gum.DataTypes;
+using Gum.Forms.Controls;
+using Gum.GueDeriving;
+using log4net;
+
+namespace Bastion.Client.Screens.MainMenu.Profile;
+
+public sealed class PlayerCardView : DialogCard
+{
+    private const float CardWidth = 560;
+    private const float ContentWidth = CardWidth - (DialogMetrics.PaddingX * HorizontalSideCount);
+    private const float AvatarSize = 76;
+    private const float AvatarRingWidth = 4;
+    private const float HeaderSpacing = 16;
+    private const float HeaderTextSpacing = 6;
+    private const float CloseButtonSize = 40;
+    private const float ChipHeight = 26;
+    private const float ChipPaddingX = 13;
+    private const float ChipRadius = 13;
+    private const float ChipBorderWidth = 1.8f;
+    private const float ChipSpacing = 6;
+    private const float TileSpacing = 10;
+    private const int TilesPerRow = 3;
+    private const int TileGapsPerRow = TilesPerRow - OneTile;
+    private const int OneTile = 1;
+    private const float TileWidth = (ContentWidth - (TileSpacing * TileGapsPerRow)) / TilesPerRow;
+    private const float TilePaddingX = 12;
+    private const float TilePaddingY = 10;
+    private const float TileTextWidth = TileWidth - (TilePaddingX * HorizontalSideCount);
+    private const float TileTextSpacing = 6;
+    private const float TileRadius = 14;
+    private const float SurfaceBorderWidth = 1.5f;
+    private const float NotePaddingX = 18;
+    private const float NotePaddingY = 16;
+    private const float NoteTextWidth = ContentWidth - (NotePaddingX * HorizontalSideCount);
+    private const float NoteTextSpacing = 10;
+    private const float NoteRadius = 18;
+    private const float EditButtonWidth = 180;
+    private const float FitToChildren = 0;
+    private const int HorizontalSideCount = 2;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardView));
+
+    private readonly PlayerCardViewModel _viewModel;
+
+    public PlayerCardView(PlayerCardViewModel viewModel)
+    {
+        ArgumentNullException.ThrowIfNull(viewModel);
+
+        _viewModel = viewModel;
+        BindingContext = viewModel;
+        Width = CardWidth;
+        Anchor(Gum.Wireframe.Anchor.Center);
+        Panel headerPanel = CreateHeader();
+        StackPanel chipsStackPanel = CreateLinkChips();
+        NoticeBox noticeBox = CreateNotice();
+        Label loadingLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.PlayerCardLoading),
+            nameof(PlayerCardViewModel.IsWaitingForProfile),
+            TextStyleCatalog.Hint);
+        StackPanel tilesStackPanel = CreateModeTiles();
+        Panel ownNotePanel = CreateNote(CreateOwnNoteText(), nameof(PlayerCardViewModel.AreRecordsShown));
+        Panel guestNotePanel = CreateNote(CreateGuestNoteText(), nameof(PlayerCardViewModel.IsGuestNoteShown));
+        Button editButton = CreateEditButton();
+        Content.AddChild(headerPanel);
+        Content.AddChild(chipsStackPanel);
+        Content.AddChild(noticeBox);
+        Content.AddChild(loadingLabel);
+        Content.AddChild(tilesStackPanel);
+        Content.AddChild(ownNotePanel);
+        Content.AddChild(guestNotePanel);
+        Content.AddChild(editButton);
+    }
+
+    private Panel CreateHeader()
+    {
+        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.Accent, AvatarRingWidth);
+        Label iconLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(PlayerCardViewModel.IconText),
+            TextStyleCatalog.IdentityName);
+        ViewFactory.CenterHorizontally(iconLabel);
+        ViewFactory.CenterVertically(iconLabel);
+        avatarPanel.AddChild(iconLabel);
+        Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(PlayerCardViewModel.Nickname),
+            TextStyleCatalog.RoomTitle);
+        ViewFactory.CenterVertically(nicknameLabel);
+        var identityStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = HeaderSpacing,
+        };
+        identityStackPanel.AddChild(avatarPanel);
+        identityStackPanel.AddChild(nicknameLabel);
+        Button closeButton = ViewFactory.CreateButton(
+            nameof(Strings.PlayerCardCloseButton),
+            CloseButtonSize,
+            CloseButtonSize);
+        ButtonSkin.CreateAndAttach(closeButton, ButtonLookCatalog.Pill);
+        closeButton.Anchor(Gum.Wireframe.Anchor.TopRight);
+        closeButton.Click += HandleCloseClick;
+        var headerPanel = new Panel
+        {
+            Height = FitToChildren,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        ViewFactory.SetFixedWidth(headerPanel, ContentWidth);
+        headerPanel.AddChild(identityStackPanel);
+        headerPanel.AddChild(closeButton);
+        return headerPanel;
+    }
+
+    private void HandleCloseClick(object? sender, EventArgs e)
+    {
+        _viewModel.Close();
+    }
+
+    private StackPanel CreateLinkChips()
+    {
+        var chipsStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ChipSpacing,
+        };
+        chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasLinks));
+        foreach (LinkChipViewModel linkChip in _viewModel.LinkChips)
+        {
+            Panel chipPanel = CreateLinkChip(linkChip);
+            chipsStackPanel.AddChild(chipPanel);
+        }
+
+        return chipsStackPanel;
+    }
+
+    private static Panel CreateLinkChip(LinkChipViewModel linkChip)
+    {
+        var chipPanel = new Panel
+        {
+            Width = ChipPaddingX,
+            WidthUnits = DimensionUnitType.RelativeToChildren,
+            Height = ChipHeight,
+            HeightUnits = DimensionUnitType.Absolute,
+            BindingContext = linkChip,
+        };
+        chipPanel.SetBinding(nameof(IsVisible), nameof(LinkChipViewModel.IsShown));
+        RectangleRuntime background = ShapeFactory.CreateRounded(Palette.White, ChipRadius);
+        background.StrokeColor = Palette.BorderStrong;
+        background.StrokeWidth = ChipBorderWidth;
+        ShapeFactory.InsertBehindContent(chipPanel.Visual, background);
+        Label textLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(LinkChipViewModel.Text),
+            TextStyleCatalog.ChatAuthor);
+        ViewFactory.CenterVertically(textLabel);
+        textLabel.X = ChipPaddingX;
+        chipPanel.AddChild(textLabel);
+        return chipPanel;
+    }
+
+    private static NoticeBox CreateNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth);
+        noticeBox.SetBinding(nameof(NoticeBox.Tone), nameof(PlayerCardViewModel.NoticeTone));
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(PlayerCardViewModel.NoticeMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasNotice));
+        return noticeBox;
+    }
+
+    private StackPanel CreateModeTiles()
+    {
+        var tilesStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = TileSpacing,
+        };
+        tilesStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.AreRecordsShown));
+        foreach (ModeTileViewModel modeTile in _viewModel.ModeTiles)
+        {
+            Panel tilePanel = CreateModeTile(modeTile);
+            tilesStackPanel.AddChild(tilePanel);
+        }
+
+        return tilesStackPanel;
+    }
+
+    private static Panel CreateModeTile(ModeTileViewModel modeTile)
+    {
+        Label titleLabel = ViewFactory.CreateLabel(modeTile.TitleKey, TextStyleCatalog.FieldLabel, TileTextWidth);
+        Label eloLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(ModeTileViewModel.EloText),
+            TextStyleCatalog.LeaderboardTitle);
+        Label summaryLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(ModeTileViewModel.SummaryText),
+            TextStyleCatalog.IdentityDetail,
+            TileTextWidth);
+        var textStackPanel = new StackPanel
+        {
+            X = TilePaddingX,
+            Y = TilePaddingY,
+            Spacing = TileTextSpacing,
+        };
+        textStackPanel.AddChild(titleLabel);
+        textStackPanel.AddChild(eloLabel);
+        textStackPanel.AddChild(summaryLabel);
+        var tilePanel = new Panel
+        {
+            Width = TileWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = TilePaddingY,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+            BindingContext = modeTile,
+        };
+        tilePanel.SetBinding(nameof(IsVisible), nameof(ModeTileViewModel.IsShown));
+        RectangleRuntime background = ShapeFactory.CreateRounded(Palette.White, TileRadius);
+        background.StrokeColor = Palette.Border;
+        background.StrokeWidth = SurfaceBorderWidth;
+        ShapeFactory.InsertBehindContent(tilePanel.Visual, background);
+        tilePanel.AddChild(textStackPanel);
+        return tilePanel;
+    }
+
+    private static StackPanel CreateOwnNoteText()
+    {
+        Label titleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PlayerCardOwnViewTitle),
+            TextStyleCatalog.SectionLabel,
+            NoteTextWidth);
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PlayerCardOwnViewDetail),
+            TextStyleCatalog.DialogMessage,
+            NoteTextWidth);
+        var noteStackPanel = new StackPanel
+        {
+            Spacing = NoteTextSpacing,
+        };
+        noteStackPanel.AddChild(titleLabel);
+        noteStackPanel.AddChild(detailLabel);
+        return noteStackPanel;
+    }
+
+    private static StackPanel CreateGuestNoteText()
+    {
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PlayerCardGuestDetail),
+            TextStyleCatalog.DialogMessage,
+            NoteTextWidth);
+        var noteStackPanel = new StackPanel();
+        noteStackPanel.AddChild(detailLabel);
+        return noteStackPanel;
+    }
+
+    private static Panel CreateNote(StackPanel noteStackPanel, string visibilityProperty)
+    {
+        noteStackPanel.X = NotePaddingX;
+        noteStackPanel.Y = NotePaddingY;
+        var notePanel = new Panel
+        {
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = NotePaddingY,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
+        };
+        notePanel.SetBinding(nameof(IsVisible), visibilityProperty);
+        RectangleRuntime background = ShapeFactory.CreateRounded(Palette.White, NoteRadius);
+        background.StrokeColor = Palette.Border;
+        background.StrokeWidth = SurfaceBorderWidth;
+        ShapeFactory.InsertBehindContent(notePanel.Visual, background);
+        notePanel.AddChild(noteStackPanel);
+        return notePanel;
+    }
+
+    private Button CreateEditButton()
+    {
+        Button editButton = ViewFactory.CreateButton(
+            nameof(Strings.SettingsEditProfileButton),
+            EditButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(editButton, ButtonLookCatalog.Primary);
+        editButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.CanEditProfile));
+        editButton.Click += HandleEditClick;
+        return editButton;
+    }
+
+    private async void HandleEditClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.EditProfile();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile editor could not be opened because the connection is closed.", ex);
+        }
+    }
+}

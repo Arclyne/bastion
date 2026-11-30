@@ -43,7 +43,7 @@ public sealed class FriendRequestService : IFriendRequestService
             return [];
         }
 
-        FriendRelationshipResolver resolver = CreateRelationshipResolver(player.AccountId, now);
+        var resolver = FriendRelationshipResolver.Load(_unitOfWork, player.AccountId, now);
         IEnumerable<PlayerSearchResult> results = foundPlayers
             .Select(found => new PlayerSearchResult(found, resolver.Resolve(found.AccountId)));
         return [.. results];
@@ -142,15 +142,6 @@ public sealed class FriendRequestService : IFriendRequestService
         ConnectedPlayer requester = _sessionVerifier.Verify(sessionToken, now);
         PlayerIdentity recipient = FindPlayerByCode(recipientFriendCode);
         RemoveRequest(requester.AccountId, recipient.AccountId, now);
-    }
-
-    private FriendRelationshipResolver CreateRelationshipResolver(int accountId, DateTime now)
-    {
-        IReadOnlyList<int> friendAccountIds = _unitOfWork.Friendships.ListFriendAccountIds(accountId);
-        IReadOnlyList<FriendRequest> involvedRequests = _unitOfWork.FriendRequests.ListInvolving(accountId);
-        IEnumerable<FriendRequest> unexpiredRequests = involvedRequests.Where(request => !request.IsExpiredAt(now));
-        List<FriendRequest> pendingRequests = [.. unexpiredRequests];
-        return new FriendRelationshipResolver(accountId, friendAccountIds, pendingRequests);
     }
 
     private PlayerIdentity FindPlayerByCode(string friendCode)
