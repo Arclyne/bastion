@@ -5308,6 +5308,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Tell us what happened (optional).
+        /// </summary>
+        internal static string ReportDescriptionPlaceholder {
+            get {
+                return ResourceManager.GetString("ReportDescriptionPlaceholder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to {0} / {1}.
         /// </summary>
         internal static string ReportCounterFormat {
