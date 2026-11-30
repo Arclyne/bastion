@@ -114,9 +114,6 @@
   <data name="MainMenuFindMatch" xml:space="preserve">
     <value>Find a match</value>
   </data>
-  <data name="MainMenuFindMatchDetail" xml:space="preserve">
-    <value>Classic 9×9 · 5 min</value>
-  </data>
   <data name="MainMenuPrivateMatch" xml:space="preserve">
     <value>Private match</value>
   </data>
@@ -458,6 +455,18 @@
   </data>
   <data name="MatchSearchUnfinishedMatch" xml:space="preserve">
     <value>You already have a match in progress.</value>
+  </data>
+  <data name="MatchSearchChoiceTitle" xml:space="preserve">
+    <value>Find a ranked match</value>
+  </data>
+  <data name="MatchSearchChoiceFormat" xml:space="preserve">
+    <value>{0} {1}×{1} · {2} min</value>
+  </data>
+  <data name="MatchSearchConfirm" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="MatchSearchInvalidChoice" xml:space="preserve">
+    <value>That mode or clock is not available. Choose another one.</value>
   </data>
   <data name="MatchSearchInRoom" xml:space="preserve">
     <value>Leave your private room before searching for a match.</value>

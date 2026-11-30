@@ -112,16 +112,26 @@ public sealed class MatchmakingQueue : IMatchmakingQueue
     {
         IEnumerable<MatchPairing> completePairings = _searches.Values
             .Where(matchSearch => matchSearch.IsSearching())
-            .OrderBy(matchSearch => matchSearch.StartedAt)
-            .Chunk(MatchmakingPolicy.PlayersPerMatch)
-            .Where(players => players.Length == MatchmakingPolicy.PlayersPerMatch)
-            .Select(players => new MatchPairing(players));
+            .GroupBy(matchSearch => matchSearch.Choice)
+            .SelectMany(PairWithinChoice);
         List<MatchPairing> pairings = [.. completePairings];
         foreach (MatchPairing pairing in pairings)
         {
             RemoveAll(pairing.Players);
         }
 
+        return pairings;
+    }
+
+    private static IEnumerable<MatchPairing> PairWithinChoice(IGrouping<SearchChoice, MatchSearch> choiceSearches)
+    {
+        SearchChoice choice = choiceSearches.Key;
+        int playersPerMatch = MatchmakingPolicy.GetPlayersPerMatch(choice.GameModeCode);
+        IEnumerable<MatchPairing> pairings = choiceSearches
+            .OrderBy(matchSearch => matchSearch.StartedAt)
+            .Chunk(playersPerMatch)
+            .Where(players => players.Length == playersPerMatch)
+            .Select(players => new MatchPairing(choice, players));
         return pairings;
     }
 

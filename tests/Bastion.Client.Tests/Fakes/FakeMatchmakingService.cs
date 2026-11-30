@@ -7,8 +7,11 @@ public sealed class FakeMatchmakingService : IMatchmakingService
 {
     public Exception? Failure { get; set; }
 
-    public void StartSearch(string? sessionToken)
+    public SearchOptions? StartedOptions { get; private set; }
+
+    public void StartSearch(string? sessionToken, SearchOptions? options)
     {
+        StartedOptions = options;
         ThrowFailure();
     }
 

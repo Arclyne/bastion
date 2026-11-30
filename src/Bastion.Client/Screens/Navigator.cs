@@ -203,6 +203,7 @@ public sealed class Navigator : INavigator, IDisposable
         var matchSearchViewModel = new MatchSearchViewModel(
             session,
             _connection.Matchmaking,
+            _localServices.SearchChoices,
             _localServices.TimeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
         _shownMatchSearch = matchSearchViewModel;

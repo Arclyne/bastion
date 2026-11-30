@@ -1417,15 +1417,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Classic 9×9 · 5 min.
-        /// </summary>
-        internal static string MainMenuFindMatchDetail {
-            get {
-                return ResourceManager.GetString("MainMenuFindMatchDetail", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Friends.
         /// </summary>
         internal static string MainMenuFriends {
@@ -1701,6 +1692,42 @@ namespace Bastion.Client.Localization {
         internal static string MatchSearchUnfinishedMatch {
             get {
                 return ResourceManager.GetString("MatchSearchUnfinishedMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find a ranked match.
+        /// </summary>
+        internal static string MatchSearchChoiceTitle {
+            get {
+                return ResourceManager.GetString("MatchSearchChoiceTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} {1}×{1} · {2} min.
+        /// </summary>
+        internal static string MatchSearchChoiceFormat {
+            get {
+                return ResourceManager.GetString("MatchSearchChoiceFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search.
+        /// </summary>
+        internal static string MatchSearchConfirm {
+            get {
+                return ResourceManager.GetString("MatchSearchConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That mode or clock is not available. Choose another one..
+        /// </summary>
+        internal static string MatchSearchInvalidChoice {
+            get {
+                return ResourceManager.GetString("MatchSearchInvalidChoice", resourceCulture);
             }
         }
         

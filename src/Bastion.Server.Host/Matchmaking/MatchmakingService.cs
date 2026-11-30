@@ -1,6 +1,7 @@
 using System;
 using System.Data.Common;
 using Bastion.Contracts.Matchmaking;
+using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
@@ -32,10 +33,11 @@ public sealed class MatchmakingService : IMatchmakingService
     }
 
     /// <inheritdoc/>
-    public void StartSearch(string? sessionToken)
+    public void StartSearch(string? sessionToken, SearchOptions? options)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action startSearch = () => StartSearchInRequestScope(token);
+        SearchChoice choice = RequireChoice(options);
+        Action startSearch = () => StartSearchInRequestScope(token, choice);
         TranslateMatchmakingFailures(nameof(StartSearch), startSearch);
     }
 
@@ -53,11 +55,23 @@ public sealed class MatchmakingService : IMatchmakingService
         LogOneWayFailures(nameof(ConfirmPresence), sessionToken, confirmPresence);
     }
 
-    private void StartSearchInRequestScope(string token)
+    private static SearchChoice RequireChoice(SearchOptions? options)
+    {
+        if (options is null || !Enum.IsDefined(options.GameMode))
+        {
+            _logger.Warn("A match search arrived without a valid game mode.");
+            var invalidChoice = new SearchRejectedException(SearchRejection.InvalidChoice);
+            throw MatchmakingTranslator.ToFault(invalidChoice);
+        }
+
+        return MatchmakingTranslator.ToSearchChoice(options);
+    }
+
+    private void StartSearchInRequestScope(string token, SearchChoice choice)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
         IMatchSearchService matchSearch = scope.ServiceProvider.GetRequiredService<IMatchSearchService>();
-        matchSearch.StartSearch(token, GetUtcNow());
+        matchSearch.StartSearch(token, choice, GetUtcNow());
     }
 
     private static void TranslateMatchmakingFailures(string operationName, Action operation)

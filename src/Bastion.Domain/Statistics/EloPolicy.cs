@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Domain.Matches;
 
 namespace Bastion.Domain.Statistics;
@@ -15,9 +16,27 @@ public static class EloPolicy
 
     public static short CalculateFinalElo(short ownElo, short rivalElo, ParticipationResult result)
     {
-        double expectedScore = CalculateExpectedScore(ownElo, rivalElo);
-        double actualScore = ToScore(result);
-        double eloChange = KFactor * (actualScore - expectedScore);
+        var duel = new EloDuel(rivalElo, result);
+        return CalculateFinalElo(ownElo, [duel]);
+    }
+
+    public static short CalculateFinalElo(short ownElo, IReadOnlyCollection<EloDuel> duels)
+    {
+        ArgumentNullException.ThrowIfNull(duels);
+        if (duels.Count == 0)
+        {
+            throw new ArgumentException("At least one duel is needed to rate a player.", nameof(duels));
+        }
+
+        double duelFactor = (double)KFactor / duels.Count;
+        double eloChange = 0;
+        foreach (EloDuel duel in duels)
+        {
+            double expectedScore = CalculateExpectedScore(ownElo, duel.RivalElo);
+            double actualScore = ToScore(duel.Result);
+            eloChange += duelFactor * (actualScore - expectedScore);
+        }
+
         double roundedChange = Math.Round(eloChange, MidpointRounding.AwayFromZero);
         int wholeChange = (int)roundedChange;
         int finalEloNumber = ownElo + wholeChange;

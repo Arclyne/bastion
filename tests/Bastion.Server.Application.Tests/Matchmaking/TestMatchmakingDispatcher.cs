@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
@@ -17,6 +18,8 @@ public sealed class TestMatchmakingDispatcher
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _startedAt.Add(MatchmakingPolicy.PresenceCheckInterval);
+    private static readonly SearchChoice _classicChoice =
+        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
@@ -28,7 +31,7 @@ public sealed class TestMatchmakingDispatcher
         var turnOrderShuffler = new FakeTurnOrderShuffler();
         var rankedMatchCreator = new RankedMatchCreator(_matchRepository, turnOrderShuffler, _matchmakingNotifier);
         _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingQueue, _matchmakingNotifier, rankedMatchCreator);
-        var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, _startedAt);
+        var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, _classicChoice, _startedAt);
         _matchmakingQueue.TryAdd(firstSearch);
     }
 
@@ -77,7 +80,7 @@ public sealed class TestMatchmakingDispatcher
 
     private void AddSecondSearch()
     {
-        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _startedAt);
+        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _classicChoice, _startedAt);
         _matchmakingQueue.TryAdd(secondSearch);
     }
 }

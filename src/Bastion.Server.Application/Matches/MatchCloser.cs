@@ -265,9 +265,12 @@ public sealed class MatchCloser : IMatchCloser
     private static void RecordParticipation(Match ratedMatch, Participation participation, ModeStatistic statistic)
     {
         ParticipationResult result = participation.Result.GetValueOrDefault();
+        short initialElo = participation.InitialElo.GetValueOrDefault();
         short finalElo = participation.FinalElo.GetValueOrDefault();
+        int eloChangeNumber = finalElo - initialElo;
+        short eloChange = (short)eloChangeNumber;
         DateTime endedAt = ratedMatch.EndedAt.GetValueOrDefault();
-        statistic.RecordMatch(result, finalElo, endedAt);
+        statistic.RecordMatch(result, eloChange, endedAt);
         if (ratedMatch.HasAbandoned(participation.AccountId))
         {
             statistic.RecordAbandonment();

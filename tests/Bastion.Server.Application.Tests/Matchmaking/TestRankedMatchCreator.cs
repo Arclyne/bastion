@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
@@ -20,8 +21,16 @@ public sealed class TestRankedMatchCreator
     private const short FirstEloRating = 1210;
     private const int GeneratedMatchId = 42;
     private const string RepositoryFailureMessage = "The database is not reachable.";
+    private const int ThirdAccountId = 3;
+    private const int FourthAccountId = 4;
+    private const string ThirdNickname = "ana_alfil";
+    private const string FourthNickname = "rui_torre";
+    private const byte TenMinutes = 10;
+    private const int FourParticipants = 4;
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly SearchChoice _classicChoice =
+        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeTurnOrderShuffler _turnOrderShuffler = new FakeTurnOrderShuffler();
@@ -121,6 +130,42 @@ public sealed class TestRankedMatchCreator
     }
 
     [Fact]
+    public void CreateMatch_QuickTenMinutesPairing_UsesChosenModeAndClock()
+    {
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateQuick();
+        var quickChoice = new SearchChoice(GameModeCode.Quick, TenMinutes);
+        MatchSearch[] players =
+        {
+            new MatchSearch(FirstAccountId, FirstNickname, quickChoice, _startedAt),
+            new MatchSearch(SecondAccountId, SecondNickname, quickChoice, _startedAt),
+        };
+
+        _rankedMatchCreator.CreateMatch(new MatchPairing(quickChoice, players), _startedAt);
+
+        MatchFormat format = _matchmakingNotifier.CreatedMatches.Single().Format;
+        Assert.Equal((GameModeCode.Quick, TenMinutes), (format.GameMode.Code, format.ClockMinutes));
+    }
+
+    [Fact]
+    public void CreateMatch_FourPlayersPairing_SeatsFourParticipants()
+    {
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
+        var fourPlayersChoice = new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
+        MatchSearch[] players =
+        {
+            new MatchSearch(FirstAccountId, FirstNickname, fourPlayersChoice, _startedAt),
+            new MatchSearch(SecondAccountId, SecondNickname, fourPlayersChoice, _startedAt),
+            new MatchSearch(ThirdAccountId, ThirdNickname, fourPlayersChoice, _startedAt),
+            new MatchSearch(FourthAccountId, FourthNickname, fourPlayersChoice, _startedAt),
+        };
+
+        _rankedMatchCreator.CreateMatch(new MatchPairing(fourPlayersChoice, players), _startedAt);
+
+        CreatedMatch createdMatch = _matchmakingNotifier.CreatedMatches.Single();
+        Assert.Equal(FourParticipants, createdMatch.Participants.Count);
+    }
+
+    [Fact]
     public void CreateMatch_RepositoryFails_NotifiesMatchCreationFailed()
     {
         var cause = new InvalidOperationException(RepositoryFailureMessage);
@@ -134,10 +179,10 @@ public sealed class TestRankedMatchCreator
 
     private static MatchPairing CreatePairing(string firstNickname)
     {
-        var firstSearch = new MatchSearch(FirstAccountId, firstNickname, _startedAt);
-        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _startedAt);
+        var firstSearch = new MatchSearch(FirstAccountId, firstNickname, _classicChoice, _startedAt);
+        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, _classicChoice, _startedAt);
         MatchSearch[] players = { firstSearch, secondSearch };
-        return new MatchPairing(players);
+        return new MatchPairing(_classicChoice, players);
     }
 
     private CreatedMatchParticipant FindParticipant(byte turnOrder)

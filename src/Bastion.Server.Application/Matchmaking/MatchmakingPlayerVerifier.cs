@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Sessions;
@@ -32,11 +33,17 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
         return _sessionVerifier.Verify(sessionToken, now);
     }
 
-    public ConnectedPlayer VerifyPlayerCanSearch(string sessionToken, DateTime now)
+    public ConnectedPlayer VerifyPlayerCanSearch(string sessionToken, SearchChoice choice, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(choice);
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
+        if (!choice.IsValid())
+        {
+            throw new SearchRejectedException(SearchRejection.InvalidChoice);
+        }
+
         if (!_playerActivity.HasNotificationChannel(player.AccountId))
         {
             throw new SearchRejectedException(SearchRejection.NotificationsUnavailable);

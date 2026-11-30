@@ -23,10 +23,13 @@ public sealed class TestMatchSearchService
     private const int RoomId = 1;
     private const string RoomCode = "K7MTQ3";
     private const byte PrivateRoomClockMinutes = 10;
+    private const byte FourMinutes = 4;
 
     private static readonly DateTime _now = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _now.Add(MatchmakingPolicy.PresenceCheckInterval);
     private static readonly ConnectedPlayer _player = new ConnectedPlayer(AccountId, Nickname);
+    private static readonly SearchChoice _classicChoice =
+        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
@@ -47,7 +50,7 @@ public sealed class TestMatchSearchService
     [Fact]
     public void StartSearch_InvalidSession_ThrowsInvalidSessionException()
     {
-        Action start = () => _matchSearchService.StartSearch(UnknownToken, _now);
+        Action start = () => _matchSearchService.StartSearch(UnknownToken, _classicChoice, _now);
 
         Assert.Throws<InvalidSessionException>(start);
     }
@@ -56,7 +59,7 @@ public sealed class TestMatchSearchService
     public void StartSearch_GuestSession_ThrowsGuestAccountException()
     {
         _sessionVerifier.AddGuest(Token);
-        Action start = () => _matchSearchService.StartSearch(Token, _now);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         Assert.Throws<GuestAccountException>(start);
     }
@@ -65,7 +68,7 @@ public sealed class TestMatchSearchService
     public void StartSearch_PlayerWithoutNotifications_RejectsNotificationsUnavailable()
     {
         _sessionVerifier.Add(Token, _player);
-        Action start = () => _matchSearchService.StartSearch(Token, _now);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         Exception? exception = Record.Exception(start);
 
@@ -78,7 +81,7 @@ public sealed class TestMatchSearchService
     {
         AddPlayer();
         _matchRepository.AccountIdsWithUnfinishedParticipation.Add(AccountId);
-        Action start = () => _matchSearchService.StartSearch(Token, _now);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         Exception? exception = Record.Exception(start);
 
@@ -96,7 +99,7 @@ public sealed class TestMatchSearchService
         var host = new RoomMember(AccountId, Nickname);
         var room = new WaitingRoom(identity, settings, host);
         _roomRegistry.TryOpen(room);
-        Action start = () => _matchSearchService.StartSearch(Token, _now);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         Exception? exception = Record.Exception(start);
 
@@ -105,11 +108,36 @@ public sealed class TestMatchSearchService
     }
 
     [Fact]
+    public void StartSearch_ClockNotOffered_RejectsInvalidChoice()
+    {
+        AddPlayer();
+        var choice = new SearchChoice(GameModeCode.Classic, FourMinutes);
+        Action start = () => _matchSearchService.StartSearch(Token, choice, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as SearchRejectedException;
+        Assert.Equal(SearchRejection.InvalidChoice, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_ClockNotOffered_DoesNotJoinQueue()
+    {
+        AddPlayer();
+        var choice = new SearchChoice(GameModeCode.Classic, FourMinutes);
+        Action start = () => _matchSearchService.StartSearch(Token, choice, _now);
+
+        Record.Exception(start);
+
+        Assert.False(_matchmakingQueue.IsSearching(AccountId));
+    }
+
+    [Fact]
     public void StartSearch_SubscribedPlayer_JoinsQueue()
     {
         AddPlayer();
 
-        _matchSearchService.StartSearch(Token, _now);
+        _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         bool isSearching = _matchmakingQueue.IsSearching(AccountId);
         Assert.True(isSearching);
@@ -121,7 +149,7 @@ public sealed class TestMatchSearchService
         AddSearchingPlayer();
         DateTime repeatedStartAt = _now.AddMinutes(RepeatedStartMinutes);
 
-        _matchSearchService.StartSearch(Token, repeatedStartAt);
+        _matchSearchService.StartSearch(Token, _classicChoice, repeatedStartAt);
 
         Lookup<DateTime> foundSearchStart = _matchmakingQueue.FindSearchStart(AccountId);
         DateTime searchStart = foundSearchStart.GetValue();
@@ -164,7 +192,7 @@ public sealed class TestMatchSearchService
     private void AddSearchingPlayer()
     {
         AddPlayer();
-        _matchSearchService.StartSearch(Token, _now);
+        _matchSearchService.StartSearch(Token, _classicChoice, _now);
     }
 
     private void AddPlayer()

@@ -23,6 +23,9 @@ public sealed class TestMatchCloser
     private const int TwoStatistics = 2;
     private const int OneMatch = 1;
     private const int SevenMinutesInSeconds = 420;
+    private const int FourStatistics = 4;
+    private const short LeaverFourPlayerFinalElo = 984;
+    private const short EloWonMeanwhile = 50;
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new DateTime(2026, 11, 19, 18, 7, 0, DateTimeKind.Utc);
@@ -69,6 +72,42 @@ public sealed class TestMatchCloser
         _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
         Assert.Equal(OneMatch, stored.MatchesPlayed);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_StoredEloChangedMeanwhile_AddsOnlyThisMatchChange()
+    {
+        ModeStatistic stored = AddStoredStatistic(WinnerAccountId);
+        stored.RecordMatch(ParticipationResult.Won, EloWonMeanwhile, _startedAt);
+        Match match = StartAbandonedRankedMatch();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        int expectedElo = WinnerFinalElo + EloWonMeanwhile;
+        Assert.Equal(expectedElo, stored.EloRating);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_RankedFourPlayerMatch_StartsFourStatistics()
+    {
+        Match match = StartFinishedRankedFourPlayerMatch();
+
+        _matchCloser.CloseWithoutMove(match, FourthAccountId, _endedAt);
+
+        MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
+        Assert.Equal(FourStatistics, closure.StartedStatistics.Count);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_RankedFourPlayerMatch_RatesFirstAndLastPlace()
+    {
+        Match match = StartFinishedRankedFourPlayerMatch();
+
+        _matchCloser.CloseWithoutMove(match, FourthAccountId, _endedAt);
+
+        Participation winner = SaveAndFindParticipation(WinnerAccountId);
+        Participation leaver = SaveAndFindParticipation(LeaverAccountId);
+        Assert.Equal((WinnerFinalElo, LeaverFourPlayerFinalElo), (winner.FinalElo, leaver.FinalElo));
     }
 
     [Fact]
@@ -351,6 +390,24 @@ public sealed class TestMatchCloser
             new MatchEntrant(LeaverAccountId, StartingElo),
             new MatchEntrant(WinnerAccountId, StartingElo),
         ];
+    }
+
+    private static Match StartFinishedRankedFourPlayerMatch()
+    {
+        GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        var format = new MatchFormat(fourPlayerMode, ClockMinutes);
+        MatchEntrant[] entrants =
+        [
+            new MatchEntrant(LeaverAccountId, StartingElo),
+            new MatchEntrant(WinnerAccountId, StartingElo),
+            new MatchEntrant(ThirdAccountId, StartingElo),
+            new MatchEntrant(FourthAccountId, StartingElo),
+        ];
+        var match = Match.StartRanked(format, entrants, _startedAt);
+        match.Abandon(LeaverAccountId, _endedAt);
+        match.Abandon(ThirdAccountId, _endedAt);
+        match.Abandon(FourthAccountId, _endedAt);
+        return match;
     }
 
     private static Match StartFourPlayerMatch()

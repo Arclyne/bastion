@@ -1,3 +1,4 @@
+using System;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using Xunit;
@@ -14,6 +15,11 @@ public sealed class TestEloPolicy
     private const short UnderdogLoserFinalElo = 1828;
     private const short UnderdogDrawFinalElo = 1844;
     private const short FavoriteDrawFinalElo = 1884;
+    private const short FourPlayerEvenElo = 1500;
+    private const short FourPlayerStrongElo = 1600;
+    private const short FourPlayerWeakElo = 1400;
+    private const short FourPlayerFirstFinalElo = 1516;
+    private const short FourPlayerLastFinalElo = 1484;
 
     [Fact]
     public void CalculateFinalElo_EvenPlayersWin_AddsHalfTheFactor()
@@ -61,5 +67,45 @@ public sealed class TestEloPolicy
         short finalElo = EloPolicy.CalculateFinalElo(FavoriteElo, UnderdogElo, ParticipationResult.Draw);
 
         Assert.Equal(FavoriteDrawFinalElo, finalElo);
+    }
+
+    [Fact]
+    public void CalculateFinalElo_FirstOfFourBeatsThreeRivals_AddsHalfTheFactor()
+    {
+        EloDuel[] duels =
+        {
+            new EloDuel(FourPlayerStrongElo, ParticipationResult.Won),
+            new EloDuel(FourPlayerWeakElo, ParticipationResult.Won),
+            new EloDuel(FourPlayerEvenElo, ParticipationResult.Won),
+        };
+
+        short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
+
+        Assert.Equal(FourPlayerFirstFinalElo, finalElo);
+    }
+
+    [Fact]
+    public void CalculateFinalElo_LastOfFourLosesThreeDuels_TakesHalfTheFactor()
+    {
+        EloDuel[] duels =
+        {
+            new EloDuel(FourPlayerEvenElo, ParticipationResult.Lost),
+            new EloDuel(FourPlayerStrongElo, ParticipationResult.Lost),
+            new EloDuel(FourPlayerWeakElo, ParticipationResult.Lost),
+        };
+
+        short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
+
+        Assert.Equal(FourPlayerLastFinalElo, finalElo);
+    }
+
+    [Fact]
+    public void CalculateFinalElo_NoDuels_ThrowsArgumentException()
+    {
+        EloDuel[] duels = [];
+
+        Action calculate = () => EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
+
+        Assert.Throws<ArgumentException>(calculate);
     }
 }

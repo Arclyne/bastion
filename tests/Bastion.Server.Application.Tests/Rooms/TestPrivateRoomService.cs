@@ -41,6 +41,8 @@ public sealed class TestPrivateRoomService
     private static readonly ConnectedPlayer _host = new ConnectedPlayer(HostAccountId, HostNickname);
     private static readonly ConnectedPlayer _guest = new ConnectedPlayer(GuestAccountId, GuestNickname);
     private static readonly ConnectedPlayer _third = new ConnectedPlayer(ThirdAccountId, ThirdNickname);
+    private static readonly SearchChoice _classicChoice =
+        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
@@ -100,7 +102,7 @@ public sealed class TestPrivateRoomService
     public void CreateRoom_PlayerSearchingMatch_RejectsSearchingMatch()
     {
         AddPlayer(HostToken, _host);
-        var matchSearch = new MatchSearch(HostAccountId, HostNickname, _now);
+        var matchSearch = new MatchSearch(HostAccountId, HostNickname, _classicChoice, _now);
         _matchmakingQueue.TryAdd(matchSearch);
         RequestedRoomSettings settings = CreateClassicSettings();
         Action create = () => _privateRoomService.CreateRoom(HostToken, settings, _now);

@@ -24,24 +24,32 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     private readonly LoggedInSession _session;
     private readonly IMatchmakingClient _matchmakingClient;
+    private readonly ISearchChoiceStore _searchChoices;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private ITimer? _clockTimer;
     private DateTimeOffset _searchStartedAt;
     private DateTimeOffset _presenceDeadline;
+    private RankedSearchChoice _choice;
 
     public MatchSearchViewModel(
         LoggedInSession session,
         IMatchmakingClient matchmakingClient,
+        ISearchChoiceStore searchChoices,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(matchmakingClient);
+        ArgumentNullException.ThrowIfNull(searchChoices);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _matchmakingClient = matchmakingClient;
+        _searchChoices = searchChoices;
         _timeProvider = timeProvider;
+        _choice = searchChoices.LoadChoice();
+        Sheet = new SearchChoiceSheetViewModel();
+        ChoiceText = RankedModes.Describe(_choice);
         _uiContext = SynchronizationContext.Current;
         Stage = MatchSearchStage.Idle;
         SearchDetail = string.Empty;
@@ -51,6 +59,14 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient.PresenceRequested += HandlePresenceRequested;
         _matchmakingClient.SearchEnded += HandleSearchEnded;
         _matchmakingClient.Disconnected += HandleDisconnected;
+    }
+
+    public SearchChoiceSheetViewModel Sheet { get; }
+
+    public string ChoiceText
+    {
+        get => Get<string>();
+        private set => Set(value);
     }
 
     public MatchSearchStage Stage
@@ -105,6 +121,31 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchFoundEventArgs>? MatchFound;
 
+    public void OpenChoice()
+    {
+        if (!CanStartSearch)
+        {
+            return;
+        }
+
+        StatusKey = string.Empty;
+        Sheet.Open(_choice);
+    }
+
+    public async Task ConfirmChoice()
+    {
+        if (!Sheet.IsOpen)
+        {
+            return;
+        }
+
+        Sheet.Close();
+        _choice = Sheet.GetChoice();
+        ChoiceText = RankedModes.Describe(_choice);
+        _searchChoices.SaveChoice(_choice);
+        await StartSearch();
+    }
+
     public async Task StartSearch()
     {
         if (!CanStartSearch)
@@ -116,7 +157,9 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         IsBusy = true;
         try
         {
-            string failureKey = await SendRequest(_matchmakingClient.StartSearch, nameof(StartSearch));
+            RankedSearchChoice choice = _choice;
+            Action<string> startSearch = token => _matchmakingClient.StartSearch(token, choice);
+            string failureKey = await SendRequest(startSearch, nameof(StartSearch));
             if (failureKey.Length > 0)
             {
                 StatusKey = failureKey;
@@ -337,7 +380,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
         TimeSpan elapsed = _timeProvider.GetUtcNow() - _searchStartedAt;
         string elapsedText = FormatElapsed(elapsed);
-        SearchDetail = string.Concat(Strings.MainMenuFindMatchDetail, DetailSeparator, elapsedText);
+        SearchDetail = string.Concat(ChoiceText, DetailSeparator, elapsedText);
         if (IsPresenceDialogOpen)
         {
             UpdatePresenceMessage();
@@ -368,6 +411,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
                 return nameof(Strings.MatchSearchInRoom);
             case SearchRejection.GuestAccount:
                 return nameof(Strings.RegisteredAccountsOnly);
+            case SearchRejection.InvalidChoice:
+                return nameof(Strings.MatchSearchInvalidChoice);
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection.");
         }
