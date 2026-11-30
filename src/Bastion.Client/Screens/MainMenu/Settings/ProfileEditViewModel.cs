@@ -22,13 +22,15 @@ public sealed class ProfileEditViewModel : ViewModel
     private readonly IProfileClient _profiles;
     private EditableProfile _savedProfile;
 
-    public ProfileEditViewModel(LoggedInSession session, IProfileClient profiles)
+    public ProfileEditViewModel(LoggedInSession session, IProfileClient profiles, ProfilePhotoTools photoTools)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(photoTools);
 
         _session = session;
         _profiles = profiles;
+        Photo = new ProfilePhotoViewModel(session, profiles, photoTools);
         _savedProfile = new EditableProfile(ProfilePolicy.FirstIconId, []);
         IEnumerable<IconChoiceViewModel> iconChoices = Enumerable
             .Range(ProfilePolicy.FirstIconId, ProfilePolicy.LastIconId)
@@ -38,7 +40,6 @@ public sealed class ProfileEditViewModel : ViewModel
             .Range(ProfilePolicy.FirstLinkPosition, ProfilePolicy.MaximumLinkCount)
             .Select(CreateLinkSlot);
         LinkSlots = [.. linkSlots];
-        SelectedIconText = string.Empty;
         NoticeMessage = string.Empty;
         SelectIcon(ProfilePolicy.FirstIconId);
     }
@@ -46,6 +47,8 @@ public sealed class ProfileEditViewModel : ViewModel
     public event EventHandler? ProfileSaved;
 
     public event EventHandler? SessionEnded;
+
+    public ProfilePhotoViewModel Photo { get; }
 
     public IReadOnlyList<IconChoiceViewModel> IconChoices { get; }
 
@@ -66,12 +69,6 @@ public sealed class ProfileEditViewModel : ViewModel
     public byte SelectedIconId
     {
         get => Get<byte>();
-        private set => Set(value);
-    }
-
-    public string SelectedIconText
-    {
-        get => Get<string>();
         private set => Set(value);
     }
 
@@ -137,6 +134,8 @@ public sealed class ProfileEditViewModel : ViewModel
 
         ClearNotice();
         ShowProfile(_savedProfile);
+        Photo.DiscardChanges();
+        Photo.StartListening();
         IsOpen = true;
         IsBusy = true;
         try
@@ -145,6 +144,7 @@ public sealed class ProfileEditViewModel : ViewModel
             EditableProfile profile = await Task.Run(() => _profiles.GetEditableProfile(sessionToken));
             _savedProfile = profile;
             ShowProfile(profile);
+            await Photo.ShowSavedPhoto(profile.PhotoId);
         }
         catch (ProfileRejectedException ex)
         {
@@ -185,6 +185,17 @@ public sealed class ProfileEditViewModel : ViewModel
         }
 
         ShowSelectedIcon(iconId);
+        Photo.UseIcon();
+    }
+
+    public void RemovePhoto()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        Photo.UseIcon();
     }
 
     public void AddLink()
@@ -230,6 +241,8 @@ public sealed class ProfileEditViewModel : ViewModel
         {
             string sessionToken = _session.Token;
             EditableProfile savedProfile = await Task.Run(() => _profiles.SaveProfile(sessionToken, chosenProfile));
+            _savedProfile = savedProfile;
+            await Photo.SaveChanges();
             FinishSave(savedProfile);
         }
         catch (ProfileRejectedException ex)
@@ -330,7 +343,6 @@ public sealed class ProfileEditViewModel : ViewModel
         }
 
         SelectedIconId = iconId;
-        SelectedIconText = iconId.ToString(CultureInfo.CurrentCulture);
         foreach (IconChoiceViewModel iconChoice in IconChoices)
         {
             iconChoice.IsSelected = iconChoice.IconId == iconId;
@@ -392,7 +404,7 @@ public sealed class ProfileEditViewModel : ViewModel
     private bool HasChanges()
     {
         EditableProfile chosenProfile = ReadChosenProfile();
-        if (chosenProfile.IconId != _savedProfile.IconId)
+        if (chosenProfile.IconId != _savedProfile.IconId || Photo.HasChanges)
         {
             return true;
         }
@@ -424,6 +436,13 @@ public sealed class ProfileEditViewModel : ViewModel
             case ProfileRejection.GuestAccount:
                 ShowNotice(NoticeTone.Error, Strings.ProfileEditGuestAccount);
                 break;
+            case ProfileRejection.InvalidPhoto:
+                ShowNotice(NoticeTone.Warning, Strings.ProfileEditServerRejectedPhoto);
+                break;
+            case ProfileRejection.NoPhoto:
+            case ProfileRejection.PlayerNotFound:
+                ShowNotice(NoticeTone.Error, Strings.ProfileEditServerFailure);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(
                     nameof(rejection),
@@ -450,6 +469,8 @@ public sealed class ProfileEditViewModel : ViewModel
 
     private void CloseDialog()
     {
+        Photo.StopListening();
+        Photo.DiscardChanges();
         IsDiscardDialogOpen = false;
         ClearNotice();
         IsOpen = false;

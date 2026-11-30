@@ -32,7 +32,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         PasswordChange = new PasswordChangeViewModel(session, services.AccountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
         PasswordChange.SessionEnded += HandleSessionEnded;
-        ProfileEdit = new ProfileEditViewModel(session, services.Profiles);
+        ProfileEdit = new ProfileEditViewModel(session, services.Profiles, services.PhotoTools);
         ProfileEdit.ProfileSaved += HandleProfileSaved;
         ProfileEdit.SessionEnded += HandleSessionEnded;
         NoticeMessage = string.Empty;

@@ -62,6 +62,55 @@ public sealed class ProfileService : IProfileService
         return TranslateProfileFailures(nameof(GetProfile), getProfile);
     }
 
+    /// <inheritdoc/>
+    public string UploadPhoto(string? sessionToken, byte[]? photo)
+    {
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        byte[] uploadedPhoto = ProfileTranslator.RequirePhoto(photo);
+        string ipAddress = CallerAddress.GetCurrent();
+        var attempt = SessionTranslator.ToSessionAttempt(token, ipAddress, GetUtcNow());
+        Func<string> uploadPhoto = () => UploadPhotoInRequestScope(attempt, uploadedPhoto);
+        return TranslateProfileFailures(nameof(UploadPhoto), uploadPhoto);
+    }
+
+    /// <inheritdoc/>
+    public void RemovePhoto(string? sessionToken)
+    {
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Action removePhoto = () => RemovePhotoInRequestScope(token);
+        TranslateProfileFailures(nameof(RemovePhoto), removePhoto);
+    }
+
+    /// <inheritdoc/>
+    public byte[] GetPhoto(string? sessionToken, string? nickname)
+    {
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        string shownNickname = ProfileTranslator.RequireNickname(nickname);
+        Func<byte[]> getPhoto = () => GetPhotoInRequestScope(token, shownNickname);
+        return TranslateProfileFailures(nameof(GetPhoto), getPhoto);
+    }
+
+    private string UploadPhotoInRequestScope(SessionAttempt attempt, byte[] photo)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
+        return profilePhotos.UploadPhoto(attempt, photo);
+    }
+
+    private void RemovePhotoInRequestScope(string token)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
+        profilePhotos.RemovePhoto(token, GetUtcNow());
+    }
+
+    private byte[] GetPhotoInRequestScope(string token, string nickname)
+    {
+        using IServiceScope scope = _scopeFactory.CreateScope();
+        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
+        return profilePhotos.GetPhoto(token, nickname, GetUtcNow());
+    }
+
     private ProfileContent GetEditableProfileInRequestScope(string token)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
@@ -112,6 +161,22 @@ public sealed class ProfileService : IProfileService
         {
             throw ReportServerFailure(operationName, ex);
         }
+        catch (ProfilePhotoFolderException ex)
+        {
+            throw ReportServerFailure(operationName, ex);
+        }
+    }
+
+    private static void TranslateProfileFailures(string operationName, Action operation)
+    {
+        Func<bool> completeOperation = () => CompleteOperation(operation);
+        TranslateProfileFailures(operationName, completeOperation);
+    }
+
+    private static bool CompleteOperation(Action operation)
+    {
+        operation();
+        return true;
     }
 
     private static FaultException ReportServerFailure(string operationName, Exception cause)

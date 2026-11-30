@@ -100,7 +100,7 @@ public static class RoomTranslator
         };
     }
 
-    public static RoomInvitationNotification ToInvitationNotification(
+    public static RoomInvitationNotification ToRoomInvitationNotification(
         RoomSnapshot room,
         InvitationSnapshot invitation,
         DateTime now)
@@ -118,7 +118,7 @@ public static class RoomTranslator
         };
     }
 
-    public static RoomInvitationEndedNotification ToInvitationEndedNotification(
+    public static RoomInvitationEndedNotification ToRoomInvitationEndedNotification(
         EndedInvitation endedInvitation,
         DateTime now)
     {

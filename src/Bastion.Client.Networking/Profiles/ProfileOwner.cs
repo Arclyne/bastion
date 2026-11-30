@@ -18,4 +18,8 @@ public sealed record ProfileOwner
     public byte IconId { get; }
 
     public bool IsGuest { get; }
+
+    public string PhotoId { get; init; } = string.Empty;
+
+    public bool HasPhoto => PhotoId.Length > 0;
 }

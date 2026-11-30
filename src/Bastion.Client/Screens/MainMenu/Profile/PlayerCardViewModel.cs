@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
@@ -45,11 +44,24 @@ public sealed class PlayerCardViewModel : ViewModel
         ];
         LinkChips = CreateLinkChips();
         Nickname = session.Nickname;
-        IconText = string.Empty;
         NoticeMessage = string.Empty;
+        IconId = ProfilePolicy.FirstIconId;
+        PhotoBytes = [];
     }
 
     public event EventHandler? SessionEnded;
+
+    public byte IconId
+    {
+        get => Get<byte>();
+        private set => Set(value);
+    }
+
+    public byte[] PhotoBytes
+    {
+        get => Get<byte[]>();
+        private set => Set(value);
+    }
 
     public IReadOnlyList<ModeTileViewModel> ModeTiles { get; }
 
@@ -62,12 +74,6 @@ public sealed class PlayerCardViewModel : ViewModel
     }
 
     public string Nickname
-    {
-        get => Get<string>();
-        private set => Set(value);
-    }
-
-    public string IconText
     {
         get => Get<string>();
         private set => Set(value);
@@ -192,6 +198,7 @@ public sealed class PlayerCardViewModel : ViewModel
             string nickname = _session.Nickname;
             PlayerProfile profile = await Task.Run(() => _profiles.GetProfile(sessionToken, nickname));
             ShowProfile(profile);
+            await ShowPhoto(profile.Owner);
         }
         catch (ProfileRejectedException ex)
         {
@@ -225,10 +232,47 @@ public sealed class PlayerCardViewModel : ViewModel
         }
     }
 
+    private async Task ShowPhoto(ProfileOwner owner)
+    {
+        if (!owner.HasPhoto)
+        {
+            PhotoBytes = [];
+            return;
+        }
+
+        try
+        {
+            string sessionToken = _session.Token;
+            PhotoBytes = await Task.Run(() => _profiles.GetPhoto(sessionToken, owner.Nickname));
+        }
+        catch (ProfileRejectedException ex)
+        {
+            ShowIconInstead(ex);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            ShowIconInstead(ex);
+        }
+        catch (ConnectionLostException ex)
+        {
+            ShowIconInstead(ex);
+        }
+        catch (ServerErrorException ex)
+        {
+            ShowIconInstead(ex);
+        }
+    }
+
+    private void ShowIconInstead(Exception cause)
+    {
+        _logger.Warn("The photo of the profile card could not be read; the icon is shown.", cause);
+        PhotoBytes = [];
+    }
+
     private void ShowProfile(PlayerProfile profile)
     {
         Nickname = profile.Owner.Nickname;
-        IconText = profile.Owner.IconId.ToString(CultureInfo.CurrentCulture);
+        IconId = profile.Owner.IconId;
         IsGuest = profile.Owner.IsGuest;
         foreach (ModeTileViewModel modeTile in ModeTiles)
         {

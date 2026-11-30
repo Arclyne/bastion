@@ -166,7 +166,10 @@ public sealed class Navigator : INavigator, IDisposable
         var settingsServices = new SettingsServices(
             _connection.AccountSettings,
             _connection.TwoFactor,
-            _connection.Profiles);
+            _connection.Profiles)
+        {
+            PhotoTools = _localServices.PhotoTools,
+        };
         var settingsViewModel = new SettingsViewModel(session, settingsServices);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.GueDeriving;
 using log4net;
 
 namespace Bastion.Client.Screens.MainMenu.Settings;
@@ -23,6 +25,16 @@ public sealed class ProfileEditDialogView : DialogCard
     private const float PreviewHintWidth = IconColumnWidth - PreviewSize - PreviewSpacing;
     private const float IconTileSize = 44;
     private const float IconTileSpacing = 9;
+    private const float IconImageInset = 6;
+    private const float IconImageSize = IconTileSize - IconImageInset;
+    private const float NoRing = 0;
+    private const float DropZoneHeight = 64;
+    private const float DropZonePaddingX = 14;
+    private const float DropZoneRadius = 14;
+    private const float DropZoneBorderWidth = 2;
+    private const float DropZoneTextWidth = IconColumnWidth - (DropZonePaddingX * HorizontalSideCount);
+    private const float RemovePhotoButtonWidth = 132;
+    private const float RemovePhotoButtonHeight = 36;
     private const int IconsPerRow = 8;
     private const float RemoveButtonWidth = 84;
     private const float LinkFieldSpacing = 8;
@@ -38,12 +50,16 @@ public sealed class ProfileEditDialogView : DialogCard
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ProfileEditDialogView));
 
     private readonly ProfileEditViewModel _viewModel;
+    private readonly AvatarView _previewAvatar;
 
     public ProfileEditDialogView(ProfileEditViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _viewModel = viewModel;
+        _previewAvatar = new AvatarView(PreviewSize, Palette.IdentityAccent, PreviewRingWidth);
+        _previewAvatar.SetBinding(nameof(AvatarView.IconId), nameof(ProfileEditViewModel.SelectedIconId));
+        _viewModel.Photo.PropertyChanged += HandlePhotoPropertyChanged;
         BindingContext = viewModel;
         Width = CardWidth;
         Anchor(Gum.Wireframe.Anchor.Center);
@@ -93,31 +109,86 @@ public sealed class ProfileEditDialogView : DialogCard
         columnStackPanel.AddChild(captionLabel);
         columnStackPanel.AddChild(previewStackPanel);
         columnStackPanel.AddChild(gridStackPanel);
+        columnStackPanel.AddChild(CreateDropZone());
+        columnStackPanel.AddChild(CreatePhotoError());
         return columnStackPanel;
     }
 
-    private static StackPanel CreatePreview()
+    private StackPanel CreatePreview()
     {
-        Panel avatarPanel = ShapeFactory.CreateAvatar(PreviewSize, Palette.IdentityAccent, PreviewRingWidth);
-        Label numberLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(ProfileEditViewModel.SelectedIconText),
-            TextStyleCatalog.IdentityName);
-        ViewFactory.CenterHorizontally(numberLabel);
-        ViewFactory.CenterVertically(numberLabel);
-        avatarPanel.AddChild(numberLabel);
         Label hintLabel = ViewFactory.CreateLabel(
             nameof(Strings.ProfileEditIconHint),
             TextStyleCatalog.Hint,
             PreviewHintWidth);
-        ViewFactory.CenterVertically(hintLabel);
+        Button removePhotoButton = ViewFactory.CreateButton(
+            nameof(Strings.ProfileEditRemovePhoto),
+            RemovePhotoButtonWidth,
+            RemovePhotoButtonHeight);
+        ButtonSkin.CreateAndAttach(removePhotoButton, ButtonLookCatalog.Secondary);
+        removePhotoButton.BindingContext = _viewModel.Photo;
+        removePhotoButton.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.HasPhoto));
+        removePhotoButton.Click += HandleRemovePhotoClick;
+        var textStackPanel = new StackPanel
+        {
+            Spacing = ColumnSpacingY,
+        };
+        textStackPanel.AddChild(hintLabel);
+        textStackPanel.AddChild(removePhotoButton);
+        ViewFactory.CenterVertically(textStackPanel);
         var previewStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = PreviewSpacing,
         };
-        previewStackPanel.AddChild(avatarPanel);
-        previewStackPanel.AddChild(hintLabel);
+        previewStackPanel.AddChild(_previewAvatar);
+        previewStackPanel.AddChild(textStackPanel);
         return previewStackPanel;
+    }
+
+    private static Panel CreateDropZone()
+    {
+        var dropZonePanel = new Panel
+        {
+            Height = DropZoneHeight,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
+        ViewFactory.SetFixedWidth(dropZonePanel, IconColumnWidth);
+        RectangleRuntime background = ShapeFactory.CreateRounded(Palette.Background, DropZoneRadius);
+        background.StrokeColor = Palette.BorderStrong;
+        background.StrokeWidth = DropZoneBorderWidth;
+        ShapeFactory.InsertBehindContent(dropZonePanel.Visual, background);
+        Label hintLabel = ViewFactory.CreateLabel(
+            nameof(Strings.ProfileEditPhotoDropHint),
+            TextStyleCatalog.Hint,
+            DropZoneTextWidth);
+        hintLabel.X = DropZonePaddingX;
+        ViewFactory.CenterVertically(hintLabel);
+        dropZonePanel.AddChild(hintLabel);
+        return dropZonePanel;
+    }
+
+    private Label CreatePhotoError()
+    {
+        Label errorLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(ProfilePhotoViewModel.ErrorText),
+            TextStyleCatalog.FieldError,
+            IconColumnWidth);
+        errorLabel.BindingContext = _viewModel.Photo;
+        errorLabel.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.HasError));
+        return errorLabel;
+    }
+
+    private void HandleRemovePhotoClick(object? sender, EventArgs e)
+    {
+        _viewModel.RemovePhoto();
+    }
+
+    private void HandlePhotoPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ProfilePhotoViewModel.PhotoBytes))
+        {
+            _previewAvatar.Photo = _viewModel.Photo.PhotoBytes;
+        }
     }
 
     private StackPanel CreateIconGrid()
@@ -178,9 +249,17 @@ public sealed class ProfileEditDialogView : DialogCard
         ButtonLook buttonLook,
         EventHandler selectIcon)
     {
-        Button iconButton = ViewFactory.CreateUntranslatedButton(iconChoice.NumberText, IconTileSize, IconTileSize);
+        Button iconButton = ViewFactory.CreateUntranslatedButton(string.Empty, IconTileSize, IconTileSize);
         ButtonSkin.CreateAndAttach(iconButton, buttonLook);
         iconButton.BindingContext = iconChoice;
+        iconButton.Visual.ExposeChildrenEvents = false;
+        var iconImage = new AvatarView(IconImageSize, Palette.AvatarFill, NoRing)
+        {
+            IconId = iconChoice.IconId,
+        };
+        ViewFactory.CenterHorizontally(iconImage);
+        ViewFactory.CenterVertically(iconImage);
+        iconButton.AddChild(iconImage);
         iconButton.Click += selectIcon;
         return iconButton;
     }

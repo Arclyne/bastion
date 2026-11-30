@@ -4,8 +4,9 @@ using Bastion.Contracts.Sessions;
 namespace Bastion.Contracts.Profiles;
 
 /// <summary>
-/// Reads and saves what other players see of the logged-in player, the icon and the links to social networks, and
-/// reads the profile card of any player.
+/// Reads and saves what other players see of the logged-in player, the icon or the photo and the links to social
+/// networks, and reads the profile card and the photo of any player. A photo, when there is one, is shown in place of
+/// the icon; its id changes with every upload, so a client can keep the bytes it already read.
 /// </summary>
 [ServiceContract]
 public interface IProfileService
@@ -66,4 +67,59 @@ public interface IProfileService
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(ProfileRejectedFault))]
     PlayerProfileCard GetProfile(string? sessionToken, string? nickname);
+
+    /// <summary>
+    /// Checks the photo again and keeps it in place of the icon, which stays saved. The photo the player had before is
+    /// deleted.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="photo">A square PNG of the size the server expects, already cut and scaled by the client.</param>
+    /// <returns>The id of the new photo.</returns>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, or the photo is not a PNG of the expected size
+    /// or is larger than allowed.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not save the photo or write the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(ProfileRejectedFault))]
+    string UploadPhoto(string? sessionToken, byte[]? photo);
+
+    /// <summary>
+    /// Stops showing the photo of the logged-in player, who sees the saved icon again. A player without a photo keeps
+    /// it that way.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, which has no profile to edit.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not write the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(ProfileRejectedFault))]
+    void RemovePhoto(string? sessionToken);
+
+    /// <summary>
+    /// Reads the photo of the player with the given nickname. Guests can look too.
+    /// </summary>
+    /// <param name="sessionToken">The token of the viewer's open session.</param>
+    /// <param name="nickname">The nickname of the player whose photo is shown; it can be the viewer's own.</param>
+    /// <returns>The bytes of the PNG photo.</returns>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="ProfileRejectedFault"/>: no active player has that nickname, or the player has no photo.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not read the database or the photo file.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(ProfileRejectedFault))]
+    byte[] GetPhoto(string? sessionToken, string? nickname);
 }

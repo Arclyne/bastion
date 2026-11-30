@@ -31,7 +31,10 @@ public sealed class TestFriendsPanelViewModel
         _clients = new SocialClientSet(friendClient, chatClients);
         var languages = new FakeLanguageService();
         var timeProvider = new ManualTimeProvider(_now);
-        _localServices = new LocalServiceSet(languages, _clipboard, timeProvider);
+        _localServices = new LocalServiceSet(languages, _clipboard, timeProvider)
+        {
+            PhotoTools = PhotoToolsSampleFactory.Create(),
+        };
     }
 
     [Fact]

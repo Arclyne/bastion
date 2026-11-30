@@ -6,12 +6,14 @@ using Bastion.Server.Adapters.Mail;
 using Bastion.Server.Adapters.Matchmaking;
 using Bastion.Server.Adapters.Persistence;
 using Bastion.Server.Adapters.Persistence.Repositories;
+using Bastion.Server.Adapters.Profiles;
 using Bastion.Server.Adapters.Rooms;
 using Bastion.Server.Adapters.Security;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Registrations;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Security;
@@ -84,6 +86,20 @@ public static class AdaptersRegistration
 
         IVerificationEmailSender sender = createSender(settings);
         services.AddSingleton<IVerificationEmailSender>(sender);
+        return services;
+    }
+
+    public static IServiceCollection AddBastionProfilePhotos(
+        this IServiceCollection services,
+        ProfilePhotoSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(settings.FolderPath);
+
+        string folderPath = Path.GetFullPath(settings.FolderPath, AppContext.BaseDirectory);
+        var photoFolder = new ProfilePhotoFolder(folderPath);
+        services.AddSingleton<IProfilePhotoFolder>(photoFolder);
         return services;
     }
 

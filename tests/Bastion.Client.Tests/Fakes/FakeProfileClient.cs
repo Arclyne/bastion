@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Domain.Profiles;
@@ -7,6 +8,8 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeProfileClient : IProfileClient
 {
+    public const string DefaultPhotoId = "0123456789abcdef0123456789abcdef";
+
     public FakeProfileClient()
     {
         StoredProfile = new EditableProfile(ProfilePolicy.FirstIconId, []);
@@ -14,6 +17,9 @@ public sealed class FakeProfileClient : IProfileClient
         var showcase = new ProfileShowcase([], []);
         ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);
         RequestedNickname = string.Empty;
+        UploadedPhotos = [];
+        StoredPhoto = [];
+        NextPhotoId = DefaultPhotoId;
     }
 
     public PlayerProfile ShownProfile { get; set; }
@@ -29,6 +35,16 @@ public sealed class FakeProfileClient : IProfileClient
     public Exception? SaveFailure { get; set; }
 
     public int SaveCount { get; private set; }
+
+    public List<byte[]> UploadedPhotos { get; }
+
+    public string NextPhotoId { get; set; }
+
+    public Exception? PhotoFailure { get; set; }
+
+    public int RemovePhotoCount { get; private set; }
+
+    public byte[] StoredPhoto { get; set; }
 
     public EditableProfile GetEditableProfile(string sessionToken)
     {
@@ -61,5 +77,32 @@ public sealed class FakeProfileClient : IProfileClient
         }
 
         return ShownProfile;
+    }
+
+    public string UploadPhoto(string sessionToken, byte[] photo)
+    {
+        ThrowPhotoFailure();
+        UploadedPhotos.Add(photo);
+        return NextPhotoId;
+    }
+
+    public void RemovePhoto(string sessionToken)
+    {
+        ThrowPhotoFailure();
+        RemovePhotoCount++;
+    }
+
+    public byte[] GetPhoto(string sessionToken, string nickname)
+    {
+        ThrowPhotoFailure();
+        return StoredPhoto;
+    }
+
+    private void ThrowPhotoFailure()
+    {
+        if (PhotoFailure is not null)
+        {
+            throw PhotoFailure;
+        }
     }
 }

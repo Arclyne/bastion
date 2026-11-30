@@ -7,4 +7,10 @@ public interface IProfileClient
     EditableProfile SaveProfile(string sessionToken, EditableProfile profile);
 
     PlayerProfile GetProfile(string sessionToken, string nickname);
+
+    string UploadPhoto(string sessionToken, byte[] photo);
+
+    void RemovePhoto(string sessionToken);
+
+    byte[] GetPhoto(string sessionToken, string nickname);
 }

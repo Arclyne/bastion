@@ -13,6 +13,9 @@ public sealed class PlayerProfileCard
     public byte IconId { get; set; }
 
     [DataMember]
+    public string? PhotoId { get; set; }
+
+    [DataMember]
     public bool IsGuest { get; set; }
 
     [DataMember]

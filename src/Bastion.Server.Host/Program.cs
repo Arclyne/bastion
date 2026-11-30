@@ -4,6 +4,7 @@ using System.Net;
 using Bastion.Contracts;
 using Bastion.Server.Adapters;
 using Bastion.Server.Adapters.Mail;
+using Bastion.Server.Adapters.Profiles;
 using CoreWCF.Configuration;
 using log4net;
 using log4net.Config;
@@ -44,6 +45,7 @@ public static class Program
         byte[] twoFactorKey = GetSecurityKey(builder.Configuration, TwoFactorKeyKey);
         byte[] verificationCodeKey = GetSecurityKey(builder.Configuration, VerificationCodeKeyKey);
         MailSettings mailSettings = GetMailSettings(builder.Configuration, builder.Environment);
+        ProfilePhotoSettings photoSettings = GetProfilePhotoSettings(builder.Configuration);
         using var certificate = ServerCertificate.Load(builder.Configuration);
 
         builder.Logging.ClearProviders();
@@ -59,6 +61,7 @@ public static class Program
         builder.Services.AddBastionAdapters(connectionString, twoFactorKey);
         builder.Services.AddBastionVerificationCodes(verificationCodeKey);
         builder.Services.AddBastionMail(mailSettings);
+        builder.Services.AddBastionProfilePhotos(photoSettings);
         builder.Services.AddBastionApplication();
         builder.Services.AddBastionHost();
 
@@ -122,6 +125,13 @@ public static class Program
         {
             throw new InvalidOperationException($"A security key is not valid Base64. Key={configurationKey}", ex);
         }
+    }
+
+    private static ProfilePhotoSettings GetProfilePhotoSettings(IConfiguration configuration)
+    {
+        IConfigurationSection photoSection = configuration.GetSection(ProfilePhotoSettings.SectionName);
+        ProfilePhotoSettings? photoSettings = photoSection.Get<ProfilePhotoSettings>();
+        return photoSettings ?? new ProfilePhotoSettings();
     }
 
     private static MailSettings GetMailSettings(IConfiguration configuration, IHostEnvironment environment)

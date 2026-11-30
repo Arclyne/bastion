@@ -16,4 +16,6 @@ public sealed record EditableProfile
     public byte IconId { get; }
 
     public IReadOnlyList<string> Links { get; }
+
+    public string PhotoId { get; init; } = string.Empty;
 }

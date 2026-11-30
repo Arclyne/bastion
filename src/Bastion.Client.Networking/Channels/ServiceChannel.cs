@@ -9,10 +9,15 @@ public sealed class ServiceChannel<TContract> : IServiceChannel<TContract>, IDis
     private readonly ChannelFactory<TContract> _channelFactory;
 
     public ServiceChannel(string path)
+        : this(path, ChannelConfiguration.CreateBinding())
+    {
+    }
+
+    public ServiceChannel(string path, NetTcpBinding binding)
     {
         ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(binding);
 
-        NetTcpBinding binding = ChannelConfiguration.CreateBinding();
         EndpointAddress address = ChannelConfiguration.CreateAddress(path);
         _channelFactory = new ChannelFactory<TContract>(binding, address);
         ChannelConfiguration.ApplyCertificateValidation(_channelFactory);

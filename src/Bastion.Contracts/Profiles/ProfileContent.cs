@@ -10,4 +10,7 @@ public sealed class ProfileContent
 
     [DataMember]
     public string[]? Links { get; set; }
+
+    [DataMember]
+    public string? PhotoId { get; set; }
 }

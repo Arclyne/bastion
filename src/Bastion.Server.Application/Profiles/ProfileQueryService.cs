@@ -38,7 +38,10 @@ public sealed class ProfileQueryService : IProfileQueryService
         var relationshipResolver = FriendRelationshipResolver.Load(_unitOfWork, viewer.AccountId, now);
         FriendRelationship relationship = relationshipResolver.Resolve(shownAccount.AccountId);
         bool isGuest = shownAccount.AccountType == AccountType.Guest;
-        var owner = new ProfileOwner(shownAccount.Nickname, shownAccount.IconId, isGuest);
+        var owner = new ProfileOwner(shownAccount.Nickname, shownAccount.IconId, isGuest)
+        {
+            PhotoId = ProfilePhotoReader.ReadPhotoId(shownAccount),
+        };
         ProfileShowcase showcase = ReadShowcase(shownAccount.AccountId, isGuest);
         return new PlayerProfile(owner, showcase, relationship);
     }
