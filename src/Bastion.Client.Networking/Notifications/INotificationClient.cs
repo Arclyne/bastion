@@ -46,6 +46,10 @@ public interface INotificationClient
 
     event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
+    event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+
+    event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
+
     event EventHandler? Disconnected;
 
     void Connect(string sessionToken);

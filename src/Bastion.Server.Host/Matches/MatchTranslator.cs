@@ -205,6 +205,40 @@ public static class MatchTranslator
         };
     }
 
+    public static MatchEndReason ToContractEndReason(DomainMatchEndReason endReason)
+    {
+        switch (endReason)
+        {
+            case DomainMatchEndReason.Goal:
+                return MatchEndReason.Goal;
+            case DomainMatchEndReason.Timeout:
+                return MatchEndReason.Timeout;
+            case DomainMatchEndReason.Resignation:
+                return MatchEndReason.Resignation;
+            case DomainMatchEndReason.Draw:
+                return MatchEndReason.Draw;
+            case DomainMatchEndReason.Abandonment:
+                return MatchEndReason.Abandonment;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
+        }
+    }
+
+    public static ParticipationResult ToContractResult(DomainParticipationResult result)
+    {
+        switch (result)
+        {
+            case DomainParticipationResult.Won:
+                return ParticipationResult.Won;
+            case DomainParticipationResult.Lost:
+                return ParticipationResult.Lost;
+            case DomainParticipationResult.Draw:
+                return ParticipationResult.Draw;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
+        }
+    }
+
     private static DrawOfferRejectionReason ToContractReason(DomainDrawOfferRejectionReason reason)
     {
         switch (reason)
@@ -269,25 +303,6 @@ public static class MatchTranslator
         }
     }
 
-    private static MatchEndReason ToContractEndReason(DomainMatchEndReason endReason)
-    {
-        switch (endReason)
-        {
-            case DomainMatchEndReason.Goal:
-                return MatchEndReason.Goal;
-            case DomainMatchEndReason.Timeout:
-                return MatchEndReason.Timeout;
-            case DomainMatchEndReason.Resignation:
-                return MatchEndReason.Resignation;
-            case DomainMatchEndReason.Draw:
-                return MatchEndReason.Draw;
-            case DomainMatchEndReason.Abandonment:
-                return MatchEndReason.Abandonment;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
-        }
-    }
-
     private static MatchStanding ToMatchStanding(PlayerStanding standing)
     {
         var matchStanding = new MatchStanding
@@ -309,20 +324,5 @@ public static class MatchTranslator
         }
 
         return matchStanding;
-    }
-
-    private static ParticipationResult ToContractResult(DomainParticipationResult result)
-    {
-        switch (result)
-        {
-            case DomainParticipationResult.Won:
-                return ParticipationResult.Won;
-            case DomainParticipationResult.Lost:
-                return ParticipationResult.Lost;
-            case DomainParticipationResult.Draw:
-                return ParticipationResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
-        }
     }
 }

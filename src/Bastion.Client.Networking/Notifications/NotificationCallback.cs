@@ -37,6 +37,8 @@ public sealed class NotificationCallback : INotificationCallback
         AddDispatcher<PrivateMessageNotification>(dispatchersByNotificationType, DispatchPrivateMessage);
         AddDispatcher<RoomUpdatedNotification>(dispatchersByNotificationType, DispatchRoomUpdated);
         AddDispatcher<RoomClosedNotification>(dispatchersByNotificationType, DispatchRoomClosed);
+        AddDispatcher<RoomInvitationNotification>(dispatchersByNotificationType, DispatchRoomInvitation);
+        AddDispatcher<RoomInvitationEndedNotification>(dispatchersByNotificationType, DispatchRoomInvitationEnded);
         AddDispatcher<MatchFoundNotification>(dispatchersByNotificationType, DispatchMatchFound);
         AddDispatcher<PresenceRequestedNotification>(dispatchersByNotificationType, DispatchPresenceRequested);
         AddDispatcher<SearchEndedNotification>(dispatchersByNotificationType, DispatchSearchEnded);
@@ -78,6 +80,10 @@ public sealed class NotificationCallback : INotificationCallback
     public event EventHandler<RoomUpdatedEventArgs>? RoomUpdated;
 
     public event EventHandler<RoomClosedEventArgs>? RoomClosed;
+
+    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+
+    public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
 
     public event EventHandler<OpponentConnectionEventArgs>? OpponentDisconnected;
 
@@ -352,6 +358,20 @@ public sealed class NotificationCallback : INotificationCallback
     private void OnRoomClosed(RoomClosedEventArgs e)
     {
         RoomClosed?.Invoke(this, e);
+    }
+
+    private void DispatchRoomInvitation(RoomInvitationNotification invitation)
+    {
+        RoomInvitationReceivedEventArgs receivedInvitation =
+            RoomInvitationContractTranslator.ToReceivedEventArgs(invitation);
+        RoomInvitationReceived?.Invoke(this, receivedInvitation);
+    }
+
+    private void DispatchRoomInvitationEnded(RoomInvitationEndedNotification invitationEnded)
+    {
+        RoomInvitationEndedEventArgs endedInvitation =
+            RoomInvitationContractTranslator.ToEndedEventArgs(invitationEnded);
+        RoomInvitationEnded?.Invoke(this, endedInvitation);
     }
 
     private void DispatchMatchFound(MatchFoundNotification matchFound)

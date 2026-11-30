@@ -10,11 +10,14 @@ public sealed class FakeGameModeRepository : IGameModeRepository
     {
         ActiveGameModeIds = [];
         ActiveGameModes = [];
+        GameModes = [];
     }
 
     public List<byte> ActiveGameModeIds { get; }
 
     public List<GameMode> ActiveGameModes { get; }
+
+    public List<GameMode> GameModes { get; }
 
     public IReadOnlyList<byte> ListActiveGameModeIds()
     {
@@ -24,5 +27,10 @@ public sealed class FakeGameModeRepository : IGameModeRepository
     public IReadOnlyList<GameMode> ListActiveGameModes()
     {
         return ActiveGameModes;
+    }
+
+    public IReadOnlyList<GameMode> ListGameModes()
+    {
+        return GameModes;
     }
 }

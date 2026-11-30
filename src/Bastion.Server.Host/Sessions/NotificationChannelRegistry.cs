@@ -18,6 +18,7 @@ using Bastion.Server.Host.PrivateChat;
 using Bastion.Server.Host.Rooms;
 using CoreWCF;
 using log4net;
+using InvitationEndReason = Bastion.Server.Application.Rooms.RoomInvitationEndReason;
 
 namespace Bastion.Server.Host.Sessions;
 
@@ -321,6 +322,33 @@ public sealed class NotificationChannelRegistry
             RoomClosedReason.Kicked,
             GetUtcNow());
         NotifyPlayer(kickedAccountId, notification);
+    }
+
+    public void NotifyInvited(RoomSnapshot room, InvitationSnapshot invitation)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(invitation);
+
+        var notification = RoomTranslator.ToInvitationNotification(room, invitation, GetUtcNow());
+        NotifyPlayer(invitation.AccountId, notification);
+    }
+
+    public void NotifyInvitationEnded(EndedInvitation endedInvitation)
+    {
+        ArgumentNullException.ThrowIfNull(endedInvitation);
+
+        var notification = RoomTranslator.ToInvitationEndedNotification(endedInvitation, GetUtcNow());
+        int hostAccountId = endedInvitation.Room.GetHost().AccountId;
+        int inviteeAccountId = endedInvitation.Invitation.AccountId;
+        if (endedInvitation.Reason != InvitationEndReason.Withdrawn)
+        {
+            NotifyPlayer(hostAccountId, notification);
+        }
+
+        if (endedInvitation.Reason != InvitationEndReason.Declined)
+        {
+            NotifyPlayer(inviteeAccountId, notification);
+        }
     }
 
     private void TakeOverChannel(int accountId, INotificationCallback replacedCallback)

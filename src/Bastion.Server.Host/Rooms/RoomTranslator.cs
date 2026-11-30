@@ -4,14 +4,42 @@ using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Rooms;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
+using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Rooms;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
+using ApplicationEndReason = Bastion.Server.Application.Rooms.RoomInvitationEndReason;
+using RoomInvitationEndReason = Bastion.Contracts.Notifications.RoomInvitationEndReason;
 
 namespace Bastion.Server.Host.Rooms;
 
 public static class RoomTranslator
 {
+    private const double NoRemainingSeconds = 0;
+    private const RoomInvitationEndReason NoEndReason = (RoomInvitationEndReason)(-1);
+    private const RoomInvitationRejectionReason NoInvitationReason = (RoomInvitationRejectionReason)(-1);
+
+    private static readonly IReadOnlyDictionary<ApplicationEndReason, RoomInvitationEndReason> _endReasonsByReason =
+        new Dictionary<ApplicationEndReason, RoomInvitationEndReason>
+        {
+            [ApplicationEndReason.Declined] = RoomInvitationEndReason.Declined,
+            [ApplicationEndReason.Expired] = RoomInvitationEndReason.Expired,
+            [ApplicationEndReason.Withdrawn] = RoomInvitationEndReason.Withdrawn,
+        };
+
+    private static readonly IReadOnlyDictionary<RoomInvitationRejection, RoomInvitationRejectionReason>
+        _invitationReasonsByRejection = new Dictionary<RoomInvitationRejection, RoomInvitationRejectionReason>
+        {
+            [RoomInvitationRejection.NotFriends] = RoomInvitationRejectionReason.NotFriends,
+            [RoomInvitationRejection.FriendOffline] = RoomInvitationRejectionReason.FriendOffline,
+            [RoomInvitationRejection.FriendInMatch] = RoomInvitationRejectionReason.FriendInMatch,
+            [RoomInvitationRejection.FriendSearchingMatch] = RoomInvitationRejectionReason.FriendSearchingMatch,
+            [RoomInvitationRejection.FriendInRoom] = RoomInvitationRejectionReason.FriendInRoom,
+            [RoomInvitationRejection.AlreadyInvited] = RoomInvitationRejectionReason.AlreadyInvited,
+            [RoomInvitationRejection.NoLongerValid] = RoomInvitationRejectionReason.NoLongerValid,
+        };
+
     private static readonly IReadOnlyDictionary<RoomRejection, RoomRejectionReason> _reasonsByRejection =
         new Dictionary<RoomRejection, RoomRejectionReason>
         {
@@ -53,23 +81,84 @@ public static class RoomTranslator
         return new RequestedRoomSettings(gameModeCode, options.WallsPerPlayer, options.ClockMinutes);
     }
 
-    public static RoomState ToState(RoomSnapshot room)
+    public static RoomState ToState(RoomSnapshot room, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(room);
 
-        RoomOptions options = ToOptions(room);
+        RoomOptions options = ToOptions(room.Settings);
         int seatCount = room.GetSeatCount();
         RoomMemberState[] members = ContractArray.ConvertAll(room.Members, ToMemberState);
+        Func<InvitationSnapshot, RoomInviteeState> toInviteeState = invitation => ToInviteeState(invitation, now);
+        RoomInviteeState[] invitees = ContractArray.ConvertAll(room.Invitations, toInviteeState);
         return new RoomState
         {
             Code = room.Identity.Code,
             Options = options,
             SeatCount = seatCount,
             Members = members,
+            Invitees = invitees,
         };
     }
 
-    public static OwnRoomResult ToOwnRoomResult(Lookup<RoomSnapshot> foundRoom)
+    public static RoomInvitationNotification ToInvitationNotification(
+        RoomSnapshot room,
+        InvitationSnapshot invitation,
+        DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(invitation);
+
+        RoomOptions options = ToOptions(room.Settings);
+        return new RoomInvitationNotification
+        {
+            OccurredAt = now,
+            HostNickname = room.GetHost().Nickname,
+            Options = options,
+            RemainingSeconds = CountRemainingSeconds(invitation, now),
+        };
+    }
+
+    public static RoomInvitationEndedNotification ToInvitationEndedNotification(
+        EndedInvitation endedInvitation,
+        DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(endedInvitation);
+
+        RoomInvitationEndReason reason = ToEndReason(endedInvitation.Reason);
+        return new RoomInvitationEndedNotification
+        {
+            OccurredAt = now,
+            HostNickname = endedInvitation.Room.GetHost().Nickname,
+            InviteeNickname = endedInvitation.Invitation.Nickname,
+            Reason = reason,
+        };
+    }
+
+    public static FaultException<RoomInvitationRejectedFault> ToFault(RoomInvitationRejectedException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        double remainingSeconds = Math.Ceiling(rejection.RemainingTime.TotalSeconds);
+        var fault = new RoomInvitationRejectedFault
+        {
+            Reason = ToInvitationReason(rejection.Rejection),
+            RemainingSeconds = (int)remainingSeconds,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<RoomInvitationRejectedFault> ToFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new RoomInvitationRejectedFault
+        {
+            Reason = RoomInvitationRejectionReason.GuestAccount,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static OwnRoomResult ToOwnRoomResult(Lookup<RoomSnapshot> foundRoom, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(foundRoom);
 
@@ -79,7 +168,7 @@ public static class RoomTranslator
         }
 
         RoomSnapshot room = foundRoom.GetValue();
-        RoomState state = ToState(room);
+        RoomState state = ToState(room, now);
         return new OwnRoomResult
         {
             IsInRoom = true,
@@ -91,7 +180,7 @@ public static class RoomTranslator
     {
         ArgumentNullException.ThrowIfNull(room);
 
-        RoomState state = ToState(room);
+        RoomState state = ToState(room, now);
         return new RoomUpdatedNotification
         {
             OccurredAt = now,
@@ -140,15 +229,56 @@ public static class RoomTranslator
         }
     }
 
-    private static RoomOptions ToOptions(RoomSnapshot room)
+    private static RoomOptions ToOptions(RoomSettings settings)
     {
-        RoomGameMode gameMode = ToRoomGameMode(room.Settings.GameMode.Code);
+        RoomGameMode gameMode = ToRoomGameMode(settings.GameMode.Code);
         return new RoomOptions
         {
             GameMode = gameMode,
-            WallsPerPlayer = room.Settings.WallsPerPlayer,
-            ClockMinutes = room.Settings.ClockMinutes,
+            WallsPerPlayer = settings.WallsPerPlayer,
+            ClockMinutes = settings.ClockMinutes,
         };
+    }
+
+    private static RoomInviteeState ToInviteeState(InvitationSnapshot invitation, DateTime now)
+    {
+        return new RoomInviteeState
+        {
+            Nickname = invitation.Nickname,
+            RemainingSeconds = CountRemainingSeconds(invitation, now),
+        };
+    }
+
+    private static int CountRemainingSeconds(InvitationSnapshot invitation, DateTime now)
+    {
+        TimeSpan remainingTime = invitation.ExpiresAt - now;
+        double remainingSeconds = Math.Ceiling(remainingTime.TotalSeconds);
+        double shownSeconds = Math.Max(remainingSeconds, NoRemainingSeconds);
+        return (int)shownSeconds;
+    }
+
+    private static RoomInvitationEndReason ToEndReason(ApplicationEndReason reason)
+    {
+        RoomInvitationEndReason endReason = _endReasonsByReason.GetValueOrDefault(reason, NoEndReason);
+        if (endReason == NoEndReason)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported invitation end reason.");
+        }
+
+        return endReason;
+    }
+
+    private static RoomInvitationRejectionReason ToInvitationReason(RoomInvitationRejection rejection)
+    {
+        RoomInvitationRejectionReason reason = _invitationReasonsByRejection.GetValueOrDefault(
+            rejection,
+            NoInvitationReason);
+        if (reason == NoInvitationReason)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported invitation rejection.");
+        }
+
+        return reason;
     }
 
     private static RoomGameMode ToRoomGameMode(GameModeCode code)

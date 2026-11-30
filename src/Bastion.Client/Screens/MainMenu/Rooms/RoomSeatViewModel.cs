@@ -53,12 +53,19 @@ public sealed class RoomSeatViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsInvited
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     [DependsOn(nameof(IsTaken))]
     public bool IsFree => !IsTaken;
 
     [DependsOn(nameof(IsTaken))]
     [DependsOn(nameof(IsReady))]
-    public bool IsNotReady => IsTaken && !IsReady;
+    [DependsOn(nameof(IsInvited))]
+    public bool IsNotReady => IsTaken && !IsReady && !IsInvited;
 
     public void ShowMember(PrivateRoomMember member, string ownNickname, bool isHostView)
     {
@@ -73,6 +80,20 @@ public sealed class RoomSeatViewModel : ViewModel
         IsHost = member.IsHost;
         IsReady = member.IsReady;
         IsKickable = isHostView && !isOwn;
+        IsInvited = false;
+        IsTaken = true;
+    }
+
+    public void ShowInvitee(PrivateRoomInvitee invitee)
+    {
+        ArgumentNullException.ThrowIfNull(invitee);
+
+        Nickname = invitee.Nickname;
+        NameText = invitee.Nickname;
+        IsHost = false;
+        IsReady = false;
+        IsKickable = false;
+        IsInvited = true;
         IsTaken = true;
     }
 
@@ -83,6 +104,7 @@ public sealed class RoomSeatViewModel : ViewModel
         IsHost = false;
         IsReady = false;
         IsKickable = false;
+        IsInvited = false;
         IsTaken = false;
     }
 }

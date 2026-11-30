@@ -40,6 +40,8 @@ public sealed class PlayerCardView : DialogCard
     private const float NoteTextSpacing = 10;
     private const float NoteRadius = 18;
     private const float EditButtonWidth = 180;
+    private const float HistoryButtonWidth = 150;
+    private const float ActionSpacing = 10;
     private const float FitToChildren = 0;
     private const int HorizontalSideCount = 2;
 
@@ -47,9 +49,10 @@ public sealed class PlayerCardView : DialogCard
 
     private readonly PlayerCardViewModel _viewModel;
 
-    public PlayerCardView(PlayerCardViewModel viewModel)
+    public PlayerCardView(PlayerCardViewModel viewModel, EventHandler handleHistoryClick)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(handleHistoryClick);
 
         _viewModel = viewModel;
         BindingContext = viewModel;
@@ -65,7 +68,7 @@ public sealed class PlayerCardView : DialogCard
         StackPanel tilesStackPanel = CreateModeTiles();
         Panel ownNotePanel = CreateNote(CreateOwnNoteText(), nameof(PlayerCardViewModel.AreRecordsShown));
         Panel guestNotePanel = CreateNote(CreateGuestNoteText(), nameof(PlayerCardViewModel.IsGuestNoteShown));
-        Button editButton = CreateEditButton();
+        StackPanel actionsStackPanel = CreateActions(handleHistoryClick);
         Content.AddChild(headerPanel);
         Content.AddChild(chipsStackPanel);
         Content.AddChild(noticeBox);
@@ -73,7 +76,7 @@ public sealed class PlayerCardView : DialogCard
         Content.AddChild(tilesStackPanel);
         Content.AddChild(ownNotePanel);
         Content.AddChild(guestNotePanel);
-        Content.AddChild(editButton);
+        Content.AddChild(actionsStackPanel);
     }
 
     private Panel CreateHeader()
@@ -270,6 +273,26 @@ public sealed class PlayerCardView : DialogCard
         ShapeFactory.InsertBehindContent(notePanel.Visual, background);
         notePanel.AddChild(noteStackPanel);
         return notePanel;
+    }
+
+    private StackPanel CreateActions(EventHandler handleHistoryClick)
+    {
+        Button editButton = CreateEditButton();
+        Button historyButton = ViewFactory.CreateButton(
+            nameof(Strings.PlayerCardHistoryButton),
+            HistoryButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(historyButton, ButtonLookCatalog.Secondary);
+        historyButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.IsLoaded));
+        historyButton.Click += handleHistoryClick;
+        var actionsStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ActionSpacing,
+        };
+        actionsStackPanel.AddChild(editButton);
+        actionsStackPanel.AddChild(historyButton);
+        return actionsStackPanel;
     }
 
     private Button CreateEditButton()

@@ -8,4 +8,6 @@ public interface IGameModeRepository
     IReadOnlyList<byte> ListActiveGameModeIds();
 
     IReadOnlyList<GameMode> ListActiveGameModes();
+
+    IReadOnlyList<GameMode> ListGameModes();
 }

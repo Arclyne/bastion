@@ -18,6 +18,8 @@ public sealed record PrivateRoomServices
 
     public IRoomClient Rooms { get; }
 
+    public required IRoomInvitationClient Invitations { get; init; }
+
     public IClipboard Clipboard { get; }
 
     public TimeProvider TimeProvider { get; }

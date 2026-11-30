@@ -116,7 +116,7 @@ public sealed class RoomService : IRoomService
         using IServiceScope scope = _scopeFactory.CreateScope();
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         RoomSnapshot room = privateRoomService.CreateRoom(token, requestedSettings, GetUtcNow());
-        return RoomTranslator.ToState(room);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private RoomState JoinRoomInRequestScope(string token, string roomCode)
@@ -124,7 +124,7 @@ public sealed class RoomService : IRoomService
         using IServiceScope scope = _scopeFactory.CreateScope();
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         RoomSnapshot room = privateRoomService.JoinRoom(token, roomCode, GetUtcNow());
-        return RoomTranslator.ToState(room);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private RoomState SetReadyInRequestScope(string token, bool isReady)
@@ -132,7 +132,7 @@ public sealed class RoomService : IRoomService
         using IServiceScope scope = _scopeFactory.CreateScope();
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         RoomSnapshot room = privateRoomService.SetReady(token, isReady, GetUtcNow());
-        return RoomTranslator.ToState(room);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private RoomState ChangeOptionsInRequestScope(string token, RequestedRoomSettings requestedSettings)
@@ -140,7 +140,7 @@ public sealed class RoomService : IRoomService
         using IServiceScope scope = _scopeFactory.CreateScope();
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         RoomSnapshot room = privateRoomService.ChangeSettings(token, requestedSettings, GetUtcNow());
-        return RoomTranslator.ToState(room);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private void StartMatchInRequestScope(string token)
@@ -156,7 +156,7 @@ public sealed class RoomService : IRoomService
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         RoomSnapshot room = privateRoomService.KickPlayer(token, kickedNickname, GetUtcNow());
         _logger.Info($"A host kicked a player from their room. RoomId={room.Identity.RoomId}");
-        return RoomTranslator.ToState(room);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private void LeaveRoomInRequestScope(string token)
@@ -199,7 +199,7 @@ public sealed class RoomService : IRoomService
         using IServiceScope scope = _scopeFactory.CreateScope();
         IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
         Lookup<RoomSnapshot> foundRoom = privateRoomService.FindOwnRoom(token, GetUtcNow());
-        return RoomTranslator.ToOwnRoomResult(foundRoom);
+        return RoomTranslator.ToOwnRoomResult(foundRoom, GetUtcNow());
     }
 
     private static TResult TranslateRoomFailures<TResult>(string operationName, Func<TResult> operation)

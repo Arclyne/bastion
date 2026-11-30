@@ -24,13 +24,19 @@ public sealed record RoomSnapshot
 
     public IReadOnlyList<RoomMemberSnapshot> Members { get; }
 
+    public IReadOnlyList<InvitationSnapshot> Invitations { get; init; } = [];
+
     public static RoomSnapshot Capture(WaitingRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
 
         IEnumerable<RoomMemberSnapshot> capturedMembers = room.Members.Select(member => CaptureMember(room, member));
         List<RoomMemberSnapshot> members = [.. capturedMembers];
-        return new RoomSnapshot(room.Identity, room.Settings, members);
+        IEnumerable<InvitationSnapshot> capturedInvitations = room.Invitations.Select(InvitationSnapshot.Capture);
+        return new RoomSnapshot(room.Identity, room.Settings, members)
+        {
+            Invitations = [.. capturedInvitations],
+        };
     }
 
     public int GetSeatCount()
@@ -42,7 +48,18 @@ public sealed record RoomSnapshot
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        return Members.Count <= settings.GameMode.PlayerCount;
+        int takenSeatCount = Members.Count + Invitations.Count;
+        return takenSeatCount <= settings.GameMode.PlayerCount;
+    }
+
+    public RoomMemberSnapshot GetHost()
+    {
+        return Members.First(member => member.IsHost);
+    }
+
+    public InvitationSnapshot GetInvitation(int inviteeAccountId)
+    {
+        return Invitations.First(invitation => invitation.AccountId == inviteeAccountId);
     }
 
     public IReadOnlyList<int> ListAccountIdsExcept(int excludedAccountId)

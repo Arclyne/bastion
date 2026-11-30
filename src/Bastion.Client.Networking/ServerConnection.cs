@@ -4,6 +4,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.MatchHistory;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.PrivateChat;
@@ -17,6 +18,7 @@ using Bastion.Contracts.Chat;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Matches;
+using Bastion.Contracts.MatchHistory;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.PrivateChat;
 using Bastion.Contracts.Profiles;
@@ -31,12 +33,14 @@ public sealed class ServerConnection : IDisposable
     private readonly ServiceChannel<ITwoFactorService> _twoFactorChannel;
     private readonly ServiceChannel<IAccountSettingsService> _accountSettingsChannel;
     private readonly ServiceChannel<IProfileService> _profileChannel;
+    private readonly ServiceChannel<IMatchHistoryService> _matchHistoryChannel;
     private readonly ServiceChannel<IChatService> _chatChannel;
     private readonly ServiceChannel<IMatchmakingService> _matchmakingChannel;
     private readonly ServiceChannel<IMatchService> _matchChannel;
     private readonly ServiceChannel<IFriendshipService> _friendshipChannel;
     private readonly ServiceChannel<IConversationService> _conversationChannel;
     private readonly ServiceChannel<IRoomService> _roomChannel;
+    private readonly ServiceChannel<IRoomInvitationService> _roomInvitationChannel;
     private readonly ServiceChannel<ILeaderboardService> _leaderboardChannel;
     private readonly ServiceChannel<IRegistrationService> _registrationChannel;
     private readonly SessionChannelFactory _sessionChannelFactory;
@@ -50,12 +54,14 @@ public sealed class ServerConnection : IDisposable
         _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
         _accountSettingsChannel = new ServiceChannel<IAccountSettingsService>(EndpointCatalog.AccountSettingsPath);
         _profileChannel = new ServiceChannel<IProfileService>(EndpointCatalog.ProfilesPath);
+        _matchHistoryChannel = new ServiceChannel<IMatchHistoryService>(EndpointCatalog.MatchHistoryPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);
         _matchmakingChannel = new ServiceChannel<IMatchmakingService>(EndpointCatalog.MatchmakingPath);
         _matchChannel = new ServiceChannel<IMatchService>(EndpointCatalog.MatchesPath);
         _friendshipChannel = new ServiceChannel<IFriendshipService>(EndpointCatalog.FriendsPath);
         _conversationChannel = new ServiceChannel<IConversationService>(EndpointCatalog.ConversationsPath);
         _roomChannel = new ServiceChannel<IRoomService>(EndpointCatalog.RoomsPath);
+        _roomInvitationChannel = new ServiceChannel<IRoomInvitationService>(EndpointCatalog.RoomInvitationsPath);
         _leaderboardChannel = new ServiceChannel<ILeaderboardService>(EndpointCatalog.LeaderboardPath);
         _registrationChannel = new ServiceChannel<IRegistrationService>(EndpointCatalog.RegistrationsPath);
         var notificationCallback = new NotificationCallback();
@@ -65,6 +71,7 @@ public sealed class ServerConnection : IDisposable
         TwoFactor = new TwoFactorClient(_twoFactorChannel);
         AccountSettings = new AccountSettingsClient(_accountSettingsChannel);
         Profiles = new ProfileClient(_profileChannel);
+        MatchHistory = new MatchHistoryClient(_matchHistoryChannel);
         Notifications = _notifications;
         Chat = new ChatClient(_chatChannel, _notifications);
         Matchmaking = new MatchmakingClient(_matchmakingChannel, _notifications);
@@ -72,6 +79,7 @@ public sealed class ServerConnection : IDisposable
         Friends = new FriendClient(_friendshipChannel);
         Conversations = new ConversationClient(_conversationChannel);
         Rooms = new RoomClient(_roomChannel, _notifications);
+        RoomInvitations = new RoomInvitationClient(_roomInvitationChannel, _notifications);
         Leaderboard = new LeaderboardClient(_leaderboardChannel);
         Registrations = new RegistrationClient(_registrationChannel);
     }
@@ -83,6 +91,8 @@ public sealed class ServerConnection : IDisposable
     public IAccountSettingsClient AccountSettings { get; }
 
     public IProfileClient Profiles { get; }
+
+    public IMatchHistoryClient MatchHistory { get; }
 
     public INotificationClient Notifications { get; }
 
@@ -98,6 +108,8 @@ public sealed class ServerConnection : IDisposable
 
     public IRoomClient Rooms { get; }
 
+    public IRoomInvitationClient RoomInvitations { get; }
+
     public ILeaderboardClient Leaderboard { get; }
 
     public IRegistrationClient Registrations { get; }
@@ -112,9 +124,11 @@ public sealed class ServerConnection : IDisposable
         _friendshipChannel.Dispose();
         _conversationChannel.Dispose();
         _roomChannel.Dispose();
+        _roomInvitationChannel.Dispose();
         _twoFactorChannel.Dispose();
         _accountSettingsChannel.Dispose();
         _profileChannel.Dispose();
+        _matchHistoryChannel.Dispose();
         _leaderboardChannel.Dispose();
         _registrationChannel.Dispose();
         _accountChannel.Dispose();

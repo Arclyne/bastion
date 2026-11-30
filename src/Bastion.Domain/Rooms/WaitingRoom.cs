@@ -11,6 +11,7 @@ public sealed class WaitingRoom
 
     private readonly List<RoomMember> _members;
     private readonly HashSet<int> _kickedAccountIds;
+    private readonly List<RoomInvitation> _invitations;
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
     {
@@ -20,6 +21,7 @@ public sealed class WaitingRoom
 
         _members = [];
         _kickedAccountIds = [];
+        _invitations = [];
         Identity = identity;
         Settings = settings;
         HostAccountId = host.AccountId;
@@ -36,14 +38,24 @@ public sealed class WaitingRoom
 
     public IReadOnlyList<RoomMember> Members => _members;
 
+    public IReadOnlyList<RoomInvitation> Invitations => _invitations;
+
     public bool IsHost(int accountId)
     {
         return accountId == HostAccountId;
     }
 
+    public bool IsHostNamed(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        RoomMember host = _members.First(member => IsHost(member.AccountId));
+        return host.Nickname == nickname;
+    }
+
     public bool IsFull()
     {
-        return _members.Count >= GetSeatCount();
+        return CountTakenSeats() >= GetSeatCount();
     }
 
     public bool HasKicked(int accountId)
@@ -60,7 +72,55 @@ public sealed class WaitingRoom
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        return _members.Count <= settings.GameMode.PlayerCount;
+        return CountTakenSeats() <= settings.GameMode.PlayerCount;
+    }
+
+    public bool HasInvited(int accountId)
+    {
+        return _invitations.Exists(invitation => invitation.Invitee.AccountId == accountId);
+    }
+
+    public Lookup<RoomInvitation> FindInvitation(int accountId)
+    {
+        RoomInvitation? invitation = _invitations.Find(candidate => candidate.Invitee.AccountId == accountId);
+        return Lookup.FromNullable(invitation, $"InviteeAccountId={accountId}");
+    }
+
+    public void Invite(RoomInvitation invitation)
+    {
+        ArgumentNullException.ThrowIfNull(invitation);
+        int inviteeAccountId = invitation.Invitee.AccountId;
+        if (IsFull() || HasMember(inviteeAccountId) || HasInvited(inviteeAccountId))
+        {
+            throw new InvalidOperationException("The player cannot be invited to this room.");
+        }
+
+        _invitations.Add(invitation);
+    }
+
+    public void AdmitInvitee(int accountId)
+    {
+        RoomInvitation invitation = GetInvitation(accountId);
+        _invitations.Remove(invitation);
+        _kickedAccountIds.Remove(accountId);
+        RoomMember invitee = invitation.Invitee;
+        invitee.TakeSeat(FindFirstFreeSeat());
+        invitee.SetReady(isReady: false);
+        _members.Add(invitee);
+        _members.Sort(CompareSeats);
+    }
+
+    public void WithdrawInvitation(int accountId)
+    {
+        RoomInvitation invitation = GetInvitation(accountId);
+        _invitations.Remove(invitation);
+    }
+
+    public IReadOnlyList<RoomInvitation> RemoveExpiredInvitations(DateTime now)
+    {
+        List<RoomInvitation> expiredInvitations = _invitations.FindAll(invitation => invitation.IsExpiredAt(now));
+        _invitations.RemoveAll(invitation => invitation.IsExpiredAt(now));
+        return expiredInvitations;
     }
 
     public void Admit(RoomMember member)
@@ -146,6 +206,22 @@ public sealed class WaitingRoom
     private int GetSeatCount()
     {
         return Settings.GameMode.PlayerCount;
+    }
+
+    private int CountTakenSeats()
+    {
+        return _members.Count + _invitations.Count;
+    }
+
+    private RoomInvitation GetInvitation(int accountId)
+    {
+        RoomInvitation? invitation = _invitations.Find(candidate => candidate.Invitee.AccountId == accountId);
+        if (invitation is null)
+        {
+            throw new InvalidOperationException("The player has no pending invitation to this room.");
+        }
+
+        return invitation;
     }
 
     private bool HasMember(int accountId)

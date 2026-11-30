@@ -160,6 +160,18 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         remove => _notificationCallback.RoomClosed -= value;
     }
 
+    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived
+    {
+        add => _notificationCallback.RoomInvitationReceived += value;
+        remove => _notificationCallback.RoomInvitationReceived -= value;
+    }
+
+    public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded
+    {
+        add => _notificationCallback.RoomInvitationEnded += value;
+        remove => _notificationCallback.RoomInvitationEnded -= value;
+    }
+
     public event EventHandler? Disconnected;
 
     public void Connect(string sessionToken)

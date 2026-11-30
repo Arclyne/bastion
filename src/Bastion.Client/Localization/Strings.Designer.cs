@@ -4499,5 +4499,518 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("PlayerCardCloseButton", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History.
+        /// </summary>
+        internal static string PlayerCardHistoryButton {
+            get {
+                return ResourceManager.GetString("PlayerCardHistoryButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Match history.
+        /// </summary>
+        internal static string MatchHistoryTitle {
+            get {
+                return ResourceManager.GetString("MatchHistoryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ×.
+        /// </summary>
+        internal static string MatchHistoryCloseButton {
+            get {
+                return ResourceManager.GetString("MatchHistoryCloseButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All.
+        /// </summary>
+        internal static string MatchHistoryAnyTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryAnyTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic.
+        /// </summary>
+        internal static string MatchHistoryClassicTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryClassicTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four.
+        /// </summary>
+        internal static string MatchHistoryFourPlayersTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryFourPlayersTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Quick.
+        /// </summary>
+        internal static string MatchHistoryQuickTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryQuickTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Goal.
+        /// </summary>
+        internal static string MatchHistoryGoalTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryGoalTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clock.
+        /// </summary>
+        internal static string MatchHistoryTimeoutTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryTimeoutTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draw.
+        /// </summary>
+        internal static string MatchHistoryDrawTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryDrawTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Left.
+        /// </summary>
+        internal static string MatchHistoryAbandonmentTab {
+            get {
+                return ResourceManager.GetString("MatchHistoryAbandonmentTab", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Win.
+        /// </summary>
+        internal static string MatchHistoryWon {
+            get {
+                return ResourceManager.GetString("MatchHistoryWon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Win on time.
+        /// </summary>
+        internal static string MatchHistoryWonOnTime {
+            get {
+                return ResourceManager.GetString("MatchHistoryWonOnTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loss.
+        /// </summary>
+        internal static string MatchHistoryLost {
+            get {
+                return ResourceManager.GetString("MatchHistoryLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loss on time.
+        /// </summary>
+        internal static string MatchHistoryLostOnTime {
+            get {
+                return ResourceManager.GetString("MatchHistoryLostOnTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draw.
+        /// </summary>
+        internal static string MatchHistoryDraw {
+            get {
+                return ResourceManager.GetString("MatchHistoryDraw", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to vs {0}.
+        /// </summary>
+        internal static string MatchHistoryRivalsFormat {
+            get {
+                return ResourceManager.GetString("MatchHistoryRivalsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to , .
+        /// </summary>
+        internal static string MatchHistoryRivalSeparator {
+            get {
+                return ResourceManager.GetString("MatchHistoryRivalSeparator", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · {1} · {2} · {3}.
+        /// </summary>
+        internal static string MatchHistoryDetailFormat {
+            get {
+                return ResourceManager.GetString("MatchHistoryDetailFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reached the goal.
+        /// </summary>
+        internal static string MatchHistoryEndGoal {
+            get {
+                return ResourceManager.GetString("MatchHistoryEndGoal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Ran out of time.
+        /// </summary>
+        internal static string MatchHistoryEndTimeout {
+            get {
+                return ResourceManager.GetString("MatchHistoryEndTimeout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Agreed draw.
+        /// </summary>
+        internal static string MatchHistoryEndDraw {
+            get {
+                return ResourceManager.GetString("MatchHistoryEndDraw", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Left the match.
+        /// </summary>
+        internal static string MatchHistoryEndAbandonment {
+            get {
+                return ResourceManager.GetString("MatchHistoryEndAbandonment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No elo.
+        /// </summary>
+        internal static string MatchHistoryUnranked {
+            get {
+                return ResourceManager.GetString("MatchHistoryUnranked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} elo.
+        /// </summary>
+        internal static string MatchHistoryEloFormat {
+            get {
+                return ResourceManager.GetString("MatchHistoryEloFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You haven't played any matches yet..
+        /// </summary>
+        internal static string MatchHistoryNoMatches {
+            get {
+                return ResourceManager.GetString("MatchHistoryNoMatches", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Find a match.
+        /// </summary>
+        internal static string MatchHistoryFindMatch {
+            get {
+                return ResourceManager.GetString("MatchHistoryFindMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No match fits these filters..
+        /// </summary>
+        internal static string MatchHistoryNoFilteredMatches {
+            get {
+                return ResourceManager.GetString("MatchHistoryNoFilteredMatches", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear filters.
+        /// </summary>
+        internal static string MatchHistoryClearFilters {
+            get {
+                return ResourceManager.GetString("MatchHistoryClearFilters", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't load your match history..
+        /// </summary>
+        internal static string MatchHistoryLoadFailed {
+            get {
+                return ResourceManager.GetString("MatchHistoryLoadFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Connection lost. The matches you see stay here..
+        /// </summary>
+        internal static string MatchHistoryConnectionLost {
+            get {
+                return ResourceManager.GetString("MatchHistoryConnectionLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Previous.
+        /// </summary>
+        internal static string MatchHistoryPrevious {
+            get {
+                return ResourceManager.GetString("MatchHistoryPrevious", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next.
+        /// </summary>
+        internal static string MatchHistoryNext {
+            get {
+                return ResourceManager.GetString("MatchHistoryNext", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Page {0} of {1}.
+        /// </summary>
+        internal static string MatchHistoryPageFormat {
+            get {
+                return ResourceManager.GetString("MatchHistoryPageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Challenge to a match.
+        /// </summary>
+        internal static string FriendsChallenge {
+            get {
+                return ResourceManager.GetString("FriendsChallenge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Challenge a friend.
+        /// </summary>
+        internal static string RoomChallengeTitle {
+            get {
+                return ResourceManager.GetString("RoomChallengeTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send challenge.
+        /// </summary>
+        internal static string RoomChallengeSend {
+            get {
+                return ResourceManager.GetString("RoomChallengeSend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} will have a minute to answer. The match is friendly and does not change elo..
+        /// </summary>
+        internal static string RoomChallengeHintFormat {
+            get {
+                return ResourceManager.GetString("RoomChallengeHintFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Challenge sent.
+        /// </summary>
+        internal static string RoomInvitedChip {
+            get {
+                return ResourceManager.GetString("RoomInvitedChip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Only the host can challenge friends to this room..
+        /// </summary>
+        internal static string RoomChallengeOnlyHost {
+            get {
+                return ResourceManager.GetString("RoomChallengeOnlyHost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your room has no free seats to challenge someone else..
+        /// </summary>
+        internal static string RoomChallengeRoomFull {
+            get {
+                return ResourceManager.GetString("RoomChallengeRoomFull", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} declined your challenge..
+        /// </summary>
+        internal static string RoomChallengeDeclinedFormat {
+            get {
+                return ResourceManager.GetString("RoomChallengeDeclinedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your challenge to {0} is no longer available..
+        /// </summary>
+        internal static string RoomChallengeExpiredFormat {
+            get {
+                return ResourceManager.GetString("RoomChallengeExpiredFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Guests cannot challenge friends. Create an account to have friends..
+        /// </summary>
+        internal static string RoomChallengeGuest {
+            get {
+                return ResourceManager.GetString("RoomChallengeGuest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to That player is no longer your friend..
+        /// </summary>
+        internal static string RoomChallengeNotFriends {
+            get {
+                return ResourceManager.GetString("RoomChallengeNotFriends", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your friend is offline..
+        /// </summary>
+        internal static string RoomChallengeFriendOffline {
+            get {
+                return ResourceManager.GetString("RoomChallengeFriendOffline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your friend is playing a match..
+        /// </summary>
+        internal static string RoomChallengeFriendInMatch {
+            get {
+                return ResourceManager.GetString("RoomChallengeFriendInMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your friend is searching for a match..
+        /// </summary>
+        internal static string RoomChallengeFriendSearching {
+            get {
+                return ResourceManager.GetString("RoomChallengeFriendSearching", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your friend is already in a room..
+        /// </summary>
+        internal static string RoomChallengeFriendInRoom {
+            get {
+                return ResourceManager.GetString("RoomChallengeFriendInRoom", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You already challenged this friend. The challenge has {0} s left..
+        /// </summary>
+        internal static string RoomChallengeAlreadySentFormat {
+            get {
+                return ResourceManager.GetString("RoomChallengeAlreadySentFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The challenge is no longer available..
+        /// </summary>
+        internal static string RoomChallengeNoLongerValid {
+            get {
+                return ResourceManager.GetString("RoomChallengeNoLongerValid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} challenges you to a match.
+        /// </summary>
+        internal static string RoomInvitationTitleFormat {
+            get {
+                return ResourceManager.GetString("RoomInvitationTitleFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · {1} min · friendly · {2} s to answer.
+        /// </summary>
+        internal static string RoomInvitationDetailFormat {
+            get {
+                return ResourceManager.GetString("RoomInvitationDetailFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Accept.
+        /// </summary>
+        internal static string RoomInvitationAccept {
+            get {
+                return ResourceManager.GetString("RoomInvitationAccept", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Decline.
+        /// </summary>
+        internal static string RoomInvitationDecline {
+            get {
+                return ResourceManager.GetString("RoomInvitationDecline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The challenge could not be answered. Try again..
+        /// </summary>
+        internal static string RoomInvitationFailed {
+            get {
+                return ResourceManager.GetString("RoomInvitationFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Challenge sent to {0}. Waiting for an answer..
+        /// </summary>
+        internal static string RoomWaitingInviteeFormat {
+            get {
+                return ResourceManager.GetString("RoomWaitingInviteeFormat", resourceCulture);
+            }
+        }
     }
 }

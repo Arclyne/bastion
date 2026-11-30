@@ -213,7 +213,7 @@ public static class MatchContractTranslator
         return playerStanding with { EndReason = endReason };
     }
 
-    private static StandingResult ToStandingResult(ParticipationResult? result)
+    public static StandingResult ToStandingResult(ParticipationResult? result)
     {
         switch (result)
         {

@@ -22,4 +22,14 @@ public interface IRoomKeeper
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     int CloseRoomsLeftOpen(DateTime now);
+
+    RoomSnapshot Invite(int hostAccountId, RoomMember invitee, DateTime now);
+
+    RoomSnapshot JoinInvited(string hostNickname, int inviteeAccountId, DateTime now);
+
+    void DeclineInvitation(string hostNickname, int inviteeAccountId);
+
+    void ExpireInvitations(DateTime now);
+
+    void EndInvitationsTo(int inviteeAccountId);
 }

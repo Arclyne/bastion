@@ -13,10 +13,13 @@ public static class RoomPolicy
     public const int MaximumFailedCodeAttempts = 5;
 
     private const int FailedCodeWindowMinutes = 5;
+    private const int InvitationLifetimeSeconds = 60;
 
     private static readonly byte[] _clockMinuteOptions = new byte[] { 3, 5, 10 };
 
     public static TimeSpan FailedCodeWindow { get; } = TimeSpan.FromMinutes(FailedCodeWindowMinutes);
+
+    public static TimeSpan InvitationLifetime { get; } = TimeSpan.FromSeconds(InvitationLifetimeSeconds);
 
     public static string NormalizeCode(string code)
     {

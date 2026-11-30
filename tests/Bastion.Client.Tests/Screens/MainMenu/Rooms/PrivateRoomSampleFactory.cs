@@ -1,3 +1,4 @@
+using System;
 using Bastion.Client.Networking.Rooms;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
@@ -7,6 +8,8 @@ public static class PrivateRoomSampleFactory
     public const string Code = "K7MTQ3";
     public const string HostNickname = "marta_muros";
     public const string GuestNickname = "pedro_peon";
+    public const string GuestFriendCode = "PDR7WX";
+    public const int InviteeSecondsLeft = 45;
     public const byte ClassicWalls = 10;
     public const byte FewWalls = 6;
     public const byte FiveMinutes = 5;
@@ -33,6 +36,17 @@ public static class PrivateRoomSampleFactory
     public static PrivateRoom CreateWithGuestAndOptions(PrivateRoomOptions options)
     {
         return CreateRoom(options, [CreateHost(), CreateGuest(isReady: false)]);
+    }
+
+    public static PrivateRoom CreateHostWithInvitee()
+    {
+        PrivateRoom room = CreateHostAlone();
+        var invitee = new PrivateRoomInvitee
+        {
+            Nickname = GuestNickname,
+            RemainingTime = TimeSpan.FromSeconds(InviteeSecondsLeft),
+        };
+        return room with { Invitees = [invitee] };
     }
 
     private static PrivateRoom CreateRoom(PrivateRoomOptions options, PrivateRoomMember[] members)
