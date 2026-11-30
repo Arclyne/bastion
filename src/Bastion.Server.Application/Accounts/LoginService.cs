@@ -130,12 +130,7 @@ public sealed class LoginService : ILoginService
 
     private LoggedInPlayer AdmitByAccountStatus(Account account, AccessAttempt attempt)
     {
-        if (IsSuspensionOver(account, attempt.OccurredAt))
-        {
-            account.LiftSuspension();
-            _logger.Info($"Suspension lifted at login. AccountId={account.AccountId}");
-        }
-
+        LiftSuspensionIfOver(account, attempt.OccurredAt);
         if (account.AccountStatus == AccountStatus.Active)
         {
             return AdmitActiveAccount(account, attempt);
@@ -150,15 +145,29 @@ public sealed class LoginService : ILoginService
         throw RestrictByAccountStatus(account, attempt);
     }
 
-    private bool IsSuspensionOver(Account account, DateTime now)
+    private void LiftSuspensionIfOver(Account account, DateTime now)
     {
         if (account.AccountStatus != AccountStatus.Suspended)
         {
-            return false;
+            return;
         }
 
         IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(account.AccountId);
-        return !accountSanctions.Any(sanction => sanction.IsInEffectAt(now));
+        if (accountSanctions.Any(sanction => sanction.IsInEffectAt(now)))
+        {
+            return;
+        }
+
+        account.LiftSuspension();
+        IEnumerable<string> endedSanctions = accountSanctions
+            .OrderByDescending(sanction => sanction.EndsAt)
+            .Take(1)
+            .Select(sanction => FormattableString.Invariant(
+                $"SanctionId={sanction.SanctionId}; EndedAt={sanction.EndsAt:yyyy-MM-dd HH:mm:ss}"));
+        string detail = string.Concat(endedSanctions);
+        var logEntry = new ModerationLogEntry(ModerationAction.SuspensionLifted, account.AccountId, detail, now);
+        _unitOfWork.ModerationLogs.Add(logEntry);
+        _logger.Info($"Suspension lifted at login. AccountId={account.AccountId}; {detail}");
     }
 
     private AccountRestrictedException RestrictByAccountStatus(Account account, AccessAttempt attempt)
