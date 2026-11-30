@@ -11,6 +11,7 @@ using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.PrivateChat;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Sessions;
 using Gum.Mvvm;
 using log4net;
@@ -52,6 +53,7 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
         PrivateConversation.MessageSent += HandlePrivateMessageSent;
         PrivateConversation.Closed += HandlePrivateClosed;
         _notifications.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notifications.SanctionApplied += HandleSanctionApplied;
     }
 
     public LobbyChatViewModel LobbyChat { get; }
@@ -181,7 +183,25 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         _notifications.PrivateMessageReceived -= HandlePrivateMessageReceived;
+        _notifications.SanctionApplied -= HandleSanctionApplied;
         LobbyChat.Dispose();
+    }
+
+    private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
+    {
+        if (e.Reach != SanctionReach.Chat)
+        {
+            return;
+        }
+
+        Action showChatSanction = () => ShowChatSanction(e.EndsAt);
+        UiThread.Run(_uiContext, showChatSanction);
+    }
+
+    private void ShowChatSanction(DateTime? endsAt)
+    {
+        LobbyChat.ShowChatSanction(endsAt);
+        PrivateConversation.ShowChatSanction(endsAt);
     }
 
     private void HandleLobbyPropertyChanged(object? sender, PropertyChangedEventArgs e)

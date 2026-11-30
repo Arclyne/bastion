@@ -4,6 +4,8 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
+using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
@@ -41,6 +43,50 @@ public sealed class TestMatchChatViewModel : IDisposable
     public void Dispose()
     {
         _viewModel.Dispose();
+    }
+
+    [Fact]
+    public void SanctionApplied_ChatSanction_BlocksWriting()
+    {
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Chat, _rivalSentAt.AddDays(1));
+
+        _chatClient.RaiseSanctionApplied(sanction);
+
+        Assert.False(_viewModel.CanWrite);
+    }
+
+    [Fact]
+    public void SanctionApplied_ChatSanction_ShowsTheMuteEnd()
+    {
+        DateTime mutedUntil = _rivalSentAt.AddDays(1);
+        var timeProvider = new ManualTimeProvider(_openedAt);
+        string localEnd = ChatTimeText.FormatMoment(mutedUntil, timeProvider);
+        string expectedText = string.Format(CultureInfo.CurrentCulture, Strings.ChatMutedUntilFormat, localEnd);
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Chat, mutedUntil);
+
+        _chatClient.RaiseSanctionApplied(sanction);
+
+        Assert.Equal(expectedText, _viewModel.StatusText);
+    }
+
+    [Fact]
+    public void SanctionApplied_PermanentChatSanction_ShowsPermanentMute()
+    {
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Chat, endsAt: null);
+
+        _chatClient.RaiseSanctionApplied(sanction);
+
+        Assert.Equal(Strings.ChatMutedPermanently, _viewModel.StatusText);
+    }
+
+    [Fact]
+    public void SanctionApplied_AccountSanction_KeepsWriting()
+    {
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _rivalSentAt.AddDays(7));
+
+        _chatClient.RaiseSanctionApplied(sanction);
+
+        Assert.True(_viewModel.CanWrite);
     }
 
     [Fact]

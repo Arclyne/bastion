@@ -53,6 +53,8 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public event EventHandler<DrawEventArgs>? DrawOfferExpired;
 
+    public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
+
     public Exception? ConnectFailure { get; set; }
 
     public int ConnectCount { get; private set; }
@@ -77,6 +79,11 @@ public sealed class FakeNotificationClient : INotificationClient
     public void RaiseDisconnected()
     {
         Disconnected?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RaiseSanctionApplied(SanctionAppliedEventArgs e)
+    {
+        SanctionApplied?.Invoke(this, e);
     }
 
     public bool HasAnySubscribers()
@@ -107,6 +114,7 @@ public sealed class FakeNotificationClient : INotificationClient
             DrawOffered,
             DrawRejected,
             DrawOfferExpired,
+            SanctionApplied,
         };
         return Array.Exists(handlers, handler => handler is not null);
     }

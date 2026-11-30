@@ -49,6 +49,59 @@ public sealed class PlayedMatchRepository : IPlayedMatchRepository
         return [.. playedMatches];
     }
 
+    public IReadOnlyList<SharedMatch> ListSharedFinished(int firstAccountId, int secondAccountId)
+    {
+        IQueryable<SharedMatchRow> sharedRows = _context.Participations
+            .AsNoTracking()
+            .Where(participation => participation.AccountId == firstAccountId && participation.Result != null)
+            .Join(
+                _context.Participations
+                    .AsNoTracking()
+                    .Where(participation => participation.AccountId == secondAccountId && participation.Result != null),
+                first => first.MatchId,
+                second => second.MatchId,
+                (first, second) => new { First = first, Second = second })
+            .Join(
+                _context.Matches
+                    .AsNoTracking()
+                    .Where(match => match.Status == MatchStatus.Finished),
+                pair => pair.First.MatchId,
+                match => match.MatchId,
+                (pair, match) => new SharedMatchRow
+                {
+                    MatchId = match.MatchId,
+                    GameModeId = match.GameModeId,
+                    EndReason = match.EndReason,
+                    EndedAt = match.EndedAt,
+                    FirstResult = pair.First.Result,
+                    FirstPlacement = pair.First.Placement,
+                    SecondResult = pair.Second.Result,
+                    SecondPlacement = pair.Second.Placement,
+                })
+            .OrderByDescending(row => row.EndedAt)
+            .ThenByDescending(row => row.MatchId);
+        List<SharedMatchRow> loadedRows = [.. sharedRows];
+        IEnumerable<SharedMatch> sharedMatches = loadedRows
+            .Select(ToSharedMatch);
+        return [.. sharedMatches];
+    }
+
+    private static SharedMatch ToSharedMatch(SharedMatchRow row)
+    {
+        if (row.EndReason is not MatchEndReason endReason
+            || row.EndedAt is not DateTime endedAt
+            || row.FirstResult is not ParticipationResult firstResult
+            || row.SecondResult is not ParticipationResult secondResult)
+        {
+            throw new InvalidOperationException("A finished match has no end reason, end time or result.");
+        }
+
+        var firstStanding = new HeadToHeadStanding(firstResult, row.FirstPlacement);
+        var secondStanding = new HeadToHeadStanding(secondResult, row.SecondPlacement);
+        var standings = new SharedStandings(firstStanding, secondStanding);
+        return new SharedMatch(row.GameModeId, endReason, endedAt, standings);
+    }
+
     private static PlayedMatch ToPlayedMatch(
         Match match,
         IReadOnlyList<ParticipantWithAccount> participants,
@@ -110,6 +163,25 @@ public sealed class PlayedMatchRepository : IPlayedMatchRepository
                 account => account.AccountId,
                 (participation, account) => new ParticipantWithAccount(participation, account));
         return [.. participants];
+    }
+
+    private sealed class SharedMatchRow
+    {
+        public int MatchId { get; init; }
+
+        public byte GameModeId { get; init; }
+
+        public MatchEndReason? EndReason { get; init; }
+
+        public DateTime? EndedAt { get; init; }
+
+        public ParticipationResult? FirstResult { get; init; }
+
+        public byte? FirstPlacement { get; init; }
+
+        public ParticipationResult? SecondResult { get; init; }
+
+        public byte? SecondPlacement { get; init; }
     }
 
     private sealed record ParticipantWithAccount

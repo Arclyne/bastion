@@ -1,9 +1,11 @@
+using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;
@@ -34,6 +36,15 @@ public sealed class TestPlayerCardViewModel
     private const int FourPlayersTile = 1;
     private const int QuickTile = 2;
     private const int FirstChip = 0;
+    private const string OtherNickname = "pedro_peon";
+    private const string OtherFriendCode = "PDR7WX";
+    private const int ViewerWins = 3;
+    private const int ShownPlayerWins = 1;
+    private const int Draws = 2;
+    private const int FirstRow = 0;
+    private const int SecondRow = 1;
+
+    private static readonly DateTime _endedAt = new DateTime(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeProfileClient _profiles = new FakeProfileClient();
     private readonly PlayerCardViewModel _viewModel;
@@ -42,7 +53,8 @@ public sealed class TestPlayerCardViewModel
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
         var profileEdit = new ProfileEditViewModel(session, _profiles, PhotoToolsSampleFactory.Create());
-        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit);
+        var actions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
+        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions);
     }
 
     [Fact]
@@ -174,6 +186,145 @@ public sealed class TestPlayerCardViewModel
         _viewModel.Close();
 
         Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task OpenFor_OtherPlayer_AsksForThatNickname()
+    {
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(OtherNickname, _profiles.RequestedNickname);
+    }
+
+    [Fact]
+    public async Task OpenFor_OtherPlayer_HidesEditProfile()
+    {
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.CanEditProfile);
+    }
+
+    [Fact]
+    public async Task OpenFor_OtherPlayer_ShowsTheScore()
+    {
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        string expectedScore = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.PlayerCardScoreFormat,
+            ViewerWins,
+            Draws,
+            ShownPlayerWins,
+            OtherNickname);
+        Assert.Equal(expectedScore, _viewModel.ScoreText);
+    }
+
+    [Fact]
+    public async Task OpenFor_NoSharedMatches_ShowsTheEmptyState()
+    {
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.True(_viewModel.IsNoSharedMatchesShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_OneSharedMatch_HidesTheOtherRows()
+    {
+        GiveOtherProfile([CreateSharedMatch(SharedMatchResult.ViewerWon)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.SharedMatchRows[SecondRow].IsShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_ShownPlayerWon_SaysWhoWon()
+    {
+        GiveOtherProfile([CreateSharedMatch(SharedMatchResult.ShownPlayerWon)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        string expectedResult = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.PlayerCardSharedMatchShownWonFormat,
+            OtherNickname);
+        Assert.Equal(expectedResult, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Fact]
+    public async Task OpenFor_OtherPlayer_ShowsTheActions()
+    {
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.True(_viewModel.Actions.AreShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_NextPlayerFailsToLoad_HidesTheActionsOfThePreviousOne()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+        _viewModel.Close();
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(Nickname);
+
+        Assert.False(_viewModel.Actions.AreShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_EarlierReplyArrivesLate_KeepsTheLaterPlayer()
+    {
+        GiveOtherProfile([]);
+        _profiles.HeldNickname = OtherNickname;
+        Task firstOpening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        GiveRegisteredProfile();
+        await _viewModel.OpenFor(Nickname);
+
+        _profiles.HeldCallRelease.Release();
+        await firstOpening;
+
+        Assert.Equal(Nickname, _viewModel.Nickname);
+    }
+
+    [Fact]
+    public async Task Open_OwnCard_HidesTheSharedRecord()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.IsSharedRecordShown);
+    }
+
+    private static SharedMatch CreateSharedMatch(SharedMatchResult result)
+    {
+        return new SharedMatch(RankingGameMode.Classic, EndedMatchReason.Goal, _endedAt, result);
+    }
+
+    private void GiveOtherProfile(SharedMatch[] sharedMatches)
+    {
+        var owner = new ProfileOwner(OtherNickname, ChosenIconId, isGuest: false)
+        {
+            FriendCode = OtherFriendCode,
+        };
+        var showcase = new ProfileShowcase([], []);
+        var score = new HeadToHead(ViewerWins, ShownPlayerWins, Draws);
+        _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.None)
+        {
+            SharedRecord = new SharedRecord(score, sharedMatches),
+        };
     }
 
     private void GiveRegisteredProfile()

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Bastion.Domain.Accounts;
+using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Moderation;
 using Bastion.Domain.Rooms;
@@ -252,11 +253,19 @@ public sealed class TestPlayerReportService
     }
 
     [Fact]
-    public void ReportPlayer_FirstStrike_ReturnsNoAccountSanction()
+    public void ReportPlayer_FirstStrike_ReturnsChatSanction()
     {
-        ReportOutcome outcome = ReportFromThreePlayers();
+        Lookup<Sanction> appliedSanction = ReportFromThreePlayers();
 
-        Assert.False(outcome.IsAccountSanctioned);
+        Assert.Equal(SanctionScope.Chat, appliedSanction.GetValue().Scope);
+    }
+
+    [Fact]
+    public void ReportPlayer_FirstReport_ReturnsNoSanction()
+    {
+        Lookup<Sanction> appliedSanction = Report(ReporterToken, CreateReport());
+
+        Assert.False(appliedSanction.IsFound);
     }
 
     [Fact]
@@ -285,9 +294,9 @@ public sealed class TestPlayerReportService
     {
         AddEarlierSanction();
 
-        ReportOutcome outcome = ReportFromThreePlayers();
+        Lookup<Sanction> appliedSanction = ReportFromThreePlayers();
 
-        Assert.True(outcome.IsAccountSanctioned);
+        Assert.Equal(SanctionScope.Account, appliedSanction.GetValue().Scope);
     }
 
     [Fact]
@@ -323,7 +332,7 @@ public sealed class TestPlayerReportService
         };
     }
 
-    private ReportOutcome Report(string token, PlayerReport report)
+    private Lookup<Sanction> Report(string token, PlayerReport report)
     {
         var attempt = new SessionAttempt(token, _connection, _now);
         return _reportService.ReportPlayer(attempt, report);
@@ -336,7 +345,7 @@ public sealed class TestPlayerReportService
         return rejection.Rejection;
     }
 
-    private ReportOutcome ReportFromThreePlayers()
+    private Lookup<Sanction> ReportFromThreePlayers()
     {
         Report(ReporterToken, CreateReport());
         Report(SecondReporterToken, CreateReport());

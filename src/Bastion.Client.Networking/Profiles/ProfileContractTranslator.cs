@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Contracts.Profiles;
 
@@ -67,16 +68,47 @@ public static class ProfileContractTranslator
 
         string nickname = card.Nickname ?? string.Empty;
         string photoId = card.PhotoId ?? string.Empty;
+        string friendCode = card.FriendCode ?? string.Empty;
         var owner = new ProfileOwner(nickname, card.IconId, card.IsGuest)
         {
             PhotoId = photoId,
+            FriendCode = friendCode,
         };
         string[] links = card.Links ?? Array.Empty<string>();
         ProfileModeRecord[] modeRecordEntries = card.ModeRecords ?? Array.Empty<ProfileModeRecord>();
         ModeRecord[] modeRecords = Array.ConvertAll(modeRecordEntries, ToModeRecord);
         var showcase = new ProfileShowcase(links, modeRecords);
         FriendRelationship relationship = FriendContractTranslator.ToRelationship(card.Relationship);
-        return new PlayerProfile(owner, showcase, relationship);
+        var score = new HeadToHead(card.ViewerWins, card.ShownPlayerWins, card.Draws);
+        SharedMatchEntry[] sharedMatchEntries = card.SharedMatches ?? Array.Empty<SharedMatchEntry>();
+        SharedMatch[] sharedMatches = Array.ConvertAll(sharedMatchEntries, ToSharedMatch);
+        return new PlayerProfile(owner, showcase, relationship)
+        {
+            SharedRecord = new SharedRecord(score, sharedMatches),
+        };
+    }
+
+    private static SharedMatch ToSharedMatch(SharedMatchEntry entry)
+    {
+        var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
+        var endReason = MatchContractTranslator.ToEndedMatchReason(entry.EndReason);
+        SharedMatchResult result = ToSharedMatchResult(entry.Result);
+        return new SharedMatch(gameMode, endReason, entry.EndedAt, result);
+    }
+
+    private static SharedMatchResult ToSharedMatchResult(HeadToHeadResult result)
+    {
+        switch (result)
+        {
+            case HeadToHeadResult.ViewerWon:
+                return SharedMatchResult.ViewerWon;
+            case HeadToHeadResult.ShownPlayerWon:
+                return SharedMatchResult.ShownPlayerWon;
+            case HeadToHeadResult.Draw:
+                return SharedMatchResult.Draw;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported head-to-head result.");
+        }
     }
 
     private static ModeRecord ToModeRecord(ProfileModeRecord entry)

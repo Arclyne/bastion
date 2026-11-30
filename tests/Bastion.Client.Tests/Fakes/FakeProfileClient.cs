@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Domain.Profiles;
@@ -27,6 +28,12 @@ public sealed class FakeProfileClient : IProfileClient
     public Exception? ProfileFailure { get; set; }
 
     public string RequestedNickname { get; private set; }
+
+    public string HeldNickname { get; set; } = string.Empty;
+
+    public SemaphoreSlim HeldCallStarted { get; } = new SemaphoreSlim(0);
+
+    public SemaphoreSlim HeldCallRelease { get; } = new SemaphoreSlim(0);
 
     public EditableProfile StoredProfile { get; set; }
 
@@ -76,7 +83,14 @@ public sealed class FakeProfileClient : IProfileClient
             throw ProfileFailure;
         }
 
-        return ShownProfile;
+        PlayerProfile profile = ShownProfile;
+        if (nickname == HeldNickname)
+        {
+            HeldCallStarted.Release();
+            HeldCallRelease.Wait();
+        }
+
+        return profile;
     }
 
     public string UploadPhoto(string sessionToken, byte[] photo)

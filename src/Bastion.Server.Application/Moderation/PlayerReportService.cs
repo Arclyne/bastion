@@ -34,7 +34,7 @@ public sealed class PlayerReportService : IPlayerReportService
     }
 
     /// <inheritdoc/>
-    public ReportOutcome ReportPlayer(SessionAttempt attempt, PlayerReport report)
+    public Lookup<Sanction> ReportPlayer(SessionAttempt attempt, PlayerReport report)
     {
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(report);
@@ -43,17 +43,13 @@ public sealed class PlayerReportService : IPlayerReportService
         RequireValidForm(report, attempt.Connection, reporter.AccountId);
         Account reported = FindReportedAccount(report.ReportedNickname, attempt.Connection, reporter.AccountId);
         ReportSubmission submission = CreateSubmission(reporter.AccountId, reported.AccountId, report);
-        bool isAccountSanctioned = false;
-        Action saveReport = () => isAccountSanctioned = SaveReport(submission, attempt.OccurredAt);
+        var appliedSanction = Lookup.Missing<Sanction>($"AccountId={reported.AccountId}");
+        Action saveReport = () => appliedSanction = SaveReport(submission, attempt.OccurredAt);
         _unitOfWork.RunInTransaction(saveReport);
         _logger.Info(
             $"Report saved. ReporterId={submission.ReporterId}; ReportedId={submission.ReportedId}; " +
             $"Reason={submission.Reason}; HasEvidence={submission.HasEvidence()}");
-        return new ReportOutcome
-        {
-            ReportedAccountId = reported.AccountId,
-            IsAccountSanctioned = isAccountSanctioned,
-        };
+        return appliedSanction;
     }
 
     private static void RequireValidForm(PlayerReport report, ClientConnection connection, int reporterId)
@@ -154,7 +150,7 @@ public sealed class PlayerReportService : IPlayerReportService
         return room.Identity.RoomId;
     }
 
-    private bool SaveReport(ReportSubmission submission, DateTime now)
+    private Lookup<Sanction> SaveReport(ReportSubmission submission, DateTime now)
     {
         _unitOfWork.Accounts.LockForUpdate(submission.ReportedId);
         RequireNotDuplicate(submission, now);
@@ -165,17 +161,17 @@ public sealed class PlayerReportService : IPlayerReportService
         Account reported = _unitOfWork.Accounts.FindById(submission.ReportedId).GetValue();
         if (reported.AccountStatus == AccountStatus.Banned)
         {
-            return false;
+            return Lookup.Missing<Sanction>($"AccountId={reported.AccountId}");
         }
 
         IReadOnlyList<Report> pendingReports = _unitOfWork.Reports.ListPending(reported.AccountId);
         if (!ReportPolicy.IsStrikeReached(pendingReports))
         {
-            return false;
+            return Lookup.Missing<Sanction>($"AccountId={reported.AccountId}");
         }
 
         Sanction sanction = ApplyStrike(reported, pendingReports, now);
-        return sanction.Scope == SanctionScope.Account;
+        return Lookup.Found(sanction);
     }
 
     private void RequireNotDuplicate(ReportSubmission submission, DateTime now)

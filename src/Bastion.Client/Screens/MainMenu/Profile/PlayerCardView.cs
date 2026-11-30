@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -42,6 +43,10 @@ public sealed class PlayerCardView : DialogCard
     private const float NoteRadius = 18;
     private const float EditButtonWidth = 180;
     private const float HistoryButtonWidth = 150;
+    private const float OtherActionButtonWidth = 158;
+    private const float SharedSectionSpacing = 8;
+    private const float SharedRowSpacing = 10;
+    private const float SharedResultWidth = 150;
     private const float ActionSpacing = 10;
     private const float FitToChildren = 0;
     private const int HorizontalSideCount = 2;
@@ -49,14 +54,20 @@ public sealed class PlayerCardView : DialogCard
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardView));
 
     private readonly PlayerCardViewModel _viewModel;
+    private readonly ReportDialogViewModel _reportDialog;
     private readonly AvatarView _avatarView;
 
-    public PlayerCardView(PlayerCardViewModel viewModel, EventHandler handleHistoryClick)
+    public PlayerCardView(
+        PlayerCardViewModel viewModel,
+        ReportDialogViewModel reportDialog,
+        EventHandler handleHistoryClick)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(reportDialog);
         ArgumentNullException.ThrowIfNull(handleHistoryClick);
 
         _viewModel = viewModel;
+        _reportDialog = reportDialog;
         _avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
         BindingContext = viewModel;
         Width = CardWidth;
@@ -69,9 +80,11 @@ public sealed class PlayerCardView : DialogCard
             nameof(PlayerCardViewModel.IsWaitingForProfile),
             TextStyleCatalog.Hint);
         StackPanel tilesStackPanel = CreateModeTiles();
-        Panel ownNotePanel = CreateNote(CreateOwnNoteText(), nameof(PlayerCardViewModel.AreRecordsShown));
+        Panel ownNotePanel = CreateNote(CreateOwnNoteText(), nameof(PlayerCardViewModel.IsOwnNoteShown));
         Panel guestNotePanel = CreateNote(CreateGuestNoteText(), nameof(PlayerCardViewModel.IsGuestNoteShown));
+        StackPanel sharedRecordStackPanel = CreateSharedRecord();
         StackPanel actionsStackPanel = CreateActions(handleHistoryClick);
+        StackPanel otherActionsStackPanel = CreateOtherActions();
         Content.AddChild(headerPanel);
         Content.AddChild(chipsStackPanel);
         Content.AddChild(noticeBox);
@@ -79,7 +92,9 @@ public sealed class PlayerCardView : DialogCard
         Content.AddChild(tilesStackPanel);
         Content.AddChild(ownNotePanel);
         Content.AddChild(guestNotePanel);
+        Content.AddChild(sharedRecordStackPanel);
         Content.AddChild(actionsStackPanel);
+        Content.AddChild(otherActionsStackPanel);
     }
 
     private Panel CreateHeader()
@@ -295,7 +310,7 @@ public sealed class PlayerCardView : DialogCard
             HistoryButtonWidth,
             DialogMetrics.ButtonHeight);
         ButtonSkin.CreateAndAttach(historyButton, ButtonLookCatalog.Secondary);
-        historyButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.IsLoaded));
+        historyButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.IsHistoryShown));
         historyButton.Click += handleHistoryClick;
         var actionsStackPanel = new StackPanel
         {
@@ -305,6 +320,172 @@ public sealed class PlayerCardView : DialogCard
         actionsStackPanel.AddChild(editButton);
         actionsStackPanel.AddChild(historyButton);
         return actionsStackPanel;
+    }
+
+    private StackPanel CreateSharedRecord()
+    {
+        Label scoreTitleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PlayerCardScoreTitle),
+            TextStyleCatalog.SectionLabel,
+            ContentWidth);
+        Label scoreLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(PlayerCardViewModel.ScoreText),
+            TextStyleCatalog.DialogMessage,
+            ContentWidth);
+        Label matchesTitleLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PlayerCardSharedMatchesTitle),
+            TextStyleCatalog.SectionLabel,
+            ContentWidth);
+        Label noMatchesLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.PlayerCardNoSharedMatches),
+            nameof(PlayerCardViewModel.IsNoSharedMatchesShown),
+            TextStyleCatalog.Hint);
+        var sharedStackPanel = new StackPanel
+        {
+            Spacing = SharedSectionSpacing,
+        };
+        sharedStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.IsSharedRecordShown));
+        sharedStackPanel.AddChild(scoreTitleLabel);
+        sharedStackPanel.AddChild(scoreLabel);
+        sharedStackPanel.AddChild(matchesTitleLabel);
+        sharedStackPanel.AddChild(noMatchesLabel);
+        foreach (SharedMatchRowViewModel sharedMatchRow in _viewModel.SharedMatchRows)
+        {
+            StackPanel rowStackPanel = CreateSharedMatchRow(sharedMatchRow);
+            sharedStackPanel.AddChild(rowStackPanel);
+        }
+
+        return sharedStackPanel;
+    }
+
+    private static StackPanel CreateSharedMatchRow(SharedMatchRowViewModel sharedMatchRow)
+    {
+        Label resultLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(SharedMatchRowViewModel.ResultText),
+            TextStyleCatalog.ChatAuthor,
+            SharedResultWidth);
+        Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(SharedMatchRowViewModel.DetailText),
+            TextStyleCatalog.Hint);
+        var rowStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = SharedRowSpacing,
+            BindingContext = sharedMatchRow,
+        };
+        rowStackPanel.SetBinding(nameof(IsVisible), nameof(SharedMatchRowViewModel.IsShown));
+        rowStackPanel.AddChild(resultLabel);
+        rowStackPanel.AddChild(detailLabel);
+        return rowStackPanel;
+    }
+
+    private StackPanel CreateOtherActions()
+    {
+        PlayerCardActionsViewModel actions = _viewModel.Actions;
+        Button addFriendButton = CreateOtherActionButton(
+            nameof(Strings.FriendsAdd),
+            nameof(PlayerCardActionsViewModel.CanAddFriend),
+            ButtonLookCatalog.Primary);
+        addFriendButton.Click += HandleAddFriendClick;
+        Button requestSentButton = CreateOtherActionButton(
+            nameof(Strings.FriendsRequestSent),
+            nameof(PlayerCardActionsViewModel.IsRequestSent),
+            ButtonLookCatalog.Secondary);
+        requestSentButton.IsEnabled = false;
+        Button acceptButton = CreateOtherActionButton(
+            nameof(Strings.FriendsAccept),
+            nameof(PlayerCardActionsViewModel.CanAcceptRequest),
+            ButtonLookCatalog.Primary);
+        acceptButton.Click += HandleAcceptClick;
+        Button challengeButton = CreateOtherActionButton(
+            nameof(Strings.FriendsChallenge),
+            nameof(PlayerCardActionsViewModel.IsFriend),
+            ButtonLookCatalog.Primary);
+        challengeButton.Click += HandleChallengeClick;
+        Button removeButton = CreateOtherActionButton(
+            nameof(Strings.FriendsRemoveFriend),
+            nameof(PlayerCardActionsViewModel.IsFriend),
+            ButtonLookCatalog.Secondary);
+        removeButton.Click += HandleRemoveClick;
+        Button reportButton = CreateOtherActionButton(
+            nameof(Strings.ReportPlayer),
+            nameof(PlayerCardActionsViewModel.AreShown),
+            ButtonLookCatalog.Secondary);
+        reportButton.Click += HandleReportClick;
+        var buttonsStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ActionSpacing,
+        };
+        buttonsStackPanel.AddChild(addFriendButton);
+        buttonsStackPanel.AddChild(requestSentButton);
+        buttonsStackPanel.AddChild(acceptButton);
+        buttonsStackPanel.AddChild(challengeButton);
+        buttonsStackPanel.AddChild(removeButton);
+        buttonsStackPanel.AddChild(reportButton);
+        Label errorLabel = ViewFactory.CreateBoundNotice(
+            nameof(PlayerCardActionsViewModel.ErrorText),
+            nameof(PlayerCardActionsViewModel.HasError),
+            TextStyleCatalog.FieldError);
+        var otherActionsStackPanel = new StackPanel
+        {
+            Spacing = SharedSectionSpacing,
+            BindingContext = actions,
+        };
+        otherActionsStackPanel.AddChild(buttonsStackPanel);
+        otherActionsStackPanel.AddChild(errorLabel);
+        otherActionsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardActionsViewModel.AreShown));
+        return otherActionsStackPanel;
+    }
+
+    private static Button CreateOtherActionButton(string textKey, string visibilityProperty, ButtonLook buttonLook)
+    {
+        Button actionButton = ViewFactory.CreateButton(textKey, OtherActionButtonWidth, DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(actionButton, buttonLook);
+        actionButton.SetBinding(nameof(IsVisible), visibilityProperty);
+        return actionButton;
+    }
+
+    private async void HandleAddFriendClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Actions.AddFriend();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The friend request could not be sent because the connection is closed.", ex);
+        }
+    }
+
+    private async void HandleAcceptClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Actions.AcceptRequest();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The friend request could not be accepted because the connection is closed.", ex);
+        }
+    }
+
+    private void HandleChallengeClick(object? sender, EventArgs e)
+    {
+        _viewModel.Close();
+        _viewModel.Actions.RequestChallenge();
+    }
+
+    private void HandleRemoveClick(object? sender, EventArgs e)
+    {
+        _viewModel.Actions.RequestRemoval();
+    }
+
+    private void HandleReportClick(object? sender, EventArgs e)
+    {
+        string nickname = _viewModel.Actions.Nickname;
+        _viewModel.Close();
+        _reportDialog.OpenFromProfile(nickname);
     }
 
     private Button CreateEditButton()

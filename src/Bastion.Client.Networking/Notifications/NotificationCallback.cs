@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.PrivateChat;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Rooms;
@@ -48,6 +49,7 @@ public sealed class NotificationCallback : INotificationCallback
         AddDispatcher<DrawOfferedNotification>(dispatchersByNotificationType, DispatchDrawOffered);
         AddDispatcher<DrawRejectedNotification>(dispatchersByNotificationType, DispatchDrawRejected);
         AddDispatcher<DrawOfferExpiredNotification>(dispatchersByNotificationType, DispatchDrawOfferExpired);
+        AddDispatcher<SanctionAppliedNotification>(dispatchersByNotificationType, DispatchSanctionApplied);
         _dispatchersByNotificationType = dispatchersByNotificationType;
     }
 
@@ -96,6 +98,8 @@ public sealed class NotificationCallback : INotificationCallback
     public event EventHandler<DrawEventArgs>? DrawRejected;
 
     public event EventHandler<DrawEventArgs>? DrawOfferExpired;
+
+    public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
 
     /// <inheritdoc/>
     public void ReceiveNotification(Notification? notification)
@@ -509,5 +513,31 @@ public sealed class NotificationCallback : INotificationCallback
             OffererTurnOrder = 0,
         };
         DrawOfferExpired?.Invoke(this, draw);
+    }
+
+    private void DispatchSanctionApplied(SanctionAppliedNotification sanctionApplied)
+    {
+        SanctionReach reach = ToReach(sanctionApplied.Scope);
+        _logger.Warn($"The account received a sanction. Reach={reach}; EndsAt={sanctionApplied.EndsAt:O}");
+        var sanction = new SanctionAppliedEventArgs(reach, sanctionApplied.EndsAt);
+        OnSanctionApplied(sanction);
+    }
+
+    private static SanctionReach ToReach(SanctionAppliedScope scope)
+    {
+        switch (scope)
+        {
+            case SanctionAppliedScope.Chat:
+                return SanctionReach.Chat;
+            case SanctionAppliedScope.Account:
+                return SanctionReach.Account;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported sanction scope.");
+        }
+    }
+
+    private void OnSanctionApplied(SanctionAppliedEventArgs e)
+    {
+        SanctionApplied?.Invoke(this, e);
     }
 }

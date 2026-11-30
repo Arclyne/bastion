@@ -46,7 +46,7 @@ public sealed class FriendActionsMenu : Panel
             TextStyleCatalog.IdentityName);
 
         Button viewProfileButton = CreateItem(nameof(Strings.FriendsViewProfile), ButtonLookCatalog.Secondary);
-        viewProfileButton.IsEnabled = false;
+        viewProfileButton.Click += HandleViewProfileClick;
         Button sendMessageButton = CreateItem(nameof(Strings.FriendsSendMessage), ButtonLookCatalog.Secondary);
         sendMessageButton.Click += HandleSendMessageClick;
         Button challengeButton = CreateItem(nameof(Strings.FriendsChallenge), ButtonLookCatalog.Secondary);
@@ -80,6 +80,11 @@ public sealed class FriendActionsMenu : Panel
         Button itemButton = ViewFactory.CreateButton(textKey, ItemWidth, ItemHeight);
         ButtonSkin.CreateAndAttach(itemButton, buttonLook);
         return itemButton;
+    }
+
+    private void HandleViewProfileClick(object? sender, EventArgs e)
+    {
+        _actions.RequestProfile();
     }
 
     private void HandleSendMessageClick(object? sender, EventArgs e)

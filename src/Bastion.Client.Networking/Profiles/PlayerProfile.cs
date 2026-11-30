@@ -20,4 +20,6 @@ public sealed record PlayerProfile
     public ProfileShowcase Showcase { get; }
 
     public FriendRelationship Relationship { get; }
+
+    public SharedRecord SharedRecord { get; init; } = SharedRecord.Empty;
 }

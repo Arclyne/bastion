@@ -191,6 +191,12 @@ public sealed class ReportDialogViewModel : ViewModel
         Open(nickname, evidence, Strings.ReportFromLobbyChat, Strings.ReportEvidenceNone);
     }
 
+    public void OpenFromProfile(string nickname)
+    {
+        var evidence = new ReportEvidence(MatchId: null, IsFromRoom: false);
+        Open(nickname, evidence, Strings.ReportFromProfile, Strings.ReportEvidenceNone);
+    }
+
     public void SelectReason(ReportedConduct conduct)
     {
         foreach (ReportReasonOptionViewModel reason in Reasons)

@@ -80,6 +80,16 @@ public sealed class TestReportDialogViewModel
     }
 
     [Fact]
+    public void OpenFromProfile_AnyPlayer_SaysItComesFromTheProfile()
+    {
+        ReportDialogViewModel dialog = CreateDialog(isGuest: false);
+
+        dialog.OpenFromProfile(ReportedNickname);
+
+        Assert.Equal(Strings.ReportFromProfile, dialog.OriginText);
+    }
+
+    [Fact]
     public void OpenFromMatch_AfterEarlierReport_ClearsTheReason()
     {
         ReportDialogViewModel dialog = CreateDialog(isGuest: false);

@@ -52,6 +52,7 @@ public static class ServiceRegistration
         services.AddScoped<ISessionVerifier, SessionVerifier>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
+        services.AddScoped<MatchAbandonmentFollowUp>();
         services.AddScoped<IMatchAbandonmentService, MatchAbandonmentService>();
         services.AddScoped<IMatchMoveService, MatchMoveService>();
         services.AddScoped<IMatchCloser, MatchCloser>();
@@ -115,6 +116,8 @@ public static class ServiceRegistration
         services.AddSingleton<IFriendNotifier>(GetChannelRegistry);
         services.AddSingleton<IPrivateMessageNotifier>(GetChannelRegistry);
         services.AddSingleton<IRoomNotifier>(GetChannelRegistry);
+        services.AddSingleton<ISanctionNotifier>(GetChannelRegistry);
+        services.AddSingleton<SanctionFollowUp>();
         services.AddHostedService<MatchmakingBackgroundService>();
         services.AddHostedService<MatchConnectionWatcher>();
         services.AddHostedService<MatchClockBackgroundService>();

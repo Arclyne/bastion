@@ -16,6 +16,14 @@ public sealed class FakeFriendClient : IFriendClient
 
     public Exception? RemoveFailure { get; set; }
 
+    public Exception? SendFailure { get; set; }
+
+    public FriendRequestOutcome RequestOutcome { get; set; }
+
+    public string SentFriendCode { get; private set; } = string.Empty;
+
+    public string AcceptedFriendCode { get; private set; } = string.Empty;
+
     public int ListCount { get; private set; }
 
     public int RequestsCount { get; private set; }
@@ -43,7 +51,13 @@ public sealed class FakeFriendClient : IFriendClient
 
     public FriendRequestOutcome SendFriendRequest(string sessionToken, string friendCode)
     {
-        throw new NotSupportedException(CallNotSupported);
+        if (SendFailure is not null)
+        {
+            throw SendFailure;
+        }
+
+        SentFriendCode = friendCode;
+        return RequestOutcome;
     }
 
     public FriendRequestListing ListFriendRequests(string sessionToken)
@@ -59,7 +73,7 @@ public sealed class FakeFriendClient : IFriendClient
 
     public void AcceptFriendRequest(string sessionToken, string requesterFriendCode)
     {
-        throw new NotSupportedException(CallNotSupported);
+        AcceptedFriendCode = requesterFriendCode;
     }
 
     public void RejectFriendRequest(string sessionToken, string requesterFriendCode)

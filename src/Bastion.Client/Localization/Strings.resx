@@ -87,6 +87,21 @@
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Your account is suspended and can't sign in right now.</value>
   </data>
+  <data name="LoginSessionEnded" xml:space="preserve">
+    <value>Your session ended. Sign in again.</value>
+  </data>
+  <data name="SanctionSuspendedTitle" xml:space="preserve">
+    <value>Your account was suspended</value>
+  </data>
+  <data name="SanctionSuspendedUntilFormat" xml:space="preserve">
+    <value>Several players reported you. You can sign in again on {0}.</value>
+  </data>
+  <data name="SanctionBannedTitle" xml:space="preserve">
+    <value>Your account was banned</value>
+  </data>
+  <data name="SanctionBannedMessage" xml:space="preserve">
+    <value>Several players reported you again after earlier sanctions. This account can no longer sign in.</value>
+  </data>
   <data name="DialogServerUnreachableTitle" xml:space="preserve">
     <value>We couldn't connect to the server</value>
   </data>
@@ -1887,6 +1902,9 @@
   <data name="ReportChooseReason" xml:space="preserve">
     <value>Choose a reason.</value>
   </data>
+  <data name="ReportDescriptionPlaceholder" xml:space="preserve">
+    <value>Tell us what happened (optional)</value>
+  </data>
   <data name="ReportDescriptionTooLongFormat" xml:space="preserve">
     <value>{0} characters at most.</value>
   </data>
@@ -1955,5 +1973,35 @@
   </data>
   <data name="ReportRivalFormat" xml:space="preserve">
     <value>Report {0}</value>
+  </data>
+  <data name="PlayerCardScoreTitle" xml:space="preserve">
+    <value>Head to head</value>
+  </data>
+  <data name="PlayerCardScoreFormat" xml:space="preserve">
+    <value>You {0} · Draws {1} · {3} {2}</value>
+  </data>
+  <data name="PlayerCardSharedMatchesTitle" xml:space="preserve">
+    <value>Latest matches together</value>
+  </data>
+  <data name="PlayerCardNoSharedMatches" xml:space="preserve">
+    <value>You have not played together yet.</value>
+  </data>
+  <data name="PlayerCardSharedMatchViewerWon" xml:space="preserve">
+    <value>You won</value>
+  </data>
+  <data name="PlayerCardSharedMatchShownWonFormat" xml:space="preserve">
+    <value>{0} won</value>
+  </data>
+  <data name="PlayerCardSharedMatchDraw" xml:space="preserve">
+    <value>Draw</value>
+  </data>
+  <data name="PlayerCardSharedMatchDetailFormat" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="PlayerCardActionFailure" xml:space="preserve">
+    <value>The action could not be completed. Try again.</value>
+  </data>
+  <data name="ReportFromProfile" xml:space="preserve">
+    <value>From their profile</value>
   </data>
 </root>

@@ -4,9 +4,12 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
+using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
 
@@ -99,6 +102,47 @@ public sealed class TestLoginViewModel
         (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.LoginAccountVerified);
 
         _viewModel.ShowAccountVerified(WellFormedEmail);
+
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public void ShowSessionEnded_Always_AsksToSignInAgain()
+    {
+        _viewModel.ShowSessionEnded();
+
+        Assert.Equal(Strings.LoginSessionEnded, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public void ShowSanction_Suspension_ShowsSuspensionTitle()
+    {
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _expiresAt);
+
+        _viewModel.ShowSanction(sanction, TimeProvider.System);
+
+        Assert.Equal(Strings.SanctionSuspendedTitle, _viewModel.NoticeTitle);
+    }
+
+    [Fact]
+    public void ShowSanction_Suspension_ShowsWhenItEnds()
+    {
+        string localEnd = ChatTimeText.FormatMoment(_expiresAt, TimeProvider.System);
+        string expectedMessage = string.Format(CultureInfo.CurrentCulture, Strings.SanctionSuspendedUntilFormat, localEnd);
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _expiresAt);
+
+        _viewModel.ShowSanction(sanction, TimeProvider.System);
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public void ShowSanction_Ban_ShowsBanNotice()
+    {
+        (NoticeTone, string) expectedNotice = (NoticeTone.Error, Strings.SanctionBannedMessage);
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, endsAt: null);
+
+        _viewModel.ShowSanction(sanction, TimeProvider.System);
 
         Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
     }

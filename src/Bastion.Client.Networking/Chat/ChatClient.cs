@@ -26,6 +26,12 @@ public sealed class ChatClient : IChatClient
         remove => _notificationClient.MatchChatMessageReceived -= value;
     }
 
+    public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied
+    {
+        add => _notificationClient.SanctionApplied += value;
+        remove => _notificationClient.SanctionApplied -= value;
+    }
+
     public DateTime SendLobbyChatMessage(string sessionToken, string text)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

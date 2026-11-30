@@ -26,4 +26,19 @@ public sealed class PlayerProfileCard
 
     [DataMember]
     public PlayerRelationship Relationship { get; set; }
+
+    [DataMember]
+    public string? FriendCode { get; set; }
+
+    [DataMember]
+    public int ViewerWins { get; set; }
+
+    [DataMember]
+    public int ShownPlayerWins { get; set; }
+
+    [DataMember]
+    public int Draws { get; set; }
+
+    [DataMember]
+    public SharedMatchEntry[]? SharedMatches { get; set; }
 }

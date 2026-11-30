@@ -58,6 +58,7 @@ public sealed class ReportDialogView : DialogCard
     {
         var descriptionTextField = new TextField
         {
+            Placeholder = nameof(Strings.ReportDescriptionPlaceholder),
             Width = DialogMetrics.ContentWidth,
             Height = DescriptionHeight,
             TextWrapping = TextWrapping.Wrap,
