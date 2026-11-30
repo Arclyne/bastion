@@ -51,15 +51,15 @@ public sealed class LeaderboardClient : ILeaderboardClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<LeaderboardRejectedFault> rejected)
         {
@@ -67,6 +67,6 @@ public sealed class LeaderboardClient : ILeaderboardClient
             return new RankingRejectedException(rejection, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 }

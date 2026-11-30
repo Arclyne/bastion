@@ -42,7 +42,7 @@ public static class AccountContractTranslator
             [PasswordChangeRejectionReason.GuestAccount] = PasswordChangeRejection.GuestAccount,
         };
 
-    public static Exception ToClientException(Exception cause)
+    public static Exception ToServiceCallException(Exception cause)
     {
         ArgumentNullException.ThrowIfNull(cause);
 
@@ -81,7 +81,7 @@ public static class AccountContractTranslator
             return new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     public static PendingVerification ToPendingVerification(IssuedVerification verification)

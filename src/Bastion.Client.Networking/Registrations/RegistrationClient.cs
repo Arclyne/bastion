@@ -59,15 +59,15 @@ public sealed class RegistrationClient : IRegistrationClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<RegistrationRejectedFault> rejected)
         {
@@ -88,7 +88,7 @@ public sealed class RegistrationClient : IRegistrationClient
             return new EmailVerificationResendThrottledException(retryDelay, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     private void Call(Action<IRegistrationService> operation)

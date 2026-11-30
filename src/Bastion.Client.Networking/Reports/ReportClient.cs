@@ -29,15 +29,15 @@ public sealed class ReportClient : IReportClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<ReportRejectedFault> rejected)
         {
@@ -45,6 +45,6 @@ public sealed class ReportClient : IReportClient
             return new ReportRejectedException(rejection, rejected.Detail.RemainingWaitMinutes, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 }

@@ -108,11 +108,11 @@ public sealed class TwoFactorClient : ITwoFactorClient
         }
         catch (CommunicationException ex)
         {
-            throw AccountContractTranslator.ToClientException(ex);
+            throw AccountContractTranslator.ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw AccountContractTranslator.ToClientException(ex);
+            throw AccountContractTranslator.ToServiceCallException(ex);
         }
     }
 

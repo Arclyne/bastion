@@ -74,15 +74,15 @@ public sealed class ConversationClient : IConversationClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<ChatMessageRejectedFault> rejected)
         {
@@ -94,7 +94,7 @@ public sealed class ConversationClient : IConversationClient
             return new ChatChannelForbiddenException(cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     private void Call(Action<IConversationService> operation)

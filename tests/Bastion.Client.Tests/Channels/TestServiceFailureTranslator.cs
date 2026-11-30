@@ -12,42 +12,42 @@ public sealed class TestServiceFailureTranslator
     private const string FailureMessage = "The service could not be reached.";
 
     [Fact]
-    public void ToClientException_EndpointNotFound_ReturnsServerUnreachableException()
+    public void ToServiceCallException_EndpointNotFound_ReturnsServerUnreachableException()
     {
         var failure = new EndpointNotFoundException(FailureMessage);
 
-        Exception translated = ServiceFailureTranslator.ToClientException(failure);
+        Exception translated = ServiceFailureTranslator.ToServiceCallException(failure);
 
         Assert.IsType<ServerUnreachableException>(translated);
     }
 
     [Fact]
-    public void ToClientException_InvalidSessionFault_ReturnsInvalidSessionException()
+    public void ToServiceCallException_InvalidSessionFault_ReturnsInvalidSessionException()
     {
         var fault = new InvalidSessionFault();
         var failure = new FaultException<InvalidSessionFault>(fault);
 
-        Exception translated = ServiceFailureTranslator.ToClientException(failure);
+        Exception translated = ServiceFailureTranslator.ToServiceCallException(failure);
 
         Assert.IsType<InvalidSessionException>(translated);
     }
 
     [Fact]
-    public void ToClientException_UntypedFault_ReturnsServerErrorException()
+    public void ToServiceCallException_UntypedFault_ReturnsServerErrorException()
     {
         var failure = new FaultException();
 
-        Exception translated = ServiceFailureTranslator.ToClientException(failure);
+        Exception translated = ServiceFailureTranslator.ToServiceCallException(failure);
 
         Assert.IsType<ServerErrorException>(translated);
     }
 
     [Fact]
-    public void ToClientException_Timeout_ReturnsConnectionLostException()
+    public void ToServiceCallException_Timeout_ReturnsConnectionLostException()
     {
         var failure = new TimeoutException();
 
-        Exception translated = ServiceFailureTranslator.ToClientException(failure);
+        Exception translated = ServiceFailureTranslator.ToServiceCallException(failure);
 
         Assert.IsType<ConnectionLostException>(translated);
     }

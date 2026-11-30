@@ -7,7 +7,7 @@ namespace Bastion.Client.Networking.Channels;
 
 public static class ServiceFailureTranslator
 {
-    public static Exception ToClientException(Exception cause)
+    public static Exception ToServiceCallException(Exception cause)
     {
         ArgumentNullException.ThrowIfNull(cause);
 

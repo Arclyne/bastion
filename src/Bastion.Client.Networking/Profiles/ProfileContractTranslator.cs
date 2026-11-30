@@ -24,7 +24,7 @@ public static class ProfileContractTranslator
             [ProfileRejectionReason.NoPhoto] = ProfileRejection.NoPhoto,
         };
 
-    public static Exception ToClientException(Exception cause)
+    public static Exception ToServiceCallException(Exception cause)
     {
         ArgumentNullException.ThrowIfNull(cause);
 
@@ -33,7 +33,7 @@ public static class ProfileContractTranslator
             return ToRejectedException(rejected);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     public static EditableProfile ToEditableProfile(ProfileContent content)
