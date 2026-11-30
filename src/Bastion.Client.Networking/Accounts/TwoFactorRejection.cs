@@ -8,4 +8,5 @@ public enum TwoFactorRejection
     WrongPassword,
     AlreadyEnabled,
     AlreadyDisabled,
+    GuestAccount,
 }

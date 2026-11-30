@@ -366,6 +366,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
                 return nameof(Strings.MatchSearchUnfinishedMatch);
             case SearchRejection.InRoom:
                 return nameof(Strings.MatchSearchInRoom);
+            case SearchRejection.GuestAccount:
+                return nameof(Strings.RegisteredAccountsOnly);
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection.");
         }

@@ -19,6 +19,7 @@ public sealed class TestLobbyChatService
     private const string OtherNickname = "luis_quo";
     private const string OtherToken = "luis-token";
     private const string UnknownToken = "unknown-token";
+    private const string GuestToken = "guest-token";
     private const string BannedTerm = "fool";
     private const int ListenerCount = 7;
     private const string CleanText = "hello";
@@ -61,6 +62,15 @@ public sealed class TestLobbyChatService
         Action send = () => _lobbyChatService.SendMessage(UnknownToken, CleanText, _now);
 
         Assert.Throws<InvalidSessionException>(send);
+    }
+
+    [Fact]
+    public void SendMessage_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action send = () => _lobbyChatService.SendMessage(GuestToken, CleanText, _now);
+
+        Assert.Throws<GuestAccountException>(send);
     }
 
     [Fact]
@@ -260,6 +270,15 @@ public sealed class TestLobbyChatService
         Action open = () => _lobbyChatService.OpenLobbyChat(UnknownToken, _now);
 
         Assert.Throws<InvalidSessionException>(open);
+    }
+
+    [Fact]
+    public void OpenLobbyChat_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action open = () => _lobbyChatService.OpenLobbyChat(GuestToken, _now);
+
+        Assert.Throws<GuestAccountException>(open);
     }
 
     [Fact]

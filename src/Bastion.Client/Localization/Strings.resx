@@ -1290,6 +1290,36 @@
   <data name="RegistrationNextButton" xml:space="preserve">
     <value>Next</value>
   </data>
+  <data name="RegisteredAccountsOnly" xml:space="preserve">
+    <value>This option is only for registered accounts.</value>
+  </data>
+  <data name="CommonContinueButton" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="GuestExitMessage" xml:space="preserve">
+    <value>If you leave, the guest account is lost.</value>
+  </data>
+  <data name="GuestExitTitle" xml:space="preserve">
+    <value>Leave the game?</value>
+  </data>
+  <data name="GuestNicknameFormat" xml:space="preserve">
+    <value>Guest#{0}</value>
+  </data>
+  <data name="GuestNoticeMessage" xml:space="preserve">
+    <value>A guest account lasts until you leave or close the game, and its matches do not count for the ranking.</value>
+  </data>
+  <data name="GuestNoticeTitle" xml:space="preserve">
+    <value>Play as guest</value>
+  </data>
+  <data name="LoginGuestButton" xml:space="preserve">
+    <value>Play as guest</value>
+  </data>
+  <data name="LoginGuestEntryLimit" xml:space="preserve">
+    <value>Too many guest entries from this network. Try again in {0} minutes.</value>
+  </data>
+  <data name="MainMenuGuestMark" xml:space="preserve">
+    <value>Guest</value>
+  </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Back</value>
   </data>

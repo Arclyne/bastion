@@ -14,6 +14,7 @@ public static class MatchHistoryContractTranslator
     private const string MissingEntryMessage = "The match history reply carries a null entry.";
     private const MatchHistoryModeFilter NoModeFilter = (MatchHistoryModeFilter)(-1);
     private const MatchHistoryEndFilter NoEndFilter = (MatchHistoryEndFilter)(-1);
+    private const MatchHistoryRejection NoRejection = (MatchHistoryRejection)(-1);
 
     private static readonly IReadOnlyDictionary<HistoryModeFilter, MatchHistoryModeFilter> _modeFiltersByChoice =
         new Dictionary<HistoryModeFilter, MatchHistoryModeFilter>
@@ -32,6 +33,13 @@ public static class MatchHistoryContractTranslator
             [HistoryEndFilter.Timeout] = MatchHistoryEndFilter.Timeout,
             [HistoryEndFilter.Draw] = MatchHistoryEndFilter.Draw,
             [HistoryEndFilter.Abandonment] = MatchHistoryEndFilter.Abandonment,
+        };
+
+    private static readonly IReadOnlyDictionary<MatchHistoryRejectionReason, MatchHistoryRejection>
+        _rejectionsByReason = new Dictionary<MatchHistoryRejectionReason, MatchHistoryRejection>
+        {
+            [MatchHistoryRejectionReason.InvalidSelection] = MatchHistoryRejection.InvalidSelection,
+            [MatchHistoryRejectionReason.GuestAccount] = MatchHistoryRejection.GuestAccount,
         };
 
     public static MatchHistorySelection ToMatchHistorySelection(MatchHistoryQuery query)
@@ -65,6 +73,17 @@ public static class MatchHistoryContractTranslator
 
         HistoryMatch[] matches = Array.ConvertAll(entries, ToHistoryMatch);
         return new HistoryPage(matches, page.PageIndex, page.PageCount);
+    }
+
+    public static MatchHistoryRejection ToRejection(MatchHistoryRejectionReason reason)
+    {
+        MatchHistoryRejection rejection = _rejectionsByReason.GetValueOrDefault(reason, NoRejection);
+        if (rejection == NoRejection)
+        {
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported match history rejection.");
+        }
+
+        return rejection;
     }
 
     private static HistoryMatch ToHistoryMatch(MatchHistoryEntry? entry)

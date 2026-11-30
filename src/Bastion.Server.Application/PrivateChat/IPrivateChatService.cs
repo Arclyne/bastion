@@ -21,6 +21,7 @@ public interface IPrivateChatService
     /// <returns>The conversations of the player, newest first.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     IReadOnlyList<ConversationSummary> ListConversations(string sessionToken, DateTime now);
 
     /// <summary>
@@ -35,6 +36,7 @@ public interface IPrivateChatService
     /// <paramref name="sessionToken"/> or <paramref name="friendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="ChatMessageRejectedException">
     /// No other player has the code, or the partner is not a friend and the conversation has no messages.
     /// </exception>
@@ -51,6 +53,7 @@ public interface IPrivateChatService
     /// <paramref name="sessionToken"/> or <paramref name="draft"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="ChatMessageRejectedException">
     /// No other player has the code, the recipient is not a friend, the text is invalid or has a banned term, the
     /// author is muted, or the author writes too fast.
@@ -67,6 +70,7 @@ public interface IPrivateChatService
     /// <paramref name="sessionToken"/> or <paramref name="friendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="ChatMessageRejectedException">No other player has the code.</exception>
     void MarkConversationRead(string sessionToken, string friendCode, DateTime now);
 }

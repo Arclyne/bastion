@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Friends;
 
@@ -6,28 +7,28 @@ namespace Bastion.Client.Screens.MainMenu.Friends;
 
 public static class FriendRejectionText
 {
+    private static readonly IReadOnlyDictionary<FriendshipRejection, Func<string>> _textsByRejection =
+        new Dictionary<FriendshipRejection, Func<string>>
+        {
+            [FriendshipRejection.PlayerNotFound] = () => Strings.FriendsRejectedNotFound,
+            [FriendshipRejection.OwnAccount] = () => Strings.FriendsItsYou,
+            [FriendshipRejection.AlreadyFriends] = () => Strings.FriendsAlreadyFriend,
+            [FriendshipRejection.RequestAlreadySent] = () => Strings.FriendsRejectedAlreadySent,
+            [FriendshipRejection.FriendLimitReached] = () => Strings.FriendsRejectedOwnLimit,
+            [FriendshipRejection.RecipientFriendLimitReached] = () => Strings.FriendsRejectedTheirLimit,
+            [FriendshipRejection.RequestNotFound] = () => Strings.FriendsRejectedRequestNotFound,
+            [FriendshipRejection.NotFriends] = () => Strings.FriendsRejectedNotFriends,
+            [FriendshipRejection.GuestAccount] = () => Strings.RegisteredAccountsOnly,
+        };
+
     public static string Describe(FriendshipRejection rejection)
     {
-        switch (rejection)
+        Func<string>? readText = _textsByRejection.GetValueOrDefault(rejection);
+        if (readText is null)
         {
-            case FriendshipRejection.PlayerNotFound:
-                return Strings.FriendsRejectedNotFound;
-            case FriendshipRejection.OwnAccount:
-                return Strings.FriendsItsYou;
-            case FriendshipRejection.AlreadyFriends:
-                return Strings.FriendsAlreadyFriend;
-            case FriendshipRejection.RequestAlreadySent:
-                return Strings.FriendsRejectedAlreadySent;
-            case FriendshipRejection.FriendLimitReached:
-                return Strings.FriendsRejectedOwnLimit;
-            case FriendshipRejection.RecipientFriendLimitReached:
-                return Strings.FriendsRejectedTheirLimit;
-            case FriendshipRejection.RequestNotFound:
-                return Strings.FriendsRejectedRequestNotFound;
-            case FriendshipRejection.NotFriends:
-                return Strings.FriendsRejectedNotFriends;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported friendship rejection.");
+            throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported friendship rejection.");
         }
+
+        return readText();
     }
 }

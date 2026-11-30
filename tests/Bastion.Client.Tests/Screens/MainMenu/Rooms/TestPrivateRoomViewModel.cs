@@ -93,6 +93,18 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ConfirmSheet_GuestAccount_SaysOnlyRegisteredAccountsInTheSheet()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+        _roomClient.Failure = CreateRejection(RoomRejection.GuestAccount);
+        host.OpenCreateSheet();
+
+        await host.ConfirmSheet();
+
+        Assert.Equal(Strings.RegisteredAccountsOnly, host.Sheet.ErrorText);
+    }
+
+    [Fact]
     public async Task ConfirmSheet_ServerDown_KeepsTheMenu()
     {
         PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);

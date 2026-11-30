@@ -26,5 +26,7 @@ public interface IAccountRepository
 
     bool IsFriendCodeTaken(string friendCode);
 
+    int TakeNextGuestNumber();
+
     void Add(Account account);
 }

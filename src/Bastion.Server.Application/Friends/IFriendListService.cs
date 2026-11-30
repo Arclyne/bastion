@@ -17,6 +17,7 @@ public interface IFriendListService
     /// <returns>The player's friend code, the friends with their presence and the moment of the list.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     FriendRoster ListFriends(string sessionToken, DateTime now);
 
     /// <summary>
@@ -29,6 +30,7 @@ public interface IFriendListService
     /// <paramref name="sessionToken"/> or <paramref name="friendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="FriendshipRejectedException">No friend of the player has that friend code.</exception>
     void RemoveFriend(string sessionToken, string friendCode, DateTime now);
 }

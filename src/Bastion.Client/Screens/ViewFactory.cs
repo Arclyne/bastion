@@ -5,6 +5,7 @@ using Bastion.Client.Theme;
 using Gum.Converters;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.Forms.Data;
 using Gum.Forms.DefaultVisuals.V3;
 using Gum.Wireframe;
 using RenderingLibrary.Graphics;
@@ -17,6 +18,8 @@ public static class ViewFactory
     private const float RetryButtonHeight = 40;
     private const float LoadFailureSpacing = 10;
     private const float VersionMarginY = 16;
+
+    private static readonly PlayerNameConverter _playerNameConverter = new PlayerNameConverter();
 
     public static Label CreateLabel(string textKey, TextStyle style)
     {
@@ -70,6 +73,22 @@ public static class ViewFactory
         Label label = CreateLabel(string.Empty, style);
         DisableTranslation(label);
         label.SetBinding(nameof(Label.Text), viewModelProperty);
+        return label;
+    }
+
+    public static Label CreateBoundPlayerNameLabel(string nicknameProperty, TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(nicknameProperty);
+        ArgumentNullException.ThrowIfNull(style);
+
+        Label label = CreateLabel(string.Empty, style);
+        DisableTranslation(label);
+        var nicknameBinding = new Binding(nicknameProperty)
+        {
+            Mode = BindingMode.OneWay,
+            Converter = _playerNameConverter,
+        };
+        label.SetBinding(nameof(Label.Text), nicknameBinding);
         return label;
     }
 

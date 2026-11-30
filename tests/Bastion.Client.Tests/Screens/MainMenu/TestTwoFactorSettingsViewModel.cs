@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Tests.Fakes;
@@ -35,6 +36,16 @@ public sealed class TestTwoFactorSettingsViewModel
         await _viewModel.Open();
 
         Assert.True(_viewModel.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public async Task Open_GuestAccount_ShowsRegisteredAccountsOnly()
+    {
+        _twoFactor.StatusFailure = CreateRejection(TwoFactorRejection.GuestAccount, NoAttemptsLeft);
+
+        await _viewModel.Open();
+
+        Assert.Equal(Strings.RegisteredAccountsOnly, _viewModel.NoticeMessage);
     }
 
     [Fact]

@@ -21,6 +21,7 @@ public interface IFriendRequestService
     /// <paramref name="sessionToken"/> or <paramref name="text"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     IReadOnlyList<PlayerSearchResult> SearchPlayers(string sessionToken, string text, DateTime now);
 
     /// <summary>
@@ -35,6 +36,7 @@ public interface IFriendRequestService
     /// <paramref name="sessionToken"/> or <paramref name="friendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="FriendshipRejectedException">
     /// No player has the code, it is the sender's own code, they are already friends, the request was already sent,
     /// or one of the two has reached the friend limit.
@@ -49,6 +51,7 @@ public interface IFriendRequestService
     /// <returns>The received and sent requests and the moment of the list.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     FriendRequestBoard ListFriendRequests(string sessionToken, DateTime now);
 
     /// <summary>
@@ -61,6 +64,7 @@ public interface IFriendRequestService
     /// <paramref name="sessionToken"/> or <paramref name="requesterFriendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="FriendshipRejectedException">
     /// No player has the code, there is no unexpired request from that player, or one of the two has reached the
     /// friend limit.
@@ -77,6 +81,7 @@ public interface IFriendRequestService
     /// <paramref name="sessionToken"/> or <paramref name="requesterFriendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="FriendshipRejectedException">
     /// No player has the code, or there is no unexpired request from that player.
     /// </exception>
@@ -92,6 +97,7 @@ public interface IFriendRequestService
     /// <paramref name="sessionToken"/> or <paramref name="recipientFriendCode"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="FriendshipRejectedException">
     /// No player has the code, or there is no unexpired request to that player.
     /// </exception>

@@ -242,6 +242,19 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         IsCodeCopied = true;
     }
 
+    public Task LoadAll()
+    {
+        if (_session.IsGuest)
+        {
+            return Task.CompletedTask;
+        }
+
+        Task friendsLoad = LoadFriends();
+        Task requestsLoad = Requests.LoadRequests();
+        Task conversationsLoad = Chat.LoadConversations();
+        return Task.WhenAll(friendsLoad, requestsLoad, conversationsLoad);
+    }
+
     public async Task LoadFriends()
     {
         HasLoadFailed = false;
@@ -249,6 +262,11 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         {
             FriendListing listing = await Task.Run(() => _friends.ListFriends(_session.Token));
             ShowListing(listing);
+        }
+        catch (FriendshipRejectedException ex)
+        {
+            _logger.Warn($"The server turned down the friend list. Rejection={ex.Rejection}", ex);
+            HasLoadFailed = true;
         }
         catch (InvalidSessionException ex)
         {

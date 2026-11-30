@@ -20,4 +20,6 @@ public sealed class LoggedInSession
     public string Nickname { get; }
 
     public string PreferredLanguage { get; }
+
+    public bool IsGuest { get; init; }
 }

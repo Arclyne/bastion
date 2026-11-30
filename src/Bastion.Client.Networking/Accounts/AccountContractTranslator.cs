@@ -30,6 +30,7 @@ public static class AccountContractTranslator
             [TwoFactorRejectionReason.WrongPassword] = TwoFactorRejection.WrongPassword,
             [TwoFactorRejectionReason.AlreadyEnabled] = TwoFactorRejection.AlreadyEnabled,
             [TwoFactorRejectionReason.AlreadyDisabled] = TwoFactorRejection.AlreadyDisabled,
+            [TwoFactorRejectionReason.GuestAccount] = TwoFactorRejection.GuestAccount,
         };
 
     private static readonly IReadOnlyDictionary<PasswordChangeRejectionReason, PasswordChangeRejection>
@@ -73,6 +74,11 @@ public static class AccountContractTranslator
         if (cause is FaultException<PasswordChangeRejectedFault> passwordChangeRejected)
         {
             return ToPasswordChangeRejectedException(passwordChangeRejected);
+        }
+
+        if (cause is FaultException<GuestEntryRejectedFault> guestEntryRejected)
+        {
+            return new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause);
         }
 
         return ServiceFailureTranslator.ToClientException(cause);

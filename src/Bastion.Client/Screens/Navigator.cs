@@ -207,9 +207,7 @@ public sealed class Navigator : INavigator, IDisposable
             privateRoomViewModel,
             settingsViewModel);
         _loggedInSession = session;
-        _ = RunSafely(friendsPanel.LoadFriends());
-        _ = RunSafely(friendsPanel.Requests.LoadRequests());
-        _ = RunSafely(friendsPanel.Chat.LoadConversations());
+        _ = RunSafely(friendsPanel.LoadAll());
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
         return mainMenuViewModel;
     }
@@ -318,7 +316,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     private void HandleSearchAgainRequested(object? sender, EventArgs e)
     {
-        if (_loggedInSession is null)
+        if (_loggedInSession is null || _loggedInSession.IsGuest)
         {
             return;
         }

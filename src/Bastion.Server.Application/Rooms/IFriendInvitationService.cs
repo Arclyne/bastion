@@ -44,6 +44,7 @@ public interface IFriendInvitationService
     /// <paramref name="sessionToken"/> or <paramref name="hostNickname"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="RoomInvitationRejectedException">The invitation expired or the room is gone.</exception>
     /// <exception cref="RoomRejectedException">
     /// The player is searching a match, is playing one or is already in a room.
@@ -60,6 +61,7 @@ public interface IFriendInvitationService
     /// <paramref name="sessionToken"/> or <paramref name="hostNickname"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="RoomInvitationRejectedException">The invitation already ended.</exception>
     void DeclineInvitation(string sessionToken, string hostNickname, DateTime now);
 }

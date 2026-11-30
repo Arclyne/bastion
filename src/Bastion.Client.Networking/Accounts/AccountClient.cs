@@ -53,6 +53,14 @@ public sealed class AccountClient : IAccountClient
         Call(abandonLogIn);
     }
 
+    public LoggedInSession EnterAsGuest()
+    {
+        ClientDevice device = CreateDevice();
+        Func<IAccountService, PlayerSession> enterAsGuest = service => service.EnterAsGuest(device);
+        PlayerSession session = Call(enterAsGuest);
+        return ToLoggedInSession(session);
+    }
+
     private static ClientDevice CreateDevice()
     {
         string fingerprint = DeviceIdentity.GetFingerprint();
@@ -86,7 +94,11 @@ public sealed class AccountClient : IAccountClient
         string token = session.Token ?? string.Empty;
         string nickname = session.Nickname ?? string.Empty;
         string preferredLanguage = session.PreferredLanguage ?? string.Empty;
-        return new LoggedInSession(token, nickname, preferredLanguage);
+        var loggedInSession = new LoggedInSession(token, nickname, preferredLanguage)
+        {
+            IsGuest = session.IsGuest,
+        };
+        return loggedInSession;
     }
 
     private static bool AbandonOnService(IAccountService service, string verificationToken, ClientDevice device)

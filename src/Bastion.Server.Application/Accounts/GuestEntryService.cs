@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Bastion.Domain.Accounts;
+using Bastion.Domain.Auditing;
+using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Security;
+using Bastion.Server.Application.Sessions;
+using log4net;
+
+namespace Bastion.Server.Application.Accounts;
+
+/// <inheritdoc/>
+public sealed class GuestEntryService : IGuestEntryService
+{
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(GuestEntryService));
+    private static readonly object _entryLock = new object();
+
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly IFriendCodeGenerator _friendCodeGenerator;
+    private readonly ISessionTokenGenerator _tokenGenerator;
+
+    public GuestEntryService(
+        IUnitOfWork unitOfWork,
+        IFriendCodeGenerator friendCodeGenerator,
+        ISessionTokenGenerator tokenGenerator)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfWork);
+        ArgumentNullException.ThrowIfNull(friendCodeGenerator);
+        ArgumentNullException.ThrowIfNull(tokenGenerator);
+
+        _unitOfWork = unitOfWork;
+        _friendCodeGenerator = friendCodeGenerator;
+        _tokenGenerator = tokenGenerator;
+    }
+
+    /// <inheritdoc/>
+    public LoggedInPlayer EnterAsGuest(ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        lock (_entryLock)
+        {
+            return AdmitGuest(connection, now);
+        }
+    }
+
+    private LoggedInPlayer AdmitGuest(ClientConnection connection, DateTime now)
+    {
+        RejectWhenAddressLimitReached(connection.IpAddress, now);
+        Account guest = CreateGuest(now);
+        var attempt = new AccessAttempt(guest.Nickname, connection, now);
+        GeneratedToken token = _tokenGenerator.Generate();
+        SaveInTransaction(guest, token, attempt);
+        _logger.Info($"Guest entry processed. Result={AccessLogResult.GuestCreated}; AccountId={guest.AccountId}");
+        var guestPlayer = new LoggedInPlayer(token.Token, guest.Nickname, guest.PreferredLanguage)
+        {
+            IsGuest = true,
+        };
+        return guestPlayer;
+    }
+
+    private void RejectWhenAddressLimitReached(string ipAddress, DateTime now)
+    {
+        DateTime windowStart = now - GuestPolicy.EntryWindow;
+        IReadOnlyList<DateTime> entryTimes = _unitOfWork.AccessLogs.ListGuestEntryTimesAfter(ipAddress, windowStart);
+        if (entryTimes.Count < GuestPolicy.MaximumEntriesPerAddress)
+        {
+            return;
+        }
+
+        DateTime freeingEntryAt = FindEntryThatFreesASlot(entryTimes);
+        int remainingMinutes = GuestPolicy.GetRemainingWaitMinutes(freeingEntryAt, now);
+        _logger.Warn(
+            $"Guest entry rejected by the address limit. RemainingMinutes={remainingMinutes}; IpAddress={ipAddress}");
+        throw new GuestEntryRejectedException(remainingMinutes);
+    }
+
+    private static DateTime FindEntryThatFreesASlot(IReadOnlyList<DateTime> entryTimes)
+    {
+        IEnumerable<DateTime> orderedEntryTimes = entryTimes.Order();
+        int entriesOverLimit = entryTimes.Count - GuestPolicy.MaximumEntriesPerAddress;
+        DateTime freeingEntryAt = orderedEntryTimes.ElementAt(entriesOverLimit);
+        return freeingEntryAt;
+    }
+
+    private Account CreateGuest(DateTime now)
+    {
+        string friendCode = FriendCodeDraw.DrawFreeCode(_friendCodeGenerator, _unitOfWork.Accounts);
+        int guestNumber = _unitOfWork.Accounts.TakeNextGuestNumber();
+        var guest = Account.CreateGuest(guestNumber, friendCode, now);
+        return guest;
+    }
+
+    private void SaveInTransaction(Account guest, GeneratedToken token, AccessAttempt attempt)
+    {
+        Action saveGuest = () => SaveGuestWithSession(guest, token, attempt);
+        try
+        {
+            _unitOfWork.RunInTransaction(saveGuest);
+        }
+        catch (DuplicateAccountFieldException ex) when (ex.Field == AccountUniqueField.FriendCode)
+        {
+            throw new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, ex);
+        }
+    }
+
+    private void SaveGuestWithSession(Account guest, GeneratedToken token, AccessAttempt attempt)
+    {
+        _unitOfWork.Accounts.Add(guest);
+        _unitOfWork.SaveChanges();
+        Session session = SessionFactory.Create(guest.AccountId, token, attempt);
+        _unitOfWork.Sessions.Add(session);
+        var accessLog = new AccessLog(AccessLogResult.GuestCreated, attempt, guest.AccountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
+        _unitOfWork.SaveChanges();
+    }
+}

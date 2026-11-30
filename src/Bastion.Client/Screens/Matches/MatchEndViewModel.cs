@@ -30,6 +30,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
+        CanSearchAgain = !joinedMatch.Session.IsGuest;
         _rows = [];
         KindText = string.Empty;
         TitleText = string.Empty;
@@ -108,6 +109,8 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         get => Get<string>();
         private set => Set(value);
     }
+
+    public bool CanSearchAgain { get; }
 
     public IReadOnlyList<MatchEndRow> Rows => _rows;
 
@@ -188,7 +191,8 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         }
 
         string decidingNickname = FindNickname(decidingTurnOrder);
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndRivalLostConnectionFormat, decidingNickname);
+        string decidingName = PlayerNameText.Show(decidingNickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndRivalLostConnectionFormat, decidingName);
     }
 
     private string FindNickname(byte turnOrder)

@@ -52,6 +52,15 @@ public sealed class TestFriendRequestService
         Assert.Throws<InvalidSessionException>(search);
     }
 
+    [Fact]
+    public void SearchPlayers_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action search = () => _friendRequestService.SearchPlayers(Token, OtherNicknamePrefix, _now);
+
+        Assert.Throws<GuestAccountException>(search);
+    }
+
     [Theory]
     [InlineData("rival_one", "riv")]
     [InlineData("peón_ñandú", "peó")]
@@ -141,6 +150,15 @@ public sealed class TestFriendRequestService
         Action send = () => _friendRequestService.SendFriendRequest(UnknownToken, OtherFriendCode, _now);
 
         Assert.Throws<InvalidSessionException>(send);
+    }
+
+    [Fact]
+    public void SendFriendRequest_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action send = () => _friendRequestService.SendFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(send);
     }
 
     [Fact]
@@ -319,6 +337,15 @@ public sealed class TestFriendRequestService
     }
 
     [Fact]
+    public void ListFriendRequests_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action list = () => _friendRequestService.ListFriendRequests(Token, _now);
+
+        Assert.Throws<GuestAccountException>(list);
+    }
+
+    [Fact]
     public void ListFriendRequests_ReceivedRequest_ListsReceived()
     {
         AddPlayersWithReceivedRequest(_yesterday);
@@ -349,6 +376,15 @@ public sealed class TestFriendRequestService
         FriendRequestBoard board = _friendRequestService.ListFriendRequests(Token, _now);
 
         Assert.Empty(board.ReceivedRequests);
+    }
+
+    [Fact]
+    public void AcceptFriendRequest_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action accept = () => _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(accept);
     }
 
     [Fact]
@@ -434,6 +470,15 @@ public sealed class TestFriendRequestService
     }
 
     [Fact]
+    public void RejectFriendRequest_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action reject = () => _friendRequestService.RejectFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(reject);
+    }
+
+    [Fact]
     public void RejectFriendRequest_PendingRequest_RemovesRequest()
     {
         AddPlayersWithReceivedRequest(_yesterday);
@@ -452,6 +497,15 @@ public sealed class TestFriendRequestService
         _friendRequestService.RejectFriendRequest(Token, OtherFriendCode, _now);
 
         Assert.Empty(_friendNotifier.FriendshipStartedAccountIds);
+    }
+
+    [Fact]
+    public void CancelFriendRequest_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action cancel = () => _friendRequestService.CancelFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(cancel);
     }
 
     [Fact]

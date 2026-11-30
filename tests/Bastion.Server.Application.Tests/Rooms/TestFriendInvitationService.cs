@@ -262,6 +262,15 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void AcceptInvitation_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action accept = () => _invitationService.AcceptInvitation(GuestToken, HostNickname, _now);
+
+        Assert.Throws<GuestAccountException>(accept);
+    }
+
+    [Fact]
     public void AcceptInvitation_PendingInvitation_SeatsFriend()
     {
         InviteFriend();
@@ -362,6 +371,15 @@ public sealed class TestFriendInvitationService
 
         var rejection = exception as RoomRejectedException;
         Assert.Equal(RoomRejection.SearchingMatch, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void DeclineInvitation_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action decline = () => _invitationService.DeclineInvitation(GuestToken, HostNickname, _now);
+
+        Assert.Throws<GuestAccountException>(decline);
     }
 
     [Fact]

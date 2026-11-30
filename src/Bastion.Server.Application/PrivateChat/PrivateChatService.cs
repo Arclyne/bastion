@@ -36,7 +36,7 @@ public sealed class PrivateChatService : IPrivateChatService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         IReadOnlyList<Message> latestMessages = _unitOfWork.Messages.ListLatestPerPartner(player.AccountId);
         IReadOnlyDictionary<int, int> unreadCountsByAuthorId = _unitOfWork.Messages.CountUnreadByAuthor(
             player.AccountId);
@@ -78,7 +78,7 @@ public sealed class PrivateChatService : IPrivateChatService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(friendCode);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         PlayerIdentity partner = FindPartner(player.AccountId, friendCode);
         bool isFriend = IsFriend(player.AccountId, partner.AccountId);
         IReadOnlyList<Message> messages = _unitOfWork.Messages.ListConversation(
@@ -105,7 +105,7 @@ public sealed class PrivateChatService : IPrivateChatService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(draft);
 
-        PlayerIdentity author = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity author = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         PlayerIdentity partner = FindPartner(author.AccountId, draft.FriendCode);
         if (!IsFriend(author.AccountId, partner.AccountId))
         {
@@ -133,7 +133,7 @@ public sealed class PrivateChatService : IPrivateChatService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(friendCode);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         PlayerIdentity partner = FindPartner(player.AccountId, friendCode);
         MarkPartnerMessagesRead(partner.AccountId, player.AccountId, now);
     }

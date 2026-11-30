@@ -91,6 +91,11 @@ public sealed class AddFriendViewModel : ViewModel
                 () => _friends.SearchPlayers(_session.Token, searchText));
             ShowResults(players, searchText);
         }
+        catch (FriendshipRejectedException ex)
+        {
+            _logger.Warn($"The server turned down the friend search. Rejection={ex.Rejection}", ex);
+            StatusText = FriendRejectionText.Describe(ex.Rejection);
+        }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The friend search was turned down because the session is no longer valid.", ex);

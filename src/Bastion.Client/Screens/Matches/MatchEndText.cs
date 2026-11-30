@@ -61,7 +61,8 @@ public static class MatchEndText
         ArgumentNullException.ThrowIfNull(rivalNickname);
 
         string reasonFormat = FindRivalReasonFormat(endReason);
-        return string.Format(CultureInfo.CurrentCulture, reasonFormat, rivalNickname);
+        string rivalName = PlayerNameText.Show(rivalNickname);
+        return string.Format(CultureInfo.CurrentCulture, reasonFormat, rivalName);
     }
 
     public static string DescribeMatchGoesOn(int activePlayerCount)

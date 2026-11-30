@@ -6,15 +6,38 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeFriendClient : IFriendClient
 {
-    private const string CallNotSupported = "The tests that use this fake never call the friends service.";
+    private const string CallNotSupported = "The tests that use this fake only call the friends service to fail.";
+
+    public Exception? ListFailure { get; set; }
+
+    public Exception? SearchFailure { get; set; }
+
+    public Exception? RequestsFailure { get; set; }
+
+    public Exception? RemoveFailure { get; set; }
+
+    public int ListCount { get; private set; }
+
+    public int RequestsCount { get; private set; }
 
     public FriendListing ListFriends(string sessionToken)
     {
+        ListCount++;
+        if (ListFailure is not null)
+        {
+            throw ListFailure;
+        }
+
         throw new NotSupportedException(CallNotSupported);
     }
 
     public IReadOnlyList<FoundPlayer> SearchPlayers(string sessionToken, string text)
     {
+        if (SearchFailure is not null)
+        {
+            throw SearchFailure;
+        }
+
         throw new NotSupportedException(CallNotSupported);
     }
 
@@ -25,6 +48,12 @@ public sealed class FakeFriendClient : IFriendClient
 
     public FriendRequestListing ListFriendRequests(string sessionToken)
     {
+        RequestsCount++;
+        if (RequestsFailure is not null)
+        {
+            throw RequestsFailure;
+        }
+
         throw new NotSupportedException(CallNotSupported);
     }
 
@@ -45,6 +74,11 @@ public sealed class FakeFriendClient : IFriendClient
 
     public void RemoveFriend(string sessionToken, string friendCode)
     {
+        if (RemoveFailure is not null)
+        {
+            throw RemoveFailure;
+        }
+
         throw new NotSupportedException(CallNotSupported);
     }
 }

@@ -38,6 +38,12 @@ public static class PrivateRoomSampleFactory
         return CreateRoom(options, [CreateHost(), CreateGuest(isReady: false)]);
     }
 
+    public static PrivateRoom CreateWithGuestNickname(string guestNickname)
+    {
+        PrivateRoomMember guest = CreateGuest(isReady: false) with { Nickname = guestNickname };
+        return CreateRoom(ClassicOptions, [CreateHost(), guest]);
+    }
+
     public static PrivateRoom CreateHostWithInvitee()
     {
         PrivateRoom room = CreateHostAlone();

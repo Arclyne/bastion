@@ -152,23 +152,34 @@ public sealed class MatchEndDialogView : Panel
             Orientation = Orientation.Horizontal,
             Spacing = ButtonSpacing,
         };
-        Button backButton = ViewFactory.CreateButton(nameof(Strings.MatchBackToMenuButton), ButtonWidth, ButtonHeight);
+        float backWidth = _viewModel.CanSearchAgain ? ButtonWidth : ContentWidth;
+        Button backButton = ViewFactory.CreateButton(nameof(Strings.MatchBackToMenuButton), backWidth, ButtonHeight);
         ButtonSkin.CreateAndAttach(backButton, ButtonLookCatalog.Secondary);
         backButton.Click += HandleBackClick;
-        Button searchButton = ViewFactory.CreateButton(
-            nameof(Strings.MatchEndSearchAgainButton),
-            ButtonWidth,
-            ButtonHeight);
-        ButtonSkin.CreateAndAttach(searchButton, ButtonLookCatalog.Primary);
-        searchButton.Click += HandleSearchClick;
         buttonsStackPanel.AddChild(backButton);
-        buttonsStackPanel.AddChild(searchButton);
+        if (_viewModel.CanSearchAgain)
+        {
+            Button searchButton = CreateSearchButton();
+            buttonsStackPanel.AddChild(searchButton);
+        }
+
         return buttonsStackPanel;
     }
 
     private void HandleBackClick(object? sender, EventArgs e)
     {
         _viewModel.RequestReturnToMenu();
+    }
+
+    private Button CreateSearchButton()
+    {
+        Button searchButton = ViewFactory.CreateButton(
+            nameof(Strings.MatchEndSearchAgainButton),
+            ButtonWidth,
+            ButtonHeight);
+        ButtonSkin.CreateAndAttach(searchButton, ButtonLookCatalog.Primary);
+        searchButton.Click += HandleSearchClick;
+        return searchButton;
     }
 
     private void HandleSearchClick(object? sender, EventArgs e)
@@ -212,7 +223,8 @@ public sealed class MatchEndDialogView : Panel
         Panel pawnPanel = CreatePawn(row);
         contentStackPanel.AddChild(placeLabel);
         contentStackPanel.AddChild(pawnPanel);
-        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(row.Nickname, TextStyleCatalog.FieldText);
+        string playerName = PlayerNameText.Show(row.Nickname);
+        Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(playerName, TextStyleCatalog.FieldText);
         ViewFactory.CenterVertically(nicknameLabel);
         contentStackPanel.AddChild(nicknameLabel);
         if (row.IsOwn)

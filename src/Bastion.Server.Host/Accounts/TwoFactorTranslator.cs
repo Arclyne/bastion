@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Accounts;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 
@@ -84,6 +85,17 @@ public static class TwoFactorTranslator
         {
             Reason = reason,
             RemainingAttempts = rejection.RemainingAttempts,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<TwoFactorRejectedFault> ToFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new TwoFactorRejectedFault
+        {
+            Reason = TwoFactorRejectionReason.GuestAccount,
         };
         return FaultExceptionFactory.Create(fault, rejection);
     }

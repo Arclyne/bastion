@@ -36,7 +36,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(text);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         IReadOnlyList<PlayerIdentity> foundPlayers = PlayerSearch.FindByCodeOrNickname(_unitOfWork.Accounts, text);
         if (foundPlayers.Count == 0)
         {
@@ -55,7 +55,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(friendCode);
 
-        PlayerIdentity sender = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity sender = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         PlayerIdentity recipient = FindPlayerByCode(friendCode);
         if (recipient.AccountId == sender.AccountId)
         {
@@ -99,7 +99,7 @@ public sealed class FriendRequestService : IFriendRequestService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         IReadOnlyList<FriendRequestSummary> allReceivedRequests = _unitOfWork.FriendRequests.ListReceived(
             player.AccountId);
         IReadOnlyList<FriendRequestSummary> receivedRequests = ListUnexpired(allReceivedRequests, now);
@@ -114,7 +114,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(requesterFriendCode);
 
-        PlayerIdentity recipient = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity recipient = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         PlayerIdentity requester = FindPlayerByCode(requesterFriendCode);
         FriendRequest request = FindRequestSentBy(requester.AccountId, recipient.AccountId, now);
         int ownFriendCount = _unitOfWork.Friendships.ListFriendAccountIds(recipient.AccountId).Count;
@@ -128,7 +128,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(requesterFriendCode);
 
-        ConnectedPlayer recipient = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer recipient = _sessionVerifier.VerifyRegistered(sessionToken, now);
         PlayerIdentity requester = FindPlayerByCode(requesterFriendCode);
         RemoveRequest(requester.AccountId, recipient.AccountId, now);
     }
@@ -139,7 +139,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(recipientFriendCode);
 
-        ConnectedPlayer requester = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer requester = _sessionVerifier.VerifyRegistered(sessionToken, now);
         PlayerIdentity recipient = FindPlayerByCode(recipientFriendCode);
         RemoveRequest(requester.AccountId, recipient.AccountId, now);
     }

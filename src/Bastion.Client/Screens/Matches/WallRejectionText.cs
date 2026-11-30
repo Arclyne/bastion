@@ -20,9 +20,15 @@ public static class WallRejectionText
             case WallRejectionReason.GrooveTaken:
                 return Strings.MatchWallGrooveTaken;
             case WallRejectionReason.WouldBlockPlayer:
-                return string.Format(CultureInfo.CurrentCulture, Strings.MatchWallWouldBlockFormat, blockedNickname);
+                return DescribeBlockedPlayer(blockedNickname);
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
         }
+    }
+
+    private static string DescribeBlockedPlayer(string blockedNickname)
+    {
+        string blockedName = PlayerNameText.Show(blockedNickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchWallWouldBlockFormat, blockedName);
     }
 }

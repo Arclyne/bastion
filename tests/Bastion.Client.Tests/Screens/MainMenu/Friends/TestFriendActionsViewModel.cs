@@ -1,4 +1,6 @@
 using System;
+using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Screens.MainMenu.Friends;
@@ -18,12 +20,13 @@ public sealed class TestFriendActionsViewModel
     private static readonly DateTime _listedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly PlayerTag _friend = new PlayerTag(FriendNickname, FriendCode);
 
+    private readonly FakeFriendClient _friends = new FakeFriendClient();
     private readonly FriendActionsViewModel _actions;
 
     public TestFriendActionsViewModel()
     {
         var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-        _actions = new FriendActionsViewModel(session, new FakeFriendClient());
+        _actions = new FriendActionsViewModel(session, _friends);
     }
 
     [Fact]
@@ -60,10 +63,70 @@ public sealed class TestFriendActionsViewModel
         Assert.False(isRaised);
     }
 
+    [Fact]
+    public async Task ConfirmRemoval_GuestAccount_ShowsRegisteredAccountsOnly()
+    {
+        AskRemovalOfFriend();
+        _friends.RemoveFailure = CreateRejection(FriendshipRejection.GuestAccount);
+
+        await _actions.ConfirmRemoval();
+
+        Assert.Equal(Strings.RegisteredAccountsOnly, _actions.ErrorText);
+    }
+
+    [Fact]
+    public async Task ConfirmRemoval_GuestAccount_RaisesNothing()
+    {
+        AskRemovalOfFriend();
+        _friends.RemoveFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        bool isRaised = false;
+        _actions.FriendRemoved += (_, _) => isRaised = true;
+
+        await _actions.ConfirmRemoval();
+
+        Assert.False(isRaised);
+    }
+
+    [Fact]
+    public async Task ConfirmRemoval_NotFriends_RaisesTheRemovalOfThatFriend()
+    {
+        AskRemovalOfFriend();
+        _friends.RemoveFailure = CreateRejection(FriendshipRejection.NotFriends);
+        string? removedFriendCode = null;
+        _actions.FriendRemoved += (_, e) => removedFriendCode = e.FriendCode;
+
+        await _actions.ConfirmRemoval();
+
+        Assert.Equal(FriendCode, removedFriendCode);
+    }
+
+    [Fact]
+    public async Task ConfirmRemoval_NotFriends_ClosesTheDialog()
+    {
+        AskRemovalOfFriend();
+        _friends.RemoveFailure = CreateRejection(FriendshipRejection.NotFriends);
+
+        await _actions.ConfirmRemoval();
+
+        Assert.False(_actions.IsDialogOpen);
+    }
+
     private void OpenMenuFor(FriendPresence presence)
     {
         var listedFriend = new ListedFriend(_friend, presence, _listedAt);
         var row = new FriendRowViewModel(listedFriend, _listedAt);
         _actions.OpenMenu(row);
+    }
+
+    private void AskRemovalOfFriend()
+    {
+        OpenMenuFor(FriendPresence.Connected);
+        _actions.AskRemoval();
+    }
+
+    private static FriendshipRejectedException CreateRejection(FriendshipRejection rejection)
+    {
+        var cause = new InvalidOperationException();
+        return new FriendshipRejectedException(rejection, cause);
     }
 }

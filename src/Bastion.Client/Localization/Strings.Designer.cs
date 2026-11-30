@@ -3762,6 +3762,66 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string RegisteredAccountsOnly {
+            get {
+                return ResourceManager.GetString("RegisteredAccountsOnly", resourceCulture);
+            }
+        }
+
+        internal static string CommonContinueButton {
+            get {
+                return ResourceManager.GetString("CommonContinueButton", resourceCulture);
+            }
+        }
+
+        internal static string GuestExitMessage {
+            get {
+                return ResourceManager.GetString("GuestExitMessage", resourceCulture);
+            }
+        }
+
+        internal static string GuestExitTitle {
+            get {
+                return ResourceManager.GetString("GuestExitTitle", resourceCulture);
+            }
+        }
+
+        internal static string GuestNicknameFormat {
+            get {
+                return ResourceManager.GetString("GuestNicknameFormat", resourceCulture);
+            }
+        }
+
+        internal static string GuestNoticeMessage {
+            get {
+                return ResourceManager.GetString("GuestNoticeMessage", resourceCulture);
+            }
+        }
+
+        internal static string GuestNoticeTitle {
+            get {
+                return ResourceManager.GetString("GuestNoticeTitle", resourceCulture);
+            }
+        }
+
+        internal static string LoginGuestButton {
+            get {
+                return ResourceManager.GetString("LoginGuestButton", resourceCulture);
+            }
+        }
+
+        internal static string LoginGuestEntryLimit {
+            get {
+                return ResourceManager.GetString("LoginGuestEntryLimit", resourceCulture);
+            }
+        }
+
+        internal static string MainMenuGuestMark {
+            get {
+                return ResourceManager.GetString("MainMenuGuestMark", resourceCulture);
+            }
+        }
+
         internal static string RegistrationBackButton {
             get {
                 return ResourceManager.GetString("RegistrationBackButton", resourceCulture);

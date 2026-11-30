@@ -21,6 +21,7 @@ public static class RoomRejectionText
             [RoomRejection.MatchStarted] = () => Strings.RoomJoinStarted,
             [RoomRejection.TooManyPlayers] = () => Strings.RoomTooManyPlayers,
             [RoomRejection.NotReadyToStart] = () => Strings.RoomNotReadyToStart,
+            [RoomRejection.GuestAccount] = () => Strings.RegisteredAccountsOnly,
         };
 
     public static string Describe(RoomRejection rejection)

@@ -11,6 +11,7 @@ public sealed class TestFriendContractTranslator
     private const string OwnFriendCode = "QU7K2P";
     private const string FriendNickname = "marta_muros";
     private const string FriendCode = "MA3R7T";
+    private const FriendshipRejectionReason UnknownReason = (FriendshipRejectionReason)99;
 
     private static readonly DateTime _listedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
@@ -109,6 +110,41 @@ public sealed class TestFriendContractTranslator
             FriendshipRejectionReason.FriendLimitReached);
 
         Assert.Equal(FriendshipRejection.FriendLimitReached, rejection);
+    }
+
+    [Fact]
+    public void ToRejection_GuestAccount_MapsGuestAccount()
+    {
+        FriendshipRejection rejection = FriendContractTranslator.ToRejection(FriendshipRejectionReason.GuestAccount);
+
+        Assert.Equal(FriendshipRejection.GuestAccount, rejection);
+    }
+
+    [Theory]
+    [InlineData(FriendshipRejectionReason.PlayerNotFound, FriendshipRejection.PlayerNotFound)]
+    [InlineData(FriendshipRejectionReason.OwnAccount, FriendshipRejection.OwnAccount)]
+    [InlineData(FriendshipRejectionReason.AlreadyFriends, FriendshipRejection.AlreadyFriends)]
+    [InlineData(FriendshipRejectionReason.RequestAlreadySent, FriendshipRejection.RequestAlreadySent)]
+    [InlineData(FriendshipRejectionReason.FriendLimitReached, FriendshipRejection.FriendLimitReached)]
+    [InlineData(FriendshipRejectionReason.RecipientFriendLimitReached, FriendshipRejection.RecipientFriendLimitReached)]
+    [InlineData(FriendshipRejectionReason.RequestNotFound, FriendshipRejection.RequestNotFound)]
+    [InlineData(FriendshipRejectionReason.NotFriends, FriendshipRejection.NotFriends)]
+    [InlineData(FriendshipRejectionReason.GuestAccount, FriendshipRejection.GuestAccount)]
+    public void ToRejection_KnownReason_MapsRejection(
+        FriendshipRejectionReason reason,
+        FriendshipRejection expected)
+    {
+        FriendshipRejection rejection = FriendContractTranslator.ToRejection(reason);
+
+        Assert.Equal(expected, rejection);
+    }
+
+    [Fact]
+    public void ToRejection_UnknownReason_ThrowsArgumentOutOfRangeException()
+    {
+        Action translate = () => FriendContractTranslator.ToRejection(UnknownReason);
+
+        Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
     [Fact]

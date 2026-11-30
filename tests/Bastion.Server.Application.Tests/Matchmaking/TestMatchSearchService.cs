@@ -53,6 +53,15 @@ public sealed class TestMatchSearchService
     }
 
     [Fact]
+    public void StartSearch_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action start = () => _matchSearchService.StartSearch(Token, _now);
+
+        Assert.Throws<GuestAccountException>(start);
+    }
+
+    [Fact]
     public void StartSearch_PlayerWithoutNotifications_RejectsNotificationsUnavailable()
     {
         _sessionVerifier.Add(Token, _player);

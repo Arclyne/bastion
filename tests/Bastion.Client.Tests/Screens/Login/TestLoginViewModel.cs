@@ -1,7 +1,9 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
@@ -22,17 +24,21 @@ public sealed class TestLoginViewModel
     private const string VerificationToken = "verification-token";
     private const int OneRegistrationShown = 1;
     private const int NoLockMinutes = 0;
+    private const int NoGuestEntries = 0;
+    private const int TwoGuestEntries = 2;
+    private const int GuestRetryAfterMinutes = 12;
+    private const string SpanishLanguageCode = "es-MX";
 
     private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
+    private readonly FakeLanguageService _languages = new FakeLanguageService();
     private readonly FakeAccountClient _accounts = new FakeAccountClient();
     private readonly FakeNavigator _navigator = new FakeNavigator();
     private readonly LoginViewModel _viewModel;
 
     public TestLoginViewModel()
     {
-        var languages = new FakeLanguageService();
-        _viewModel = new LoginViewModel(languages, _accounts, _navigator);
+        _viewModel = new LoginViewModel(_languages, _accounts, _navigator);
         _viewModel.Password = AnyPassword;
     }
 
@@ -163,6 +169,80 @@ public sealed class TestLoginViewModel
         _viewModel.Identifier = WellFormedNickname;
 
         Assert.False(_viewModel.IsIdentifierMalformed);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_AcceptedEntry_ShowsTheMainMenuAsGuest()
+    {
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.True(_navigator.LastSession?.IsGuest);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_GuestWithPreferredLanguage_KeepsTheClientLanguage()
+    {
+        _accounts.GuestPreferredLanguage = SpanishLanguageCode;
+        SupportedLanguage languageBeforeEntry = _languages.CurrentLanguage;
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(languageBeforeEntry, _languages.CurrentLanguage);
+    }
+
+    [Fact]
+    public void CancelGuestEntry_OpenNotice_ClosesTheNoticeAndSendsNothing()
+    {
+        _viewModel.AskToEnterAsGuest();
+        (int, bool) expectedGuestEntry = (NoGuestEntries, false);
+
+        _viewModel.CancelGuestEntry();
+
+        Assert.Equal(expectedGuestEntry, (_accounts.GuestEntryCount, _viewModel.IsGuestNoticeOpen));
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_EntryLimitReached_ShowsTheMinutesToWait()
+    {
+        var cause = new InvalidOperationException();
+        _accounts.GuestEntryFailure = new GuestEntryRejectedException(GuestRetryAfterMinutes, cause);
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.LoginGuestEntryLimit,
+            GuestRetryAfterMinutes);
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_ConnectionLost_ShowsTheLoginConnectionLostDialog()
+    {
+        _accounts.GuestEntryFailure = new ConnectionLostException();
+        (string, string) expectedDialog =
+            (nameof(Strings.DialogConnectionLostTitle), nameof(Strings.DialogConnectionLostMessage));
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(expectedDialog, (_viewModel.DialogTitleKey, _viewModel.DialogMessageKey));
+    }
+
+    [Fact]
+    public async Task RetryLogIn_AfterUnreachableGuestEntry_EntersAsGuestAgain()
+    {
+        _accounts.GuestEntryFailure = new ServerUnreachableException();
+        _viewModel.AskToEnterAsGuest();
+        await _viewModel.ConfirmGuestEntry();
+
+        await _viewModel.RetryLogIn();
+
+        Assert.Equal(TwoGuestEntries, _accounts.GuestEntryCount);
     }
 
     private void RestrictLogIn(AccountRestriction restriction)

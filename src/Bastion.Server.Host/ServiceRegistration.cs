@@ -38,6 +38,7 @@ public static class ServiceRegistration
         services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
         services.AddScoped<AccountSecurity>();
         services.AddScoped<ILoginService, LoginService>();
+        services.AddScoped<IGuestEntryService, GuestEntryService>();
         services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
         services.AddScoped<IPasswordChangeService, PasswordChangeService>();
         services.AddScoped<ILogoutService, LogoutService>();

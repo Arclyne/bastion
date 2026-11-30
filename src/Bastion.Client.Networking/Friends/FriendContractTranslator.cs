@@ -8,6 +8,22 @@ namespace Bastion.Client.Networking.Friends;
 
 public static class FriendContractTranslator
 {
+    private const FriendshipRejection NoRejection = (FriendshipRejection)(-1);
+
+    private static readonly IReadOnlyDictionary<FriendshipRejectionReason, FriendshipRejection> _rejectionsByReason =
+        new Dictionary<FriendshipRejectionReason, FriendshipRejection>
+        {
+            [FriendshipRejectionReason.PlayerNotFound] = FriendshipRejection.PlayerNotFound,
+            [FriendshipRejectionReason.OwnAccount] = FriendshipRejection.OwnAccount,
+            [FriendshipRejectionReason.AlreadyFriends] = FriendshipRejection.AlreadyFriends,
+            [FriendshipRejectionReason.RequestAlreadySent] = FriendshipRejection.RequestAlreadySent,
+            [FriendshipRejectionReason.FriendLimitReached] = FriendshipRejection.FriendLimitReached,
+            [FriendshipRejectionReason.RecipientFriendLimitReached] = FriendshipRejection.RecipientFriendLimitReached,
+            [FriendshipRejectionReason.RequestNotFound] = FriendshipRejection.RequestNotFound,
+            [FriendshipRejectionReason.NotFriends] = FriendshipRejection.NotFriends,
+            [FriendshipRejectionReason.GuestAccount] = FriendshipRejection.GuestAccount,
+        };
+
     public static FriendListing ToFriendListing(FriendList list)
     {
         ArgumentNullException.ThrowIfNull(list);
@@ -81,27 +97,13 @@ public static class FriendContractTranslator
 
     public static FriendshipRejection ToRejection(FriendshipRejectionReason reason)
     {
-        switch (reason)
+        FriendshipRejection rejection = _rejectionsByReason.GetValueOrDefault(reason, NoRejection);
+        if (rejection == NoRejection)
         {
-            case FriendshipRejectionReason.PlayerNotFound:
-                return FriendshipRejection.PlayerNotFound;
-            case FriendshipRejectionReason.OwnAccount:
-                return FriendshipRejection.OwnAccount;
-            case FriendshipRejectionReason.AlreadyFriends:
-                return FriendshipRejection.AlreadyFriends;
-            case FriendshipRejectionReason.RequestAlreadySent:
-                return FriendshipRejection.RequestAlreadySent;
-            case FriendshipRejectionReason.FriendLimitReached:
-                return FriendshipRejection.FriendLimitReached;
-            case FriendshipRejectionReason.RecipientFriendLimitReached:
-                return FriendshipRejection.RecipientFriendLimitReached;
-            case FriendshipRejectionReason.RequestNotFound:
-                return FriendshipRejection.RequestNotFound;
-            case FriendshipRejectionReason.NotFriends:
-                return FriendshipRejection.NotFriends;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported rejection reason.");
+            throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported rejection reason.");
         }
+
+        return rejection;
     }
 
     public static FriendRelationship ToRelationship(PlayerRelationship relationship)

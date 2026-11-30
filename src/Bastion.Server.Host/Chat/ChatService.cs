@@ -93,6 +93,10 @@ public sealed class ChatService : IChatService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw ChatTranslator.ToFault(ex);
+        }
         catch (ChatChannelForbiddenException ex)
         {
             throw ChatTranslator.ToFault(ex);

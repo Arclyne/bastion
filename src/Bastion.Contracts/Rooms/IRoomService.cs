@@ -21,7 +21,7 @@ public interface IRoomService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="RoomRejectedFault"/>: the room cannot open; the detail says why.
+    /// With <see cref="RoomRejectedFault"/>: the player is a guest or the room cannot open; the detail says why.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read or write the database, or found no free room code.

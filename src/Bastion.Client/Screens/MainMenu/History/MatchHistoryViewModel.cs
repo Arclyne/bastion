@@ -148,6 +148,12 @@ public sealed class MatchHistoryViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsGuestAccount
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public Task Open()
     {
         IsOpen = true;
@@ -236,6 +242,11 @@ public sealed class MatchHistoryViewModel : ViewModel
             IsOpen = false;
             SessionExpired?.Invoke(this, EventArgs.Empty);
         }
+        catch (MatchHistoryRejectedException ex)
+        {
+            _logger.Warn($"The server rejected the match history request. Rejection={ex.Rejection}", ex);
+            ShowRejection(ex.Rejection);
+        }
         catch (ServerErrorException ex)
         {
             _logger.Error("The server could not load the match history.", ex);
@@ -281,6 +292,7 @@ public sealed class MatchHistoryViewModel : ViewModel
         EmptyState = DescribeEmptyState(query);
         HasLoadFailed = false;
         IsConnectionLost = false;
+        IsGuestAccount = false;
         HasPage = EmptyState == HistoryEmptyState.None;
     }
 
@@ -293,6 +305,32 @@ public sealed class MatchHistoryViewModel : ViewModel
 
         bool isFiltered = query.GameMode != HistoryModeFilter.Any || query.EndReason != HistoryEndFilter.Any;
         return isFiltered ? HistoryEmptyState.NoFilteredMatches : HistoryEmptyState.NoMatches;
+    }
+
+    private void ShowRejection(MatchHistoryRejection rejection)
+    {
+        switch (rejection)
+        {
+            case MatchHistoryRejection.InvalidSelection:
+                ShowLoadFailure();
+                break;
+            case MatchHistoryRejection.GuestAccount:
+                ShowGuestAccount();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(rejection),
+                    rejection,
+                    "Unsupported match history rejection.");
+        }
+    }
+
+    private void ShowGuestAccount()
+    {
+        IsConnectionLost = false;
+        HasLoadFailed = false;
+        EmptyState = HistoryEmptyState.None;
+        IsGuestAccount = true;
     }
 
     private void ShowConnectionLoss()
@@ -310,6 +348,7 @@ public sealed class MatchHistoryViewModel : ViewModel
     private void ShowLoadFailure()
     {
         IsConnectionLost = false;
+        IsGuestAccount = false;
         EmptyState = HistoryEmptyState.None;
         HasLoadFailed = true;
     }

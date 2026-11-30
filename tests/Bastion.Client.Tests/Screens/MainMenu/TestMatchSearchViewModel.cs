@@ -24,6 +24,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private const string PreferredLanguage = "es-MX";
     private const string NotificationsUnavailableMessage = "The server has no callback channel for this session.";
     private const string UnfinishedMatchMessage = "The player already takes part in an unfinished match.";
+    private const string GuestAccountMessage = "A guest session cannot search a ranked match.";
     private const string ExpectedElapsedText = "00:18";
     private const int ElapsedSeconds = 18;
     private const int PresenceWindowSeconds = 60;
@@ -91,6 +92,17 @@ public sealed class TestMatchSearchViewModel : IDisposable
         await _viewModel.StartSearch();
 
         Assert.Equal(nameof(Strings.MatchSearchUnfinishedMatch), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_GuestAccount_ShowsRegisteredAccountsOnlyStatus()
+    {
+        var cause = new InvalidOperationException(GuestAccountMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.GuestAccount, cause);
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(nameof(Strings.RegisteredAccountsOnly), _viewModel.StatusKey);
     }
 
     [Fact]

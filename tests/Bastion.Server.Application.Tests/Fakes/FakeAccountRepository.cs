@@ -16,9 +16,12 @@ public sealed class FakeAccountRepository : IAccountRepository
     {
         _accounts = [];
         _playerIdentities = [];
+        NextGuestNumber = GuestPolicy.FirstGuestNumber;
     }
 
     public Account? LastAddedAccount { get; private set; }
+
+    public int NextGuestNumber { get; set; }
 
     public void AddAccount(Account account)
     {
@@ -100,6 +103,13 @@ public sealed class FakeAccountRepository : IAccountRepository
     public bool IsFriendCodeTaken(string friendCode)
     {
         return _accounts.Exists(account => account.FriendCode == friendCode);
+    }
+
+    public int TakeNextGuestNumber()
+    {
+        int guestNumber = NextGuestNumber;
+        NextGuestNumber++;
+        return guestNumber;
     }
 
     public void Add(Account account)

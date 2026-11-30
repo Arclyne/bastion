@@ -110,6 +110,18 @@ public sealed class TestPrivateConversationViewModel
     }
 
     [Fact]
+    public async Task SendMessage_ChannelForbidden_ShowsRegisteredAccountsOnlyOnRow()
+    {
+        _conversationClient.SendFailure = new ChatChannelForbiddenException();
+        await OpenConversationWithDraft();
+
+        await _viewModel.SendMessage();
+
+        PrivateMessageRowViewModel ownRow = _viewModel.Messages[0];
+        Assert.Equal(Strings.RegisteredAccountsOnly, ownRow.StateText);
+    }
+
+    [Fact]
     public async Task SendMessage_InvalidSession_ShowsSendFailedOnRow()
     {
         _conversationClient.SendFailure = new InvalidSessionException();

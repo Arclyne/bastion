@@ -6,7 +6,7 @@ namespace Bastion.Contracts.Friends;
 /// <summary>
 /// Shows players their friends and friend requests, finds other players, handles friend requests and ends friendships.
 /// The other player hears about a new request or friendship through the notification channel opened with
-/// <see cref="ISessionService"/>.
+/// <see cref="ISessionService"/>. Only registered players have friends.
 /// </summary>
 [ServiceContract]
 public interface IFriendshipService
@@ -20,9 +20,13 @@ public interface IFriendshipService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest.
+    /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(FriendshipRejectedFault))]
     FriendList ListFriends(string? sessionToken);
 
     /// <summary>
@@ -35,9 +39,13 @@ public interface IFriendshipService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest.
+    /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(FriendshipRejectedFault))]
     PlayerSearchEntry[] SearchPlayers(string? sessionToken, string? text);
 
     /// <summary>
@@ -51,8 +59,9 @@ public interface IFriendshipService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="FriendshipRejectedFault"/>: the code is missing or belongs to no player, it is the sender's own
-    /// code, they are already friends, the request was already sent, or one of the two has reached the friend limit.
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest, the code is missing or belongs to no player,
+    /// it is the sender's own code, they are already friends, the request was already sent, or one of the two has
+    /// reached the friend limit.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -68,9 +77,13 @@ public interface IFriendshipService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest.
+    /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(FriendshipRejectedFault))]
     FriendRequestList ListFriendRequests(string? sessionToken);
 
     /// <summary>
@@ -83,8 +96,8 @@ public interface IFriendshipService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="FriendshipRejectedFault"/>: the code is missing or belongs to no player, there is no unexpired
-    /// request from that player, or one of the two has reached the friend limit.
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest, the code is missing or belongs to no player,
+    /// there is no unexpired request from that player, or one of the two has reached the friend limit.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -101,8 +114,8 @@ public interface IFriendshipService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="FriendshipRejectedFault"/>: the code is missing or belongs to no player, or there is no
-    /// unexpired request from that player.
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest, the code is missing or belongs to no player,
+    /// or there is no unexpired request from that player.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -119,8 +132,8 @@ public interface IFriendshipService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="FriendshipRejectedFault"/>: the code is missing or belongs to no player, or there is no
-    /// unexpired request to that player.
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest, the code is missing or belongs to no player,
+    /// or there is no unexpired request to that player.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -137,7 +150,8 @@ public interface IFriendshipService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="FriendshipRejectedFault"/>: the code is missing, or no friend of the player has that code.
+    /// With <see cref="FriendshipRejectedFault"/>: the account is a guest, the code is missing, or no friend of the
+    /// player has that code.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]

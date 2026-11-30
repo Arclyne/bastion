@@ -29,7 +29,7 @@ public sealed class LobbyChatService : ILobbyChatService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(text);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         string screenedText = _chatModerator.ScreenMessage(player.AccountId, text, now);
         if (!_chatRoom.TryStartCooldown(player.AccountId, now))
         {
@@ -45,7 +45,7 @@ public sealed class LobbyChatService : ILobbyChatService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         IReadOnlyList<PostedChatLine> recentLines = _chatRoom.ListRecent();
         IEnumerable<ChatHistoryEntry> historyEntries = recentLines.Select(
             postedLine => new ChatHistoryEntry(postedLine, postedLine.Line.Sender.AccountId == player.AccountId));

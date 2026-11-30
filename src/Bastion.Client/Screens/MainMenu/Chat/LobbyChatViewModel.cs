@@ -113,6 +113,11 @@ public sealed class LobbyChatViewModel : ModeratedChatViewModel, IDisposable
             LobbyChatTranscript transcript = await Task.Run(() => _chat.OpenLobbyChat(_session.Token));
             ShowTranscript(transcript);
         }
+        catch (ChatChannelForbiddenException ex)
+        {
+            _logger.Warn("The lobby chat could not be loaded because it is only for registered accounts.", ex);
+            HasLoadFailed = true;
+        }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The lobby chat could not be loaded because the session is no longer valid.", ex);

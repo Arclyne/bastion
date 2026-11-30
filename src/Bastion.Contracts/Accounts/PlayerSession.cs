@@ -13,4 +13,7 @@ public sealed class PlayerSession
 
     [DataMember]
     public string? PreferredLanguage { get; set; }
+
+    [DataMember]
+    public bool IsGuest { get; set; }
 }

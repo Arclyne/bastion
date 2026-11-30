@@ -20,12 +20,16 @@ public interface IChatService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="ChatChannelForbiddenFault"/>: the author is a guest, who cannot use the lobby chat.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
     /// With <see cref="ChatMessageRejectedFault"/>: the text is invalid or has a banned term, the author is muted,
     /// or the author writes too fast.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(ChatChannelForbiddenFault))]
     [FaultContract(typeof(ChatMessageRejectedFault))]
     ChatMessageReceipt SendChatMessage(string? sessionToken, string? text);
 
@@ -39,9 +43,13 @@ public interface IChatService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="ChatChannelForbiddenFault"/>: the player is a guest, who cannot use the lobby chat.
+    /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(ChatChannelForbiddenFault))]
     LobbyChatLog OpenLobbyChat(string? sessionToken);
 
     /// <summary>

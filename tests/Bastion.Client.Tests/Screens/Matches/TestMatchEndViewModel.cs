@@ -3,15 +3,18 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Client.Tests.Localization;
 using Bastion.Domain.Matches;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;
 
+[Collection(nameof(GlobalCultureCollectionDefinition))]
 public sealed class TestMatchEndViewModel : IDisposable
 {
     private const string OwnWinEloText = "1210 » 1222";
@@ -19,12 +22,17 @@ public sealed class TestMatchEndViewModel : IDisposable
     private const string OwnLossEloChangeText = "-20";
     private const string PlayedTimeText = "12:48";
     private const int OneSearchRequest = 1;
+    private const string GuestRivalNickname = "Guest#7";
+    private const string SpanishGuestRivalName = "Invitado#7";
+    private const string SpanishCultureName = "es-MX";
 
     private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
     private readonly FakeMatchClient _matchClient = new FakeMatchClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
     private readonly List<IDisposable> _createdViewModels = [];
+    private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
+    private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
     private int _searchAgainRequestCount;
 
     public void Dispose()
@@ -33,6 +41,9 @@ public sealed class TestMatchEndViewModel : IDisposable
         {
             viewModel.Dispose();
         }
+
+        CultureInfo.CurrentUICulture = _originalUiCulture;
+        CultureInfo.CurrentCulture = _originalCulture;
     }
 
     [Fact]
@@ -297,6 +308,53 @@ public sealed class TestMatchEndViewModel : IDisposable
         Assert.Equal(OneSearchRequest, _searchAgainRequestCount);
     }
 
+    [Fact]
+    public void Constructor_GuestSession_CannotSearchAgain()
+    {
+        MatchEndViewModel viewModel = CreateGuestViewModel();
+
+        Assert.False(viewModel.CanSearchAgain);
+    }
+
+    [Fact]
+    public void Constructor_RegisteredSession_CanSearchAgain()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        Assert.True(viewModel.CanSearchAgain);
+    }
+
+    [Fact]
+    public void MatchEnded_GuestRivalAbandonedInSpanish_NamesInvitadoInReason()
+    {
+        UseCulture(SpanishCultureName);
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndRivalAbandonmentFormat,
+            SpanishGuestRivalName);
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithRival(Match.FirstTurnOrder, GuestRivalNickname);
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.Equal(expectedText, viewModel.ReasonText);
+    }
+
+    [Fact]
+    public void MatchEnded_GuestRivalInSpanish_KeepsTheStoredNicknameInTheRow()
+    {
+        UseCulture(SpanishCultureName);
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithRival(Match.FirstTurnOrder, GuestRivalNickname);
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        MatchEndRow rivalRow = viewModel.Rows.First(row => !row.IsOwn);
+        Assert.Equal(GuestRivalNickname, rivalRow.Nickname);
+    }
+
     private MatchEndViewModel CreateTwoPlayerViewModel(byte ownTurnOrder)
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(ownTurnOrder);
@@ -307,6 +365,21 @@ public sealed class TestMatchEndViewModel : IDisposable
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
         return CreateViewModel(joinedMatch);
+    }
+
+    private MatchEndViewModel CreateGuestViewModel()
+    {
+        JoinedMatch registeredMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        LoggedInSession registeredSession = registeredMatch.Session;
+        var guestSession = new LoggedInSession(
+            registeredSession.Token,
+            registeredSession.Nickname,
+            registeredSession.PreferredLanguage)
+        {
+            IsGuest = true,
+        };
+        var guestMatch = new JoinedMatch(guestSession, registeredMatch.FoundMatch);
+        return CreateViewModel(guestMatch);
     }
 
     private MatchEndViewModel CreateViewModel(JoinedMatch joinedMatch)
@@ -325,5 +398,12 @@ public sealed class TestMatchEndViewModel : IDisposable
     private void HandleSearchAgainRequested(object? sender, EventArgs e)
     {
         _searchAgainRequestCount++;
+    }
+
+    private static void UseCulture(string cultureName)
+    {
+        var culture = CultureInfo.GetCultureInfo(cultureName);
+        CultureInfo.CurrentUICulture = culture;
+        CultureInfo.CurrentCulture = culture;
     }
 }

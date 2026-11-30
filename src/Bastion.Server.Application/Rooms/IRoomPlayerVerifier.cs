@@ -9,5 +9,7 @@ public interface IRoomPlayerVerifier
 
     ConnectedPlayer VerifyPlayerCanEnterRoom(string sessionToken, DateTime now);
 
+    ConnectedPlayer VerifyRegisteredPlayerCanEnterRoom(string sessionToken, DateTime now);
+
     void VerifyPlayerCanBeInvited(int accountId);
 }

@@ -212,6 +212,10 @@ public sealed class RoomService : IRoomService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw RoomTranslator.ToRoomRejectedFault(ex);
+        }
         catch (RoomRejectedException ex)
         {
             throw RoomTranslator.ToFault(ex);

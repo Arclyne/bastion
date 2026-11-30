@@ -70,6 +70,11 @@ public sealed class MatchHistoryPanel : Panel
             TextStyleCatalog.FieldError,
             ContentWidth);
         connectionLostLabel.SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.IsConnectionLost));
+        Label guestAccountLabel = ViewFactory.CreateLabel(
+            nameof(Strings.RegisteredAccountsOnly),
+            TextStyleCatalog.FieldError,
+            ContentWidth);
+        guestAccountLabel.SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.IsGuestAccount));
         Panel pagerPanel = CreatePager();
         contentStackPanel.AddChild(headerPanel);
         contentStackPanel.AddChild(modeTabsStackPanel);
@@ -79,6 +84,7 @@ public sealed class MatchHistoryPanel : Panel
         contentStackPanel.AddChild(noFilteredMatchesStackPanel);
         contentStackPanel.AddChild(loadFailureStackPanel);
         contentStackPanel.AddChild(connectionLostLabel);
+        contentStackPanel.AddChild(guestAccountLabel);
         contentStackPanel.AddChild(pagerPanel);
         AddChild(contentStackPanel);
         CardSkin.Apply(Visual);

@@ -4,6 +4,7 @@ using Bastion.Contracts.MatchHistory;
 using Bastion.Domain.GameModes;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.PlayedMatches;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Matches;
 using CoreWCF;
@@ -66,6 +67,17 @@ public static class MatchHistoryTranslator
             PageIndex = page.PageIndex,
             PageCount = page.PageCount,
         };
+    }
+
+    public static FaultException<MatchHistoryRejectedFault> ToFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new MatchHistoryRejectedFault
+        {
+            Reason = MatchHistoryRejectionReason.GuestAccount,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
     }
 
     private static FaultException<MatchHistoryRejectedFault> CreateInvalidSelectionFault()

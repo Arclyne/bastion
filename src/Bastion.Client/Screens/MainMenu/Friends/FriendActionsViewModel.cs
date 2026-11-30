@@ -157,8 +157,8 @@ public sealed class FriendActionsViewModel : ViewModel
         }
         catch (FriendshipRejectedException ex)
         {
-            _logger.Warn($"The friend was already gone when removing it. Rejection={ex.Rejection}", ex);
-            CompleteRemoval(friendCode);
+            _logger.Warn($"The server turned down the friend removal. Rejection={ex.Rejection}", ex);
+            ApplyRemovalRejection(friendCode, ex.Rejection);
         }
         catch (InvalidSessionException ex)
         {
@@ -198,6 +198,17 @@ public sealed class FriendActionsViewModel : ViewModel
     private void OnFriendRemoved(FriendRemovedEventArgs e)
     {
         FriendRemoved?.Invoke(this, e);
+    }
+
+    private void ApplyRemovalRejection(string friendCode, FriendshipRejection rejection)
+    {
+        if (rejection == FriendshipRejection.GuestAccount)
+        {
+            ErrorText = FriendRejectionText.Describe(rejection);
+            return;
+        }
+
+        CompleteRemoval(friendCode);
     }
 
     private void ReportRemovalFailure(Exception cause)

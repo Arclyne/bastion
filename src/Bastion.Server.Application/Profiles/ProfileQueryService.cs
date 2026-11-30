@@ -33,7 +33,7 @@ public sealed class ProfileQueryService : IProfileQueryService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(nickname);
 
-        PlayerIdentity viewer = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity viewer = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         Account shownAccount = FindShownAccount(nickname);
         var relationshipResolver = FriendRelationshipResolver.Load(_unitOfWork, viewer.AccountId, now);
         FriendRelationship relationship = relationshipResolver.Resolve(shownAccount.AccountId);

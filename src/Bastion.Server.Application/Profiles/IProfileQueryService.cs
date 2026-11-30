@@ -13,7 +13,7 @@ public interface IProfileQueryService
     /// Reads the profile of the player with the given nickname. A guest has no links and no records; a registered
     /// player has one record for each active game mode, with the starting rating when the player has not played it.
     /// </summary>
-    /// <param name="sessionToken">The token of the viewer's open session; guests can view profiles too.</param>
+    /// <param name="sessionToken">The token of the viewer's open session.</param>
     /// <param name="nickname">The nickname of the player whose profile is shown.</param>
     /// <param name="now">The time of the request.</param>
     /// <returns>The profile of the player and the viewer's relationship to that player.</returns>
@@ -21,6 +21,7 @@ public interface IProfileQueryService
     /// <paramref name="sessionToken"/> or <paramref name="nickname"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
     /// <exception cref="ProfileRejectedException">
     /// No active account has that nickname: it does not exist, or it was deleted, suspended or banned.
     /// </exception>

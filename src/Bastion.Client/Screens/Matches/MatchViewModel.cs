@@ -198,7 +198,8 @@ public sealed class MatchViewModel : ViewModel, IDisposable
             return Strings.MatchYouWon;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchPlayerWonFormat, winnerNickname);
+        string winnerName = PlayerNameText.Show(winnerNickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchPlayerWonFormat, winnerName);
     }
 
     private static string FormatTurn(MatchPlayerViewModel turnPlayer, int playerCount)
@@ -213,7 +214,8 @@ public sealed class MatchViewModel : ViewModel, IDisposable
             return Strings.MatchRivalTurn;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchPlayerTurnFormat, turnPlayer.Nickname);
+        string turnName = PlayerNameText.Show(turnPlayer.Nickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchPlayerTurnFormat, turnName);
     }
 
     private void ShowClocks()

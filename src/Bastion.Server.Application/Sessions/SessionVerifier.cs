@@ -41,19 +41,19 @@ public sealed class SessionVerifier : ISessionVerifier
         return PlayerIdentity.FromAccount(account);
     }
 
+    public ConnectedPlayer VerifyRegistered(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        Account account = FindRegisteredAccount(sessionToken, now);
+        return new ConnectedPlayer(account.AccountId, account.Nickname);
+    }
+
     public PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        Account account = FindSessionAccount(sessionToken, now);
-        if (account.AccountType != AccountType.Registered)
-        {
-            _logger.Warn(
-                "A guest session was rejected because the operation is only for registered players. "
-                + $"AccountId={account.AccountId}");
-            throw new GuestAccountException();
-        }
-
+        Account account = FindRegisteredAccount(sessionToken, now);
         return PlayerIdentity.FromAccount(account);
     }
 
@@ -74,5 +74,19 @@ public sealed class SessionVerifier : ISessionVerifier
         }
 
         return foundAccount.GetValue();
+    }
+
+    private Account FindRegisteredAccount(string sessionToken, DateTime now)
+    {
+        Account account = FindSessionAccount(sessionToken, now);
+        if (account.AccountType != AccountType.Registered)
+        {
+            _logger.Warn(
+                "A guest session was rejected because the operation is only for registered players. "
+                + $"AccountId={account.AccountId}");
+            throw new GuestAccountException();
+        }
+
+        return account;
     }
 }

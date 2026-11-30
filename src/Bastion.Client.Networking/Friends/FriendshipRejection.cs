@@ -10,4 +10,5 @@ public enum FriendshipRejection
     RecipientFriendLimitReached,
     RequestNotFound,
     NotFriends,
+    GuestAccount,
 }

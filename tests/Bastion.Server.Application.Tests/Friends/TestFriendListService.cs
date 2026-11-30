@@ -46,6 +46,15 @@ public sealed class TestFriendListService
     }
 
     [Fact]
+    public void ListFriends_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action list = () => _friendListService.ListFriends(Token, _now);
+
+        Assert.Throws<GuestAccountException>(list);
+    }
+
+    [Fact]
     public void ListFriends_NoFriends_ReturnsEmptyList()
     {
         AddCaller();
@@ -143,6 +152,15 @@ public sealed class TestFriendListService
         Action remove = () => _friendListService.RemoveFriend(UnknownToken, StoredFriendCode, _now);
 
         Assert.Throws<InvalidSessionException>(remove);
+    }
+
+    [Fact]
+    public void RemoveFriend_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(Token);
+        Action remove = () => _friendListService.RemoveFriend(Token, StoredFriendCode, _now);
+
+        Assert.Throws<GuestAccountException>(remove);
     }
 
     [Fact]

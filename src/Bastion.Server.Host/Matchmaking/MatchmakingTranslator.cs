@@ -2,6 +2,7 @@ using System;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.Notifications;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 
@@ -16,6 +17,17 @@ public static class MatchmakingTranslator
         var fault = new SearchRejectedFault
         {
             Reason = ToRejectionReason(rejection.Rejection),
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<SearchRejectedFault> ToFault(GuestAccountException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new SearchRejectedFault
+        {
+            Reason = SearchRejectionReason.GuestAccount,
         };
         return FaultExceptionFactory.Create(fault, rejection);
     }

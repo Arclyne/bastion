@@ -2,6 +2,7 @@ using System;
 using Bastion.Contracts.Chat;
 using Bastion.Contracts.Notifications;
 using Bastion.Server.Application.Chat;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 
@@ -37,6 +38,14 @@ public static class ChatTranslator
     }
 
     public static FaultException<ChatChannelForbiddenFault> ToFault(ChatChannelForbiddenException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new ChatChannelForbiddenFault();
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<ChatChannelForbiddenFault> ToFault(GuestAccountException rejection)
     {
         ArgumentNullException.ThrowIfNull(rejection);
 

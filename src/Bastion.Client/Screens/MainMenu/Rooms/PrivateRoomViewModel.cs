@@ -476,8 +476,9 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
+        string playerName = PlayerNameText.Show(nickname);
         _pendingKickNickname = nickname;
-        KickTitleText = string.Format(CultureInfo.CurrentCulture, Strings.RoomKickTitleFormat, nickname);
+        KickTitleText = string.Format(CultureInfo.CurrentCulture, Strings.RoomKickTitleFormat, playerName);
         IsKickDialogOpen = true;
     }
 
@@ -769,14 +770,14 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         if (room.Invitees.Count > 0)
         {
-            string inviteeNickname = room.Invitees[0].Nickname;
-            return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingInviteeFormat, inviteeNickname);
+            string inviteeName = PlayerNameText.Show(room.Invitees[0].Nickname);
+            return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingInviteeFormat, inviteeName);
         }
 
         if (waitingMembers.Count == 1)
         {
-            string nickname = waitingMembers[0].Nickname;
-            return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingReadyFormat, nickname);
+            string waitingName = PlayerNameText.Show(waitingMembers[0].Nickname);
+            return string.Format(CultureInfo.CurrentCulture, Strings.RoomWaitingReadyFormat, waitingName);
         }
 
         return waitingMembers.Count > 1 ? Strings.RoomWaitingManyReady : Strings.RoomAllReady;
@@ -789,7 +790,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return Strings.RoomReadyHint;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.RoomReadyWaitingFormat, HostNickname);
+        string hostName = PlayerNameText.Show(HostNickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.RoomReadyWaitingFormat, hostName);
     }
 
     private void ForgetChangedSettings()
@@ -860,7 +862,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsModeChanged = IsModeChanged || previous.GameMode != current.GameMode;
         IsWallsChanged = IsWallsChanged || previous.WallsPerPlayer != current.WallsPerPlayer;
         IsClockChanged = IsClockChanged || previous.ClockMinutes != current.ClockMinutes;
-        SettingsNoticeText = string.Format(CultureInfo.CurrentCulture, Strings.RoomChangedNoticeFormat, HostNickname);
+        string hostName = PlayerNameText.Show(HostNickname);
+        SettingsNoticeText = string.Format(CultureInfo.CurrentCulture, Strings.RoomChangedNoticeFormat, hostName);
     }
 
     private void HandleRoomClosed(object? sender, RoomClosedEventArgs e)
@@ -876,12 +879,12 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
-        string hostNickname = HostNickname;
+        string hostName = PlayerNameText.Show(HostNickname);
         ClearRoom();
         string format = closing.Reason == RoomCloseReason.Kicked
             ? Strings.RoomKickedNoticeFormat
             : Strings.RoomClosedNoticeFormat;
-        NoticeText = string.Format(CultureInfo.CurrentCulture, format, hostNickname);
+        NoticeText = string.Format(CultureInfo.CurrentCulture, format, hostName);
     }
 
     private void HandleInvitationAccepted(object? sender, InvitationAcceptedEventArgs e)
@@ -905,19 +908,20 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
+        string inviteeName = PlayerNameText.Show(endedInvitation.InviteeNickname);
         switch (endedInvitation.Reason)
         {
             case InvitationEndReason.Declined:
                 NoticeText = string.Format(
                     CultureInfo.CurrentCulture,
                     Strings.RoomChallengeDeclinedFormat,
-                    endedInvitation.InviteeNickname);
+                    inviteeName);
                 break;
             case InvitationEndReason.Expired:
                 NoticeText = string.Format(
                     CultureInfo.CurrentCulture,
                     Strings.RoomChallengeExpiredFormat,
-                    endedInvitation.InviteeNickname);
+                    inviteeName);
                 break;
             case InvitationEndReason.Withdrawn:
                 break;

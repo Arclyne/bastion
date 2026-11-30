@@ -55,7 +55,7 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(hostNickname);
 
-        ConnectedPlayer invitee = _desk.PlayerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
+        ConnectedPlayer invitee = _desk.PlayerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
         return _desk.RoomKeeper.JoinInvited(hostNickname, invitee.AccountId, now);
     }
 
@@ -65,7 +65,7 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(hostNickname);
 
-        ConnectedPlayer invitee = _desk.PlayerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer invitee = _sessionVerifier.VerifyRegistered(sessionToken, now);
         _desk.RoomKeeper.DeclineInvitation(hostNickname, invitee.AccountId);
     }
 

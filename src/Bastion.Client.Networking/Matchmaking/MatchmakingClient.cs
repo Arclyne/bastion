@@ -105,6 +105,8 @@ public sealed class MatchmakingClient : IMatchmakingClient
                 return SearchRejection.UnfinishedMatch;
             case SearchRejectionReason.InRoom:
                 return SearchRejection.InRoom;
+            case SearchRejectionReason.GuestAccount:
+                return SearchRejection.GuestAccount;
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search rejection reason.");
         }

@@ -1278,6 +1278,36 @@
   <data name="RegistrationNextButton" xml:space="preserve">
     <value>Siguiente</value>
   </data>
+  <data name="RegisteredAccountsOnly" xml:space="preserve">
+    <value>Esta opción es solo para cuentas registradas.</value>
+  </data>
+  <data name="CommonContinueButton" xml:space="preserve">
+    <value>Continuar</value>
+  </data>
+  <data name="GuestExitMessage" xml:space="preserve">
+    <value>Si sales, la cuenta de invitado se pierde.</value>
+  </data>
+  <data name="GuestExitTitle" xml:space="preserve">
+    <value>¿Salir del juego?</value>
+  </data>
+  <data name="GuestNicknameFormat" xml:space="preserve">
+    <value>Invitado#{0}</value>
+  </data>
+  <data name="GuestNoticeMessage" xml:space="preserve">
+    <value>La cuenta de invitado dura hasta que salgas o cierres el juego, y sus partidas no cuentan para el ranking.</value>
+  </data>
+  <data name="GuestNoticeTitle" xml:space="preserve">
+    <value>Jugar como invitado</value>
+  </data>
+  <data name="LoginGuestButton" xml:space="preserve">
+    <value>Jugar como invitado</value>
+  </data>
+  <data name="LoginGuestEntryLimit" xml:space="preserve">
+    <value>Hubo demasiadas entradas como invitado desde esta red. Intenta de nuevo en {0} minutos.</value>
+  </data>
+  <data name="MainMenuGuestMark" xml:space="preserve">
+    <value>Invitado</value>
+  </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Atrás</value>
   </data>

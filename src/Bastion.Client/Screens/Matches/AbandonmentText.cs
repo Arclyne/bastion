@@ -55,6 +55,7 @@ public static class AbandonmentText
         FoundMatchParticipant? rival = joinedMatch.FoundMatch.Participants.FirstOrDefault(
             participant => !joinedMatch.IsOwnParticipant(participant));
         string rivalNickname = rival is null ? string.Empty : rival.Nickname;
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmDuelFormat, rivalNickname);
+        string rivalName = PlayerNameText.Show(rivalNickname);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmDuelFormat, rivalName);
     }
 }

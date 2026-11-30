@@ -19,9 +19,13 @@ public interface ITwoFactorService
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, which has no second factor.
+    /// </exception>
     /// <exception cref="FaultException">The server could not read the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(TwoFactorRejectedFault))]
     bool IsTwoFactorEnabled(string? sessionToken);
 
     /// <summary>
@@ -37,7 +41,8 @@ public interface ITwoFactorService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="TwoFactorRejectedFault"/>: the second factor was already on, or the password is wrong.
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, the second factor was already on, or the
+    /// password is wrong.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it.
@@ -63,8 +68,8 @@ public interface ITwoFactorService
     /// already used, abandoned, or of another account.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="TwoFactorRejectedFault"/>: the code is wrong or used up the last attempt; the detail says which
-    /// and how many attempts are left.
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, or the code is wrong or used up the last
+    /// attempt; the detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
@@ -98,7 +103,8 @@ public interface ITwoFactorService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="TwoFactorRejectedFault"/>: the second factor was already off, or the password is wrong.
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, the second factor was already off, or the
+    /// password is wrong.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it.
@@ -124,8 +130,8 @@ public interface ITwoFactorService
     /// already used, abandoned, or of another account.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="TwoFactorRejectedFault"/>: the code is wrong, was already used, or used up the last attempt; the
-    /// detail says which and how many attempts are left.
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, or the code is wrong, was already used, or
+    /// used up the last attempt; the detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.

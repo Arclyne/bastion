@@ -143,6 +143,11 @@ public sealed class FriendRequestsViewModel : ViewModel
             FriendRequestListing listing = await Task.Run(() => _friends.ListFriendRequests(_session.Token));
             ShowListing(listing);
         }
+        catch (FriendshipRejectedException ex)
+        {
+            _logger.Warn($"The server turned down the friend request list. Rejection={ex.Rejection}", ex);
+            StatusText = FriendRejectionText.Describe(ex.Rejection);
+        }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The friend requests could not be loaded because the session is no longer valid.", ex);

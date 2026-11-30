@@ -20,7 +20,8 @@ public sealed class TestAccount
     private const long ConfirmedTimeStep = 58_000_000;
     private const long EarlierTimeStep = ConfirmedTimeStep - 1;
     private const long LaterTimeStep = ConfirmedTimeStep + 1;
-    private const string GuestNickname = "guest_4821";
+    private const int GuestNumber = 4821;
+    private const string GuestNickname = "Guest#4821";
     private const string FriendCode = "MRT4KQ";
     private const int MinutesAfterSending = 2;
     private const int ThreeMinutesInSeconds = 180;
@@ -49,7 +50,7 @@ public sealed class TestAccount
     [Fact]
     public void CreateGuest_NewGuest_StartsWithFirstIcon()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
 
         Assert.Equal(ProfilePolicy.FirstIconId, guest.IconId);
     }
@@ -245,11 +246,59 @@ public sealed class TestAccount
     }
 
     [Fact]
-    public void CreateGuest_AnyNickname_CreatesGuestAccount()
+    public void CreateGuest_GuestNumber_CreatesGuestAccount()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
 
         Assert.Equal(AccountType.Guest, guest.AccountType);
+    }
+
+    [Fact]
+    public void CreateGuest_GuestNumber_BuildsGuestNickname()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.Equal(GuestNickname, guest.Nickname);
+    }
+
+    [Fact]
+    public void CreateGuest_NewGuest_StartsActive()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.Equal(AccountStatus.Active, guest.AccountStatus);
+    }
+
+    [Fact]
+    public void CreateGuest_NewGuest_HasNoPassword()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.False(guest.HasPassword());
+    }
+
+    [Fact]
+    public void CreateGuest_NewGuest_HasNoEmail()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.Null(guest.Email);
+    }
+
+    [Fact]
+    public void CreateGuest_DrawnFriendCode_KeepsFriendCode()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.Equal(FriendCode, guest.FriendCode);
+    }
+
+    [Fact]
+    public void CreateGuest_EntryTime_RecordsItAsRegistration()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Assert.Equal(_now, guest.RegisteredAt);
     }
 
     [Fact]

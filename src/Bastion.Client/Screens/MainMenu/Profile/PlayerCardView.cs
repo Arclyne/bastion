@@ -87,7 +87,7 @@ public sealed class PlayerCardView : DialogCard
         _avatarView.IconId = _viewModel.IconId;
         _avatarView.Photo = _viewModel.PhotoBytes;
         _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
-        Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
+        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
             nameof(PlayerCardViewModel.Nickname),
             TextStyleCatalog.RoomTitle);
         ViewFactory.CenterVertically(nicknameLabel);

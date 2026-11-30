@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
@@ -110,6 +111,26 @@ public sealed class TestMatchHistoryViewModel
     }
 
     [Fact]
+    public async Task Open_InvalidSelection_ShowsTheLoadFailure()
+    {
+        _history.LoadFailure = CreateRejection(MatchHistoryRejection.InvalidSelection);
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.HasLoadFailed);
+    }
+
+    [Fact]
+    public async Task Open_GuestAccount_ShowsRegisteredAccountsOnly()
+    {
+        _history.LoadFailure = CreateRejection(MatchHistoryRejection.GuestAccount);
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.IsGuestAccount);
+    }
+
+    [Fact]
     public async Task Open_SessionEnded_RaisesSessionExpired()
     {
         _history.LoadFailure = new InvalidSessionException();
@@ -125,5 +146,11 @@ public sealed class TestMatchHistoryViewModel
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(StandingResult.Won, EndedMatchReason.Goal);
         _history.ShownPage = new HistoryPage([match], pageIndex, pageCount);
+    }
+
+    private static MatchHistoryRejectedException CreateRejection(MatchHistoryRejection rejection)
+    {
+        var cause = new InvalidOperationException();
+        return new MatchHistoryRejectedException(rejection, cause);
     }
 }

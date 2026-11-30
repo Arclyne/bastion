@@ -183,6 +183,10 @@ public sealed class FriendshipService : IFriendshipService
         {
             throw SessionTranslator.ToFault(ex);
         }
+        catch (GuestAccountException ex)
+        {
+            throw FriendshipTranslator.ToFault(ex);
+        }
         catch (FriendshipRejectedException ex)
         {
             throw FriendshipTranslator.ToFault(ex);

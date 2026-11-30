@@ -7,4 +7,6 @@ public interface IAccountClient
     LoggedInSession CompleteLogIn(PendingVerification pendingVerification, string authenticatorCode);
 
     void AbandonLogIn(PendingVerification pendingVerification);
+
+    LoggedInSession EnterAsGuest();
 }

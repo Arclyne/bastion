@@ -31,7 +31,7 @@ public sealed class FriendListService : IFriendListService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        PlayerIdentity player = _sessionVerifier.VerifyIdentity(sessionToken, now);
+        PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         IReadOnlyList<FriendSummary> friendSummaries = _unitOfWork.Friendships.ListFriends(player.AccountId);
         IEnumerable<FriendStatus> orderedFriends = friendSummaries
             .Select(ToFriendStatus)
@@ -46,7 +46,7 @@ public sealed class FriendListService : IFriendListService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(friendCode);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         string normalizedCode = FriendCodePolicy.Normalize(friendCode);
         FriendSummary? friendSummary = _unitOfWork.Friendships.ListFriends(player.AccountId)
             .FirstOrDefault(summary => summary.Friend.FriendCode == normalizedCode);

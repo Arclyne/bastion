@@ -33,10 +33,12 @@ public class Account
         IconId = ProfilePolicy.FirstIconId;
     }
 
-    private Account(string guestNickname)
+    private Account(string guestNickname, string friendCode, DateTime registeredAt)
         : this()
     {
         Nickname = guestNickname;
+        FriendCode = friendCode;
+        RegisteredAt = registeredAt;
         AccountType = AccountType.Guest;
         AccountStatus = AccountStatus.Active;
     }
@@ -91,11 +93,13 @@ public class Account
 
     public DateTime? LastVerificationSentAt { get; private set; }
 
-    public static Account CreateGuest(string nickname)
+    public static Account CreateGuest(int guestNumber, string friendCode, DateTime registeredAt)
     {
-        ArgumentNullException.ThrowIfNull(nickname);
+        ArgumentNullException.ThrowIfNull(friendCode);
 
-        return new Account(nickname);
+        string guestNickname = GuestPolicy.CreateNickname(guestNumber);
+        var guest = new Account(guestNickname, friendCode, registeredAt);
+        return guest;
     }
 
     public bool HasPassword()

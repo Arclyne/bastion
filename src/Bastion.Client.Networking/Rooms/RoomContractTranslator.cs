@@ -29,6 +29,7 @@ public static class RoomContractTranslator
             [RoomRejectionReason.NotReadyToStart] = RoomRejection.NotReadyToStart,
             [RoomRejectionReason.MatchStarted] = RoomRejection.MatchStarted,
             [RoomRejectionReason.HostNotKickable] = RoomRejection.HostNotKickable,
+            [RoomRejectionReason.GuestAccount] = RoomRejection.GuestAccount,
         };
 
     public static RoomOptions ToRoomOptions(PrivateRoomOptions options)

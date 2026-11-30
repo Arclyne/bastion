@@ -7,4 +7,7 @@ public enum MatchHistoryRejectionReason
 {
     [EnumMember]
     InvalidSelection,
+
+    [EnumMember]
+    GuestAccount,
 }

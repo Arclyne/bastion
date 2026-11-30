@@ -6,6 +6,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
+using Bastion.Server.Application.Sessions;
 using log4net;
 
 namespace Bastion.Server.Application.Accounts;
@@ -170,8 +171,7 @@ public sealed class LoginService : ILoginService
     private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt)
     {
         GeneratedToken token = _security.TokenGenerator.Generate();
-        var ticket = new SessionTicket(token.TokenHash, attempt.OccurredAt);
-        var session = new Session(account.AccountId, ticket, attempt.Connection);
+        Session session = SessionFactory.Create(account.AccountId, token, attempt);
         _unitOfWork.Sessions.Add(session);
         RecordAccessLog(AccessLogResult.LoginSucceeded, attempt, account.AccountId);
         return new LoggedInPlayer(token.Token, account.Nickname, account.PreferredLanguage);

@@ -22,7 +22,9 @@ public sealed class TestProfileQueryService
     private const string FriendCode = "LUQ8T2";
     private const string ViewerNickname = "mar_rt";
     private const string ViewerFriendCode = "MRT4KQ";
-    private const string GuestNickname = "Invitado4821";
+    private const int GuestNumber = 4821;
+    private const string GuestNickname = "Guest#4821";
+    private const string GuestFriendCode = "GST4K2";
     private const string UnknownNickname = "nadie_aqui";
     private const string YouTubeLink = "https://www.youtube.com/@luisquo";
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
@@ -141,7 +143,7 @@ public sealed class TestProfileQueryService
     [Fact]
     public void GetProfile_Guest_ReturnsNoRecords()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _now);
         _unitOfWork.AccountRepository.AddAccount(guest);
         AddViewer();
 
@@ -153,7 +155,7 @@ public sealed class TestProfileQueryService
     [Fact]
     public void GetProfile_Guest_MarksTheOwnerAsGuest()
     {
-        var guest = Account.CreateGuest(GuestNickname);
+        var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _now);
         _unitOfWork.AccountRepository.AddAccount(guest);
         AddViewer();
 
@@ -199,6 +201,16 @@ public sealed class TestProfileQueryService
         Action getProfile = () => _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
 
         Assert.Throws<InvalidSessionException>(getProfile);
+    }
+
+    [Fact]
+    public void GetProfile_GuestSession_ThrowsGuestAccountException()
+    {
+        AddActiveAccount();
+        _sessionVerifier.AddGuest(FakeSessionTokenGenerator.Token);
+        Action getProfile = () => _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Throws<GuestAccountException>(getProfile);
     }
 
     private static GameMode CreateGameMode(byte gameModeId, GameModeCode code)
