@@ -161,6 +161,22 @@ public sealed class RoomRegistry : IRoomRegistry
                 return Lookup.Missing<RoomDeparture>($"AccountId={accountId}");
             }
 
+            if (room.IsHost(accountId) && room.Members.Count > 1)
+            {
+                var roomBeforeHandOver = RoomSnapshot.Capture(room);
+                room.PassHostToNextMember();
+                _roomsByAccountId.Remove(accountId);
+                IEnumerable<EndedInvitation> withdrawnInvitations = roomBeforeHandOver.Invitations.Select(
+                    invitation => new EndedInvitation(
+                        roomBeforeHandOver, invitation, RoomInvitationEndReason.Withdrawn));
+                var handedOverRoom = RoomSnapshot.Capture(room);
+                var handOver = new RoomDeparture(handedOverRoom, isRoomClosed: false)
+                {
+                    WithdrawnInvitations = [.. withdrawnInvitations],
+                };
+                return Lookup.Found(handOver);
+            }
+
             if (room.IsHost(accountId))
             {
                 RemoveRoom(room);

@@ -458,6 +458,27 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void Leave_HostWithMemberAndPendingInvitation_NotifiesWithdrawnFromLeavingHost()
+    {
+        InviteFriendIntoRoomWithMember();
+
+        _roomKeeper.Leave(HostAccountId, _now);
+
+        EndedInvitation withdrawnInvitation = Assert.Single(_roomNotifier.EndedInvitations);
+        Assert.Equal(HostAccountId, withdrawnInvitation.Room.GetHost().AccountId);
+    }
+
+    [Fact]
+    public void Leave_HostWithMemberAndPendingInvitation_FreesInvitedSeat()
+    {
+        InviteFriendIntoRoomWithMember();
+
+        _roomKeeper.Leave(HostAccountId, _now);
+
+        Assert.Empty(FindRoomOf(OtherFriendAccountId).Invitations);
+    }
+
+    [Fact]
     public void EndInvitationsTo_DisconnectedFriend_FreesSeat()
     {
         InviteFriend();
@@ -472,6 +493,21 @@ public sealed class TestFriendInvitationService
         AddOnlinePlayer(HostToken, _host);
         AddOnlineFriend(FriendToken, _friend);
         RequestedInvitation invitation = CreateInvitation(FriendCode);
+        _invitationService.InviteFriend(HostToken, invitation, _now);
+    }
+
+    private void InviteFriendIntoRoomWithMember()
+    {
+        GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        _matchRepository.ActiveGameMode = fourPlayerMode;
+        AddOnlinePlayer(HostToken, _host);
+        var fourPlayerSettings = new RequestedRoomSettings(
+            GameModeCode.FourPlayers, fourPlayerMode.WallsPerPlayer, FiveMinuteClock);
+        _privateRoomService.CreateRoom(HostToken, fourPlayerSettings, _now);
+        AddOnlinePlayer(OtherFriendToken, _otherFriend);
+        _privateRoomService.JoinRoom(OtherFriendToken, RoomCode, _now);
+        AddOnlineFriend(FriendToken, _friend);
+        var invitation = new RequestedInvitation(FriendCode, fourPlayerSettings);
         _invitationService.InviteFriend(HostToken, invitation, _now);
     }
 

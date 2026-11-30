@@ -119,6 +119,19 @@ public sealed class TestWaitingRoomInvitations
     }
 
     [Fact]
+    public void PassHostToNextMember_PendingInvitation_WithdrawsInvitation()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateFourPlayerRoom();
+        var other = new RoomMember(OtherFriendAccountId, OtherFriendNickname);
+        room.Admit(other);
+        room.Invite(CreateFriendInvitation());
+
+        room.PassHostToNextMember();
+
+        Assert.Empty(room.Invitations);
+    }
+
+    [Fact]
     public void RemoveExpiredInvitations_AfterLifetime_ReturnsExpiredInvitation()
     {
         WaitingRoom room = CreateTwoPlayerRoomWithInvitation();

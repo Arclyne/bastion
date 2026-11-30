@@ -393,6 +393,32 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_SuspensionOver_RecordsLiftInModerationLog()
+    {
+        Account account = AddSuspendedAccount(_now.AddDays(-1));
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        _loginService.LogIn(attempt, Password);
+
+        ModerationLogEntry logEntry = Assert.Single(_unitOfWork.ModerationLogRepository.Entries);
+        Assert.Equal(
+            (ModerationAction.SuspensionLifted, account.AccountId),
+            (logEntry.Action, logEntry.AffectedAccountId));
+    }
+
+    [Fact]
+    public void LogIn_SuspensionInEffect_RecordsNothingInModerationLog()
+    {
+        AddSuspendedAccount(_now.AddDays(1));
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.ModerationLogRepository.Entries);
+    }
+
+    [Fact]
     public void LogIn_SuspensionInEffect_ThrowsAccountRestrictedException()
     {
         AddSuspendedAccount(_now.AddDays(1));

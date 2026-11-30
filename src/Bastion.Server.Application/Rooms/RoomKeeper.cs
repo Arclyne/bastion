@@ -108,6 +108,7 @@ public sealed class RoomKeeper : IRoomKeeper
         RoomDeparture departure = foundDeparture.GetValue();
         if (!departure.IsRoomClosed)
         {
+            NotifyWithdrawnInvitations(departure.WithdrawnInvitations);
             _roomNotifier.NotifyRoomUpdated(departure.Room, accountId);
             return;
         }
@@ -176,6 +177,14 @@ public sealed class RoomKeeper : IRoomKeeper
         {
             _roomNotifier.NotifyInvitationEnded(endedInvitation);
             _roomNotifier.NotifyRoomUpdated(endedInvitation.Room, endedInvitation.Invitation.AccountId);
+        }
+    }
+
+    private void NotifyWithdrawnInvitations(IReadOnlyList<EndedInvitation> withdrawnInvitations)
+    {
+        foreach (EndedInvitation withdrawnInvitation in withdrawnInvitations)
+        {
+            _roomNotifier.NotifyInvitationEnded(withdrawnInvitation);
         }
     }
 

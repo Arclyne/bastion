@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Bastion.Server.Application.Rooms;
 
@@ -15,4 +16,6 @@ public sealed record RoomDeparture
     public RoomSnapshot Room { get; }
 
     public bool IsRoomClosed { get; }
+
+    public IReadOnlyList<EndedInvitation> WithdrawnInvitations { get; init; } = [];
 }

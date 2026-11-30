@@ -162,6 +162,59 @@ public sealed class TestWaitingRoom
     }
 
     [Fact]
+    public void PassHostToNextMember_HostWithGuest_MakesGuestHost()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
+        AdmitGuest(room);
+
+        room.PassHostToNextMember();
+
+        Assert.Equal(GuestAccountId, room.HostAccountId);
+    }
+
+    [Fact]
+    public void PassHostToNextMember_HostWithGuest_FreesHostSeat()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
+        AdmitGuest(room);
+
+        room.PassHostToNextMember();
+
+        Assert.Single(room.Members);
+    }
+
+    [Fact]
+    public void PassHostToNextMember_GuestNotReady_MakesNewHostReady()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
+        AdmitGuest(room);
+
+        room.PassHostToNextMember();
+
+        Assert.True(room.Members.Single().IsReady);
+    }
+
+    [Fact]
+    public void PassHostToNextMember_ThreeMembers_PassesToLowestSeat()
+    {
+        WaitingRoom room = CreateFourPlayerRoomWithThreeMembers();
+
+        room.PassHostToNextMember();
+
+        Assert.Equal(GuestAccountId, room.HostAccountId);
+    }
+
+    [Fact]
+    public void PassHostToNextMember_HostAlone_ThrowsInvalidOperationException()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
+
+        Action passHost = room.PassHostToNextMember;
+
+        Assert.Throws<InvalidOperationException>(passHost);
+    }
+
+    [Fact]
     public void Kick_Guest_FreesTheSeat()
     {
         WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
