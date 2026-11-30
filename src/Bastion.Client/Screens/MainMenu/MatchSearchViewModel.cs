@@ -47,7 +47,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient = matchmakingClient;
         _searchChoices = searchChoices;
         _timeProvider = timeProvider;
-        _choice = searchChoices.LoadChoice();
+        _choice = searchChoices.LoadChoice(session.Nickname);
         Sheet = new SearchChoiceSheetViewModel();
         ChoiceText = RankedModes.Describe(_choice);
         _uiContext = SynchronizationContext.Current;
@@ -142,7 +142,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         Sheet.Close();
         _choice = Sheet.GetChoice();
         ChoiceText = RankedModes.Describe(_choice);
-        _searchChoices.SaveChoice(_choice);
+        _searchChoices.SaveChoice(_session.Nickname, _choice);
         await StartSearch();
     }
 

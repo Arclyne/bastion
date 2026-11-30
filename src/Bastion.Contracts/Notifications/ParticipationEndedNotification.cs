@@ -19,6 +19,9 @@ public sealed class ParticipationEndedNotification : Notification
     public int ActivePlayerCount { get; set; }
 
     [DataMember]
+    public bool IsRanked { get; set; }
+
+    [DataMember]
     public byte NextTurnOrder { get; set; }
 
     [DataMember]

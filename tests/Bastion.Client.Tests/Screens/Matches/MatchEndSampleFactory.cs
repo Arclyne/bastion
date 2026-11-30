@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Domain.Matches;
@@ -94,11 +96,33 @@ public static class MatchEndSampleFactory
             EndReason = EndedMatchReason.Goal,
             DepartingTurnOrder = Match.ThirdTurnOrder,
             ActivePlayerCount = TwoActivePlayers,
+            IsRanked = false,
             NextTurnOrder = Match.FourthTurnOrder,
             NextMoveNumber = FourPlayerNextMoveNumber,
             MoveCount = MoveCount,
             PlayedSeconds = PlayedSeconds,
             Standings = standings,
+        };
+    }
+
+    public static ParticipationEndedEventArgs CreateRankedOwnThirdTurnSecondPlace()
+    {
+        ParticipationEndedEventArgs privateEnd = CreateOwnThirdTurnSecondPlace();
+        IEnumerable<PlayerStanding> standings = privateEnd.Standings.Select(standing => standing.TurnOrder == Match.ThirdTurnOrder
+            ? standing with { InitialElo = OwnInitialElo, FinalElo = OwnWinFinalElo }
+            : standing);
+        return new ParticipationEndedEventArgs
+        {
+            MatchId = privateEnd.MatchId,
+            EndReason = privateEnd.EndReason,
+            DepartingTurnOrder = privateEnd.DepartingTurnOrder,
+            ActivePlayerCount = privateEnd.ActivePlayerCount,
+            IsRanked = true,
+            NextTurnOrder = privateEnd.NextTurnOrder,
+            NextMoveNumber = privateEnd.NextMoveNumber,
+            MoveCount = privateEnd.MoveCount,
+            PlayedSeconds = privateEnd.PlayedSeconds,
+            Standings = [.. standings],
         };
     }
 
@@ -114,6 +138,7 @@ public static class MatchEndSampleFactory
             EndReason = endReason,
             DepartingTurnOrder = departingTurnOrder,
             ActivePlayerCount = TwoActivePlayers,
+            IsRanked = false,
             NextTurnOrder = Match.FirstTurnOrder,
             NextMoveNumber = FourPlayerNextMoveNumber,
             MoveCount = MoveCount,

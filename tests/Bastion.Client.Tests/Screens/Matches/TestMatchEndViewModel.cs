@@ -284,6 +284,39 @@ public sealed class TestMatchEndViewModel : IDisposable
     }
 
     [Fact]
+    public void OwnParticipationEnded_Private_SaysPrivate()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.Equal(Strings.MatchEndOwnPartKind, viewModel.KindText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_Ranked_SaysRanked()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateRankedOwnThirdTurnSecondPlace();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.Equal(Strings.MatchEndOwnPartRankedKind, viewModel.KindText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_Ranked_ShowsDecidedElo()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateRankedOwnThirdTurnSecondPlace();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.Equal(OwnWinEloText, viewModel.EloText);
+    }
+
+    [Fact]
     public void OtherParticipationEnded_RivalLeft_KeepsDialogClosed()
     {
         MatchEndViewModel viewModel = CreateFourPlayerViewModel();

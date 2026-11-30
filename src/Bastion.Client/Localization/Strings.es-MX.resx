@@ -466,7 +466,10 @@
     <value>VS</value>
   </data>
   <data name="VersusModeFormat" xml:space="preserve">
-    <value>Clásico {0}×{0} · {1} muros</value>
+    <value>{0} {1}×{1} · {2} muros</value>
+  </data>
+  <data name="VersusFreeForAllFormat" xml:space="preserve">
+    <value>{0} · todos contra todos</value>
   </data>
   <data name="VersusStartsInFormat" xml:space="preserve">
     <value>Empieza en {0}...</value>
@@ -561,6 +564,9 @@
   <data name="MatchEndOwnPartKind" xml:space="preserve">
     <value>TU PARTIDA TERMINÓ · PRIVADA</value>
   </data>
+  <data name="MatchEndOwnPartRankedKind" xml:space="preserve">
+    <value>TU PARTIDA TERMINÓ · CLASIFICATORIA</value>
+  </data>
   <data name="MatchEndVictoryTitle" xml:space="preserve">
     <value>¡Victoria!</value>
   </data>
@@ -654,11 +660,20 @@
   <data name="MatchAbandonConfirmGroupFormat" xml:space="preserve">
     <value>Quedas en el {0}.º lugar y tu peón sale del tablero; tus muros se quedan. La partida sigue para los otros {1} jugadores.</value>
   </data>
+  <data name="MatchAbandonConfirmGroupEndFormat" xml:space="preserve">
+    <value>Quedas en el {0}.º lugar y la partida termina.</value>
+  </data>
   <data name="MatchAbandonConfirmPending" xml:space="preserve">
     <value>Cuenta como derrota. Tu reloj sigue corriendo mientras decides.</value>
   </data>
   <data name="MatchAbandonEloLossFormat" xml:space="preserve">
     <value>Perderás {0} de elo: de {1} a {2}.</value>
+  </data>
+  <data name="MatchAbandonEloGainFormat" xml:space="preserve">
+    <value>Ganarás {0} de elo: de {1} a {2}.</value>
+  </data>
+  <data name="MatchAbandonEloSameFormat" xml:space="preserve">
+    <value>Tu elo se queda en {0}.</value>
   </data>
   <data name="MatchAbandonEloCalculating" xml:space="preserve">
     <value>Calculando cuánto elo perderías...</value>

@@ -10,6 +10,8 @@ namespace Bastion.Client.Screens.Matches;
 
 public static class AbandonmentText
 {
+    private const int NoActivePlayers = 0;
+
     public static string DescribePendingConsequence(JoinedMatch joinedMatch)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
@@ -32,6 +34,11 @@ public static class AbandonmentText
             return DescribeDuelConsequence(joinedMatch);
         }
 
+        if (preview.ActivePlayerCount == NoActivePlayers)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmGroupEndFormat, placement);
+        }
+
         return string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupFormat,
@@ -39,15 +46,17 @@ public static class AbandonmentText
             preview.ActivePlayerCount);
     }
 
-    public static string FormatEloLoss(short initialElo, short finalElo)
+    public static string FormatEloChange(short initialElo, short finalElo)
     {
-        int eloLoss = initialElo - finalElo;
-        return string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.MatchAbandonEloLossFormat,
-            eloLoss,
-            initialElo,
-            finalElo);
+        if (finalElo == initialElo)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonEloSameFormat, initialElo);
+        }
+
+        bool isLoss = finalElo < initialElo;
+        string format = isLoss ? Strings.MatchAbandonEloLossFormat : Strings.MatchAbandonEloGainFormat;
+        int eloDifference = Math.Abs(finalElo - initialElo);
+        return string.Format(CultureInfo.CurrentCulture, format, eloDifference, initialElo, finalElo);
     }
 
     private static string DescribeDuelConsequence(JoinedMatch joinedMatch)

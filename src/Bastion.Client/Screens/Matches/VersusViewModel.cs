@@ -15,6 +15,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
     public const int CountdownSeconds = MatchClockPolicy.OpeningDelaySeconds;
 
     private const int CountdownTickSeconds = 1;
+    private const int OneRival = 1;
 
     private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
 
@@ -35,7 +36,9 @@ public sealed class VersusViewModel : ViewModel, IDisposable
             .OrderBy(participant => participant.TurnOrder)
             .Select(ToVersusPlayer);
         Rivals = [.. orderedRivals];
-        ModeText = MatchScreenText.FormatMode(format.BoardSize, format.WallsPerPlayer);
+        int seatCount = joinedMatch.FoundMatch.Participants.Count;
+        IsFreeForAll = Rivals.Count > OneRival;
+        ModeText = DescribeMode(seatCount, format, IsFreeForAll);
         _secondsLeft = CountdownSeconds;
         CountdownText = FormatCountdown(_secondsLeft);
         _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
@@ -46,6 +49,8 @@ public sealed class VersusViewModel : ViewModel, IDisposable
     public IReadOnlyList<VersusPlayer> Rivals { get; }
 
     public string ModeText { get; }
+
+    public bool IsFreeForAll { get; }
 
     public string CountdownText
     {
@@ -65,6 +70,17 @@ public sealed class VersusViewModel : ViewModel, IDisposable
         string eloText = MatchScreenText.FormatElo(participant.EloRating);
         PawnSymbol pawnSymbol = Participation.GetPawnSymbol(participant.TurnOrder);
         return new VersusPlayer(participant.Nickname, eloText, pawnSymbol);
+    }
+
+    private static string DescribeMode(int seatCount, FoundMatchFormat format, bool isFreeForAll)
+    {
+        string modeText = MatchScreenText.FormatMode(seatCount, format.BoardSize, format.WallsPerPlayer);
+        if (!isFreeForAll)
+        {
+            return modeText;
+        }
+
+        return string.Format(CultureInfo.CurrentCulture, Strings.VersusFreeForAllFormat, modeText);
     }
 
     private static string FormatCountdown(int secondsLeft)

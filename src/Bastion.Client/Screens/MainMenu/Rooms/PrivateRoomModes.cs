@@ -22,6 +22,16 @@ public static class PrivateRoomModes
         PrivateRoomGameMode.Quick,
     ];
 
+    public static PrivateRoomGameMode FindMode(int seatCount, int boardSize)
+    {
+        if (seatCount == FourSeats)
+        {
+            return PrivateRoomGameMode.FourPlayers;
+        }
+
+        return boardSize == SmallBoardSize ? PrivateRoomGameMode.Quick : PrivateRoomGameMode.Classic;
+    }
+
     public static int GetSeatCount(PrivateRoomGameMode mode)
     {
         return mode == PrivateRoomGameMode.FourPlayers ? FourSeats : TwoSeats;

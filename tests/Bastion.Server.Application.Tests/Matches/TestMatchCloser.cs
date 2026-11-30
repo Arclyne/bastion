@@ -280,6 +280,42 @@ public sealed class TestMatchCloser
     }
 
     [Fact]
+    public void AnnounceDeparture_RankedFourPlayersLeaver_SaysItIsRanked()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(LeaverAccountId, _endedAt);
+
+        _matchCloser.AnnounceDeparture(match, LeaverAccountId, _endedAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        Assert.True(notified.Notice.IsRanked);
+    }
+
+    [Fact]
+    public void AnnounceDeparture_RankedFourPlayersLeaver_NotifiesLeaverDecidedElo()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(LeaverAccountId, _endedAt);
+
+        _matchCloser.AnnounceDeparture(match, LeaverAccountId, _endedAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        PlayerStanding leaver = notified.Notice.Standings.Single(standing => standing.TurnOrder == Match.FirstTurnOrder);
+        Assert.Equal(LeaverFourPlayerFinalElo, leaver.FinalElo);
+    }
+
+    [Fact]
+    public void AnnounceDeparture_RankedFourPlayersLeaver_KeepsLeaverFinalEloUnsaved()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(LeaverAccountId, _endedAt);
+
+        _matchCloser.AnnounceDeparture(match, LeaverAccountId, _endedAt);
+
+        Assert.Null(match.GetParticipation(LeaverAccountId).FinalElo);
+    }
+
+    [Fact]
     public void ExpireClock_TwoPlayers_SavesClosureWithoutMove()
     {
         Match match = StartRankedMatch();
@@ -394,6 +430,15 @@ public sealed class TestMatchCloser
 
     private static Match StartFinishedRankedFourPlayerMatch()
     {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(LeaverAccountId, _endedAt);
+        match.Abandon(ThirdAccountId, _endedAt);
+        match.Abandon(FourthAccountId, _endedAt);
+        return match;
+    }
+
+    private static Match StartRankedFourPlayerMatch()
+    {
         GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
@@ -403,11 +448,7 @@ public sealed class TestMatchCloser
             new MatchEntrant(ThirdAccountId, StartingElo),
             new MatchEntrant(FourthAccountId, StartingElo),
         ];
-        var match = Match.StartRanked(format, entrants, _startedAt);
-        match.Abandon(LeaverAccountId, _endedAt);
-        match.Abandon(ThirdAccountId, _endedAt);
-        match.Abandon(FourthAccountId, _endedAt);
-        return match;
+        return Match.StartRanked(format, entrants, _startedAt);
     }
 
     private static Match StartFourPlayerMatch()

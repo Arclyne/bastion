@@ -24,6 +24,10 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const int EloLoss = 20;
     private const byte LastOfFourPlacement = 4;
     private const int ThreePlayersLeft = 3;
+    private const short GainedFinalElo = 1215;
+    private const int EloGain = 5;
+    private const byte SecondOfFourPlacement = 2;
+    private const int NoPlayersLeft = 0;
 
     private readonly FakeMatchClient _matchClient = new FakeMatchClient();
     private readonly MatchAbandonmentViewModel _viewModel;
@@ -192,6 +196,61 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
             Strings.MatchAbandonConfirmGroupFormat,
             LastOfFourPlacement,
             ThreePlayersLeft);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(expectedText, _viewModel.ConsequenceText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithGain_ShowsEloGain()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = GainedFinalElo };
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchAbandonEloGainFormat,
+            EloGain,
+            OwnInitialElo,
+            GainedFinalElo);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(expectedText, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithGain_DoesNotShowLossTone()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = GainedFinalElo };
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsPreviewLoss);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithoutChange_ShowsSameElo()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = OwnInitialElo };
+        string expectedText = string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonEloSameFormat, OwnInitialElo);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(expectedText, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_FourPlayerPreviewThatEndsTheMatch_SaysTheMatchEnds()
+    {
+        _matchClient.Preview = CreateRankedPreview() with
+        {
+            Placement = SecondOfFourPlacement,
+            ActivePlayerCount = NoPlayersLeft,
+        };
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchAbandonConfirmGroupEndFormat,
+            SecondOfFourPlacement);
 
         await _viewModel.OpenConfirmation();
 

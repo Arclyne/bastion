@@ -261,11 +261,11 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         PlayerStanding ownStanding = FindOwnStanding(e.Standings);
         string ownReason = MatchEndText.DescribeOwnReason(e.EndReason);
         string goesOn = MatchEndText.DescribeMatchGoesOn(e.ActivePlayerCount);
-        KindText = Strings.MatchEndOwnPartKind;
+        KindText = e.IsRanked ? Strings.MatchEndOwnPartRankedKind : Strings.MatchEndOwnPartKind;
         TitleText = MatchEndText.DescribeTitle(ownStanding, e.Standings.Count);
         ReasonText = string.Join(ReasonSeparator, ownReason, goesOn);
-        HasElo = false;
-        HasPrivateNotice = false;
+        ShowElo(ownStanding, e.IsRanked);
+        HasPrivateNotice = !e.IsRanked;
         SummaryText = MatchEndText.FormatSummary(e.MoveCount, e.PlayedSeconds, ownStanding.RemainingWalls);
         ShowRows(e.Standings, NoLeaverTurnOrder);
         IsShown = true;

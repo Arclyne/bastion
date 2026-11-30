@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using log4net;
@@ -136,12 +137,14 @@ public sealed class MatchCloser : IMatchCloser
         int activePlayerCount = match.CountActivePlayers();
         short nextMoveNumber = match.GetNextMoveNumber();
         int playedSeconds = CountPlayedSeconds(match, now);
-        List<PlayerStanding> standings = ListStandings(match);
+        bool isRanked = match.MatchType == MatchType.Ranked;
+        List<PlayerStanding> standings = ListDepartureStandings(match, departing);
         return new ParticipationEndNotice
         {
             EndReason = endReason,
             DepartingTurnOrder = departing.TurnOrder,
             ActivePlayerCount = activePlayerCount,
+            IsRanked = isRanked,
             NextTurnOrder = match.CurrentTurnOrder,
             NextMoveNumber = nextMoveNumber,
             MoveCount = match.Moves.Count,
@@ -298,6 +301,20 @@ public sealed class MatchCloser : IMatchCloser
             .OrderBy(participation => participation.TurnOrder)
             .Select(ToStanding);
         return [.. standings];
+    }
+
+    private static List<PlayerStanding> ListDepartureStandings(Match match, Participation departing)
+    {
+        List<PlayerStanding> standings = ListStandings(match);
+        Lookup<short> decidedElo = match.FindDecidedFinalElo(departing.AccountId);
+        if (!decidedElo.IsFound)
+        {
+            return standings;
+        }
+
+        int departingIndex = standings.FindIndex(standing => standing.TurnOrder == departing.TurnOrder);
+        standings[departingIndex] = standings[departingIndex] with { FinalElo = decidedElo.GetValue() };
+        return standings;
     }
 
     private static PlayerStanding ToStanding(Participation participation)

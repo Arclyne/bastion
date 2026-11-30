@@ -18,6 +18,7 @@ public sealed class VersusView : ScreenView
     private const float AvatarSize = 96;
     private const float AvatarRingWidth = 3;
     private const float VersusWidth = 120;
+    private const float NoVersusWidth = 0;
     private const int HorizontalSideCount = 2;
     private const int OwnPlayerCount = 1;
 
@@ -26,7 +27,8 @@ public sealed class VersusView : ScreenView
         ArgumentNullException.ThrowIfNull(viewModel);
 
         BindingContext = viewModel;
-        float contentWidth = ((OwnPlayerCount + viewModel.Rivals.Count) * PlayerWidth) + VersusWidth;
+        float versusWidth = viewModel.IsFreeForAll ? NoVersusWidth : VersusWidth;
+        float contentWidth = ((OwnPlayerCount + viewModel.Rivals.Count) * PlayerWidth) + versusWidth;
 
         var contentStackPanel = new StackPanel
         {
@@ -62,17 +64,20 @@ public sealed class VersusView : ScreenView
 
     private static StackPanel CreatePlayersRow(VersusViewModel viewModel)
     {
-        Label versusLabel = ViewFactory.CreateLabel(nameof(Strings.VersusLabel), TextStyleCatalog.MenuTitle);
-        ViewFactory.SetFixedWidth(versusLabel, VersusWidth);
-        ViewFactory.CenterVertically(versusLabel);
-
         var rowStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
         };
         StackPanel ownCardStackPanel = CreatePlayerCard(viewModel.Own);
         rowStackPanel.AddChild(ownCardStackPanel);
-        rowStackPanel.AddChild(versusLabel);
+        if (!viewModel.IsFreeForAll)
+        {
+            Label versusLabel = ViewFactory.CreateLabel(nameof(Strings.VersusLabel), TextStyleCatalog.MenuTitle);
+            ViewFactory.SetFixedWidth(versusLabel, VersusWidth);
+            ViewFactory.CenterVertically(versusLabel);
+            rowStackPanel.AddChild(versusLabel);
+        }
+
         foreach (VersusPlayer rival in viewModel.Rivals)
         {
             StackPanel rivalCardStackPanel = CreatePlayerCard(rival);

@@ -127,6 +127,22 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public void Constructor_StoredChoice_LoadsTheOwnAccountChoice()
+    {
+        Assert.Equal(OwnNickname, _searchChoices.LoadedNickname);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_NewChoice_SavesItForTheOwnAccount()
+    {
+        _viewModel.OpenChoice();
+
+        await _viewModel.ConfirmChoice();
+
+        Assert.Equal(OwnNickname, _searchChoices.SavedNickname);
+    }
+
+    [Fact]
     public async Task ConfirmChoice_ChoiceSent_ClosesTheSheet()
     {
         _viewModel.OpenChoice();
