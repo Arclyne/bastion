@@ -26,4 +26,25 @@ public sealed class SanctionRepository : ISanctionRepository
             .Where(sanction => sanction.Scope == SanctionScope.Chat);
         return [.. chatSanctions];
     }
+
+    public IReadOnlyList<Sanction> ListAccountSanctions(int accountId)
+    {
+        IQueryable<Sanction> accountSanctions = _context.Sanctions
+            .AsNoTracking()
+            .Where(sanction => sanction.AccountId == accountId)
+            .Where(sanction => sanction.Scope == SanctionScope.Account);
+        return [.. accountSanctions];
+    }
+
+    public int CountReceived(int accountId)
+    {
+        return _context.Sanctions.Count(sanction => sanction.AccountId == accountId);
+    }
+
+    public void Add(Sanction sanction)
+    {
+        ArgumentNullException.ThrowIfNull(sanction);
+
+        _context.Sanctions.Add(sanction);
+    }
 }

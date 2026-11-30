@@ -23,6 +23,8 @@ public sealed class FakeAccountRepository : IAccountRepository
 
     public int NextGuestNumber { get; set; }
 
+    public int LockedAccountId { get; private set; }
+
     public void AddAccount(Account account)
     {
         _accounts.Add(account);
@@ -110,6 +112,11 @@ public sealed class FakeAccountRepository : IAccountRepository
         int guestNumber = NextGuestNumber;
         NextGuestNumber++;
         return guestNumber;
+    }
+
+    public void LockForUpdate(int accountId)
+    {
+        LockedAccountId = accountId;
     }
 
     public void Add(Account account)

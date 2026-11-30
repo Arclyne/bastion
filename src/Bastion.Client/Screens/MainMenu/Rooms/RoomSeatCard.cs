@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Bastion.Domain.Matches;
 using Gum.DataTypes;
@@ -27,9 +28,11 @@ public sealed class RoomSeatCard : Panel
     private const float NarrowSpacing = 8;
     private const float TextSpacing = 7;
     private const float ChipSpacing = 6;
-    private const float KickWidth = 124;
-    private const float WideKickHeight = 36;
-    private const float NarrowKickHeight = 32;
+    private const float WideActionWidth = 124;
+    private const float NarrowActionWidth = 88;
+    private const float WideActionHeight = 36;
+    private const float NarrowActionHeight = 32;
+    private const float ActionSpacing = 8;
 
     private static readonly PawnSymbol[] _seatSymbols =
     {
@@ -41,15 +44,22 @@ public sealed class RoomSeatCard : Panel
 
     private readonly PrivateRoomViewModel _room;
     private readonly RoomSeatViewModel _seat;
+    private readonly ReportDialogViewModel _reportDialog;
     private readonly bool _isWide;
 
-    public RoomSeatCard(PrivateRoomViewModel room, RoomSeatViewModel seat, bool isWide)
+    public RoomSeatCard(
+        PrivateRoomViewModel room,
+        RoomSeatViewModel seat,
+        ReportDialogViewModel reportDialog,
+        bool isWide)
     {
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(seat);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         _room = room;
         _seat = seat;
+        _reportDialog = reportDialog;
         _isWide = isWide;
         BindingContext = seat;
         Width = isWide ? WideWidth : NarrowWidth;
@@ -129,7 +139,7 @@ public sealed class RoomSeatCard : Panel
             nameof(RoomSeatViewModel.NameText),
             TextStyleCatalog.RoomSeatName);
         Panel chipsPanel = CreateChips();
-        Button kickButton = CreateKickButton();
+        StackPanel actionsStackPanel = CreateActions();
         if (_isWide)
         {
             var textStackPanel = new StackPanel
@@ -140,9 +150,9 @@ public sealed class RoomSeatCard : Panel
             textStackPanel.AddChild(chipsPanel);
             ViewFactory.CenterVertically(textStackPanel);
             AddWideContent(layerPanel, avatarPanel, textStackPanel);
-            kickButton.Anchor(Gum.Wireframe.Anchor.Right);
-            kickButton.X = -PaddingX;
-            layerPanel.AddChild(kickButton);
+            actionsStackPanel.Anchor(Gum.Wireframe.Anchor.Right);
+            actionsStackPanel.X = -PaddingX;
+            layerPanel.AddChild(actionsStackPanel);
             return layerPanel;
         }
 
@@ -153,25 +163,56 @@ public sealed class RoomSeatCard : Panel
         columnStackPanel.AddChild(CenterInColumn(avatarPanel));
         columnStackPanel.AddChild(CenterInColumn(nameLabel));
         columnStackPanel.AddChild(CenterInColumn(chipsPanel));
-        columnStackPanel.AddChild(CenterInColumn(kickButton));
+        columnStackPanel.AddChild(CenterInColumn(actionsStackPanel));
         ViewFactory.CenterVertically(columnStackPanel);
         layerPanel.AddChild(columnStackPanel);
         return layerPanel;
     }
 
-    private Button CreateKickButton()
+    private StackPanel CreateActions()
     {
-        float height = _isWide ? WideKickHeight : NarrowKickHeight;
-        Button button = ViewFactory.CreateButton(nameof(Strings.RoomKick), KickWidth, height);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Danger);
-        button.SetBinding(nameof(IsVisible), nameof(RoomSeatViewModel.IsKickable));
-        button.Click += HandleKickClick;
+        Button kickButton = CreateActionButton(nameof(Strings.RoomKick), ButtonLookCatalog.Danger);
+        kickButton.SetBinding(nameof(IsVisible), nameof(RoomSeatViewModel.IsKickable));
+        kickButton.Click += HandleKickClick;
+        var actionsStackPanel = new StackPanel
+        {
+            Orientation = _isWide ? Orientation.Vertical : Orientation.Horizontal,
+            Spacing = ActionSpacing,
+        };
+        if (_reportDialog.CanReport)
+        {
+            Button reportButton = CreateActionButton(nameof(Strings.ReportPlayer), ButtonLookCatalog.Secondary);
+            reportButton.SetBinding(nameof(IsVisible), nameof(RoomSeatViewModel.IsReportable));
+            reportButton.Click += HandleReportClick;
+            actionsStackPanel.AddChild(reportButton);
+        }
+
+        actionsStackPanel.AddChild(kickButton);
+        if (_isWide)
+        {
+            ViewFactory.CenterVertically(actionsStackPanel);
+        }
+
+        return actionsStackPanel;
+    }
+
+    private Button CreateActionButton(string textKey, ButtonLook buttonLook)
+    {
+        float width = _isWide ? WideActionWidth : NarrowActionWidth;
+        float height = _isWide ? WideActionHeight : NarrowActionHeight;
+        Button button = ViewFactory.CreateButton(textKey, width, height);
+        ButtonSkin.CreateAndAttach(button, buttonLook);
         return button;
     }
 
     private void HandleKickClick(object? sender, EventArgs e)
     {
         _room.AskToKick(_seat.Nickname);
+    }
+
+    private void HandleReportClick(object? sender, EventArgs e)
+    {
+        _reportDialog.OpenFromRoom(_seat.Nickname, _room.Code);
     }
 
     private static void AddWideContent(Panel layerPanel, Panel avatarPanel, StackPanel textStackPanel)

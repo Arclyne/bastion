@@ -50,6 +50,8 @@ public sealed class UnitOfWork : IUnitOfWork
         Friendships = new FriendshipRepository(context);
         FriendRequests = new FriendRequestRepository(context);
         Sanctions = new SanctionRepository(context);
+        Reports = new ReportRepository(context);
+        ModerationLogs = new ModerationLogRepository(context);
         BannedWords = new BannedWordRepository(context);
         Messages = new MessageRepository(context);
         VerificationCodes = new VerificationCodeRepository(context);
@@ -70,6 +72,10 @@ public sealed class UnitOfWork : IUnitOfWork
     public IFriendRequestRepository FriendRequests { get; }
 
     public ISanctionRepository Sanctions { get; }
+
+    public IReportRepository Reports { get; }
+
+    public IModerationLogRepository ModerationLogs { get; }
 
     public IBannedWordRepository BannedWords { get; }
 

@@ -2,6 +2,7 @@ using System;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -21,9 +22,10 @@ public sealed class FriendsPanel : Panel
 
     private readonly FriendsPanelViewModel _viewModel;
 
-    public FriendsPanel(FriendsPanelViewModel viewModel)
+    public FriendsPanel(FriendsPanelViewModel viewModel, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         _viewModel = viewModel;
         BindingContext = viewModel;
@@ -54,7 +56,7 @@ public sealed class FriendsPanel : Panel
         contentStackPanel.AddChild(requestsPanel);
         contentStackPanel.AddChild(chatPanel);
         FriendCodeFooter friendCodeFooter = CreateFooter(viewModel);
-        FriendActionsMenu friendActionsMenu = CreateActionsMenu(viewModel);
+        FriendActionsMenu friendActionsMenu = CreateActionsMenu(viewModel, reportDialog);
         AddChild(contentStackPanel);
         AddChild(friendCodeFooter);
         AddChild(friendActionsMenu);
@@ -170,9 +172,11 @@ public sealed class FriendsPanel : Panel
         element.Y = -PaddingBottom;
     }
 
-    private static FriendActionsMenu CreateActionsMenu(FriendsPanelViewModel viewModel)
+    private static FriendActionsMenu CreateActionsMenu(
+        FriendsPanelViewModel viewModel,
+        ReportDialogViewModel reportDialog)
     {
-        var friendActionsMenu = new FriendActionsMenu(viewModel.Actions);
+        var friendActionsMenu = new FriendActionsMenu(viewModel.Actions, reportDialog);
         PlaceAtBottomLeft(friendActionsMenu);
         return friendActionsMenu;
     }

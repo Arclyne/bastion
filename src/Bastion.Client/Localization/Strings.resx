@@ -1818,4 +1818,130 @@
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
     <value>The server did not accept the photo. Try another one.</value>
   </data>
+  <data name="ReportPlayer" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportTitleFormat" xml:space="preserve">
+    <value>Report {0}</value>
+  </data>
+  <data name="ReportFromMatch" xml:space="preserve">
+    <value>From this match</value>
+  </data>
+  <data name="ReportRoomFormat" xml:space="preserve">
+    <value>Room {0}</value>
+  </data>
+  <data name="ReportFromFriends" xml:space="preserve">
+    <value>From your friends list</value>
+  </data>
+  <data name="ReportReasonHeading" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="ReportReasonOffensiveLanguage" xml:space="preserve">
+    <value>Offensive language</value>
+  </data>
+  <data name="ReportReasonOffensiveLanguageHint" xml:space="preserve">
+    <value>Insults or swearing in the chat</value>
+  </data>
+  <data name="ReportReasonHarassment" xml:space="preserve">
+    <value>Harassment</value>
+  </data>
+  <data name="ReportReasonHarassmentHint" xml:space="preserve">
+    <value>Bothers or follows someone around</value>
+  </data>
+  <data name="ReportReasonInappropriateName" xml:space="preserve">
+    <value>Inappropriate name</value>
+  </data>
+  <data name="ReportReasonInappropriateNameHint" xml:space="preserve">
+    <value>Their name or profile is offensive</value>
+  </data>
+  <data name="ReportReasonCheating" xml:space="preserve">
+    <value>Cheating</value>
+  </data>
+  <data name="ReportReasonCheatingHint" xml:space="preserve">
+    <value>Uses outside help or a program</value>
+  </data>
+  <data name="ReportReasonUnsportsmanlikeConduct" xml:space="preserve">
+    <value>Unsportsmanlike conduct</value>
+  </data>
+  <data name="ReportReasonUnsportsmanlikeConductHint" xml:space="preserve">
+    <value>Drags the match out or mocks on purpose</value>
+  </data>
+  <data name="ReportDescriptionHeading" xml:space="preserve">
+    <value>What happened (optional)</value>
+  </data>
+  <data name="ReportCounterFormat" xml:space="preserve">
+    <value>{0} / {1}</value>
+  </data>
+  <data name="ReportChooseReason" xml:space="preserve">
+    <value>Choose a reason.</value>
+  </data>
+  <data name="ReportDescriptionTooLongFormat" xml:space="preserve">
+    <value>{0} characters at most.</value>
+  </data>
+  <data name="ReportEvidenceHeading" xml:space="preserve">
+    <value>Attached automatically</value>
+  </data>
+  <data name="ReportEvidenceMatch" xml:space="preserve">
+    <value>The moves and chat of this match</value>
+  </data>
+  <data name="ReportEvidenceNone" xml:space="preserve">
+    <value>There is no match or room to attach: your description is all that goes with the report.</value>
+  </data>
+  <data name="ReportPrivacyNote" xml:space="preserve">
+    <value>We will not tell you what happened with the report.</value>
+  </data>
+  <data name="ReportCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="ReportSend" xml:space="preserve">
+    <value>Send report</value>
+  </data>
+  <data name="ReportSending" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="ReportSentTitle" xml:space="preserve">
+    <value>Report sent</value>
+  </data>
+  <data name="ReportSentMessage" xml:space="preserve">
+    <value>Thank you. It counts together with the reports of other players.</value>
+  </data>
+  <data name="ReportUnderstood" xml:space="preserve">
+    <value>Got it</value>
+  </data>
+  <data name="ReportBackToForm" xml:space="preserve">
+    <value>Back to the report</value>
+  </data>
+  <data name="ReportDuplicateTitle" xml:space="preserve">
+    <value>You already reported them</value>
+  </data>
+  <data name="ReportDuplicateMessageFormat" xml:space="preserve">
+    <value>You already reported {0} for this. You can report them for another match or room.</value>
+  </data>
+  <data name="ReportThrottledTitle" xml:space="preserve">
+    <value>Wait a little</value>
+  </data>
+  <data name="ReportThrottledMessageFormat" xml:space="preserve">
+    <value>You sent many reports in a row. You can report again in {0} min.</value>
+  </data>
+  <data name="ReportFailedTitle" xml:space="preserve">
+    <value>Could not send</value>
+  </data>
+  <data name="ReportFailedMessage" xml:space="preserve">
+    <value>The report could not be saved. Try again.</value>
+  </data>
+  <data name="ReportUnavailableMessage" xml:space="preserve">
+    <value>This player can no longer be reported.</value>
+  </data>
+  <data name="ReportSessionEndedMessage" xml:space="preserve">
+    <value>Your session ended. Sign in again to send the report.</value>
+  </data>
+  <data name="ReportUnknownTitle" xml:space="preserve">
+    <value>We do not know if it arrived</value>
+  </data>
+  <data name="ReportUnknownMessage" xml:space="preserve">
+    <value>The report may have been sent. If it was saved, trying again will tell you that you already reported them.</value>
+  </data>
+  <data name="ReportRivalFormat" xml:space="preserve">
+    <value>Report {0}</value>
+  </data>
 </root>

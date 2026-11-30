@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -18,12 +19,15 @@ public sealed class FriendActionsMenu : Panel
     private const float ItemWidth = MenuWidth - (PaddingX * HorizontalSideCount);
 
     private readonly FriendActionsViewModel _actions;
+    private readonly ReportDialogViewModel _reportDialog;
 
-    public FriendActionsMenu(FriendActionsViewModel actions)
+    public FriendActionsMenu(FriendActionsViewModel actions, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         _actions = actions;
+        _reportDialog = reportDialog;
         BindingContext = actions;
         Width = MenuWidth;
         WidthUnits = DimensionUnitType.Absolute;
@@ -50,6 +54,8 @@ public sealed class FriendActionsMenu : Panel
         challengeButton.Click += HandleChallengeClick;
         Button removeButton = CreateItem(nameof(Strings.FriendsRemoveFriend), ButtonLookCatalog.Secondary);
         removeButton.Click += HandleRemoveClick;
+        Button reportButton = CreateItem(nameof(Strings.ReportPlayer), ButtonLookCatalog.Secondary);
+        reportButton.Click += HandleReportClick;
         Button cancelButton = CreateItem(nameof(Strings.FriendsCancel), ButtonLookCatalog.Pill);
         cancelButton.Click += HandleCancelClick;
 
@@ -64,6 +70,7 @@ public sealed class FriendActionsMenu : Panel
         contentStackPanel.AddChild(sendMessageButton);
         contentStackPanel.AddChild(challengeButton);
         contentStackPanel.AddChild(removeButton);
+        contentStackPanel.AddChild(reportButton);
         contentStackPanel.AddChild(cancelButton);
         return contentStackPanel;
     }
@@ -88,6 +95,13 @@ public sealed class FriendActionsMenu : Panel
     private void HandleRemoveClick(object? sender, EventArgs e)
     {
         _actions.AskRemoval();
+    }
+
+    private void HandleReportClick(object? sender, EventArgs e)
+    {
+        string nickname = _actions.Nickname;
+        _actions.CloseAll();
+        _reportDialog.OpenFromFriends(nickname);
     }
 
     private void HandleCancelClick(object? sender, EventArgs e)

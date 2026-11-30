@@ -53,6 +53,12 @@ public sealed class RoomSeatViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsReportable
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public bool IsInvited
     {
         get => Get<bool>();
@@ -81,6 +87,7 @@ public sealed class RoomSeatViewModel : ViewModel
         IsHost = member.IsHost;
         IsReady = member.IsReady;
         IsKickable = isHostView && !isOwn;
+        IsReportable = !isOwn;
         IsInvited = false;
         IsTaken = true;
     }
@@ -94,6 +101,7 @@ public sealed class RoomSeatViewModel : ViewModel
         IsHost = false;
         IsReady = false;
         IsKickable = false;
+        IsReportable = false;
         IsInvited = true;
         IsTaken = true;
     }
@@ -105,6 +113,7 @@ public sealed class RoomSeatViewModel : ViewModel
         IsHost = false;
         IsReady = false;
         IsKickable = false;
+        IsReportable = false;
         IsInvited = false;
         IsTaken = false;
     }

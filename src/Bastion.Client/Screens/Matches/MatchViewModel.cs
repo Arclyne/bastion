@@ -31,6 +31,7 @@ public sealed class MatchViewModel : ViewModel, IDisposable
         MatchPlay = matchPlayViewModel;
         WallPlacement = new WallPlacementViewModel(matchPlayViewModel);
         MatchEnd = new MatchEndViewModel(joinedMatch, matchPlayViewModel);
+        MatchId = joinedMatch.FoundMatch.MatchId;
         FoundMatchFormat format = joinedMatch.FoundMatch.Format;
         IEnumerable<MatchPlayerViewModel> orderedPlayers = joinedMatch.FoundMatch.Participants
             .OrderBy(participant => participant.TurnOrder)
@@ -50,6 +51,8 @@ public sealed class MatchViewModel : ViewModel, IDisposable
         MatchPlay.StateChanged += HandleMatchPlayStateChanged;
         MatchPlay.ClockTicked += HandleClockTicked;
     }
+
+    public int MatchId { get; }
 
     public IReadOnlyList<MatchPlayerViewModel> Players { get; }
 

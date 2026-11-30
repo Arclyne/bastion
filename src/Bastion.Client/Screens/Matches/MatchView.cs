@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -28,6 +29,7 @@ public sealed class MatchView : ScreenView, IEscapeKeyReceiver
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchView));
 
     private readonly MatchAbandonmentViewModel _abandonmentViewModel;
+    private readonly ReportDialogViewModel _reportDialog;
 
     public MatchView(MatchViewModel matchViewModel, JoinedMatchViewModelSet joinedMatchViewModels)
     {
@@ -37,7 +39,8 @@ public sealed class MatchView : ScreenView, IEscapeKeyReceiver
         MatchChatViewModel chatViewModel = joinedMatchViewModels.Chat;
         MatchConnectionViewModel connectionViewModel = joinedMatchViewModels.Connection;
         _abandonmentViewModel = joinedMatchViewModels.Abandonment;
-        MatchPlayersPanel matchPlayersPanel = CreatePlayersPanel(matchViewModel);
+        _reportDialog = joinedMatchViewModels.ReportDialog;
+        MatchPlayersPanel matchPlayersPanel = CreatePlayersPanel(matchViewModel, _reportDialog);
         Panel turnPillPanel = CreateTurnPill(matchViewModel);
         Label moveNoticeLabel = CreateMoveNotice(matchViewModel.MatchPlay);
         WallControlsPanel wallControlsPanel = CreateWallControls(matchViewModel.WallPlacement);
@@ -66,16 +69,26 @@ public sealed class MatchView : ScreenView, IEscapeKeyReceiver
         AddDialog(matchEndDialogView, matchViewModel.MatchEnd, nameof(MatchEndViewModel.IsShown));
         var takenOverDialogView = new MatchTakenOverDialogView(connectionViewModel);
         AddDialog(takenOverDialogView, connectionViewModel, nameof(MatchConnectionViewModel.IsTakenOver));
+        var reportDialogView = new ReportDialogView(_reportDialog);
+        AddDialog(reportDialogView, _reportDialog, nameof(ReportDialogViewModel.IsOpen));
     }
 
     public void ReceiveEscapeKey()
     {
+        if (_reportDialog.IsOpen)
+        {
+            _reportDialog.Close();
+            return;
+        }
+
         _abandonmentViewModel.CancelConfirmation();
     }
 
-    private static MatchPlayersPanel CreatePlayersPanel(MatchViewModel matchViewModel)
+    private static MatchPlayersPanel CreatePlayersPanel(
+        MatchViewModel matchViewModel,
+        ReportDialogViewModel reportDialog)
     {
-        var matchPlayersPanel = new MatchPlayersPanel(matchViewModel);
+        var matchPlayersPanel = new MatchPlayersPanel(matchViewModel, reportDialog);
         matchPlayersPanel.Anchor(Gum.Wireframe.Anchor.TopLeft);
         matchPlayersPanel.X = ScreenMetrics.MarginX;
         matchPlayersPanel.Y = ScreenMetrics.MarginY;

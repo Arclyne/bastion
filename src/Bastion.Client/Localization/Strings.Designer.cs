@@ -5126,5 +5126,383 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("ProfileEditServerRejectedPhoto", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report.
+        /// </summary>
+        internal static string ReportPlayer {
+            get {
+                return ResourceManager.GetString("ReportPlayer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report {0}.
+        /// </summary>
+        internal static string ReportTitleFormat {
+            get {
+                return ResourceManager.GetString("ReportTitleFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From this match.
+        /// </summary>
+        internal static string ReportFromMatch {
+            get {
+                return ResourceManager.GetString("ReportFromMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Room {0}.
+        /// </summary>
+        internal static string ReportRoomFormat {
+            get {
+                return ResourceManager.GetString("ReportRoomFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From your friends list.
+        /// </summary>
+        internal static string ReportFromFriends {
+            get {
+                return ResourceManager.GetString("ReportFromFriends", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reason.
+        /// </summary>
+        internal static string ReportReasonHeading {
+            get {
+                return ResourceManager.GetString("ReportReasonHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Offensive language.
+        /// </summary>
+        internal static string ReportReasonOffensiveLanguage {
+            get {
+                return ResourceManager.GetString("ReportReasonOffensiveLanguage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Insults or swearing in the chat.
+        /// </summary>
+        internal static string ReportReasonOffensiveLanguageHint {
+            get {
+                return ResourceManager.GetString("ReportReasonOffensiveLanguageHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Harassment.
+        /// </summary>
+        internal static string ReportReasonHarassment {
+            get {
+                return ResourceManager.GetString("ReportReasonHarassment", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bothers or follows someone around.
+        /// </summary>
+        internal static string ReportReasonHarassmentHint {
+            get {
+                return ResourceManager.GetString("ReportReasonHarassmentHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inappropriate name.
+        /// </summary>
+        internal static string ReportReasonInappropriateName {
+            get {
+                return ResourceManager.GetString("ReportReasonInappropriateName", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Their name or profile is offensive.
+        /// </summary>
+        internal static string ReportReasonInappropriateNameHint {
+            get {
+                return ResourceManager.GetString("ReportReasonInappropriateNameHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cheating.
+        /// </summary>
+        internal static string ReportReasonCheating {
+            get {
+                return ResourceManager.GetString("ReportReasonCheating", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Uses outside help or a program.
+        /// </summary>
+        internal static string ReportReasonCheatingHint {
+            get {
+                return ResourceManager.GetString("ReportReasonCheatingHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unsportsmanlike conduct.
+        /// </summary>
+        internal static string ReportReasonUnsportsmanlikeConduct {
+            get {
+                return ResourceManager.GetString("ReportReasonUnsportsmanlikeConduct", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drags the match out or mocks on purpose.
+        /// </summary>
+        internal static string ReportReasonUnsportsmanlikeConductHint {
+            get {
+                return ResourceManager.GetString("ReportReasonUnsportsmanlikeConductHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to What happened (optional).
+        /// </summary>
+        internal static string ReportDescriptionHeading {
+            get {
+                return ResourceManager.GetString("ReportDescriptionHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} / {1}.
+        /// </summary>
+        internal static string ReportCounterFormat {
+            get {
+                return ResourceManager.GetString("ReportCounterFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Choose a reason..
+        /// </summary>
+        internal static string ReportChooseReason {
+            get {
+                return ResourceManager.GetString("ReportChooseReason", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} characters at most..
+        /// </summary>
+        internal static string ReportDescriptionTooLongFormat {
+            get {
+                return ResourceManager.GetString("ReportDescriptionTooLongFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Attached automatically.
+        /// </summary>
+        internal static string ReportEvidenceHeading {
+            get {
+                return ResourceManager.GetString("ReportEvidenceHeading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The moves and chat of this match.
+        /// </summary>
+        internal static string ReportEvidenceMatch {
+            get {
+                return ResourceManager.GetString("ReportEvidenceMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no match or room to attach: your description is all that goes with the report..
+        /// </summary>
+        internal static string ReportEvidenceNone {
+            get {
+                return ResourceManager.GetString("ReportEvidenceNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We will not tell you what happened with the report..
+        /// </summary>
+        internal static string ReportPrivacyNote {
+            get {
+                return ResourceManager.GetString("ReportPrivacyNote", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        internal static string ReportCancel {
+            get {
+                return ResourceManager.GetString("ReportCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send report.
+        /// </summary>
+        internal static string ReportSend {
+            get {
+                return ResourceManager.GetString("ReportSend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sending....
+        /// </summary>
+        internal static string ReportSending {
+            get {
+                return ResourceManager.GetString("ReportSending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report sent.
+        /// </summary>
+        internal static string ReportSentTitle {
+            get {
+                return ResourceManager.GetString("ReportSentTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Thank you. It counts together with the reports of other players..
+        /// </summary>
+        internal static string ReportSentMessage {
+            get {
+                return ResourceManager.GetString("ReportSentMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Got it.
+        /// </summary>
+        internal static string ReportUnderstood {
+            get {
+                return ResourceManager.GetString("ReportUnderstood", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the report.
+        /// </summary>
+        internal static string ReportBackToForm {
+            get {
+                return ResourceManager.GetString("ReportBackToForm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You already reported them.
+        /// </summary>
+        internal static string ReportDuplicateTitle {
+            get {
+                return ResourceManager.GetString("ReportDuplicateTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You already reported {0} for this. You can report them for another match or room..
+        /// </summary>
+        internal static string ReportDuplicateMessageFormat {
+            get {
+                return ResourceManager.GetString("ReportDuplicateMessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Wait a little.
+        /// </summary>
+        internal static string ReportThrottledTitle {
+            get {
+                return ResourceManager.GetString("ReportThrottledTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You sent many reports in a row. You can report again in {0} min..
+        /// </summary>
+        internal static string ReportThrottledMessageFormat {
+            get {
+                return ResourceManager.GetString("ReportThrottledMessageFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Could not send.
+        /// </summary>
+        internal static string ReportFailedTitle {
+            get {
+                return ResourceManager.GetString("ReportFailedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The report could not be saved. Try again..
+        /// </summary>
+        internal static string ReportFailedMessage {
+            get {
+                return ResourceManager.GetString("ReportFailedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This player can no longer be reported..
+        /// </summary>
+        internal static string ReportUnavailableMessage {
+            get {
+                return ResourceManager.GetString("ReportUnavailableMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your session ended. Sign in again to send the report..
+        /// </summary>
+        internal static string ReportSessionEndedMessage {
+            get {
+                return ResourceManager.GetString("ReportSessionEndedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We do not know if it arrived.
+        /// </summary>
+        internal static string ReportUnknownTitle {
+            get {
+                return ResourceManager.GetString("ReportUnknownTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The report may have been sent. If it was saved, trying again will tell you that you already reported them..
+        /// </summary>
+        internal static string ReportUnknownMessage {
+            get {
+                return ResourceManager.GetString("ReportUnknownMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Report {0}.
+        /// </summary>
+        internal static string ReportRivalFormat {
+            get {
+                return ResourceManager.GetString("ReportRivalFormat", resourceCulture);
+            }
+        }
     }
 }

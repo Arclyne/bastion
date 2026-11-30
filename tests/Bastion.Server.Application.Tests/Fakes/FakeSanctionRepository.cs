@@ -25,4 +25,21 @@ public sealed class FakeSanctionRepository : ISanctionRepository
             .Where(sanction => sanction.AccountId == accountId && sanction.Scope == SanctionScope.Chat);
         return [.. chatSanctions];
     }
+
+    public IReadOnlyList<Sanction> ListAccountSanctions(int accountId)
+    {
+        IEnumerable<Sanction> accountSanctions = _sanctions
+            .Where(sanction => sanction.AccountId == accountId && sanction.Scope == SanctionScope.Account);
+        return [.. accountSanctions];
+    }
+
+    public int CountReceived(int accountId)
+    {
+        return _sanctions.Count(sanction => sanction.AccountId == accountId);
+    }
+
+    public void Add(Sanction sanction)
+    {
+        _sanctions.Add(sanction);
+    }
 }
