@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Reports;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Moderation;
@@ -80,5 +81,20 @@ public static class ReportTranslator
             Reason = ReportRejectionReason.GuestAccount,
         };
         return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static SanctionAppliedNotification ToSanctionAppliedNotification(Sanction sanction, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sanction);
+
+        SanctionAppliedScope scope = sanction.Scope == SanctionScope.Account
+            ? SanctionAppliedScope.Account
+            : SanctionAppliedScope.Chat;
+        return new SanctionAppliedNotification
+        {
+            Scope = scope,
+            EndsAt = sanction.EndsAt,
+            OccurredAt = now,
+        };
     }
 }

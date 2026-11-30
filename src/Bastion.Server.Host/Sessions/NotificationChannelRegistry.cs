@@ -2,11 +2,13 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Bastion.Contracts.Notifications;
+using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
@@ -15,6 +17,7 @@ using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.PrivateChat;
+using Bastion.Server.Host.Reports;
 using Bastion.Server.Host.Rooms;
 using CoreWCF;
 using log4net;
@@ -34,7 +37,8 @@ public sealed class NotificationChannelRegistry
     IPlayerPresence,
     IFriendNotifier,
     IPrivateMessageNotifier,
-    IRoomNotifier
+    IRoomNotifier,
+    ISanctionNotifier
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationChannelRegistry));
 
@@ -349,6 +353,14 @@ public sealed class NotificationChannelRegistry
         {
             NotifyPlayer(inviteeAccountId, notification);
         }
+    }
+
+    public void NotifySanctionApplied(Sanction sanction)
+    {
+        ArgumentNullException.ThrowIfNull(sanction);
+
+        var notification = ReportTranslator.ToSanctionAppliedNotification(sanction, GetUtcNow());
+        NotifyPlayer(sanction.AccountId, notification);
     }
 
     private void TakeOverChannel(int accountId, INotificationCallback replacedCallback)

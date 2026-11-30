@@ -1,3 +1,5 @@
+using Bastion.Domain.Common;
+using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 
 namespace Bastion.Server.Application.Moderation;
@@ -13,6 +15,6 @@ public interface IPlayerReportService
     /// </summary>
     /// <param name="attempt">The reporter's session, connection and moment of the attempt.</param>
     /// <param name="report">What the reporter filled in.</param>
-    /// <returns>Whether the report ended in a strike that suspended or banned the reported account.</returns>
-    ReportOutcome ReportPlayer(SessionAttempt attempt, PlayerReport report);
+    /// <returns>The sanction the strike applied, or none when the report did not end in a strike.</returns>
+    Lookup<Sanction> ReportPlayer(SessionAttempt attempt, PlayerReport report);
 }

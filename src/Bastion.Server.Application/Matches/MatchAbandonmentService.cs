@@ -14,19 +14,21 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchCloser _matchCloser;
+    private readonly IMatchGate _matchGate;
 
     public MatchAbandonmentService(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
-        IMatchCloser matchCloser)
+        MatchAbandonmentFollowUp followUp)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(matchCloser);
+        ArgumentNullException.ThrowIfNull(followUp);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchCloser = matchCloser;
+        _matchCloser = followUp.Closer;
+        _matchGate = followUp.Gate;
     }
 
     /// <inheritdoc/>
@@ -45,6 +47,25 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
     }
 
     /// <inheritdoc/>
+    public void AbandonForSanction(int accountId, DateTime now)
+    {
+        Lookup<int> foundMatchId = _matchRepository.FindUnfinishedMatchId(accountId);
+        if (!foundMatchId.IsFound)
+        {
+            return;
+        }
+
+        int matchId = foundMatchId.GetValue();
+        if (_matchGate.HasPendingClosure(matchId))
+        {
+            return;
+        }
+
+        Action abandonMatch = () => AbandonSanctionedMatch(accountId, matchId, now);
+        _matchGate.Run(matchId, abandonMatch);
+    }
+
+    /// <inheritdoc/>
     public AbandonmentPreview PreviewAbandonment(string sessionToken, int matchId, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
@@ -53,6 +74,24 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
         Match match = FindAbandonableMatch(player, matchId);
         AbandonmentPreview preview = match.PreviewAbandonment(player.AccountId, now);
         return preview;
+    }
+
+    private void AbandonSanctionedMatch(int accountId, int matchId, DateTime now)
+    {
+        Lookup<Match> foundMatch = _matchRepository.FindMatch(matchId);
+        if (!foundMatch.IsFound || !foundMatch.GetValue().CanBeAbandonedBy(accountId))
+        {
+            return;
+        }
+
+        Match match = foundMatch.GetValue();
+        match.Abandon(accountId, now);
+        bool isMatchOver = match.IsFinished();
+        SaveAbandonment(match, accountId, now);
+        _logger.Info(
+            $"A sanctioned player was taken out of the match. AccountId={accountId}; MatchId={matchId}; " +
+            $"IsMatchOver={isMatchOver}");
+        AnnounceAbandonment(match, accountId, now);
     }
 
     private Match FindAbandonableMatch(ConnectedPlayer player, int matchId)

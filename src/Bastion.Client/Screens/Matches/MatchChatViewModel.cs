@@ -6,6 +6,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Gum.Mvvm;
@@ -32,14 +33,23 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         _uiContext = SynchronizationContext.Current;
         Messages = [];
         _chat.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        _chat.SanctionApplied += HandleSanctionApplied;
     }
 
     public ObservableCollection<ChatMessageRowViewModel> Messages { get; }
 
-    public override bool CanWrite => true;
+    public bool IsMuted
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(IsMuted))]
+    public override bool CanWrite => !IsMuted;
 
     [DependsOn(nameof(IsSending))]
-    public override bool CanSend => !IsSending;
+    [DependsOn(nameof(IsMuted))]
+    public override bool CanSend => !IsSending && !IsMuted;
 
     public async Task SendMessage()
     {
@@ -103,6 +113,26 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
     public void Dispose()
     {
         _chat.MatchChatMessageReceived -= HandleMatchChatMessageReceived;
+        _chat.SanctionApplied -= HandleSanctionApplied;
+    }
+
+    private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
+    {
+        if (e.Reach != SanctionReach.Chat)
+        {
+            return;
+        }
+
+        Action showChatSanction = () => ShowChatSanction(e.EndsAt);
+        UiThread.Run(_uiContext, showChatSanction);
+    }
+
+    private void ShowChatSanction(DateTime? endsAt)
+    {
+        var muteStatus = new ChatMuteStatus(IsMuted: true, endsAt);
+        IsMuted = true;
+        Draft = string.Empty;
+        StatusText = ChatRejectionText.DescribeMuteStatus(muteStatus, TimeProvider);
     }
 
     private void HandleMatchChatMessageReceived(object? sender, MatchChatMessageReceivedEventArgs e)

@@ -87,6 +87,21 @@
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Your account is suspended and can't sign in right now.</value>
   </data>
+  <data name="LoginSessionEnded" xml:space="preserve">
+    <value>Your session ended. Sign in again.</value>
+  </data>
+  <data name="SanctionSuspendedTitle" xml:space="preserve">
+    <value>Your account was suspended</value>
+  </data>
+  <data name="SanctionSuspendedUntilFormat" xml:space="preserve">
+    <value>Several players reported you. You can sign in again on {0}.</value>
+  </data>
+  <data name="SanctionBannedTitle" xml:space="preserve">
+    <value>Your account was banned</value>
+  </data>
+  <data name="SanctionBannedMessage" xml:space="preserve">
+    <value>Several players reported you again after earlier sanctions. This account can no longer sign in.</value>
+  </data>
   <data name="DialogServerUnreachableTitle" xml:space="preserve">
     <value>We couldn't connect to the server</value>
   </data>

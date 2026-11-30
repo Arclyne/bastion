@@ -30,6 +30,12 @@ public abstract class ModeratedChatViewModel : ChatComposerViewModel
         private set => Set(value);
     }
 
+    public void ShowChatSanction(DateTime? endsAt)
+    {
+        var muteStatus = new ChatMuteStatus(IsMuted: true, endsAt);
+        ShowMuteStatus(muteStatus);
+    }
+
     protected void ShowMuteStatus(ChatMuteStatus muteStatus)
     {
         ArgumentNullException.ThrowIfNull(muteStatus);

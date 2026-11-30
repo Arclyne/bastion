@@ -156,6 +156,8 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     public event EventHandler? ReturnToMenuRequested;
 
+    public event EventHandler? SessionEnded;
+
     public bool IsAway(byte turnOrder)
     {
         return _awaySinceByTurnOrder.ContainsKey(turnOrder);
@@ -315,7 +317,9 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailedAttempt(ex);
+            _logger.Warn("The match could not be rejoined because the session was closed; it is not tried again.", ex);
+            IsReconnecting = false;
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {

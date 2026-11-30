@@ -92,6 +92,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchResumedEventArgs>? MatchResumed;
 
+    public event EventHandler? SessionEnded;
+
     public async Task ConnectNotifications()
     {
         try
@@ -105,6 +107,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         {
             _logger.Warn("The notification channel could not be connected because the session is no longer valid.", ex);
             IsOffline = false;
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
@@ -285,7 +288,9 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportRejoinFailure(ex);
+            _logger.Warn("The match in progress could not be rejoined because the session was closed.", ex);
+            SessionEnded?.Invoke(this, EventArgs.Empty);
+            return true;
         }
         catch (ServerUnreachableException ex)
         {
