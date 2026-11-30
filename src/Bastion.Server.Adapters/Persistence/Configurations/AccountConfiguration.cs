@@ -1,6 +1,7 @@
 using System;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Friends;
+using Bastion.Domain.Profiles;
 using Bastion.Server.Adapters.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -42,5 +43,9 @@ public sealed class AccountConfiguration : IEntityTypeConfiguration<Account>
         builder.Property(account => account.TermsVersion).HasMaxLength(TermsVersionLength).IsUnicode(false);
         builder.Property(account => account.TermsLanguage).HasMaxLength(LanguageLength).IsUnicode(false);
         builder.Property(account => account.LastVerificationSentAt).IsConcurrencyToken();
+        builder.Property(account => account.PhotoFileName)
+            .HasMaxLength(ProfilePhotoPolicy.FileNameLength)
+            .IsUnicode(false);
+        builder.Ignore(account => account.HasPhoto);
     }
 }

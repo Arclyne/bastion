@@ -329,7 +329,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(room);
         ArgumentNullException.ThrowIfNull(invitation);
 
-        var notification = RoomTranslator.ToInvitationNotification(room, invitation, GetUtcNow());
+        var notification = RoomTranslator.ToRoomInvitationNotification(room, invitation, GetUtcNow());
         NotifyPlayer(invitation.AccountId, notification);
     }
 
@@ -337,7 +337,7 @@ public sealed class NotificationChannelRegistry
     {
         ArgumentNullException.ThrowIfNull(endedInvitation);
 
-        var notification = RoomTranslator.ToInvitationEndedNotification(endedInvitation, GetUtcNow());
+        var notification = RoomTranslator.ToRoomInvitationEndedNotification(endedInvitation, GetUtcNow());
         int hostAccountId = endedInvitation.Room.GetHost().AccountId;
         int inviteeAccountId = endedInvitation.Invitation.AccountId;
         if (endedInvitation.Reason != InvitationEndReason.Withdrawn)

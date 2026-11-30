@@ -10,6 +10,7 @@ public static class ChannelConfiguration
     private const int OpenTimeoutSeconds = 10;
     private const int SendTimeoutSeconds = 20;
     private const int ReceiveTimeoutMinutes = 30;
+    private const int LargeMessageByteCount = 512 * 1024;
 
     private static readonly TimeSpan _openTimeout = TimeSpan.FromSeconds(OpenTimeoutSeconds);
     private static readonly TimeSpan _sendTimeout = TimeSpan.FromSeconds(SendTimeoutSeconds);
@@ -24,6 +25,15 @@ public static class ChannelConfiguration
             ReceiveTimeout = _receiveTimeout,
         };
         binding.Security.Transport.ClientCredentialType = TcpClientCredentialType.None;
+        return binding;
+    }
+
+    public static NetTcpBinding CreateLargeMessageBinding()
+    {
+        NetTcpBinding binding = CreateBinding();
+        binding.MaxReceivedMessageSize = LargeMessageByteCount;
+        binding.MaxBufferSize = LargeMessageByteCount;
+        binding.ReaderQuotas.MaxArrayLength = LargeMessageByteCount;
         return binding;
     }
 

@@ -26,7 +26,10 @@ public sealed class TestSettingsViewModel
     public TestSettingsViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var services = new SettingsServices(_accountSettings, _twoFactor, _profiles);
+        var services = new SettingsServices(_accountSettings, _twoFactor, _profiles)
+        {
+            PhotoTools = PhotoToolsSampleFactory.Create(),
+        };
         _viewModel = new SettingsViewModel(session, services);
     }
 

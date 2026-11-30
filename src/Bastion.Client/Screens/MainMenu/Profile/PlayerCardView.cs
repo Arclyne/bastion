@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
@@ -48,6 +49,7 @@ public sealed class PlayerCardView : DialogCard
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardView));
 
     private readonly PlayerCardViewModel _viewModel;
+    private readonly AvatarView _avatarView;
 
     public PlayerCardView(PlayerCardViewModel viewModel, EventHandler handleHistoryClick)
     {
@@ -55,6 +57,7 @@ public sealed class PlayerCardView : DialogCard
         ArgumentNullException.ThrowIfNull(handleHistoryClick);
 
         _viewModel = viewModel;
+        _avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
         BindingContext = viewModel;
         Width = CardWidth;
         Anchor(Gum.Wireframe.Anchor.Center);
@@ -81,13 +84,9 @@ public sealed class PlayerCardView : DialogCard
 
     private Panel CreateHeader()
     {
-        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.Accent, AvatarRingWidth);
-        Label iconLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(PlayerCardViewModel.IconText),
-            TextStyleCatalog.IdentityName);
-        ViewFactory.CenterHorizontally(iconLabel);
-        ViewFactory.CenterVertically(iconLabel);
-        avatarPanel.AddChild(iconLabel);
+        _avatarView.IconId = _viewModel.IconId;
+        _avatarView.Photo = _viewModel.PhotoBytes;
+        _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
         Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(PlayerCardViewModel.Nickname),
             TextStyleCatalog.RoomTitle);
@@ -97,7 +96,7 @@ public sealed class PlayerCardView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = HeaderSpacing,
         };
-        identityStackPanel.AddChild(avatarPanel);
+        identityStackPanel.AddChild(_avatarView);
         identityStackPanel.AddChild(nicknameLabel);
         Button closeButton = ViewFactory.CreateButton(
             nameof(Strings.PlayerCardCloseButton),
@@ -115,6 +114,19 @@ public sealed class PlayerCardView : DialogCard
         headerPanel.AddChild(identityStackPanel);
         headerPanel.AddChild(closeButton);
         return headerPanel;
+    }
+
+    private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PlayerCardViewModel.IconId))
+        {
+            _avatarView.IconId = _viewModel.IconId;
+        }
+
+        if (e.PropertyName == nameof(PlayerCardViewModel.PhotoBytes))
+        {
+            _avatarView.Photo = _viewModel.PhotoBytes;
+        }
     }
 
     private void HandleCloseClick(object? sender, EventArgs e)

@@ -19,4 +19,10 @@ public enum ProfileRejectionReason
 
     [EnumMember]
     PlayerNotFound,
+
+    [EnumMember]
+    InvalidPhoto,
+
+    [EnumMember]
+    NoPhoto,
 }

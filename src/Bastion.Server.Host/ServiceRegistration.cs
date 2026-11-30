@@ -42,6 +42,7 @@ public static class ServiceRegistration
         services.AddScoped<IPasswordChangeService, PasswordChangeService>();
         services.AddScoped<ILogoutService, LogoutService>();
         services.AddScoped<IProfileEditService, ProfileEditService>();
+        services.AddScoped<IProfilePhotoService, ProfilePhotoService>();
         services.AddScoped<IProfileQueryService, ProfileQueryService>();
         services.AddScoped<IPlayedMatchService, PlayedMatchService>();
         services.AddScoped<ISessionVerifier, SessionVerifier>();

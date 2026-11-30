@@ -1486,10 +1486,10 @@
     <value>Edit profile</value>
   </data>
   <data name="ProfileEditIconLabel" xml:space="preserve">
-    <value>Icon</value>
+    <value>Icon or photo</value>
   </data>
   <data name="ProfileEditIconHint" xml:space="preserve">
-    <value>Pick one of the 32 icons. Everyone sees it next to your username.</value>
+    <value>Pick one of the 32 icons or use your own photo. Everyone sees it next to your username.</value>
   </data>
   <data name="ProfileEditLinksLabel" xml:space="preserve">
     <value>Social links</value>
@@ -1769,5 +1769,23 @@
   </data>
   <data name="RoomWaitingInviteeFormat" xml:space="preserve">
     <value>Challenge sent to {0}. Waiting for an answer.</value>
+  </data>
+  <data name="ProfileEditPhotoDropHint" xml:space="preserve">
+    <value>Drag a PNG or JPG photo onto the game window to use it instead of the icon.</value>
+  </data>
+  <data name="ProfileEditRemovePhoto" xml:space="preserve">
+    <value>Remove photo</value>
+  </data>
+  <data name="ProfileEditPhotoUnsupported" xml:space="preserve">
+    <value>Use a PNG or JPG photo.</value>
+  </data>
+  <data name="ProfileEditPhotoTooLargeFormat" xml:space="preserve">
+    <value>The photo is too large. Use one smaller than {0} MB.</value>
+  </data>
+  <data name="ProfileEditPhotoUnreadable" xml:space="preserve">
+    <value>The photo could not be opened. Try another file.</value>
+  </data>
+  <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
+    <value>The server did not accept the photo. Try another one.</value>
   </data>
 </root>

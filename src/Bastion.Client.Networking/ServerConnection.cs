@@ -1,4 +1,5 @@
 using System;
+using System.ServiceModel;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
@@ -53,7 +54,8 @@ public sealed class ServerConnection : IDisposable
         _accountChannel = new ServiceChannel<IAccountService>(EndpointCatalog.AccountsPath);
         _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
         _accountSettingsChannel = new ServiceChannel<IAccountSettingsService>(EndpointCatalog.AccountSettingsPath);
-        _profileChannel = new ServiceChannel<IProfileService>(EndpointCatalog.ProfilesPath);
+        NetTcpBinding largeMessageBinding = ChannelConfiguration.CreateLargeMessageBinding();
+        _profileChannel = new ServiceChannel<IProfileService>(EndpointCatalog.ProfilesPath, largeMessageBinding);
         _matchHistoryChannel = new ServiceChannel<IMatchHistoryService>(EndpointCatalog.MatchHistoryPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);
         _matchmakingChannel = new ServiceChannel<IMatchmakingService>(EndpointCatalog.MatchmakingPath);

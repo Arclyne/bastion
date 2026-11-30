@@ -49,7 +49,10 @@ public sealed class TestMainMenuViewModel : IDisposable
         var twoFactorClient = new FakeTwoFactorClient();
         var accountSettingsClient = new FakeAccountSettingsClient();
         var profileClient = new FakeProfileClient();
-        var settingsServices = new SettingsServices(accountSettingsClient, twoFactorClient, profileClient);
+        var settingsServices = new SettingsServices(accountSettingsClient, twoFactorClient, profileClient)
+        {
+            PhotoTools = PhotoToolsSampleFactory.Create(),
+        };
         var settings = new SettingsViewModel(session, settingsServices);
         var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
         var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);

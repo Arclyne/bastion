@@ -23,6 +23,8 @@ public static class ProfileTranslator
             [ProfileRejection.TooManyLinks] = ProfileRejectionReason.TooManyLinks,
             [ProfileRejection.InvalidLinks] = ProfileRejectionReason.InvalidLinks,
             [ProfileRejection.PlayerNotFound] = ProfileRejectionReason.PlayerNotFound,
+            [ProfileRejection.InvalidPhoto] = ProfileRejectionReason.InvalidPhoto,
+            [ProfileRejection.NoPhoto] = ProfileRejectionReason.NoPhoto,
         };
 
     public static EditableProfile RequireProfile(ProfileContent? profile)
@@ -46,8 +48,20 @@ public static class ProfileTranslator
         {
             IconId = profile.IconId,
             Links = links,
+            PhotoId = profile.PhotoId,
         };
         return content;
+    }
+
+    public static byte[] RequirePhoto(byte[]? photo)
+    {
+        if (photo is null)
+        {
+            var missingPhoto = new ProfileRejectedException(ProfileRejection.InvalidPhoto, []);
+            throw ToFault(missingPhoto);
+        }
+
+        return photo;
     }
 
     public static string RequireNickname(string? nickname)
@@ -72,6 +86,7 @@ public static class ProfileTranslator
         {
             Nickname = profile.Owner.Nickname,
             IconId = profile.Owner.IconId,
+            PhotoId = profile.Owner.PhotoId,
             IsGuest = profile.Owner.IsGuest,
             Links = links,
             ModeRecords = modeRecords,

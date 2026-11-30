@@ -21,4 +21,6 @@ public sealed record LocalServiceSet
     public IClipboard Clipboard { get; }
 
     public TimeProvider TimeProvider { get; }
+
+    public required ProfilePhotoTools PhotoTools { get; init; }
 }

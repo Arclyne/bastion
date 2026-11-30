@@ -20,6 +20,8 @@ public static class ProfileContractTranslator
             [ProfileRejectionReason.TooManyLinks] = ProfileRejection.TooManyLinks,
             [ProfileRejectionReason.InvalidLinks] = ProfileRejection.InvalidLinks,
             [ProfileRejectionReason.PlayerNotFound] = ProfileRejection.PlayerNotFound,
+            [ProfileRejectionReason.InvalidPhoto] = ProfileRejection.InvalidPhoto,
+            [ProfileRejectionReason.NoPhoto] = ProfileRejection.NoPhoto,
         };
 
     public static Exception ToClientException(Exception cause)
@@ -39,7 +41,11 @@ public static class ProfileContractTranslator
         ArgumentNullException.ThrowIfNull(content);
 
         string[] links = content.Links ?? Array.Empty<string>();
-        return new EditableProfile(content.IconId, links);
+        string photoId = content.PhotoId ?? string.Empty;
+        return new EditableProfile(content.IconId, links)
+        {
+            PhotoId = photoId,
+        };
     }
 
     public static ProfileContent ToProfileContent(EditableProfile profile)
@@ -60,7 +66,11 @@ public static class ProfileContractTranslator
         ArgumentNullException.ThrowIfNull(card);
 
         string nickname = card.Nickname ?? string.Empty;
-        var owner = new ProfileOwner(nickname, card.IconId, card.IsGuest);
+        string photoId = card.PhotoId ?? string.Empty;
+        var owner = new ProfileOwner(nickname, card.IconId, card.IsGuest)
+        {
+            PhotoId = photoId,
+        };
         string[] links = card.Links ?? Array.Empty<string>();
         ProfileModeRecord[] modeRecordEntries = card.ModeRecords ?? Array.Empty<ProfileModeRecord>();
         ModeRecord[] modeRecords = Array.ConvertAll(modeRecordEntries, ToModeRecord);

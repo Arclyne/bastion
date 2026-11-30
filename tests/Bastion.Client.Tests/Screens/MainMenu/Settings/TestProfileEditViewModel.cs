@@ -5,6 +5,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Profiles;
@@ -30,14 +31,93 @@ public sealed class TestProfileEditViewModel
     private const int SecondPosition = 2;
     private const int TwoLinks = 2;
     private const int NoCalls = 0;
+    private const int OneCall = 1;
+    private const string PhotoFilePath = "/Users/luis/Fotos/perfil.jpg";
 
     private readonly FakeProfileClient _profiles = new FakeProfileClient();
+    private readonly FakePhotoDropSource _photoDrops = new FakePhotoDropSource();
+    private readonly FakePhotoPreparer _photoPreparer = new FakePhotoPreparer();
     private readonly ProfileEditViewModel _viewModel;
 
     public TestProfileEditViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _viewModel = new ProfileEditViewModel(session, _profiles);
+        var photoTools = new ProfilePhotoTools(_photoDrops, _photoPreparer);
+        _viewModel = new ProfileEditViewModel(session, _profiles, photoTools);
+    }
+
+    [Fact]
+    public async Task Save_DroppedPhoto_UploadsTheChosenPhoto()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        await _viewModel.Save();
+
+        Assert.Equal(_photoPreparer.NextPhoto.Png, Assert.Single(_profiles.UploadedPhotos));
+    }
+
+    [Fact]
+    public async Task Save_DroppedPhoto_ClosesTheDialog()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        await _viewModel.Save();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Save_ServerRejectsThePhoto_ShowsTheWarning()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ProfileRejectedException(
+            ProfileRejection.InvalidPhoto,
+            [],
+            new InvalidOperationException());
+
+        await _viewModel.Save();
+
+        Assert.Equal(Strings.ProfileEditServerRejectedPhoto, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Cancel_DroppedPhoto_AsksToDiscard()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        _viewModel.Cancel();
+
+        Assert.True(_viewModel.IsDiscardDialogOpen);
+    }
+
+    [Fact]
+    public async Task Save_IconChosenOverSavedPhoto_RemovesThePhoto()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [])
+        {
+            PhotoId = FakeProfileClient.DefaultPhotoId,
+        };
+        _profiles.StoredPhoto = _photoPreparer.NextPhoto.Png;
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+
+        await _viewModel.Save();
+
+        Assert.Equal(OneCall, _profiles.RemovePhotoCount);
+    }
+
+    [Fact]
+    public async Task Discard_OpenDialog_StopsListeningForPhotos()
+    {
+        await _viewModel.Open();
+
+        _viewModel.Discard();
+
+        Assert.False(_photoDrops.HasListeners);
     }
 
     [Fact]

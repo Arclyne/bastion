@@ -1,0 +1,183 @@
+using System;
+using System.Globalization;
+using System.Threading.Tasks;
+using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
+using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Settings;
+using Bastion.Client.Tests.Fakes;
+using Xunit;
+
+namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
+
+public sealed class TestProfilePhotoViewModel
+{
+    private const string SessionToken = "session-token";
+    private const string Nickname = "luis_quo";
+    private const string PreferredLanguage = "es-MX";
+    private const string PhotoFilePath = "/Users/luis/Fotos/perfil.jpg";
+    private const long BytesPerMegabyte = 1024 * 1024;
+    private const int OneCall = 1;
+
+    private static readonly byte[] _savedPhoto = [0x89, 0x50, 0x4E, 0x47, 0x01];
+
+    private readonly FakeProfileClient _profiles = new FakeProfileClient();
+    private readonly FakePhotoDropSource _photoDrops = new FakePhotoDropSource();
+    private readonly FakePhotoPreparer _photoPreparer = new FakePhotoPreparer();
+    private readonly ProfilePhotoViewModel _photo;
+
+    public TestProfilePhotoViewModel()
+    {
+        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
+        var photoTools = new ProfilePhotoTools(_photoDrops, _photoPreparer);
+        _photo = new ProfilePhotoViewModel(session, _profiles, photoTools);
+    }
+
+    [Fact]
+    public void UsePhotoFile_ReadyPhoto_ShowsIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Equal(_photoPreparer.NextPhoto.Png, _photo.PhotoBytes);
+    }
+
+    [Fact]
+    public void UsePhotoFile_ReadyPhoto_WaitsToUploadIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Equal(PhotoChange.Upload, _photo.PendingChange);
+    }
+
+    [Fact]
+    public void UsePhotoFile_UnsupportedFile_AsksForPngOrJpg()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Equal(Strings.ProfileEditPhotoUnsupported, _photo.ErrorText);
+    }
+
+    [Fact]
+    public void UsePhotoFile_TooLarge_NamesTheLimit()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.TooLarge);
+        long limitMegabytes = PreparedPhoto.MaximumSourceByteCount / BytesPerMegabyte;
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        string limitText = limitMegabytes.ToString(CultureInfo.CurrentCulture);
+        Assert.Contains(limitText, _photo.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UsePhotoFile_Unreadable_KeepsTheShownAvatar()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.Unreadable);
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_PhotoId_ShowsTheStoredPhoto()
+    {
+        _profiles.StoredPhoto = _savedPhoto;
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.Equal(_savedPhoto, _photo.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_ServerUnreachable_ShowsTheIcon()
+    {
+        _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task UseIcon_SavedPhoto_WaitsToRemoveIt()
+    {
+        await ShowSavedPhoto();
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
+    }
+
+    [Fact]
+    public void UseIcon_NoSavedPhoto_HasNoChanges()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        _photo.UseIcon();
+
+        Assert.False(_photo.HasChanges);
+    }
+
+    [Fact]
+    public async Task SaveChanges_PhotoRemoved_RemovesItOnTheServer()
+    {
+        await ShowSavedPhoto();
+        _photo.UseIcon();
+
+        await _photo.SaveChanges();
+
+        Assert.Equal(OneCall, _profiles.RemovePhotoCount);
+    }
+
+    [Fact]
+    public async Task SaveChanges_PhotoChosen_HasNoChangesLeft()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        await _photo.SaveChanges();
+
+        Assert.False(_photo.HasChanges);
+    }
+
+    [Fact]
+    public async Task DiscardChanges_PhotoChosen_ShowsTheSavedPhotoAgain()
+    {
+        await ShowSavedPhoto();
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        _photo.DiscardChanges();
+
+        Assert.Equal(_savedPhoto, _photo.PhotoBytes);
+    }
+
+    [Fact]
+    public void StartListening_PhotoDropped_PreparesTheDroppedFile()
+    {
+        _photo.StartListening();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.Equal(PhotoFilePath, _photoPreparer.PreparedFilePath);
+    }
+
+    [Fact]
+    public void StopListening_PhotoDropped_IgnoresIt()
+    {
+        _photo.StartListening();
+        _photo.StopListening();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.False(_photo.HasPhoto);
+    }
+
+    private Task ShowSavedPhoto()
+    {
+        _profiles.StoredPhoto = _savedPhoto;
+        return _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+    }
+}

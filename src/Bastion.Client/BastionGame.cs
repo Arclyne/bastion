@@ -34,6 +34,7 @@ public sealed class BastionGame : Game
     private readonly ServerConnection _serverConnection;
     private Navigator? _screenNavigator;
     private BoardScene? _boardScene;
+    private WindowPhotoDropSource? _photoDropSource;
 
     public BastionGame()
     {
@@ -57,7 +58,13 @@ public sealed class BastionGame : Game
         var languages = new LanguageService(languagePreferenceStore, GumService.Default.LocalizationService);
         languages.LoadInitialLanguage();
         var clipboard = new Clipboard(GumService.Default.Clipboard);
-        var localServices = new LocalServiceSet(languages, clipboard, TimeProvider.System);
+        _photoDropSource = new WindowPhotoDropSource(Window);
+        var photoPreparer = new ProfilePhotoPreparer(GraphicsDevice);
+        var photoTools = new ProfilePhotoTools(_photoDropSource, photoPreparer);
+        var localServices = new LocalServiceSet(languages, clipboard, TimeProvider.System)
+        {
+            PhotoTools = photoTools,
+        };
         var screenHost = new ScreenHost(GumService.Default.Root, GumService.Default.ModalRoot);
         _screenNavigator = new Navigator(_serverConnection, localServices, screenHost);
         _screenNavigator.ShowLogin();
@@ -103,6 +110,7 @@ public sealed class BastionGame : Game
             Window.ClientSizeChanged -= HandleClientSizeChanged;
             _screenNavigator?.Dispose();
             _boardScene?.Dispose();
+            _photoDropSource?.Dispose();
             _serverConnection.Dispose();
             _graphics.Dispose();
         }

@@ -41,7 +41,7 @@ public sealed class TestPlayerCardViewModel
     public TestPlayerCardViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var profileEdit = new ProfileEditViewModel(session, _profiles);
+        var profileEdit = new ProfileEditViewModel(session, _profiles, PhotoToolsSampleFactory.Create());
         _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit);
     }
 
@@ -62,8 +62,7 @@ public sealed class TestPlayerCardViewModel
 
         await _viewModel.Open();
 
-        string expectedIconText = ChosenIconId.ToString(CultureInfo.CurrentCulture);
-        Assert.Equal(expectedIconText, _viewModel.IconText);
+        Assert.Equal(ChosenIconId, _viewModel.IconId);
     }
 
     [Fact]

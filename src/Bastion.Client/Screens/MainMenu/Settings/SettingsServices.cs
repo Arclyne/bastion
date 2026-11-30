@@ -22,4 +22,6 @@ public sealed record SettingsServices
     public ITwoFactorClient TwoFactor { get; }
 
     public IProfileClient Profiles { get; }
+
+    public required ProfilePhotoTools PhotoTools { get; init; }
 }

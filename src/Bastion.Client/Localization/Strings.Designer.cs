@@ -4159,7 +4159,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Icon.
+        ///   Looks up a localized string similar to Icon or photo.
         /// </summary>
         internal static string ProfileEditIconLabel {
             get {
@@ -4168,7 +4168,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Pick one of the 32 icons. Everyone sees it next to your username..
+        ///   Looks up a localized string similar to Pick one of the 32 icons or use your own photo. Everyone sees it next to your username..
         /// </summary>
         internal static string ProfileEditIconHint {
             get {
@@ -5010,6 +5010,60 @@ namespace Bastion.Client.Localization {
         internal static string RoomWaitingInviteeFormat {
             get {
                 return ResourceManager.GetString("RoomWaitingInviteeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drag a PNG or JPG photo onto the game window to use it instead of the icon..
+        /// </summary>
+        internal static string ProfileEditPhotoDropHint {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoDropHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Remove photo.
+        /// </summary>
+        internal static string ProfileEditRemovePhoto {
+            get {
+                return ResourceManager.GetString("ProfileEditRemovePhoto", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use a PNG or JPG photo..
+        /// </summary>
+        internal static string ProfileEditPhotoUnsupported {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoUnsupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The photo is too large. Use one smaller than {0} MB..
+        /// </summary>
+        internal static string ProfileEditPhotoTooLargeFormat {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoTooLargeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The photo could not be opened. Try another file..
+        /// </summary>
+        internal static string ProfileEditPhotoUnreadable {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoUnreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server did not accept the photo. Try another one..
+        /// </summary>
+        internal static string ProfileEditServerRejectedPhoto {
+            get {
+                return ResourceManager.GetString("ProfileEditServerRejectedPhoto", resourceCulture);
             }
         }
     }

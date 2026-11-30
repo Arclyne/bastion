@@ -7,4 +7,6 @@ public enum ProfileRejection
     TooManyLinks,
     InvalidLinks,
     PlayerNotFound,
+    InvalidPhoto,
+    NoPhoto,
 }
