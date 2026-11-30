@@ -1932,4 +1932,34 @@
   <data name="ReportRivalFormat" xml:space="preserve">
     <value>Reportar a {0}</value>
   </data>
+  <data name="PlayerCardScoreTitle" xml:space="preserve">
+    <value>Marcador entre ustedes</value>
+  </data>
+  <data name="PlayerCardScoreFormat" xml:space="preserve">
+    <value>Tú {0} · Tablas {1} · {3} {2}</value>
+  </data>
+  <data name="PlayerCardSharedMatchesTitle" xml:space="preserve">
+    <value>Últimas partidas juntos</value>
+  </data>
+  <data name="PlayerCardNoSharedMatches" xml:space="preserve">
+    <value>Aún no han jugado juntos.</value>
+  </data>
+  <data name="PlayerCardSharedMatchViewerWon" xml:space="preserve">
+    <value>Ganaste</value>
+  </data>
+  <data name="PlayerCardSharedMatchShownWonFormat" xml:space="preserve">
+    <value>Ganó {0}</value>
+  </data>
+  <data name="PlayerCardSharedMatchDraw" xml:space="preserve">
+    <value>Tablas</value>
+  </data>
+  <data name="PlayerCardSharedMatchDetailFormat" xml:space="preserve">
+    <value>{0} · {1} · {2}</value>
+  </data>
+  <data name="PlayerCardActionFailure" xml:space="preserve">
+    <value>No se pudo completar la acción. Inténtalo de nuevo.</value>
+  </data>
+  <data name="ReportFromProfile" xml:space="preserve">
+    <value>Desde su perfil</value>
+  </data>
 </root>

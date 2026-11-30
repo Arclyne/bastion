@@ -12,6 +12,8 @@ public interface IProfileQueryService
     /// <summary>
     /// Reads the profile of the player with the given nickname. A guest has no links and no records; a registered
     /// player has one record for each active game mode, with the starting rating when the player has not played it.
+    /// The profile of another player also has the score between both players over every finished match they played
+    /// together and the most recent of those matches.
     /// </summary>
     /// <param name="sessionToken">The token of the viewer's open session.</param>
     /// <param name="nickname">The nickname of the player whose profile is shown.</param>

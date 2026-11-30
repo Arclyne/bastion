@@ -129,6 +129,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             return;
         }
 
+        if (_friendsPanelViewModel.Actions.IsDialogOpen)
+        {
+            _friendsPanelViewModel.Actions.CloseAll();
+            return;
+        }
+
         if (_playerCard.IsOpen)
         {
             _playerCard.Close();
@@ -720,11 +726,44 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         FriendActionsViewModel friendActions = _friendsPanelViewModel.Actions;
         var removeFriendDialogView = new RemoveFriendDialogView(friendActions);
         var presenceDialogView = new PresenceDialogView(_matchSearchViewModel);
-        var playerCardView = new PlayerCardView(_playerCard, HandleHistoryClick);
+        var playerCardView = new PlayerCardView(_playerCard, _reportDialog, HandleHistoryClick);
+        friendActions.ProfileRequested += HandleProfileRequested;
+        friendActions.FriendRemoved += HandleFriendRemoved;
+        _leaderboard.ProfileRequested += HandleProfileRequested;
+        _playerCard.Actions.RemovalRequested += HandleCardRemovalRequested;
+        AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
-        AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddSettingsDialogs();
+    }
+
+    private async void HandleProfileRequested(object? sender, ProfileRequestedEventArgs e)
+    {
+        try
+        {
+            await _playerCard.OpenFor(e.Nickname);
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be opened because the connection is closed.", ex);
+        }
+    }
+
+    private async void HandleFriendRemoved(object? sender, FriendRemovedEventArgs e)
+    {
+        try
+        {
+            await _playerCard.Reload();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
+    }
+
+    private void HandleCardRemovalRequested(object? sender, FriendRemovalRequestedEventArgs e)
+    {
+        _friendsPanelViewModel.Actions.OpenRemoval(e.Friend);
     }
 
     private async void HandleHistoryClick(object? sender, EventArgs e)

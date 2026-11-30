@@ -7,6 +7,7 @@ using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Accounts;
@@ -37,6 +38,15 @@ public sealed class TestProfileQueryService
     private const short FinalEloRating = 1016;
     private const int OneMatchWon = 1;
     private const int TwoRecords = 2;
+    private const byte FourPlayersGameModeId = 2;
+    private const byte TwoPlayers = 2;
+    private const byte FourPlayers = 4;
+    private const byte SecondPlace = 2;
+    private const byte ThirdPlace = 3;
+    private const int SixMatches = 6;
+    private const int ExpectedViewerWins = 2;
+    private const int ExpectedShownPlayerWins = 2;
+    private const int ExpectedDraws = 1;
 
     private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
 
@@ -49,6 +59,8 @@ public sealed class TestProfileQueryService
         _profileQueryService = new ProfileQueryService(_unitOfWork, _sessionVerifier);
         _unitOfWork.GameModeRepository.ActiveGameModes.Add(CreateGameMode(ClassicGameModeId, GameModeCode.Classic));
         _unitOfWork.GameModeRepository.ActiveGameModes.Add(CreateGameMode(QuickGameModeId, GameModeCode.Quick));
+        _unitOfWork.GameModeRepository.GameModes.Add(CreateGameMode(ClassicGameModeId, GameModeCode.Classic));
+        _unitOfWork.GameModeRepository.GameModes.Add(CreateFourPlayersGameMode());
     }
 
     [Fact]
@@ -72,6 +84,74 @@ public sealed class TestProfileQueryService
         PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
 
         Assert.Equal(FriendRelationship.None, profile.Relationship);
+    }
+
+    [Fact]
+    public void GetProfile_OtherPlayer_ReturnsTheFriendCode()
+    {
+        Account account = AddActiveAccount();
+        AddViewer();
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Equal(account.FriendCode, profile.Owner.FriendCode);
+    }
+
+    [Fact]
+    public void GetProfile_SharedMatches_CountsTheScoreFromTheViewerSide()
+    {
+        AddActiveAccount();
+        AddViewer();
+        AddTwoPlayerMatch(ParticipationResult.Won, ParticipationResult.Lost);
+        AddTwoPlayerMatch(ParticipationResult.Lost, ParticipationResult.Won);
+        AddTwoPlayerMatch(ParticipationResult.Draw, ParticipationResult.Draw);
+        AddFourPlayerMatch(SecondPlace, ThirdPlace);
+        AddFourPlayerMatch(ThirdPlace, SecondPlace);
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        var expectedScore = new HeadToHeadScore(ExpectedViewerWins, ExpectedShownPlayerWins, ExpectedDraws);
+        Assert.Equal(expectedScore, profile.SharedRecord.Score);
+    }
+
+    [Fact]
+    public void GetProfile_FourPlayerMatchBothLost_GivesTheMatchToTheBetterPlacement()
+    {
+        AddActiveAccount();
+        AddViewer();
+        AddFourPlayerMatch(SecondPlace, ThirdPlace);
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Equal(HeadToHeadOutcome.FirstPlayerWon, profile.SharedRecord.RecentMatches[0].Outcome);
+    }
+
+    [Fact]
+    public void GetProfile_SixSharedMatches_ReturnsTheFiveMostRecent()
+    {
+        AddActiveAccount();
+        AddViewer();
+        for (int matchIndex = 0; matchIndex < SixMatches; matchIndex++)
+        {
+            AddTwoPlayerMatch(ParticipationResult.Won, ParticipationResult.Lost);
+        }
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Equal(ProfilePolicy.RecentSharedMatchCount, profile.SharedRecord.RecentMatches.Count);
+    }
+
+    [Fact]
+    public void GetProfile_OwnNickname_ReturnsNoSharedRecord()
+    {
+        Account account = AddActiveAccount();
+        var ownIdentity = new PlayerIdentity(account.AccountId, Nickname, FriendCode);
+        _sessionVerifier.Add(FakeSessionTokenGenerator.Token, ownIdentity);
+        AddTwoPlayerMatch(ParticipationResult.Won, ParticipationResult.Lost);
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Empty(profile.SharedRecord.RecentMatches);
     }
 
     [Fact]
@@ -219,6 +299,18 @@ public sealed class TestProfileQueryService
         {
             GameModeId = gameModeId,
             Code = code,
+            PlayerCount = TwoPlayers,
+            IsActive = true,
+        };
+    }
+
+    private static GameMode CreateFourPlayersGameMode()
+    {
+        return new GameMode
+        {
+            GameModeId = FourPlayersGameModeId,
+            Code = GameModeCode.FourPlayers,
+            PlayerCount = FourPlayers,
             IsActive = true,
         };
     }
@@ -234,6 +326,27 @@ public sealed class TestProfileQueryService
         account.Activate();
         _unitOfWork.AccountRepository.AddAccount(account);
         return account;
+    }
+
+    private void AddTwoPlayerMatch(ParticipationResult viewerResult, ParticipationResult shownResult)
+    {
+        var viewerStanding = new HeadToHeadStanding(viewerResult, null);
+        var shownStanding = new HeadToHeadStanding(shownResult, null);
+        AddSharedMatch(ClassicGameModeId, viewerStanding, shownStanding);
+    }
+
+    private void AddFourPlayerMatch(byte viewerPlacement, byte shownPlacement)
+    {
+        var viewerStanding = new HeadToHeadStanding(ParticipationResult.Lost, viewerPlacement);
+        var shownStanding = new HeadToHeadStanding(ParticipationResult.Lost, shownPlacement);
+        AddSharedMatch(FourPlayersGameModeId, viewerStanding, shownStanding);
+    }
+
+    private void AddSharedMatch(byte gameModeId, HeadToHeadStanding viewerStanding, HeadToHeadStanding shownStanding)
+    {
+        var standings = new SharedStandings(viewerStanding, shownStanding);
+        var sharedMatch = new SharedMatch(gameModeId, MatchEndReason.Goal, _now, standings);
+        _unitOfWork.PlayedMatchRepository.SharedMatches.Add(sharedMatch);
     }
 
     private void AddViewer()

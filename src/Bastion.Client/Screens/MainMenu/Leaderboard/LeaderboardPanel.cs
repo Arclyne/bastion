@@ -252,7 +252,7 @@ public sealed class LeaderboardPanel : Panel
 
     private StackPanel CreateRanking(EventHandler handleAddFriendClick)
     {
-        ItemsControl rowsItemsControl = CreateRowList(_viewModel.Rows, RowsHeight);
+        ItemsControl rowsItemsControl = CreateRowList(_viewModel, _viewModel.Rows, RowsHeight);
         StackPanel noQualifiedFriendsStackPanel = CreateNoQualifiedFriends(handleAddFriendClick);
         StackPanel loadFailureStackPanel = ViewFactory.CreateLoadFailure(
             nameof(Strings.LeaderboardLoadFailed),
@@ -278,10 +278,13 @@ public sealed class LeaderboardPanel : Panel
         return rankingStackPanel;
     }
 
-    private static ItemsControl CreateRowList(ObservableCollection<LeaderboardRowViewModel> rows, float height)
+    private static ItemsControl CreateRowList(
+        LeaderboardViewModel leaderboard,
+        ObservableCollection<LeaderboardRowViewModel> rows,
+        float height)
     {
         ItemsControl rowsItemsControl = ViewFactory.CreateScrollList<ItemsControl>(ContentWidth, height);
-        rowsItemsControl.VisualTemplate = LeaderboardRowView.CreateTemplate();
+        rowsItemsControl.VisualTemplate = LeaderboardRowView.CreateTemplate(leaderboard);
         rowsItemsControl.Items = rows;
         return rowsItemsControl;
     }
@@ -405,7 +408,7 @@ public sealed class LeaderboardPanel : Panel
             nameof(Strings.LeaderboardSearchFailed),
             nameof(LeaderboardViewModel.HasSearchFailed),
             TextStyleCatalog.FieldError);
-        ItemsControl resultsItemsControl = CreateRowList(_viewModel.SearchResults, SearchResultsHeight);
+        ItemsControl resultsItemsControl = CreateRowList(_viewModel, _viewModel.SearchResults, SearchResultsHeight);
 
         var searchStackPanel = new StackPanel
         {
@@ -427,7 +430,7 @@ public sealed class LeaderboardPanel : Panel
     private void ShowOwnRow()
     {
         ViewFactory.ClearRows(_ownRowPanel.Visual);
-        var ownRowView = new LeaderboardRowView(_viewModel.OwnRow);
+        var ownRowView = new LeaderboardRowView(_viewModel, _viewModel.OwnRow);
         _ownRowPanel.AddChild(ownRowView);
     }
 

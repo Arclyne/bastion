@@ -21,5 +21,7 @@ public sealed record ProfileOwner
 
     public string PhotoId { get; init; } = string.Empty;
 
+    public string FriendCode { get; init; } = string.Empty;
+
     public bool HasPhoto => PhotoId.Length > 0;
 }

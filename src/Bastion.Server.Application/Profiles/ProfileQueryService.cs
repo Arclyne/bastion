@@ -4,10 +4,13 @@ using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
+using Bastion.Domain.Matches;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Profiles;
@@ -41,9 +44,40 @@ public sealed class ProfileQueryService : IProfileQueryService
         var owner = new ProfileOwner(shownAccount.Nickname, shownAccount.IconId, isGuest)
         {
             PhotoId = ProfilePhotoReader.ReadPhotoId(shownAccount),
+            FriendCode = shownAccount.FriendCode,
         };
         ProfileShowcase showcase = ReadShowcase(shownAccount.AccountId, isGuest);
-        return new PlayerProfile(owner, showcase, relationship);
+        SharedRecord sharedRecord = relationship == FriendRelationship.OwnAccount
+            ? SharedRecord.Empty
+            : ReadSharedRecord(viewer.AccountId, shownAccount.AccountId);
+        return new PlayerProfile(owner, showcase, relationship)
+        {
+            SharedRecord = sharedRecord,
+        };
+    }
+
+    private static HeadToHeadOutcome DecideOutcome(SharedMatch sharedMatch, IReadOnlyList<GameMode> gameModes)
+    {
+        GameMode gameMode = FindGameMode(sharedMatch, gameModes);
+        return DecideOutcome(sharedMatch, gameMode);
+    }
+
+    private static HeadToHeadOutcome DecideOutcome(SharedMatch sharedMatch, GameMode gameMode)
+    {
+        SharedStandings standings = sharedMatch.Standings;
+        return HeadToHeadPolicy.Decide(standings.FirstPlayer, standings.SecondPlayer, gameMode.PlayerCount);
+    }
+
+    private static SharedMatchSummary Summarize(SharedMatch sharedMatch, IReadOnlyList<GameMode> gameModes)
+    {
+        GameMode gameMode = FindGameMode(sharedMatch, gameModes);
+        HeadToHeadOutcome outcome = DecideOutcome(sharedMatch, gameMode);
+        return new SharedMatchSummary(gameMode.Code, sharedMatch.EndReason, sharedMatch.EndedAt, outcome);
+    }
+
+    private static GameMode FindGameMode(SharedMatch sharedMatch, IReadOnlyList<GameMode> gameModes)
+    {
+        return gameModes.First(gameMode => gameMode.GameModeId == sharedMatch.GameModeId);
     }
 
     private static ModeRecord CreateModeRecord(
@@ -78,6 +112,21 @@ public sealed class ProfileQueryService : IProfileQueryService
         IReadOnlyList<string> links = ProfileLinkReader.ListAddresses(_unitOfWork.SocialLinks, accountId);
         IReadOnlyList<ModeRecord> modeRecords = ListModeRecords(accountId);
         return new ProfileShowcase(links, modeRecords);
+    }
+
+    private SharedRecord ReadSharedRecord(int viewerAccountId, int shownAccountId)
+    {
+        IReadOnlyList<SharedMatch> sharedMatches = _unitOfWork.PlayedMatches.ListSharedFinished(
+            viewerAccountId,
+            shownAccountId);
+        IReadOnlyList<GameMode> gameModes = _unitOfWork.GameModes.ListGameModes();
+        IEnumerable<HeadToHeadOutcome> outcomes = sharedMatches
+            .Select(sharedMatch => DecideOutcome(sharedMatch, gameModes));
+        var score = HeadToHeadScore.Tally(outcomes);
+        IEnumerable<SharedMatchSummary> recentMatches = sharedMatches
+            .Take(ProfilePolicy.RecentSharedMatchCount)
+            .Select(sharedMatch => Summarize(sharedMatch, gameModes));
+        return new SharedRecord(score, [.. recentMatches]);
     }
 
     private IReadOnlyList<ModeRecord> ListModeRecords(int accountId)
