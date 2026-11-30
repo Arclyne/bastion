@@ -39,10 +39,11 @@ public class ModeStatistic
         return new ModeStatistic(accountId, gameModeId);
     }
 
-    public void RecordMatch(ParticipationResult result, short finalElo, DateTime endedAt)
+    public void RecordMatch(ParticipationResult result, short eloChange, DateTime endedAt)
     {
         MatchesPlayed++;
-        EloRating = finalElo;
+        int newEloRating = EloRating + eloChange;
+        EloRating = (short)newEloRating;
         LastMatchAt = endedAt;
         if (result == ParticipationResult.Won)
         {

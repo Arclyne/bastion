@@ -13,7 +13,7 @@ public interface IMatchmakingClient
 
     event EventHandler? Disconnected;
 
-    void StartSearch(string sessionToken);
+    void StartSearch(string sessionToken, RankedSearchChoice choice);
 
     void CancelSearch(string sessionToken);
 

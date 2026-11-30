@@ -6,6 +6,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
@@ -34,6 +35,10 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private const int OneConfirmation = 1;
     private const int OneCancellation = 1;
     private const int NoActiveTimers = 0;
+    private const int OneSave = 1;
+    private const byte ThreeMinutes = 3;
+    private const byte TenMinutes = 10;
+    private const string InvalidChoiceMessage = "The chosen clock is not offered.";
 
     private static readonly DateTimeOffset _searchStartedAt = new DateTimeOffset(2026, 11, 5, 18, 0, 0, TimeSpan.Zero);
     private static readonly FoundMatchParticipant _own = new FoundMatchParticipant(OwnNickname, OwnEloRating, OwnTurnOrder);
@@ -43,8 +48,13 @@ public sealed class TestMatchSearchViewModel : IDisposable
         RivalTurnOrder);
     private static readonly FoundMatchParticipant[] _foundMatchParticipants = { _own, _rival };
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
+    private static readonly RankedSearchChoice _storedQuickChoice = new RankedSearchChoice(RankedGameMode.Quick, ThreeMinutes);
 
     private readonly FakeMatchmakingClient _matchmakingClient = new FakeMatchmakingClient();
+    private readonly FakeSearchChoiceStore _searchChoices = new FakeSearchChoiceStore
+    {
+        StoredChoice = _storedQuickChoice,
+    };
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_searchStartedAt);
     private readonly MatchSearchViewModel _viewModel;
     private int _matchFoundCount;
@@ -55,6 +65,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
         Func<MatchSearchViewModel> createViewModel = () => new MatchSearchViewModel(
             session,
             _matchmakingClient,
+            _searchChoices,
             _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }
@@ -70,6 +81,86 @@ public sealed class TestMatchSearchViewModel : IDisposable
         await _viewModel.StartSearch();
 
         Assert.Equal(MatchSearchStage.Searching, _viewModel.Stage);
+    }
+
+    [Fact]
+    public void Constructor_StoredChoice_DescribesStoredChoice()
+    {
+        string expectedText = RankedModes.Describe(_storedQuickChoice);
+
+        Assert.Equal(expectedText, _viewModel.ChoiceText);
+    }
+
+    [Fact]
+    public void OpenChoice_StoredChoice_PreselectsStoredChoice()
+    {
+        _viewModel.OpenChoice();
+
+        RankedSearchChoice shownChoice = _viewModel.Sheet.GetChoice();
+        Assert.Equal(_storedQuickChoice, shownChoice);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_FourPlayersAndTenMinutes_SendsTheChoice()
+    {
+        _viewModel.OpenChoice();
+        _viewModel.Sheet.SelectMode(PrivateRoomGameMode.FourPlayers);
+        _viewModel.Sheet.SelectClock(TenMinutes);
+
+        await _viewModel.ConfirmChoice();
+
+        var expectedChoice = new RankedSearchChoice(RankedGameMode.FourPlayers, TenMinutes);
+        Assert.Equal(expectedChoice, _matchmakingClient.StartedChoice);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_NewChoice_SavesIt()
+    {
+        _viewModel.OpenChoice();
+        _viewModel.Sheet.SelectClock(TenMinutes);
+
+        await _viewModel.ConfirmChoice();
+
+        var expectedChoice = new RankedSearchChoice(RankedGameMode.Quick, TenMinutes);
+        (int Saves, RankedSearchChoice Stored) saved = (_searchChoices.SaveCount, _searchChoices.StoredChoice);
+        Assert.Equal((OneSave, expectedChoice), saved);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_ChoiceSent_ClosesTheSheet()
+    {
+        _viewModel.OpenChoice();
+
+        await _viewModel.ConfirmChoice();
+
+        Assert.False(_viewModel.Sheet.IsOpen);
+    }
+
+    [Fact]
+    public async Task StartSearch_WithoutOpeningTheSheet_SendsStoredChoice()
+    {
+        await _viewModel.StartSearch();
+
+        Assert.Equal(_storedQuickChoice, _matchmakingClient.StartedChoice);
+    }
+
+    [Fact]
+    public async Task StartSearch_InvalidChoice_ShowsInvalidChoiceStatus()
+    {
+        var cause = new InvalidOperationException(InvalidChoiceMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.InvalidChoice, cause);
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(nameof(Strings.MatchSearchInvalidChoice), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_Accepted_DetailStartsWithTheChoice()
+    {
+        await _viewModel.StartSearch();
+
+        Assert.StartsWith(_viewModel.ChoiceText, _viewModel.SearchDetail, StringComparison.Ordinal);
     }
 
     [Fact]

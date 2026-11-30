@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.MainMenu;
 
 namespace Bastion.Client.Screens;
 
@@ -23,4 +24,6 @@ public sealed record LocalServiceSet
     public TimeProvider TimeProvider { get; }
 
     public required ProfilePhotoTools PhotoTools { get; init; }
+
+    public required ISearchChoiceStore SearchChoices { get; init; }
 }

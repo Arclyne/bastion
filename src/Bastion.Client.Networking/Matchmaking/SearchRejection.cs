@@ -6,4 +6,5 @@ public enum SearchRejection
     UnfinishedMatch,
     InRoom,
     GuestAccount,
+    InvalidChoice,
 }

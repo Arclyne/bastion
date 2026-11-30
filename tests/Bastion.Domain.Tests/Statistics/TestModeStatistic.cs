@@ -9,7 +9,8 @@ public sealed class TestModeStatistic
 {
     private const int AccountId = 4;
     private const byte GameModeId = 1;
-    private const short FinalElo = 1018;
+    private const short EloChange = 18;
+    private const short LaterEloChange = -7;
     private const int OneMatch = 1;
     private const int NoMatches = 0;
 
@@ -28,7 +29,7 @@ public sealed class TestModeStatistic
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Won, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Won, EloChange, _endedAt);
 
         Assert.Equal(OneMatch, statistic.MatchesPlayed);
     }
@@ -38,7 +39,7 @@ public sealed class TestModeStatistic
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Won, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Won, EloChange, _endedAt);
 
         Assert.Equal(OneMatch, statistic.MatchesWon);
     }
@@ -48,7 +49,7 @@ public sealed class TestModeStatistic
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Lost, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Lost, EloChange, _endedAt);
 
         Assert.Equal(OneMatch, statistic.MatchesLost);
     }
@@ -58,7 +59,7 @@ public sealed class TestModeStatistic
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Draw, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Draw, EloChange, _endedAt);
 
         (int Played, int Won, int Lost) counters =
             (statistic.MatchesPlayed, statistic.MatchesWon, statistic.MatchesLost);
@@ -66,13 +67,26 @@ public sealed class TestModeStatistic
     }
 
     [Fact]
-    public void RecordMatch_AnyResult_KeepsFinalElo()
+    public void RecordMatch_AnyResult_AddsEloChange()
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Lost, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Lost, EloChange, _endedAt);
 
-        Assert.Equal(FinalElo, statistic.EloRating);
+        int expectedElo = ModeStatistic.DefaultEloRating + EloChange;
+        Assert.Equal(expectedElo, statistic.EloRating);
+    }
+
+    [Fact]
+    public void RecordMatch_MatchClosedAfterALaterOne_KeepsBothChanges()
+    {
+        var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
+
+        statistic.RecordMatch(ParticipationResult.Lost, LaterEloChange, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Won, EloChange, _endedAt);
+
+        int expectedElo = ModeStatistic.DefaultEloRating + LaterEloChange + EloChange;
+        Assert.Equal(expectedElo, statistic.EloRating);
     }
 
     [Fact]
@@ -80,7 +94,7 @@ public sealed class TestModeStatistic
     {
         var statistic = ModeStatistic.StartFor(AccountId, GameModeId);
 
-        statistic.RecordMatch(ParticipationResult.Won, FinalElo, _endedAt);
+        statistic.RecordMatch(ParticipationResult.Won, EloChange, _endedAt);
 
         Assert.Equal(_endedAt, statistic.LastMatchAt);
     }

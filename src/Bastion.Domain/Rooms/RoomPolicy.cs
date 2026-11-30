@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using Bastion.Domain.Matches;
 
 namespace Bastion.Domain.Rooms;
 
@@ -14,8 +15,6 @@ public static class RoomPolicy
 
     private const int FailedCodeWindowMinutes = 5;
     private const int InvitationLifetimeSeconds = 60;
-
-    private static readonly byte[] _clockMinuteOptions = new byte[] { 3, 5, 10 };
 
     public static TimeSpan FailedCodeWindow { get; } = TimeSpan.FromMinutes(FailedCodeWindowMinutes);
 
@@ -43,6 +42,6 @@ public static class RoomPolicy
 
     public static bool IsValidClock(byte clockMinutes)
     {
-        return _clockMinuteOptions.Contains(clockMinutes);
+        return MatchClockPolicy.IsOfferedClock(clockMinutes);
     }
 }

@@ -8,12 +8,14 @@ public class MatchSearch
     private DateTime? _presenceRequestedAt;
     private SearchStatus _status;
 
-    public MatchSearch(int accountId, string nickname, DateTime startedAt)
+    public MatchSearch(int accountId, string nickname, SearchChoice choice, DateTime startedAt)
     {
         ArgumentNullException.ThrowIfNull(nickname);
+        ArgumentNullException.ThrowIfNull(choice);
 
         AccountId = accountId;
         Nickname = nickname;
+        Choice = choice;
         StartedAt = startedAt;
         _lastConfirmedAt = startedAt;
         _status = SearchStatus.Searching;
@@ -22,6 +24,8 @@ public class MatchSearch
     public int AccountId { get; }
 
     public string Nickname { get; }
+
+    public SearchChoice Choice { get; }
 
     public DateTime StartedAt { get; }
 

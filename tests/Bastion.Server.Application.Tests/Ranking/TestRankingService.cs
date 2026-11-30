@@ -29,7 +29,7 @@ public sealed class TestRankingService
     private const int FirstFillerAccountId = 1000;
     private const string FillerNicknamePrefix = "player_";
     private const string FillerFriendCode = "AB2CD9";
-    private const short FillerEloRating = 1100;
+    private const short FillerEloChange = 0;
     private const int DaysAgo = 1;
     private const int MatchesShortOfQualifying = RankingPolicy.MinimumQualifyingMatches - 1;
     private const int NoMatches = 0;
@@ -346,7 +346,7 @@ public sealed class TestRankingService
         var statistic = ModeStatistic.StartFor(accountId, _classic.GameModeId);
         for (int matchIndex = 0; matchIndex < matchesPlayed; matchIndex++)
         {
-            statistic.RecordMatch(ParticipationResult.Won, FillerEloRating, _matchEndedAt);
+            statistic.RecordMatch(ParticipationResult.Won, FillerEloChange, _matchEndedAt);
         }
 
         return statistic;

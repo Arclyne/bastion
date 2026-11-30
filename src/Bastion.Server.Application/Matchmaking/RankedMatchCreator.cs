@@ -44,12 +44,12 @@ public sealed class RankedMatchCreator : IRankedMatchCreator
         string accountIdsText = string.Join(AccountIdSeparator, pairedAccountIds);
         try
         {
-            Lookup<GameMode> foundGameMode = _matchRepository.FindActiveGameMode(MatchmakingPolicy.RankedGameModeCode);
+            Lookup<GameMode> foundGameMode = _matchRepository.FindActiveGameMode(pairing.Choice.GameModeCode);
             if (!foundGameMode.IsFound)
             {
                 _logger.Error(
                     "The ranked match was not created because no active game mode has its code. "
-                    + $"AccountIds={accountIdsText}");
+                    + $"GameModeCode={pairing.Choice.GameModeCode}; AccountIds={accountIdsText}");
                 NotifyMatchCreationFailed(pairing);
                 return;
             }
@@ -64,7 +64,7 @@ public sealed class RankedMatchCreator : IRankedMatchCreator
                 return;
             }
 
-            var format = new MatchFormat(gameMode, MatchmakingPolicy.RankedClockMinutes);
+            var format = new MatchFormat(gameMode, pairing.Choice.ClockMinutes);
             CreatedMatch createdMatch = StartAndSaveMatch(pairing, format, startedAt);
             _logger.Info($"Ranked match created. MatchId={createdMatch.MatchId}; AccountIds={accountIdsText}");
             _matchmakingNotifier.NotifyMatchFound(createdMatch);

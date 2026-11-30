@@ -317,12 +317,16 @@ public class Match
 
         var abandonedCopy = new Match(this);
         abandonedCopy.Abandon(abandoningAccountId, abandonedAt);
+        Participation leaver = abandonedCopy.GetParticipation(abandoningAccountId);
         if (abandonedCopy.CanBeRated())
         {
             abandonedCopy.Rate();
         }
+        else if (abandonedCopy.CanRateDeparture())
+        {
+            abandonedCopy.RateParticipation(leaver);
+        }
 
-        Participation leaver = abandonedCopy.GetParticipation(abandoningAccountId);
         int activePlayerCount = abandonedCopy.CountActivePlayers();
         bool isRanked = MatchType == MatchType.Ranked;
         return new AbandonmentPreview
@@ -465,8 +469,8 @@ public class Match
 
     public bool CanBeRated()
     {
-        bool isFinishedRankedDuel = MatchType == MatchType.Ranked && IsFinished() && IsTwoPlayerMatch();
-        return isFinishedRankedDuel && _participations.All(participation => participation.InitialElo.HasValue);
+        bool isFinishedRanked = MatchType == MatchType.Ranked && IsFinished();
+        return isFinishedRanked && _participations.All(participation => participation.InitialElo.HasValue);
     }
 
     public void Rate()
@@ -474,7 +478,7 @@ public class Match
         if (!CanBeRated())
         {
             throw new InvalidOperationException(
-                "Only a finished two-player ranked match whose players have an initial elo can be rated.");
+                "Only a finished ranked match whose players have an initial elo can be rated.");
         }
 
         foreach (Participation participation in _participations)
@@ -688,14 +692,35 @@ public class Match
         return _participations.Any(participation => participation.Placement == placement);
     }
 
+    private bool CanRateDeparture()
+    {
+        bool isRankedInProgress = MatchType == MatchType.Ranked && !IsFinished();
+        return isRankedInProgress && _participations.All(participation => participation.InitialElo.HasValue);
+    }
+
     private void RateParticipation(Participation participation)
     {
-        Participation rival = _participations.First(candidate => candidate.AccountId != participation.AccountId);
+        IEnumerable<EloDuel> duels = _participations
+            .Where(rival => rival.AccountId != participation.AccountId)
+            .Select(rival => CreateDuel(participation, rival));
+        List<EloDuel> ownDuels = [.. duels];
         short ownElo = participation.InitialElo.GetValueOrDefault();
-        short rivalElo = rival.InitialElo.GetValueOrDefault();
-        ParticipationResult result = participation.Result.GetValueOrDefault();
-        short finalElo = EloPolicy.CalculateFinalElo(ownElo, rivalElo, result);
+        short finalElo = EloPolicy.CalculateFinalElo(ownElo, ownDuels);
         participation.RecordFinalElo(finalElo);
+    }
+
+    private EloDuel CreateDuel(Participation participation, Participation rival)
+    {
+        short rivalElo = rival.InitialElo.GetValueOrDefault();
+        if (IsTwoPlayerMatch())
+        {
+            ParticipationResult result = participation.Result.GetValueOrDefault();
+            return new EloDuel(rivalElo, result);
+        }
+
+        bool isPlacedAbove = participation.Placement < rival.Placement;
+        ParticipationResult resultAgainstRival = isPlacedAbove ? ParticipationResult.Won : ParticipationResult.Lost;
+        return new EloDuel(rivalElo, resultAgainstRival);
     }
 
     private void PassTurnFrom(byte turnOrder, DateTime turnEndedAt)

@@ -10,17 +10,6 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 
 public sealed class RoomSettingsSheetView : DialogCard
 {
-    private const float OptionSpacing = 10;
-    private const int OptionsPerRow = 3;
-    private const float OptionGaps = OptionSpacing * (OptionsPerRow - 1);
-    private const float OptionWidth = (DialogMetrics.ContentWidth - OptionGaps) / OptionsPerRow;
-    private const float ModeHeight = 78;
-    private const float ModePaddingX = 12;
-    private const float ModePaddingTop = 10;
-    private const float ModeTextSpacing = 3;
-    private const float OptionRadius = 14;
-    private const float SelectedBorderWidth = 2.5f;
-    private const float ClockHeight = 42;
     private const float StepperSize = 42;
     private const float StepperValueWidth = 64;
     private const float StepperSpacing = 8;
@@ -66,56 +55,14 @@ public sealed class RoomSettingsSheetView : DialogCard
 
     private StackPanel CreateModes()
     {
-        var rowStackPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = OptionSpacing,
-        };
+        StackPanel rowStackPanel = OptionCardFactory.CreateRow();
         foreach (RoomModeOptionViewModel option in _sheet.Modes)
         {
-            rowStackPanel.AddChild(CreateModeCard(option));
+            Button modeCard = OptionCardFactory.CreateModeCard(option, () => _sheet.SelectMode(option.Mode));
+            rowStackPanel.AddChild(modeCard);
         }
 
         return rowStackPanel;
-    }
-
-    private Button CreateModeCard(RoomModeOptionViewModel option)
-    {
-        Button button = ViewFactory.CreateButton(string.Empty, OptionWidth, ModeHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
-        button.BindingContext = option;
-        button.SetBinding(nameof(IsEnabled), nameof(RoomModeOptionViewModel.IsAvailable));
-        button.Visual.ExposeChildrenEvents = false;
-        Panel selectedPanel = CreateSelectedFrame(nameof(RoomModeOptionViewModel.IsSelected));
-        var textStackPanel = new StackPanel
-        {
-            X = ModePaddingX,
-            Y = ModePaddingTop,
-            Spacing = ModeTextSpacing,
-        };
-        textStackPanel.AddChild(ViewFactory.CreateUntranslatedLabel(option.NameText, TextStyleCatalog.RoomModeName));
-        textStackPanel.AddChild(ViewFactory.CreateUntranslatedLabel(
-            option.DetailText,
-            TextStyleCatalog.RoomModeDetail));
-        textStackPanel.AddChild(ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(RoomModeOptionViewModel.CaptionText),
-            TextStyleCatalog.RoomModeCaption));
-        button.AddChild(selectedPanel);
-        button.AddChild(textStackPanel);
-        button.Click += (_, _) => _sheet.SelectMode(option.Mode);
-        return button;
-    }
-
-    private static Panel CreateSelectedFrame(string visibilityProperty)
-    {
-        var framePanel = new Panel();
-        framePanel.Dock(Gum.Wireframe.Dock.Fill);
-        framePanel.SetBinding(nameof(IsVisible), visibilityProperty);
-        RectangleRuntime frame = ShapeFactory.CreateRounded(Palette.RejoinSoft, OptionRadius);
-        frame.StrokeColor = Palette.Accent;
-        frame.StrokeWidth = SelectedBorderWidth;
-        ShapeFactory.InsertBehindContent(framePanel.Visual, frame);
-        return framePanel;
     }
 
     private StackPanel CreateWalls()
@@ -183,45 +130,14 @@ public sealed class RoomSettingsSheetView : DialogCard
 
     private StackPanel CreateClocks()
     {
-        var rowStackPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = OptionSpacing,
-        };
+        StackPanel rowStackPanel = OptionCardFactory.CreateRow();
         foreach (RoomClockOptionViewModel clock in _sheet.Clocks)
         {
-            rowStackPanel.AddChild(CreateClockButton(clock));
+            Button clockButton = OptionCardFactory.CreateClockButton(clock, () => _sheet.SelectClock(clock.Minutes));
+            rowStackPanel.AddChild(clockButton);
         }
 
         return rowStackPanel;
-    }
-
-    private Button CreateClockButton(RoomClockOptionViewModel clock)
-    {
-        Button button = ViewFactory.CreateButton(string.Empty, OptionWidth, ClockHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
-        button.BindingContext = clock;
-        button.Visual.ExposeChildrenEvents = false;
-        var selectedPanel = new Panel();
-        selectedPanel.Dock(Gum.Wireframe.Dock.Fill);
-        selectedPanel.SetBinding(nameof(IsVisible), nameof(RoomClockOptionViewModel.IsSelected));
-        RectangleRuntime fill = ShapeFactory.CreateRounded(Palette.Accent, StepperRadius);
-        ShapeFactory.InsertBehindContent(selectedPanel.Visual, fill);
-        selectedPanel.AddChild(CreateCenteredText(clock.Text, TextStyleCatalog.RoomClockSelected));
-        Label idleLabel = CreateCenteredText(clock.Text, TextStyleCatalog.RoomClockIdle);
-        idleLabel.SetBinding(nameof(IsVisible), nameof(RoomClockOptionViewModel.IsIdle));
-        button.AddChild(selectedPanel);
-        button.AddChild(idleLabel);
-        button.Click += (_, _) => _sheet.SelectClock(clock.Minutes);
-        return button;
-    }
-
-    private static Label CreateCenteredText(string text, TextStyle style)
-    {
-        Label label = ViewFactory.CreateUntranslatedLabel(text, style);
-        ViewFactory.CenterHorizontally(label);
-        ViewFactory.CenterVertically(label);
-        return label;
     }
 
     private static Panel CreateMembersNotice()

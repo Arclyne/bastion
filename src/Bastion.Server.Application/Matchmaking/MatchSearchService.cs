@@ -26,12 +26,13 @@ public sealed class MatchSearchService : IMatchSearchService
     }
 
     /// <inheritdoc/>
-    public void StartSearch(string sessionToken, DateTime now)
+    public void StartSearch(string sessionToken, SearchChoice choice, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(choice);
 
-        ConnectedPlayer player = _playerVerifier.VerifyPlayerCanSearch(sessionToken, now);
-        var matchSearch = new MatchSearch(player.AccountId, player.Nickname, now);
+        ConnectedPlayer player = _playerVerifier.VerifyPlayerCanSearch(sessionToken, choice, now);
+        var matchSearch = new MatchSearch(player.AccountId, player.Nickname, choice, now);
         _matchmakingQueue.TryAdd(matchSearch);
     }
 
