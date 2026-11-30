@@ -47,6 +47,8 @@ public sealed class TestFriendInvitationService
         OtherFriendAccountId,
         OtherFriendNickname,
         OtherFriendCode);
+    private static readonly SearchChoice _classicChoice =
+        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
@@ -126,7 +128,7 @@ public sealed class TestFriendInvitationService
     {
         AddOnlinePlayer(HostToken, _host);
         AddOnlineFriend(FriendToken, _friend);
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _now));
+        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _classicChoice, _now));
         RequestedInvitation invitation = CreateInvitation(FriendCode);
 
         RoomInvitationRejection? rejection = RecordInvitationRejection(HostToken, invitation);
@@ -364,7 +366,7 @@ public sealed class TestFriendInvitationService
     public void AcceptInvitation_FriendStartedSearching_RejectsSearchingMatch()
     {
         InviteFriend();
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _now));
+        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, _classicChoice, _now));
         Action accept = () => _invitationService.AcceptInvitation(FriendToken, HostNickname, _now);
 
         Exception? exception = Record.Exception(accept);

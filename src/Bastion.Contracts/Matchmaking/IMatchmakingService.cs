@@ -11,15 +11,17 @@ namespace Bastion.Contracts.Matchmaking;
 public interface IMatchmakingService
 {
     /// <summary>
-    /// Starts a ranked search for the player of the session. A repeated request keeps the first search.
+    /// Starts a ranked search for the player of the session in the chosen mode and clock.
+    /// A repeated request keeps the first search.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="options">The game mode and the clock, in minutes, the player wants to play.</param>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="SearchRejectedFault"/>: the player is a guest, has no notification channel, has an unfinished
-    /// match, or is in a room.
+    /// match, is in a room, or chose a mode or clock that is not offered.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read the session or the unfinished matches of the player.
@@ -27,7 +29,7 @@ public interface IMatchmakingService
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(SearchRejectedFault))]
-    void StartSearch(string? sessionToken);
+    void StartSearch(string? sessionToken, SearchOptions? options);
 
     /// <summary>
     /// Ends the player's search. The confirmation arrives as a search-ended notification.

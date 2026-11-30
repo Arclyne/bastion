@@ -102,9 +102,6 @@
   <data name="MainMenuFindMatch" xml:space="preserve">
     <value>Buscar partida</value>
   </data>
-  <data name="MainMenuFindMatchDetail" xml:space="preserve">
-    <value>Clásico 9×9 · 5 min</value>
-  </data>
   <data name="MainMenuPrivateMatch" xml:space="preserve">
     <value>Partida privada</value>
   </data>
@@ -446,6 +443,18 @@
   </data>
   <data name="MatchSearchUnfinishedMatch" xml:space="preserve">
     <value>Ya tienes una partida en curso.</value>
+  </data>
+  <data name="MatchSearchChoiceTitle" xml:space="preserve">
+    <value>Buscar partida clasificatoria</value>
+  </data>
+  <data name="MatchSearchChoiceFormat" xml:space="preserve">
+    <value>{0} {1}×{1} · {2} min</value>
+  </data>
+  <data name="MatchSearchConfirm" xml:space="preserve">
+    <value>Buscar</value>
+  </data>
+  <data name="MatchSearchInvalidChoice" xml:space="preserve">
+    <value>Ese modo o reloj no está disponible. Elige otro.</value>
   </data>
   <data name="MatchSearchInRoom" xml:space="preserve">
     <value>Sal de tu sala privada antes de buscar partida.</value>

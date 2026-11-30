@@ -146,6 +146,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             return;
         }
 
+        if (_matchSearchViewModel.Sheet.IsOpen)
+        {
+            _matchSearchViewModel.Sheet.Close();
+            return;
+        }
+
         _friendsPanelViewModel.Close();
         _leaderboard.Close();
         _matchHistory.Close();
@@ -478,9 +484,10 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             Spacing = HeroTextSpacing,
         };
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.MainMenuFindMatch), TextStyleCatalog.HeroTitle);
-        Label detailLabel = ViewFactory.CreateLabel(
-            nameof(Strings.MainMenuFindMatchDetail),
+        Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(MatchSearchViewModel.ChoiceText),
             TextStyleCatalog.HeroDetail);
+        detailLabel.BindingContext = _matchSearchViewModel;
         textColumnStackPanel.AddChild(titleLabel);
         textColumnStackPanel.AddChild(detailLabel);
         ViewFactory.CenterVertically(textColumnStackPanel);
@@ -488,16 +495,9 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return button;
     }
 
-    private async void HandleFindMatchClick(object? sender, EventArgs e)
+    private void HandleFindMatchClick(object? sender, EventArgs e)
     {
-        try
-        {
-            await _matchSearchViewModel.StartSearch();
-        }
-        catch (ObjectDisposedException ex)
-        {
-            _logger.Warn("The match search could not be started because the connection is closed.", ex);
-        }
+        _matchSearchViewModel.OpenChoice();
     }
 
     private Label CreateMatchSearchStatus()
@@ -720,9 +720,11 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         FriendActionsViewModel friendActions = _friendsPanelViewModel.Actions;
         var removeFriendDialogView = new RemoveFriendDialogView(friendActions);
         var presenceDialogView = new PresenceDialogView(_matchSearchViewModel);
+        var searchChoiceSheetView = new SearchChoiceSheetView(_matchSearchViewModel);
         var playerCardView = new PlayerCardView(_playerCard, HandleHistoryClick);
         AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
+        AddDialog(searchChoiceSheetView, _matchSearchViewModel.Sheet, nameof(SearchChoiceSheetViewModel.IsOpen));
         AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddSettingsDialogs();
     }

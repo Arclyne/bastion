@@ -44,11 +44,13 @@ public sealed class MatchmakingClient : IMatchmakingClient
         remove => _notificationClient.Disconnected -= value;
     }
 
-    public void StartSearch(string sessionToken)
+    public void StartSearch(string sessionToken, RankedSearchChoice choice)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(choice);
 
-        Action<IMatchmakingService> startSearch = service => service.StartSearch(sessionToken);
+        SearchOptions options = ToOptions(choice);
+        Action<IMatchmakingService> startSearch = service => service.StartSearch(sessionToken, options);
         Call(startSearch);
     }
 
@@ -95,6 +97,30 @@ public sealed class MatchmakingClient : IMatchmakingClient
         return ServiceFailureTranslator.ToClientException(cause);
     }
 
+    private static SearchOptions ToOptions(RankedSearchChoice choice)
+    {
+        return new SearchOptions
+        {
+            GameMode = ToSearchGameMode(choice.GameMode),
+            ClockMinutes = choice.ClockMinutes,
+        };
+    }
+
+    private static SearchGameMode ToSearchGameMode(RankedGameMode gameMode)
+    {
+        switch (gameMode)
+        {
+            case RankedGameMode.Classic:
+                return SearchGameMode.Classic;
+            case RankedGameMode.FourPlayers:
+                return SearchGameMode.FourPlayers;
+            case RankedGameMode.Quick:
+                return SearchGameMode.Quick;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported ranked game mode.");
+        }
+    }
+
     private static SearchRejection ToRejection(SearchRejectionReason reason)
     {
         switch (reason)
@@ -107,6 +133,8 @@ public sealed class MatchmakingClient : IMatchmakingClient
                 return SearchRejection.InRoom;
             case SearchRejectionReason.GuestAccount:
                 return SearchRejection.GuestAccount;
+            case SearchRejectionReason.InvalidOptions:
+                return SearchRejection.InvalidChoice;
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search rejection reason.");
         }

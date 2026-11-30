@@ -6,12 +6,16 @@ namespace Bastion.Server.Application.Matchmaking;
 
 public sealed record MatchPairing
 {
-    public MatchPairing(IReadOnlyList<MatchSearch> players)
+    public MatchPairing(SearchChoice choice, IReadOnlyList<MatchSearch> players)
     {
+        ArgumentNullException.ThrowIfNull(choice);
         ArgumentNullException.ThrowIfNull(players);
 
+        Choice = choice;
         Players = players;
     }
+
+    public SearchChoice Choice { get; }
 
     public IReadOnlyList<MatchSearch> Players { get; }
 }

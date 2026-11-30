@@ -40,6 +40,7 @@ public sealed class TestFriendsPanelViewModel
         _localServices = new LocalServiceSet(languages, _clipboard, timeProvider)
         {
             PhotoTools = PhotoToolsSampleFactory.Create(),
+            SearchChoices = new FakeSearchChoiceStore(),
         };
     }
 

@@ -4,6 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking;
 using Bastion.Client.Platform;
 using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Scene;
 using Bastion.Client.Theme;
@@ -64,6 +65,7 @@ public sealed class BastionGame : Game
         var localServices = new LocalServiceSet(languages, clipboard, TimeProvider.System)
         {
             PhotoTools = photoTools,
+            SearchChoices = new SearchChoiceStore(),
         };
         var screenHost = new ScreenHost(GumService.Default.Root, GumService.Default.ModalRoot);
         _screenNavigator = new Navigator(_serverConnection, localServices, screenHost);

@@ -1,6 +1,8 @@
 using System;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.Notifications;
+using Bastion.Domain.GameModes;
+using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
@@ -30,6 +32,14 @@ public static class MatchmakingTranslator
             Reason = SearchRejectionReason.GuestAccount,
         };
         return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static SearchChoice ToSearchChoice(SearchOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        GameModeCode gameModeCode = ToGameModeCode(options.GameMode);
+        return new SearchChoice(gameModeCode, options.ClockMinutes);
     }
 
     public static MatchFoundNotification ToMatchFoundNotification(CreatedMatch createdMatch, DateTime now)
@@ -81,8 +91,25 @@ public static class MatchmakingTranslator
                 return SearchRejectionReason.UnfinishedMatch;
             case SearchRejection.InRoom:
                 return SearchRejectionReason.InRoom;
+            case SearchRejection.InvalidChoice:
+                return SearchRejectionReason.InvalidOptions;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection.");
+        }
+    }
+
+    private static GameModeCode ToGameModeCode(SearchGameMode gameMode)
+    {
+        switch (gameMode)
+        {
+            case SearchGameMode.Classic:
+                return GameModeCode.Classic;
+            case SearchGameMode.FourPlayers:
+                return GameModeCode.FourPlayers;
+            case SearchGameMode.Quick:
+                return GameModeCode.Quick;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported search game mode.");
         }
     }
 

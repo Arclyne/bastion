@@ -16,4 +16,7 @@ public enum SearchRejectionReason
 
     [EnumMember]
     GuestAccount,
+
+    [EnumMember]
+    InvalidOptions,
 }

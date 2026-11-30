@@ -34,7 +34,7 @@ public sealed class TestProfileQueryService
     private const byte SecondPosition = 2;
     private const byte ClassicGameModeId = 1;
     private const byte QuickGameModeId = 3;
-    private const short FinalEloRating = 1016;
+    private const short EloChange = 16;
     private const int OneMatchWon = 1;
     private const int TwoRecords = 2;
 
@@ -130,7 +130,7 @@ public sealed class TestProfileQueryService
     {
         Account account = AddActiveAccount();
         var quickStatistic = ModeStatistic.StartFor(account.AccountId, QuickGameModeId);
-        quickStatistic.RecordMatch(ParticipationResult.Won, FinalEloRating, _now);
+        quickStatistic.RecordMatch(ParticipationResult.Won, EloChange, _now);
         _unitOfWork.ModeStatisticRepository.Add(quickStatistic);
         AddViewer();
 

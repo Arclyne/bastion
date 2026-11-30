@@ -45,6 +45,11 @@ public sealed class TestMatch
     private const string FourPlayerGoalSquare = "e9";
     private const int NoActivePlayers = 0;
     private const int NoClockLeft = 0;
+    private const short EvenFourPlayerElo = 1500;
+    private const short StrongFourPlayerElo = 1600;
+    private const short WeakFourPlayerElo = 1400;
+    private const short FirstPlaceFinalElo = 1516;
+    private const short LastPlaceFinalElo = 1484;
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new DateTime(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
@@ -825,6 +830,38 @@ public sealed class TestMatch
     }
 
     [Fact]
+    public void CanBeRated_RankedFourPlayerMatchFinished_ReturnsTrue()
+    {
+        Match match = StartFinishedRankedFourPlayerMatch();
+
+        Assert.True(match.CanBeRated());
+    }
+
+    [Fact]
+    public void Rate_RankedFourPlayerMatch_RatesEachPlayerAgainstTheOtherThree()
+    {
+        Match match = StartFinishedRankedFourPlayerMatch();
+        short?[] expectedFinalElos = { FirstPlaceFinalElo, StrongFourPlayerElo, WeakFourPlayerElo, LastPlaceFinalElo };
+
+        match.Rate();
+
+        int[] accountIdsByPlacement = { FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId };
+        IEnumerable<short?> finalElos = accountIdsByPlacement.Select(
+            accountId => match.GetParticipation(accountId).FinalElo);
+        Assert.Equal(expectedFinalElos, finalElos);
+    }
+
+    [Fact]
+    public void PreviewAbandonment_RankedFourPlayerMatchGoingOn_PredictsLeaverFinalElo()
+    {
+        Match match = StartRankedFourPlayerMatch();
+
+        AbandonmentPreview preview = match.PreviewAbandonment(FourthAccountId, _endedAt);
+
+        Assert.Equal(LastPlaceFinalElo, preview.FinalElo);
+    }
+
+    [Fact]
     public void Rate_MatchInProgress_ThrowsInvalidOperationException()
     {
         Match match = StartClassicMatch();
@@ -1303,6 +1340,29 @@ public sealed class TestMatch
     {
         Match match = StartFourPlayerMatch();
         match.Abandon(FirstAccountId, _endedAt);
+        return match;
+    }
+
+    private static Match StartRankedFourPlayerMatch()
+    {
+        GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        var format = new MatchFormat(fourPlayerMode, ClockMinutes);
+        MatchEntrant[] entrants =
+        {
+            new MatchEntrant(FirstAccountId, EvenFourPlayerElo),
+            new MatchEntrant(SecondAccountId, StrongFourPlayerElo),
+            new MatchEntrant(ThirdAccountId, WeakFourPlayerElo),
+            new MatchEntrant(FourthAccountId, EvenFourPlayerElo),
+        };
+        return Match.StartRanked(format, entrants, _startedAt);
+    }
+
+    private static Match StartFinishedRankedFourPlayerMatch()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(FourthAccountId, _endedAt);
+        match.Abandon(ThirdAccountId, _endedAt);
+        match.Abandon(SecondAccountId, _endedAt);
         return match;
     }
 

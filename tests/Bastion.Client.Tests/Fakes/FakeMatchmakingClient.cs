@@ -21,6 +21,8 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public IReadOnlyList<FoundMatchParticipant>? ParticipantsFoundDuringStart { get; set; }
 
+    public RankedSearchChoice? StartedChoice { get; private set; }
+
     public int CancelSearchCount { get; private set; }
 
     public int ConfirmPresenceCount { get; private set; }
@@ -33,8 +35,9 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public event EventHandler? Disconnected;
 
-    public void StartSearch(string sessionToken)
+    public void StartSearch(string sessionToken, RankedSearchChoice choice)
     {
+        StartedChoice = choice;
         if (StartSearchFailure is not null)
         {
             throw StartSearchFailure;
