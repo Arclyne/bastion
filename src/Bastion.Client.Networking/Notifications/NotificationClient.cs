@@ -106,6 +106,12 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         remove => _notificationCallback.DrawOfferExpired -= value;
     }
 
+    public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied
+    {
+        add => _notificationCallback.SanctionApplied += value;
+        remove => _notificationCallback.SanctionApplied -= value;
+    }
+
     public event EventHandler<MatchFoundEventArgs>? MatchFound
     {
         add => _notificationCallback.MatchFound += value;

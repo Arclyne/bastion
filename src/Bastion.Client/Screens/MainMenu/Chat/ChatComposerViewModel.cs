@@ -55,7 +55,7 @@ public abstract class ChatComposerViewModel : ViewModel
     public string StatusText
     {
         get => Get<string>();
-        private set => Set(value);
+        protected set => Set(value);
     }
 
     [DependsOn(nameof(StatusText))]

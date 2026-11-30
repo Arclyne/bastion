@@ -75,6 +75,18 @@
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Tu cuenta está suspendida y no puede iniciar sesión por ahora.</value>
   </data>
+  <data name="SanctionSuspendedTitle" xml:space="preserve">
+    <value>Tu cuenta fue suspendida</value>
+  </data>
+  <data name="SanctionSuspendedUntilFormat" xml:space="preserve">
+    <value>Varios jugadores te reportaron. Podrás volver a iniciar sesión el {0}.</value>
+  </data>
+  <data name="SanctionBannedTitle" xml:space="preserve">
+    <value>Tu cuenta fue bloqueada</value>
+  </data>
+  <data name="SanctionBannedMessage" xml:space="preserve">
+    <value>Varios jugadores te volvieron a reportar después de sanciones anteriores. Esta cuenta ya no puede iniciar sesión.</value>
+  </data>
   <data name="DialogServerUnreachableTitle" xml:space="preserve">
     <value>No pudimos conectar con el servidor</value>
   </data>

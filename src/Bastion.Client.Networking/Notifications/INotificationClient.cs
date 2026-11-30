@@ -50,6 +50,8 @@ public interface INotificationClient
 
     event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
 
+    event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
+
     event EventHandler? Disconnected;
 
     void Connect(string sessionToken);

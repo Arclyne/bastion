@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Networking;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.Chat;
@@ -30,6 +32,7 @@ public sealed class Navigator : INavigator, IDisposable
     private readonly LocalServiceSet _localServices;
     private readonly IScreenHost _screenHost;
     private readonly List<IDisposable> _screenViewModels;
+    private readonly SynchronizationContext? _uiContext;
     private ScreenView? _currentScreen;
     private LoggedInSession? _loggedInSession;
     private JoinedMatch? _joinedMatch;
@@ -47,6 +50,8 @@ public sealed class Navigator : INavigator, IDisposable
         _localServices = localServices;
         _screenHost = screenHost;
         _screenViewModels = [];
+        _uiContext = SynchronizationContext.Current;
+        _connection.Notifications.SanctionApplied += HandleSanctionApplied;
     }
 
     public MatchViewModel? ShownMatch { get; private set; }
@@ -118,6 +123,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     public void Dispose()
     {
+        _connection.Notifications.SanctionApplied -= HandleSanctionApplied;
         DisposeViewModelsExcept(Array.Empty<IDisposable>());
     }
 
@@ -236,6 +242,30 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
         ShowLogin();
+    }
+
+    private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
+    {
+        if (e.Reach != SanctionReach.Account)
+        {
+            return;
+        }
+
+        Action endSanctionedSession = () => EndSanctionedSession(e);
+        UiThread.Run(_uiContext, endSanctionedSession);
+    }
+
+    private void EndSanctionedSession(SanctionAppliedEventArgs sanction)
+    {
+        if (_loggedInSession is null)
+        {
+            return;
+        }
+
+        _loggedInSession = null;
+        _connection.Notifications.Disconnect();
+        LoginViewModel loginViewModel = OpenLogin();
+        loginViewModel.ShowSanction(sanction, _localServices.TimeProvider);
     }
 
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)

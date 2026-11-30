@@ -50,7 +50,8 @@ public sealed class TestMatchAbandonmentService
     public TestMatchAbandonmentService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, matchCloser);
+        var followUp = new MatchAbandonmentFollowUp(matchCloser, new MatchGate(_closureStore));
+        _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, followUp);
     }
 
     [Fact]
@@ -226,6 +227,61 @@ public sealed class TestMatchAbandonmentService
     }
 
     [Fact]
+    public void AbandonForSanction_TwoPlayers_SanctionedPlayerLoses()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        MatchClosure savedClosure = _matchRepository.ClosuresSavedWithoutMove.Single();
+        Participation sanctioned = savedClosure.Match.GetParticipation(AbandoningAccountId);
+        Assert.Equal(ParticipationResult.Lost, sanctioned.Result);
+    }
+
+    [Fact]
+    public void AbandonForSanction_TwoPlayers_NotifiesAbandonmentAsEndReason()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Abandonment, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonForSanction_FourPlayers_KeepsTheMatchGoing()
+    {
+        AddFourPlayerMatch();
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = FourPlayerMatchId;
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Single(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void AbandonForSanction_NoMatch_NotifiesNobody()
+    {
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Empty(_matchEndNotifier.NotifiedMatchEnds);
+    }
+
+    [Fact]
+    public void AbandonForSanction_AlreadyLeft_SavesNothingMore()
+    {
+        AddFourPlayerMatch();
+        _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
+        _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = FourPlayerMatchId;
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Single(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
     public void PreviewAbandonment_RankedMatch_PredictsLeaverFinalElo()
     {
         AddAbandoningPlayerWithTwoPlayerMatch();
@@ -299,6 +355,12 @@ public sealed class TestMatchAbandonmentService
     {
         _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
         AddTwoPlayerMatch();
+    }
+
+    private void AddSanctionedPlayerWithTwoPlayerMatch()
+    {
+        AddTwoPlayerMatch();
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = MatchId;
     }
 
     private void AddTwoPlayerMatch()

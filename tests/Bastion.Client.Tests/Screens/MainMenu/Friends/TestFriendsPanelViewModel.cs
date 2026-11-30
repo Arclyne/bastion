@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
@@ -128,6 +130,39 @@ public sealed class TestFriendsPanelViewModel
         await viewModel.LoadAll();
 
         Assert.Equal(expectedLoads, (_friends.ListCount, _friends.RequestsCount, _conversations.ListCount));
+    }
+
+    [Fact]
+    public void SanctionApplied_ChatSanction_MutesTheLobbyChat()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Chat, _now.UtcDateTime.AddDays(1));
+
+        _notifications.RaiseSanctionApplied(sanction);
+
+        Assert.True(viewModel.Chat.LobbyChat.IsMuted);
+    }
+
+    [Fact]
+    public void SanctionApplied_ChatSanction_MutesThePrivateConversation()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Chat, _now.UtcDateTime.AddDays(1));
+
+        _notifications.RaiseSanctionApplied(sanction);
+
+        Assert.True(viewModel.Chat.PrivateConversation.IsMuted);
+    }
+
+    [Fact]
+    public void SanctionApplied_AccountSanction_LeavesTheChatAsItWas()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _now.UtcDateTime.AddDays(7));
+
+        _notifications.RaiseSanctionApplied(sanction);
+
+        Assert.False(viewModel.Chat.LobbyChat.IsMuted);
     }
 
     private FriendsPanelViewModel CreateViewModel()

@@ -22,6 +22,8 @@ public sealed class FakeChatClient : IChatClient
 
     public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
 
+    public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
+
     public DateTime SendLobbyChatMessage(string sessionToken, string text)
     {
         if (LobbyChatSendFailure is not null)
@@ -54,6 +56,11 @@ public sealed class FakeChatClient : IChatClient
     public bool HasMatchChatSubscribers()
     {
         return MatchChatMessageReceived is not null;
+    }
+
+    public void RaiseSanctionApplied(SanctionAppliedEventArgs e)
+    {
+        SanctionApplied?.Invoke(this, e);
     }
 
     public void RaiseMatchChatMessageReceived(int matchId, ChatMessage message)

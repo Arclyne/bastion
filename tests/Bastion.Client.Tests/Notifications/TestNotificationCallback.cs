@@ -5,6 +5,7 @@ using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Notifications;
@@ -59,6 +60,41 @@ public sealed class TestNotificationCallback
     private PrivateMessageReceivedEventArgs? _privateMessage;
     private RoomUpdatedEventArgs? _roomUpdated;
     private RoomClosedEventArgs? _roomClosed;
+    private SanctionAppliedEventArgs? _sanctionApplied;
+
+    [Theory]
+    [InlineData(SanctionAppliedScope.Chat, SanctionReach.Chat)]
+    [InlineData(SanctionAppliedScope.Account, SanctionReach.Account)]
+    public void ReceiveNotification_SanctionApplied_RaisesReach(SanctionAppliedScope scope, SanctionReach expectedReach)
+    {
+        _notificationCallback.SanctionApplied += HandleSanctionApplied;
+        var notification = new SanctionAppliedNotification
+        {
+            Scope = scope,
+            EndsAt = _sentAt,
+            OccurredAt = _sentAt,
+        };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedReach, _sanctionApplied?.Reach);
+    }
+
+    [Fact]
+    public void ReceiveNotification_SanctionApplied_RaisesEnd()
+    {
+        _notificationCallback.SanctionApplied += HandleSanctionApplied;
+        var notification = new SanctionAppliedNotification
+        {
+            Scope = SanctionAppliedScope.Account,
+            EndsAt = _sentAt,
+            OccurredAt = _sentAt,
+        };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(_sentAt, _sanctionApplied?.EndsAt);
+    }
 
     [Fact]
     public void ReceiveNotification_FriendRequest_RaisesRequesterNickname()
@@ -524,5 +560,10 @@ public sealed class TestNotificationCallback
 
     private sealed class UnknownNotification : Notification
     {
+    }
+
+    private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
+    {
+        _sanctionApplied = e;
     }
 }

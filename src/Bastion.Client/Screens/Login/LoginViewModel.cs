@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.Registration;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
@@ -257,6 +259,22 @@ public sealed class LoginViewModel : ViewModel
 
         Identifier = identifier;
         ShowNotice(NoticeTone.Success, string.Empty, Strings.LoginAccountVerified);
+    }
+
+    public void ShowSanction(SanctionAppliedEventArgs sanction, TimeProvider timeProvider)
+    {
+        ArgumentNullException.ThrowIfNull(sanction);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (sanction.EndsAt is not DateTime endsAt)
+        {
+            ShowNotice(NoticeTone.Error, Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
+            return;
+        }
+
+        string localEnd = ChatTimeText.FormatMoment(endsAt, timeProvider);
+        string message = FormatWithCurrentCulture(Strings.SanctionSuspendedUntilFormat, localEnd);
+        ShowNotice(NoticeTone.Error, Strings.SanctionSuspendedTitle, message);
     }
 
     public void CloseDialog()

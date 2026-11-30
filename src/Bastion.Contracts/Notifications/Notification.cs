@@ -27,6 +27,7 @@ namespace Bastion.Contracts.Notifications;
 [KnownType(typeof(DrawOfferExpiredNotification))]
 [KnownType(typeof(RoomInvitationNotification))]
 [KnownType(typeof(RoomInvitationEndedNotification))]
+[KnownType(typeof(SanctionAppliedNotification))]
 public abstract class Notification
 {
     [DataMember]

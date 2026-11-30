@@ -1255,6 +1255,42 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your account was suspended.
+        /// </summary>
+        internal static string SanctionSuspendedTitle {
+            get {
+                return ResourceManager.GetString("SanctionSuspendedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Several players reported you. You can sign in again on {0}..
+        /// </summary>
+        internal static string SanctionSuspendedUntilFormat {
+            get {
+                return ResourceManager.GetString("SanctionSuspendedUntilFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account was banned.
+        /// </summary>
+        internal static string SanctionBannedTitle {
+            get {
+                return ResourceManager.GetString("SanctionBannedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Several players reported you again after earlier sanctions. This account can no longer sign in..
+        /// </summary>
+        internal static string SanctionBannedMessage {
+            get {
+                return ResourceManager.GetString("SanctionBannedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Log in.
         /// </summary>
         internal static string LoginButton {
