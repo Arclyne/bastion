@@ -12,10 +12,13 @@ public sealed class ChatMessageRowViewModel : MessageRowViewModel
         ArgumentNullException.ThrowIfNull(message);
 
         IsOwn = message.Author.IsOwn;
+        AuthorNickname = message.Author.Nickname;
         Text = message.Text;
         AuthorText = IsOwn ? Strings.ChatOwnAuthor : PlayerNameText.Show(message.Author.Nickname);
         ShowSentTime(message.SentAt);
     }
+
+    public string AuthorNickname { get; }
 
     public string AuthorText { get; }
 

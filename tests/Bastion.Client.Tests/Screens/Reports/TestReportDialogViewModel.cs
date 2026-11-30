@@ -50,6 +50,26 @@ public sealed class TestReportDialogViewModel
     }
 
     [Fact]
+    public void OpenFromLobbyChat_AnyPlayer_NamesTheLobbyChatAsOrigin()
+    {
+        ReportDialogViewModel dialog = CreateDialog(isGuest: false);
+
+        dialog.OpenFromLobbyChat(ReportedNickname);
+
+        Assert.Equal(Strings.ReportFromLobbyChat, dialog.OriginText);
+    }
+
+    [Fact]
+    public void OpenFromLobbyChat_GuestSession_StaysClosed()
+    {
+        ReportDialogViewModel dialog = CreateDialog(isGuest: true);
+
+        dialog.OpenFromLobbyChat(ReportedNickname);
+
+        Assert.False(dialog.IsOpen);
+    }
+
+    [Fact]
     public void OpenFromFriends_AnyPlayer_SaysThereIsNoEvidence()
     {
         ReportDialogViewModel dialog = CreateDialog(isGuest: false);

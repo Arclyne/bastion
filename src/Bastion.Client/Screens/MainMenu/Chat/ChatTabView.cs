@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Screens.Reports;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 
@@ -6,7 +7,7 @@ namespace Bastion.Client.Screens.MainMenu.Chat;
 
 public sealed class ChatTabView : Panel
 {
-    public ChatTabView(ChatTabViewModel chatTab)
+    public ChatTabView(ChatTabViewModel chatTab, ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(chatTab);
 
@@ -16,7 +17,7 @@ public sealed class ChatTabView : Panel
 
         var chatChannelListView = new ChatChannelListView(chatTab);
         chatChannelListView.SetBinding(nameof(IsVisible), nameof(ChatTabViewModel.IsListVisible));
-        var lobbyChatView = new LobbyChatView(chatTab.LobbyChat);
+        var lobbyChatView = new LobbyChatView(chatTab.LobbyChat, reportDialog);
         var privateConversationView = new PrivateConversationView(chatTab.PrivateConversation);
         Panel globalPanePanel = ViewFactory.CreateToggledContainer(
             lobbyChatView,
