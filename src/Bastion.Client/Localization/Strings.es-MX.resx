@@ -1872,6 +1872,9 @@
   <data name="ReportChooseReason" xml:space="preserve">
     <value>Elige un motivo.</value>
   </data>
+  <data name="ReportDescriptionPlaceholder" xml:space="preserve">
+    <value>Cuéntanos qué pasó (opcional)</value>
+  </data>
   <data name="ReportDescriptionTooLongFormat" xml:space="preserve">
     <value>Máximo {0} caracteres.</value>
   </data>
