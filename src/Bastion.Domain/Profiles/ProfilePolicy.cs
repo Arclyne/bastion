@@ -10,6 +10,7 @@ public static class ProfilePolicy
     public const byte FirstLinkPosition = 1;
     public const byte MaximumLinkCount = 4;
     public const int MaximumLinkLength = 500;
+    public const int RecentSharedMatchCount = 5;
 
     private const char HostLabelSeparator = '.';
 

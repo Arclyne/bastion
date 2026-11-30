@@ -176,7 +176,13 @@ public sealed class Navigator : INavigator, IDisposable
         settingsViewModel.SessionEnded += HandleSessionExpired;
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
-        var playerCardViewModel = new PlayerCardViewModel(session, _connection.Profiles, settingsViewModel.ProfileEdit);
+        var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends);
+        playerCardActions.ChallengeRequested += HandleChallengeRequested;
+        var playerCardViewModel = new PlayerCardViewModel(
+            session,
+            _connection.Profiles,
+            settingsViewModel.ProfileEdit,
+            playerCardActions);
         playerCardViewModel.SessionEnded += HandleSessionExpired;
         var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
         matchHistoryViewModel.SessionExpired += HandleSessionExpired;

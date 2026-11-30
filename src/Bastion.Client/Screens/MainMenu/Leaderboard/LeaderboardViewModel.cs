@@ -12,6 +12,8 @@ using Bastion.Client.Networking.Sessions;
 using Gum.Mvvm;
 using log4net;
 
+using Bastion.Client.Screens.MainMenu.Profile;
+
 namespace Bastion.Client.Screens.MainMenu.Leaderboard;
 
 public sealed class LeaderboardViewModel : ViewModel
@@ -185,6 +187,16 @@ public sealed class LeaderboardViewModel : ViewModel
     public bool HasNoSearchResults => NoSearchResultsText.Length > 0;
 
     public event EventHandler? SessionExpired;
+
+    public event EventHandler<ProfileRequestedEventArgs>? ProfileRequested;
+
+    public void RequestProfile(LeaderboardRowViewModel row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        var profileRequest = new ProfileRequestedEventArgs(row.Nickname);
+        ProfileRequested?.Invoke(this, profileRequest);
+    }
 
     public Task Open()
     {

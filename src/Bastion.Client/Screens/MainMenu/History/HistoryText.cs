@@ -81,7 +81,7 @@ public static class HistoryText
         return string.Format(CultureInfo.CurrentCulture, Strings.MatchHistoryEloFormat, signedChange);
     }
 
-    private static string DescribeMode(RankingGameMode gameMode)
+    public static string DescribeMode(RankingGameMode gameMode)
     {
         switch (gameMode)
         {
@@ -96,7 +96,7 @@ public static class HistoryText
         }
     }
 
-    private static string DescribeEnd(EndedMatchReason endReason)
+    public static string DescribeEnd(EndedMatchReason endReason)
     {
         switch (endReason)
         {

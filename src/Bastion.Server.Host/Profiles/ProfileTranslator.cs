@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Profiles;
+using Bastion.Domain.Matches;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Friends;
+using Bastion.Server.Host.Matches;
 using CoreWCF;
 
 namespace Bastion.Server.Host.Profiles;
@@ -82,6 +84,10 @@ public static class ProfileTranslator
         string[] links = ContractArray.ConvertAll(profile.Showcase.Links, CopyLink);
         ProfileModeRecord[] modeRecords = ContractArray.ConvertAll(profile.Showcase.ModeRecords, ToProfileModeRecord);
         PlayerRelationship relationship = FriendshipTranslator.ToRelationship(profile.Relationship);
+        HeadToHeadScore score = profile.SharedRecord.Score;
+        SharedMatchEntry[] sharedMatches = ContractArray.ConvertAll(
+            profile.SharedRecord.RecentMatches,
+            ToSharedMatchEntry);
         var card = new PlayerProfileCard
         {
             Nickname = profile.Owner.Nickname,
@@ -91,6 +97,11 @@ public static class ProfileTranslator
             Links = links,
             ModeRecords = modeRecords,
             Relationship = relationship,
+            FriendCode = profile.Owner.FriendCode,
+            ViewerWins = score.FirstPlayerWins,
+            ShownPlayerWins = score.SecondPlayerWins,
+            Draws = score.Draws,
+            SharedMatches = sharedMatches,
         };
         return card;
     }
@@ -138,6 +149,32 @@ public static class ProfileTranslator
             MatchesWon = modeRecord.Statistic.MatchesWon,
             MatchesLost = modeRecord.Statistic.MatchesLost,
         };
+    }
+
+    private static SharedMatchEntry ToSharedMatchEntry(SharedMatchSummary summary)
+    {
+        return new SharedMatchEntry
+        {
+            GameMode = GameModeTranslator.ToLeaderboardGameMode(summary.GameModeCode),
+            EndReason = MatchTranslator.ToContractEndReason(summary.EndReason),
+            EndedAt = summary.EndedAt,
+            Result = ToHeadToHeadResult(summary.Outcome),
+        };
+    }
+
+    private static HeadToHeadResult ToHeadToHeadResult(HeadToHeadOutcome outcome)
+    {
+        switch (outcome)
+        {
+            case HeadToHeadOutcome.FirstPlayerWon:
+                return HeadToHeadResult.ViewerWon;
+            case HeadToHeadOutcome.SecondPlayerWon:
+                return HeadToHeadResult.ShownPlayerWon;
+            case HeadToHeadOutcome.Draw:
+                return HeadToHeadResult.Draw;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported head-to-head outcome.");
+        }
     }
 
     private static ProfileRejectionReason ToReason(ProfileRejection rejection)

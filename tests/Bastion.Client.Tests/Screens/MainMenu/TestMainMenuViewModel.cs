@@ -225,7 +225,8 @@ public sealed class TestMainMenuViewModel : IDisposable
         };
         var settings = new SettingsViewModel(session, settingsServices);
         var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
-        var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit);
+        var playerCardActions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
+        var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit, playerCardActions);
         var matchHistoryClient = new FakeMatchHistoryClient();
         var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
         var reportDialog = new ReportDialogViewModel(session, new FakeReportClient());

@@ -18,10 +18,16 @@ public sealed class LeaderboardRowView : Panel
     private const float AvatarRingWidth = 1.5f;
     private const float ContentSpacing = 10;
 
-    public LeaderboardRowView(LeaderboardRowViewModel row)
+    private readonly LeaderboardViewModel _leaderboard;
+    private readonly LeaderboardRowViewModel _row;
+
+    public LeaderboardRowView(LeaderboardViewModel leaderboard, LeaderboardRowViewModel row)
     {
+        ArgumentNullException.ThrowIfNull(leaderboard);
         ArgumentNullException.ThrowIfNull(row);
 
+        _leaderboard = leaderboard;
+        _row = row;
         Width = RowWidth;
         WidthUnits = DimensionUnitType.Absolute;
         Height = RowHeight;
@@ -45,13 +51,17 @@ public sealed class LeaderboardRowView : Panel
         contentStackPanel.Anchor(Gum.Wireframe.Anchor.Left);
         contentStackPanel.X = PanelMetrics.RowContentPaddingX;
         Label eloLabel = CreateElo(row);
+        Button profileButton = CreateProfileButton();
         AddChild(contentStackPanel);
         AddChild(eloLabel);
+        AddChild(profileButton);
     }
 
-    public static VisualTemplate CreateTemplate()
+    public static VisualTemplate CreateTemplate(LeaderboardViewModel leaderboard)
     {
-        return new VisualTemplate(CreateVisual);
+        ArgumentNullException.ThrowIfNull(leaderboard);
+
+        return new VisualTemplate(item => CreateVisual(leaderboard, item));
     }
 
     private void AddOwnBackground()
@@ -99,10 +109,23 @@ public sealed class LeaderboardRowView : Panel
         return eloLabel;
     }
 
-    private static GraphicalUiElement CreateVisual(object? item)
+    private static GraphicalUiElement CreateVisual(LeaderboardViewModel leaderboard, object? item)
     {
         LeaderboardRowViewModel row = ViewFactory.RequireRow<LeaderboardRowViewModel>(item);
-        var leaderboardRowView = new LeaderboardRowView(row);
+        var leaderboardRowView = new LeaderboardRowView(leaderboard, row);
         return leaderboardRowView.Visual;
+    }
+
+    private Button CreateProfileButton()
+    {
+        Button profileButton = ViewFactory.CreateUntranslatedButton(string.Empty, RowWidth, RowHeight);
+        ShapeFactory.HideDefaultParts(profileButton);
+        profileButton.Click += HandleProfileClick;
+        return profileButton;
+    }
+
+    private void HandleProfileClick(object? sender, EventArgs e)
+    {
+        _leaderboard.RequestProfile(_row);
     }
 }

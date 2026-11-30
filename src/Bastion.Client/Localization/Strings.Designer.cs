@@ -5540,5 +5540,94 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("ReportRivalFormat", resourceCulture);
             }
         }
+        /// <summary>
+        ///   Looks up a localized string similar to Head to head.
+        /// </summary>
+        internal static string PlayerCardScoreTitle {
+            get {
+                return ResourceManager.GetString("PlayerCardScoreTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You {0} · Draws {1} · {3} {2}.
+        /// </summary>
+        internal static string PlayerCardScoreFormat {
+            get {
+                return ResourceManager.GetString("PlayerCardScoreFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest matches together.
+        /// </summary>
+        internal static string PlayerCardSharedMatchesTitle {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You have not played together yet..
+        /// </summary>
+        internal static string PlayerCardNoSharedMatches {
+            get {
+                return ResourceManager.GetString("PlayerCardNoSharedMatches", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You won.
+        /// </summary>
+        internal static string PlayerCardSharedMatchViewerWon {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchViewerWon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} won.
+        /// </summary>
+        internal static string PlayerCardSharedMatchShownWonFormat {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchShownWonFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Draw.
+        /// </summary>
+        internal static string PlayerCardSharedMatchDraw {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchDraw", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} · {1} · {2}.
+        /// </summary>
+        internal static string PlayerCardSharedMatchDetailFormat {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchDetailFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The action could not be completed. Try again..
+        /// </summary>
+        internal static string PlayerCardActionFailure {
+            get {
+                return ResourceManager.GetString("PlayerCardActionFailure", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to From their profile.
+        /// </summary>
+        internal static string ReportFromProfile {
+            get {
+                return ResourceManager.GetString("ReportFromProfile", resourceCulture);
+            }
+        }
     }
 }

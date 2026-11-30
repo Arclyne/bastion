@@ -30,6 +30,26 @@ public sealed class TestFriendActionsViewModel
     }
 
     [Fact]
+    public void RequestProfile_OpenMenu_RaisesTheProfileOfThatFriend()
+    {
+        OpenMenuFor(FriendPresence.Connected);
+        string requestedNickname = string.Empty;
+        _actions.ProfileRequested += (_, e) => requestedNickname = e.Nickname;
+
+        _actions.RequestProfile();
+
+        Assert.Equal(FriendNickname, requestedNickname);
+    }
+
+    [Fact]
+    public void OpenRemoval_Friend_OpensTheRemovalDialog()
+    {
+        _actions.OpenRemoval(_friend);
+
+        Assert.True(_actions.IsDialogOpen);
+    }
+
+    [Fact]
     public void RequestChallenge_ConnectedFriend_RaisesTheChallengeForThatFriend()
     {
         OpenMenuFor(FriendPresence.Connected);

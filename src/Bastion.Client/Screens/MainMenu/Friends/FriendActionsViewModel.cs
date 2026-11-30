@@ -6,6 +6,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Gum.Mvvm;
 using log4net;
 
@@ -93,6 +94,8 @@ public sealed class FriendActionsViewModel : ViewModel
 
     public event EventHandler<ChallengeRequestedEventArgs>? ChallengeRequested;
 
+    public event EventHandler<ProfileRequestedEventArgs>? ProfileRequested;
+
     public void OpenMenu(FriendRowViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -102,6 +105,22 @@ public sealed class FriendActionsViewModel : ViewModel
         IsFriendConnected = row.IsConnected;
         IsDialogOpen = false;
         IsMenuOpen = true;
+    }
+
+    public void OpenRemoval(PlayerTag friend)
+    {
+        ArgumentNullException.ThrowIfNull(friend);
+
+        _friendCode = friend.FriendCode;
+        Nickname = friend.Nickname;
+        AskRemoval();
+    }
+
+    public void RequestProfile()
+    {
+        IsMenuOpen = false;
+        var profileRequest = new ProfileRequestedEventArgs(Nickname);
+        ProfileRequested?.Invoke(this, profileRequest);
     }
 
     public void RequestMessage()

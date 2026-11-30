@@ -51,7 +51,9 @@ public interface IProfileService
 
     /// <summary>
     /// Reads the profile card of the player with the given nickname: the icon, the links, the record in each active
-    /// game mode and how the viewer is related to that player. A guest has no links and no records.
+    /// game mode and how the viewer is related to that player. A guest has no links and no records. The card of another
+    /// player also has the score between both over every finished match they played together, ranked or not, and the
+    /// most recent of those matches.
     /// </summary>
     /// <param name="sessionToken">The token of the viewer's open session.</param>
     /// <param name="nickname">The nickname of the player whose card is shown; it can be the viewer's own.</param>
