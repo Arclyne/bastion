@@ -459,25 +459,71 @@ public sealed class TestPrivateRoomService
     }
 
     [Fact]
-    public void LeaveRoom_Host_NotifiesMembersRoomClosed()
+    public void LeaveRoom_HostWithGuest_KeepsRoomOpen()
     {
         OpenHostRoomWithGuest();
 
         _privateRoomService.LeaveRoom(HostToken, _now);
 
-        NotifiedRoom closedRoom = _roomNotifier.ClosedRooms.Single();
-        Assert.Equal(HostAccountId, closedRoom.OriginAccountId);
+        Assert.Empty(_roomRepository.ClosedRoomIds);
     }
 
     [Fact]
-    public void LeaveRoom_Host_FreesGuest()
+    public void LeaveRoom_HostWithGuest_NotifiesGuestAsNewHost()
+    {
+        OpenHostRoomWithGuest();
+
+        _privateRoomService.LeaveRoom(HostToken, _now);
+
+        NotifiedRoom lastUpdate = _roomNotifier.UpdatedRooms.Last();
+        Assert.Equal(GuestAccountId, lastUpdate.Room.GetHost().AccountId);
+    }
+
+    [Fact]
+    public void LeaveRoom_HostWithGuest_KeepsGuestInRoom()
     {
         OpenHostRoomWithGuest();
 
         _privateRoomService.LeaveRoom(HostToken, _now);
 
         bool isGuestInRoom = _roomRegistry.IsInRoom(GuestAccountId);
-        Assert.False(isGuestInRoom);
+        Assert.True(isGuestInRoom);
+    }
+
+    [Fact]
+    public void LeaveRoom_HostWithGuest_FreesHost()
+    {
+        OpenHostRoomWithGuest();
+
+        _privateRoomService.LeaveRoom(HostToken, _now);
+
+        bool isHostInRoom = _roomRegistry.IsInRoom(HostAccountId);
+        Assert.False(isHostInRoom);
+    }
+
+    [Fact]
+    public void ChangeSettings_GuestAfterHostLeft_SavesSettingsOfRoom()
+    {
+        OpenHostRoomWithGuest();
+        _privateRoomService.LeaveRoom(HostToken, _now);
+        RequestedRoomSettings settings = CreateFewWallsSettings();
+
+        RoomSnapshot room = _privateRoomService.ChangeSettings(GuestToken, settings, _now);
+
+        Assert.Equal(FewWalls, room.Settings.WallsPerPlayer);
+    }
+
+    [Fact]
+    public void LeaveRoom_GuestAfterHostLeft_ClosesRoomInRepository()
+    {
+        RoomSnapshot openedRoom = OpenHostRoom();
+        JoinGuest();
+        _privateRoomService.LeaveRoom(HostToken, _now);
+        int[] expectedClosedRoomIds = { openedRoom.Identity.RoomId };
+
+        _privateRoomService.LeaveRoom(GuestToken, _now);
+
+        Assert.Equal(expectedClosedRoomIds, _roomRepository.ClosedRoomIds);
     }
 
     [Fact]

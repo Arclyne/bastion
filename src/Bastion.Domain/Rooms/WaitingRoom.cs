@@ -34,7 +34,7 @@ public sealed class WaitingRoom
 
     public RoomSettings Settings { get; private set; }
 
-    public int HostAccountId { get; }
+    public int HostAccountId { get; private set; }
 
     public IReadOnlyList<RoomMember> Members => _members;
 
@@ -191,6 +191,20 @@ public sealed class WaitingRoom
         {
             _members.Remove(member);
         }
+    }
+
+    public void PassHostToNextMember()
+    {
+        if (_members.Count <= 1)
+        {
+            throw new InvalidOperationException("The host is alone in the room and closes it instead.");
+        }
+
+        _members.Remove(GetMember(HostAccountId));
+        RoomMember nextHost = _members[FirstSeatIndex];
+        HostAccountId = nextHost.AccountId;
+        nextHost.SetReady(isReady: true);
+        _invitations.Clear();
     }
 
     public void Remove(int accountId)
