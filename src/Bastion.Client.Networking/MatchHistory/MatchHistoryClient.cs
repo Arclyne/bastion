@@ -37,15 +37,15 @@ public sealed class MatchHistoryClient : IMatchHistoryClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<MatchHistoryRejectedFault> rejected)
         {
@@ -53,6 +53,6 @@ public sealed class MatchHistoryClient : IMatchHistoryClient
             return new MatchHistoryRejectedException(rejection, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 }

@@ -240,7 +240,7 @@ public sealed class NotificationClient : INotificationClient, IDisposable
     {
         var communicationObject = (ICommunicationObject)channel;
         communicationObject.Abort();
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     private void HandleChannelFaulted(object? sender, EventArgs e)

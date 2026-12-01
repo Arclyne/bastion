@@ -88,11 +88,11 @@ public sealed class ProfileClient : IProfileClient
         }
         catch (CommunicationException ex)
         {
-            throw ProfileContractTranslator.ToClientException(ex);
+            throw ProfileContractTranslator.ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ProfileContractTranslator.ToClientException(ex);
+            throw ProfileContractTranslator.ToServiceCallException(ex);
         }
     }
 }

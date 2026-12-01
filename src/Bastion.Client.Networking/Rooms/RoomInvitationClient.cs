@@ -81,15 +81,15 @@ public sealed class RoomInvitationClient : IRoomInvitationClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<RoomInvitationRejectedFault> invitationRejected)
         {
@@ -106,6 +106,6 @@ public sealed class RoomInvitationClient : IRoomInvitationClient
             return new RoomRejectedException(rejection, retryDelay, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 }

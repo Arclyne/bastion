@@ -81,11 +81,11 @@ public sealed class AccountClient : IAccountClient
         }
         catch (CommunicationException ex)
         {
-            throw AccountContractTranslator.ToClientException(ex);
+            throw AccountContractTranslator.ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw AccountContractTranslator.ToClientException(ex);
+            throw AccountContractTranslator.ToServiceCallException(ex);
         }
     }
 

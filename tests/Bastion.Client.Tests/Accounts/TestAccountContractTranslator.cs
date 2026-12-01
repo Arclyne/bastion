@@ -19,35 +19,35 @@ public sealed class TestAccountContractTranslator
     [InlineData(TwoFactorRejectionReason.AlreadyEnabled, TwoFactorRejection.AlreadyEnabled)]
     [InlineData(TwoFactorRejectionReason.AlreadyDisabled, TwoFactorRejection.AlreadyDisabled)]
     [InlineData(TwoFactorRejectionReason.GuestAccount, TwoFactorRejection.GuestAccount)]
-    public void ToClientException_TwoFactorRejectedFault_MapsRejection(
+    public void ToServiceCallException_TwoFactorRejectedFault_MapsRejection(
         TwoFactorRejectionReason reason,
         TwoFactorRejection expected)
     {
         FaultException<TwoFactorRejectedFault> failure = CreateTwoFactorRejectedFault(reason);
 
-        Exception translated = AccountContractTranslator.ToClientException(failure);
+        Exception translated = AccountContractTranslator.ToServiceCallException(failure);
 
         var rejected = translated as TwoFactorRejectedException;
         Assert.Equal(expected, rejected?.Rejection);
     }
 
     [Fact]
-    public void ToClientException_UnknownTwoFactorReason_ThrowsArgumentOutOfRangeException()
+    public void ToServiceCallException_UnknownTwoFactorReason_ThrowsArgumentOutOfRangeException()
     {
         FaultException<TwoFactorRejectedFault> failure = CreateTwoFactorRejectedFault(UnknownReason);
 
-        Action translate = () => AccountContractTranslator.ToClientException(failure);
+        Action translate = () => AccountContractTranslator.ToServiceCallException(failure);
 
         Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
     [Fact]
-    public void ToClientException_GuestEntryRejectedFault_KeepsTheMinutesToWait()
+    public void ToServiceCallException_GuestEntryRejectedFault_KeepsTheMinutesToWait()
     {
         var fault = new GuestEntryRejectedFault { RetryAfterMinutes = RetryAfterMinutes };
         var failure = new FaultException<GuestEntryRejectedFault>(fault);
 
-        Exception translated = AccountContractTranslator.ToClientException(failure);
+        Exception translated = AccountContractTranslator.ToServiceCallException(failure);
 
         var rejected = translated as GuestEntryRejectedException;
         Assert.Equal(RetryAfterMinutes, rejected?.RetryAfterMinutes);

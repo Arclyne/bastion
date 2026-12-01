@@ -78,15 +78,15 @@ public sealed class MatchmakingClient : IMatchmakingClient
         }
         catch (CommunicationException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
         catch (TimeoutException ex)
         {
-            throw ToClientException(ex);
+            throw ToServiceCallException(ex);
         }
     }
 
-    private static Exception ToClientException(Exception cause)
+    private static Exception ToServiceCallException(Exception cause)
     {
         if (cause is FaultException<SearchRejectedFault> rejected)
         {
@@ -94,7 +94,7 @@ public sealed class MatchmakingClient : IMatchmakingClient
             return new SearchRejectedException(rejection, cause);
         }
 
-        return ServiceFailureTranslator.ToClientException(cause);
+        return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
     private static SearchOptions ToOptions(RankedSearchChoice choice)
