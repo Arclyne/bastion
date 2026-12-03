@@ -6,7 +6,8 @@ using Bastion.Server.Application.Sessions;
 namespace Bastion.Server.Application.Rooms;
 
 /// <summary>
-/// Opens private rooms, lets players join them with their code and keeps the members of each room up to date.
+/// Opens private rooms, lets players join them with their code, keeps the members of each room up to date
+/// and starts the private match when the host asks for it.
 /// </summary>
 public interface IPrivateRoomService
 {
@@ -84,6 +85,22 @@ public interface IPrivateRoomService
     /// The player is not hosting a room, or tried to kick themselves.
     /// </exception>
     RoomSnapshot KickPlayer(string sessionToken, string nickname, DateTime now);
+
+    /// <summary>
+    /// Creates the private match of the room hosted by the player of the session and tells every member,
+    /// as long as every seat is taken and every member is ready. The room leaves the server's memory.
+    /// </summary>
+    /// <param name="sessionToken">The token of the host's open session.</param>
+    /// <param name="now">The current UTC time, used as the start of the match.</param>
+    /// <returns>The identifier of the created match.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
+    /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="RoomRejectedException">The match cannot start; the rejection says why.</exception>
+    /// <exception cref="RoomRepositoryException">The match and the room could not be saved; the room stays open.</exception>
+    /// <exception cref="MatchRepositoryException">
+    /// The ratings of the members could not be read; the room stays open.
+    /// </exception>
+    int StartMatch(string sessionToken, DateTime now);
 
     /// <summary>
     /// Takes the player of the session out of their room. When the host leaves, the room closes.
