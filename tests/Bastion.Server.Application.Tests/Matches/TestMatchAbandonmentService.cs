@@ -50,8 +50,8 @@ public sealed class TestMatchAbandonmentService
     public TestMatchAbandonmentService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        var followUp = new MatchAbandonmentFollowUp(matchCloser, new MatchGate(_closureStore));
-        _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, followUp);
+        var matchGate = new MatchGate(_closureStore);
+        _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, matchCloser, matchGate);
     }
 
     [Fact]

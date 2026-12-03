@@ -38,8 +38,7 @@ public sealed class TestLoginService
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
         var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
-        var security = new AccountSecurity(_passwordHasher, tokenGenerator, twoFactorVerifier);
-        _loginService = new LoginService(_unitOfWork, security);
+        _loginService = new LoginService(_unitOfWork, _passwordHasher, tokenGenerator, twoFactorVerifier);
     }
 
     [Fact]

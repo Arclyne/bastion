@@ -29,15 +29,25 @@ public sealed class LoginService : ILoginService
         };
 
     private readonly IUnitOfWork _unitOfWork;
-    private readonly AccountSecurity _security;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly ISessionTokenGenerator _tokenGenerator;
+    private readonly ITwoFactorVerifier _twoFactorVerifier;
 
-    public LoginService(IUnitOfWork unitOfWork, AccountSecurity security)
+    public LoginService(
+        IUnitOfWork unitOfWork,
+        IPasswordHasher passwordHasher,
+        ISessionTokenGenerator tokenGenerator,
+        ITwoFactorVerifier twoFactorVerifier)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(tokenGenerator);
+        ArgumentNullException.ThrowIfNull(twoFactorVerifier);
 
         _unitOfWork = unitOfWork;
-        _security = security;
+        _passwordHasher = passwordHasher;
+        _tokenGenerator = tokenGenerator;
+        _twoFactorVerifier = twoFactorVerifier;
     }
 
     /// <inheritdoc/>
@@ -64,7 +74,7 @@ public sealed class LoginService : ILoginService
             throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
         }
 
-        if (!_security.PasswordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
+        if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
         {
             throw RejectPassword(account, attempt);
         }
@@ -83,7 +93,7 @@ public sealed class LoginService : ILoginService
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(connection);
 
-        Account account = _security.TwoFactorVerifier.Verify(answer, connection, now);
+        Account account = _twoFactorVerifier.Verify(answer, connection, now);
         account.RecordSuccessfulLogin();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
         return OpenSession(account, attempt);
@@ -95,7 +105,7 @@ public sealed class LoginService : ILoginService
         ArgumentNullException.ThrowIfNull(verificationToken);
         ArgumentNullException.ThrowIfNull(connection);
 
-        Lookup<VerificationCode> foundVerification = _security.TwoFactorVerifier.FindPending(verificationToken);
+        Lookup<VerificationCode> foundVerification = _twoFactorVerifier.FindPending(verificationToken);
         if (!foundVerification.IsFound)
         {
             return;
@@ -111,7 +121,7 @@ public sealed class LoginService : ILoginService
 
     private InvalidCredentialsException RejectUnknownAccount(string password, AccessAttempt attempt, int? accountId)
     {
-        _security.PasswordHasher.SimulatePasswordCheck(password);
+        _passwordHasher.SimulatePasswordCheck(password);
         RecordAccessLog(AccessLogResult.AccountNotFound, attempt, accountId);
         return new InvalidCredentialsException();
     }
@@ -189,7 +199,7 @@ public sealed class LoginService : ILoginService
     {
         if (account.IsTwoFactorEnabled)
         {
-            PendingVerification pendingVerification = _security.TwoFactorVerifier.Start(account, attempt.OccurredAt);
+            PendingVerification pendingVerification = _twoFactorVerifier.Start(account, attempt.OccurredAt);
             throw new TwoFactorRequiredException(pendingVerification);
         }
 
@@ -198,7 +208,7 @@ public sealed class LoginService : ILoginService
 
     private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt)
     {
-        GeneratedToken token = _security.TokenGenerator.Generate();
+        GeneratedToken token = _tokenGenerator.Generate();
         Session session = SessionFactory.Create(account.AccountId, token, attempt);
         _unitOfWork.Sessions.Add(session);
         RecordAccessLog(AccessLogResult.LoginSucceeded, attempt, account.AccountId);

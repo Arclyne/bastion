@@ -40,8 +40,8 @@ public sealed class TestTwoFactorSettingsService
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
         var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
-        var security = new AccountSecurity(passwordHasher, tokenGenerator, twoFactorVerifier);
-        _twoFactorSettingsService = new TwoFactorSettingsService(_unitOfWork, _sessionVerifier, security);
+        _twoFactorSettingsService = new TwoFactorSettingsService(
+            _unitOfWork, _sessionVerifier, passwordHasher, twoFactorVerifier);
     }
 
     [Fact]

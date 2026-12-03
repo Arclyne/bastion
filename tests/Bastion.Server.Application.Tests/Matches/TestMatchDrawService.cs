@@ -38,8 +38,7 @@ public sealed class TestMatchDrawService
     public TestMatchDrawService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        var followUp = new MatchDrawFollowUp(matchCloser, _drawNotifier);
-        _drawService = new MatchDrawService(_sessionVerifier, _matchRepository, followUp);
+        _drawService = new MatchDrawService(_sessionVerifier, _matchRepository, matchCloser, _drawNotifier);
         _sessionVerifier.Add(FirstToken, new ConnectedPlayer(FirstAccountId, "marta_muros"));
         _sessionVerifier.Add(SecondToken, new ConnectedPlayer(SecondAccountId, "pedro_peon"));
         _sessionVerifier.Add(OutsiderToken, new ConnectedPlayer(OutsiderAccountId, "nico_nuevo"));

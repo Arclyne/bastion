@@ -68,8 +68,8 @@ public sealed class TestMatchMoveService
     public TestMatchMoveService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        var followUp = new MatchMoveFollowUp(_matchMoveNotifier, matchCloser, _drawNotifier);
-        _matchMoveService = new MatchMoveService(_sessionVerifier, _matchRepository, followUp);
+        _matchMoveService = new MatchMoveService(
+            _sessionVerifier, _matchRepository, _matchMoveNotifier, matchCloser, _drawNotifier);
     }
 
     [Fact]

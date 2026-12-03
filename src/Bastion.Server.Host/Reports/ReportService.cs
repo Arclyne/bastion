@@ -5,7 +5,9 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Moderation;
+using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
@@ -26,17 +28,28 @@ public sealed class ReportService : IReportService
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ReportService));
 
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly SanctionFollowUp _sanctionFollowUp;
+    private readonly IRoomKeeper _roomKeeper;
+    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly ISanctionNotifier _sanctionNotifier;
     private readonly TimeProvider _timeProvider;
 
-    public ReportService(IServiceScopeFactory scopeFactory, SanctionFollowUp sanctionFollowUp, TimeProvider timeProvider)
+    public ReportService(
+        IServiceScopeFactory scopeFactory,
+        IRoomKeeper roomKeeper,
+        IMatchmakingQueue matchmakingQueue,
+        ISanctionNotifier sanctionNotifier,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);
-        ArgumentNullException.ThrowIfNull(sanctionFollowUp);
+        ArgumentNullException.ThrowIfNull(roomKeeper);
+        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(sanctionNotifier);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _scopeFactory = scopeFactory;
-        _sanctionFollowUp = sanctionFollowUp;
+        _roomKeeper = roomKeeper;
+        _matchmakingQueue = matchmakingQueue;
+        _sanctionNotifier = sanctionNotifier;
         _timeProvider = timeProvider;
     }
 
@@ -59,7 +72,7 @@ public sealed class ReportService : IReportService
             TakeOutOfPlay(sanction.AccountId, attempt.OccurredAt);
         }
 
-        _sanctionFollowUp.SanctionNotifier.NotifySanctionApplied(sanction);
+        _sanctionNotifier.NotifySanctionApplied(sanction);
     }
 
     private Lookup<Sanction> SaveReport(SessionAttempt attempt, PlayerReport report)
@@ -102,7 +115,7 @@ public sealed class ReportService : IReportService
 
     private void TakeOutOfPlay(int accountId, DateTime now)
     {
-        if (_sanctionFollowUp.MatchmakingQueue.TryRemove(accountId))
+        if (_matchmakingQueue.TryRemove(accountId))
         {
             _logger.Info($"Match search ended because the account was sanctioned. AccountId={accountId}");
         }
@@ -115,7 +128,7 @@ public sealed class ReportService : IReportService
     {
         try
         {
-            _sanctionFollowUp.RoomKeeper.Leave(accountId, now);
+            _roomKeeper.Leave(accountId, now);
         }
         catch (DbUpdateException ex)
         {

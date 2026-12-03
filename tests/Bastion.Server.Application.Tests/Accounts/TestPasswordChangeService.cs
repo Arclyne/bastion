@@ -47,10 +47,8 @@ public sealed class TestPasswordChangeService
     {
         var passwordHasher = new FakePasswordHasher();
         var tokenGenerator = new FakeSessionTokenGenerator();
-        var twoFactorProvider = new FakeTwoFactorProvider();
-        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
-        var security = new AccountSecurity(passwordHasher, tokenGenerator, twoFactorVerifier);
-        _passwordChangeService = new PasswordChangeService(_unitOfWork, _sessionVerifier, security);
+        _passwordChangeService = new PasswordChangeService(
+            _unitOfWork, _sessionVerifier, passwordHasher, tokenGenerator);
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
 
@@ -15,17 +16,24 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly AccountSecurity _security;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly ITwoFactorVerifier _twoFactorVerifier;
 
-    public TwoFactorSettingsService(IUnitOfWork unitOfWork, ISessionVerifier sessionVerifier, AccountSecurity security)
+    public TwoFactorSettingsService(
+        IUnitOfWork unitOfWork,
+        ISessionVerifier sessionVerifier,
+        IPasswordHasher passwordHasher,
+        ITwoFactorVerifier twoFactorVerifier)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(twoFactorVerifier);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
-        _security = security;
+        _passwordHasher = passwordHasher;
+        _twoFactorVerifier = twoFactorVerifier;
     }
 
     /// <inheritdoc/>
@@ -53,7 +61,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
         AccessAttempt accessAttempt = ToAccessAttempt(player.Nickname, attempt);
         RequirePassword(account, accessAttempt, password);
-        return _security.TwoFactorVerifier.StartSetup(account, attempt.OccurredAt);
+        return _twoFactorVerifier.StartSetup(account, attempt.OccurredAt);
     }
 
     /// <inheritdoc/>
@@ -96,7 +104,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
         AccessAttempt accessAttempt = ToAccessAttempt(player.Nickname, attempt);
         RequirePassword(account, accessAttempt, password);
-        return _security.TwoFactorVerifier.Start(account, attempt.OccurredAt);
+        return _twoFactorVerifier.Start(account, attempt.OccurredAt);
     }
 
     /// <inheritdoc/>
@@ -141,7 +149,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
             throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
         }
 
-        if (!_security.PasswordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
+        if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
         {
             throw RejectPassword(account, attempt);
         }
@@ -163,12 +171,12 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     {
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
         RequireOwnVerification(player, answer.VerificationToken);
-        return _security.TwoFactorVerifier.Verify(answer, attempt.Connection, attempt.OccurredAt);
+        return _twoFactorVerifier.Verify(answer, attempt.Connection, attempt.OccurredAt);
     }
 
     private void RequireOwnVerification(ConnectedPlayer player, string verificationToken)
     {
-        Lookup<VerificationCode> foundVerification = _security.TwoFactorVerifier.FindPending(verificationToken);
+        Lookup<VerificationCode> foundVerification = _twoFactorVerifier.FindPending(verificationToken);
         if (!foundVerification.IsFound)
         {
             throw new InvalidVerificationException();
@@ -183,7 +191,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private void InvalidateOwnVerification(ConnectedPlayer player, string verificationToken)
     {
-        Lookup<VerificationCode> foundVerification = _security.TwoFactorVerifier.FindPending(verificationToken);
+        Lookup<VerificationCode> foundVerification = _twoFactorVerifier.FindPending(verificationToken);
         if (!foundVerification.IsFound)
         {
             return;

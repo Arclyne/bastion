@@ -73,8 +73,8 @@ public sealed class TestFriendInvitationService
         _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
         _privateRoomService = new PrivateRoomService(playerVerifier, settingsValidator, _roomKeeper);
-        var desk = new RoomInvitationDesk(playerVerifier, settingsValidator, _roomKeeper);
-        _invitationService = new FriendInvitationService(_unitOfWork, _sessionVerifier, desk);
+        _invitationService = new FriendInvitationService(
+            _unitOfWork, _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper);
         _codeGenerator.Codes.Enqueue(RoomCode);
         _codeGenerator.Codes.Enqueue(OtherRoomCode);
     }

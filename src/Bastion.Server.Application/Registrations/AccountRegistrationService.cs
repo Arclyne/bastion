@@ -38,20 +38,28 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         _noSuggestions);
 
     private readonly IUnitOfWork _unitOfWork;
-    private readonly RegistrationGenerators _generators;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly IVerificationCodeGenerator _verificationCodeGenerator;
+    private readonly IFriendCodeGenerator _friendCodeGenerator;
     private readonly IVerificationEmailSender _emailSender;
 
     public AccountRegistrationService(
         IUnitOfWork unitOfWork,
-        RegistrationGenerators generators,
+        IPasswordHasher passwordHasher,
+        IVerificationCodeGenerator verificationCodeGenerator,
+        IFriendCodeGenerator friendCodeGenerator,
         IVerificationEmailSender emailSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(generators);
+        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(verificationCodeGenerator);
+        ArgumentNullException.ThrowIfNull(friendCodeGenerator);
         ArgumentNullException.ThrowIfNull(emailSender);
 
         _unitOfWork = unitOfWork;
-        _generators = generators;
+        _passwordHasher = passwordHasher;
+        _verificationCodeGenerator = verificationCodeGenerator;
+        _friendCodeGenerator = friendCodeGenerator;
         _emailSender = emailSender;
     }
 
@@ -64,7 +72,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         string normalizedEmail = form.Email.ToLowerInvariant();
         RejectUnacceptableForm(form, normalizedEmail, attempt);
         Account account = CreatePendingAccount(form, normalizedEmail, attempt.OccurredAt);
-        GeneratedToken generatedCode = _generators.VerificationCodeGenerator.Generate();
+        GeneratedToken generatedCode = _verificationCodeGenerator.Generate();
         Action register = () => SaveNewAccount(account, generatedCode.TokenHash);
         try
         {
@@ -119,7 +127,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
             throw new VerificationResendThrottledException(remainingSeconds);
         }
 
-        GeneratedToken generatedCode = _generators.VerificationCodeGenerator.Generate();
+        GeneratedToken generatedCode = _verificationCodeGenerator.Generate();
         DateTime? previousSentAt = account.LastVerificationSentAt;
         Action resendVerificationCode = () => ReplacePendingCode(account, generatedCode.TokenHash, attempt.OccurredAt);
         try
@@ -297,10 +305,10 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private Account CreatePendingAccount(RegistrationForm form, string email, DateTime now)
     {
-        string friendCode = FriendCodeDraw.DrawFreeCode(_generators.FriendCodeGenerator, _unitOfWork.Accounts);
+        string friendCode = FriendCodeDraw.DrawFreeCode(_friendCodeGenerator, _unitOfWork.Accounts);
         NewPlayerAccount registration = ToNewPlayerAccount(form, email, friendCode);
         var account = new Account(registration, now);
-        HashedPassword hashedPassword = _generators.PasswordHasher.HashNewPassword(form.Password);
+        HashedPassword hashedPassword = _passwordHasher.HashNewPassword(form.Password);
         account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
         return account;
     }
@@ -446,7 +454,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         string enteredCode,
         AccessAttempt attempt)
     {
-        byte[] enteredCodeHash = _generators.VerificationCodeGenerator.Hash(enteredCode);
+        byte[] enteredCodeHash = _verificationCodeGenerator.Hash(enteredCode);
         if (!pendingCode.IsCodeHashCorrect(enteredCodeHash))
         {
             pendingCode.RecordFailedAttempt();
