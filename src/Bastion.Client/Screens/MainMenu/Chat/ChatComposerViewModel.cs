@@ -71,13 +71,6 @@ public abstract class ChatComposerViewModel : ViewModel
 
     public abstract bool CanSend { get; }
 
-    protected static TimeProvider GetTimeProvider(ChatContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        return context.TimeProvider;
-    }
-
     protected static string FormatText(string format, params object[] arguments)
     {
         ArgumentNullException.ThrowIfNull(format);

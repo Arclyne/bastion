@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Matches;
@@ -10,7 +11,6 @@ using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu;
-using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
@@ -29,7 +29,12 @@ public sealed class Navigator : INavigator, IDisposable
     private static readonly ILog _logger = LogManager.GetLogger(typeof(Navigator));
 
     private readonly ServerConnection _connection;
-    private readonly LocalServiceSet _localServices;
+    private readonly ILanguageService _languages;
+    private readonly IClipboard _clipboard;
+    private readonly TimeProvider _timeProvider;
+    private readonly IPhotoDropSource _photoDrops;
+    private readonly IPhotoPreparer _photoPreparer;
+    private readonly ISearchChoiceStore _searchChoices;
     private readonly IScreenHost _screenHost;
     private readonly List<IDisposable> _screenViewModels;
     private readonly SynchronizationContext? _uiContext;
@@ -40,14 +45,32 @@ public sealed class Navigator : INavigator, IDisposable
     private MatchSearchViewModel? _shownMatchSearch;
     private PrivateRoomViewModel? _shownPrivateRoom;
 
-    public Navigator(ServerConnection connection, LocalServiceSet localServices, IScreenHost screenHost)
+    public Navigator(
+        ServerConnection connection,
+        ILanguageService languages,
+        IClipboard clipboard,
+        TimeProvider timeProvider,
+        IPhotoDropSource photoDrops,
+        IPhotoPreparer photoPreparer,
+        ISearchChoiceStore searchChoices,
+        IScreenHost screenHost)
     {
         ArgumentNullException.ThrowIfNull(connection);
-        ArgumentNullException.ThrowIfNull(localServices);
+        ArgumentNullException.ThrowIfNull(languages);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(timeProvider);
+        ArgumentNullException.ThrowIfNull(photoDrops);
+        ArgumentNullException.ThrowIfNull(photoPreparer);
+        ArgumentNullException.ThrowIfNull(searchChoices);
         ArgumentNullException.ThrowIfNull(screenHost);
 
         _connection = connection;
-        _localServices = localServices;
+        _languages = languages;
+        _clipboard = clipboard;
+        _timeProvider = timeProvider;
+        _photoDrops = photoDrops;
+        _photoPreparer = photoPreparer;
+        _searchChoices = searchChoices;
         _screenHost = screenHost;
         _screenViewModels = [];
         _uiContext = SynchronizationContext.Current;
@@ -65,8 +88,11 @@ public sealed class Navigator : INavigator, IDisposable
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
 
-        var loginServices = new LoginServices(_localServices.Languages, _connection.Accounts);
-        var loginCodeViewModel = new LoginCodeViewModel(pendingVerification, loginServices, this);
+        var loginCodeViewModel = new LoginCodeViewModel(
+            pendingVerification,
+            _languages,
+            _connection.Accounts,
+            this);
         var loginCodeView = new LoginCodeView(loginCodeViewModel);
         ShowScreen(loginCodeView);
     }
@@ -82,12 +108,12 @@ public sealed class Navigator : INavigator, IDisposable
 
     public void ShowRegistration()
     {
-        var registrationServices = new RegistrationServices(
-            _localServices.Languages,
+        var registrationViewModel = new RegistrationViewModel(
+            _languages,
             _connection.Registrations,
-            _localServices.TimeProvider);
-        var registrationViewModel = new RegistrationViewModel(registrationServices, this);
-        var registrationView = new RegistrationView(registrationViewModel, _localServices.Languages);
+            _timeProvider,
+            this);
+        var registrationView = new RegistrationView(registrationViewModel, _languages);
         ShowScreen(registrationView);
     }
 
@@ -129,8 +155,8 @@ public sealed class Navigator : INavigator, IDisposable
 
     private LoginViewModel OpenLogin()
     {
-        var loginViewModel = new LoginViewModel(_localServices.Languages, _connection.Accounts, this);
-        var loginView = new LoginView(loginViewModel, _localServices.Languages);
+        var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this);
+        var loginView = new LoginView(loginViewModel, _languages);
         ShowScreen(loginView);
         return loginViewModel;
     }
@@ -157,27 +183,20 @@ public sealed class Navigator : INavigator, IDisposable
 
     private MainMenuViewModel OpenMainMenu(LoggedInSession session)
     {
-        var mainMenuServices = new MainMenuServices(
-            _connection.Notifications,
-            _connection.Matches,
-            _localServices.TimeProvider);
-        var privateRoomServices = new PrivateRoomServices(
+        var privateRoomViewModel = new PrivateRoomViewModel(
+            session,
             _connection.Rooms,
-            _localServices.Clipboard,
-            _localServices.TimeProvider)
-        {
-            Invitations = _connection.RoomInvitations,
-        };
-        var privateRoomViewModel = new PrivateRoomViewModel(session, privateRoomServices);
+            _connection.RoomInvitations,
+            _clipboard,
+            _timeProvider);
         _shownPrivateRoom = privateRoomViewModel;
-        var settingsServices = new SettingsServices(
+        var settingsViewModel = new SettingsViewModel(
+            session,
             _connection.AccountSettings,
             _connection.TwoFactor,
-            _connection.Profiles)
-        {
-            PhotoTools = _localServices.PhotoTools,
-        };
-        var settingsViewModel = new SettingsViewModel(session, settingsServices);
+            _connection.Profiles,
+            _photoDrops,
+            _photoPreparer);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
@@ -192,7 +211,11 @@ public sealed class Navigator : INavigator, IDisposable
         playerCardViewModel.SessionEnded += HandleSessionExpired;
         var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
         matchHistoryViewModel.SessionExpired += HandleSessionExpired;
-        var mainMenuViewModel = new MainMenuViewModel(session, mainMenuServices)
+        var mainMenuViewModel = new MainMenuViewModel(
+            session,
+            _connection.Notifications,
+            _connection.Matches,
+            _timeProvider)
         {
             PrivateRoom = privateRoomViewModel,
             Settings = settingsViewModel,
@@ -203,15 +226,20 @@ public sealed class Navigator : INavigator, IDisposable
         };
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         mainMenuViewModel.SessionEnded += HandleSessionExpired;
-        var chatClients = new ChatClientSet(_connection.Chat, _connection.Conversations, _connection.Notifications);
-        var clients = new SocialClientSet(_connection.Friends, chatClients);
-        var friendsPanel = new FriendsPanelViewModel(session, clients, _localServices);
+        var friendsPanel = new FriendsPanelViewModel(
+            session,
+            _connection.Friends,
+            _connection.Chat,
+            _connection.Conversations,
+            _connection.Notifications,
+            _clipboard,
+            _timeProvider);
         friendsPanel.Actions.ChallengeRequested += HandleChallengeRequested;
         var matchSearchViewModel = new MatchSearchViewModel(
             session,
             _connection.Matchmaking,
-            _localServices.SearchChoices,
-            _localServices.TimeProvider);
+            _searchChoices,
+            _timeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
         _shownMatchSearch = matchSearchViewModel;
         var mainMenuView = new MainMenuView(mainMenuViewModel, friendsPanel, matchSearchViewModel);
@@ -274,7 +302,7 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
         LoginViewModel loginViewModel = OpenLogin();
-        loginViewModel.ShowSanction(sanction, _localServices.TimeProvider);
+        loginViewModel.ShowSanction(sanction, _timeProvider);
     }
 
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)
@@ -296,21 +324,23 @@ public sealed class Navigator : INavigator, IDisposable
 
     private JoinedMatchViewModelSet CreateJoinedMatchViewModels(JoinedMatch joinedMatch)
     {
-        var matchChatViewModel = new MatchChatViewModel(joinedMatch, _connection.Chat, _localServices.TimeProvider);
+        var matchChatViewModel = new MatchChatViewModel(joinedMatch, _connection.Chat, _timeProvider);
         var matchAbandonmentViewModel = new MatchAbandonmentViewModel(joinedMatch, _connection.Matches);
         matchAbandonmentViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
-        var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _localServices.TimeProvider);
-        var connectionServices = new MatchConnectionServices(
-            _connection.Notifications,
-            _connection.Matches,
-            _localServices.TimeProvider);
+        var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _timeProvider);
         var matchConnectionViewModel = new MatchConnectionViewModel(
             joinedMatch,
             matchPlayViewModel,
-            connectionServices);
+            _connection.Notifications,
+            _connection.Matches,
+            _timeProvider);
         matchConnectionViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
         matchConnectionViewModel.SessionEnded += HandleSessionExpired;
-        var matchDrawViewModel = new MatchDrawViewModel(joinedMatch, matchPlayViewModel, connectionServices);
+        var matchDrawViewModel = new MatchDrawViewModel(
+            joinedMatch,
+            matchPlayViewModel,
+            _connection.Matches,
+            _timeProvider);
         return new JoinedMatchViewModelSet(matchChatViewModel, matchAbandonmentViewModel, matchPlayViewModel)
         {
             Connection = matchConnectionViewModel,
@@ -333,7 +363,7 @@ public sealed class Navigator : INavigator, IDisposable
     private void ShowVersus(JoinedMatch joinedMatch)
     {
         JoinedMatchViewModelSet joinedMatchViewModels = CreateJoinedMatchViewModels(joinedMatch);
-        var versusViewModel = new VersusViewModel(joinedMatch, _localServices.TimeProvider);
+        var versusViewModel = new VersusViewModel(joinedMatch, _timeProvider);
         versusViewModel.CountdownFinished += HandleCountdownFinished;
         var versusView = new VersusView(versusViewModel);
         ShowScreen(

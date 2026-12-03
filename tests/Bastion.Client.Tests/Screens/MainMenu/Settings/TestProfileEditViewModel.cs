@@ -42,8 +42,7 @@ public sealed class TestProfileEditViewModel
     public TestProfileEditViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var photoTools = new ProfilePhotoTools(_photoDrops, _photoPreparer);
-        _viewModel = new ProfileEditViewModel(session, _profiles, photoTools);
+        _viewModel = new ProfileEditViewModel(session, _profiles, _photoDrops, _photoPreparer);
     }
 
     [Fact]

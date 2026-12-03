@@ -29,30 +29,20 @@ public sealed class TestFriendsPanelViewModel
     private readonly FakeFriendClient _friends = new FakeFriendClient();
     private readonly FakeConversationClient _conversations = new FakeConversationClient();
     private readonly LoggedInSession _session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-    private readonly SocialClientSet _clients;
-    private readonly LocalServiceSet _localServices;
-
-    public TestFriendsPanelViewModel()
-    {
-        var chatClient = new FakeChatClient();
-        var chatClients = new ChatClientSet(chatClient, _conversations, _notifications);
-        _clients = new SocialClientSet(_friends, chatClients);
-        var languages = new FakeLanguageService();
-        var timeProvider = new ManualTimeProvider(_now);
-        _localServices = new LocalServiceSet(languages, _clipboard, timeProvider)
-        {
-            PhotoTools = PhotoToolsSampleFactory.Create(),
-            SearchChoices = new FakeSearchChoiceStore(),
-        };
-    }
+    private readonly FakeChatClient _chat = new FakeChatClient();
+    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
 
     [Fact]
     public void Constructor_Created_SubscribesToNotifications()
     {
         Func<FriendsPanelViewModel> createViewModel = () => new FriendsPanelViewModel(
             _session,
-            _clients,
-            _localServices);
+            _friends,
+            _chat,
+            _conversations,
+            _notifications,
+            _clipboard,
+            _timeProvider);
 
         using FriendsPanelViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
 
@@ -174,8 +164,12 @@ public sealed class TestFriendsPanelViewModel
     {
         Func<FriendsPanelViewModel> createViewModel = () => new FriendsPanelViewModel(
             session,
-            _clients,
-            _localServices);
+            _friends,
+            _chat,
+            _conversations,
+            _notifications,
+            _clipboard,
+            _timeProvider);
         return InlineUiContext.CreateViewModel(createViewModel);
     }
 

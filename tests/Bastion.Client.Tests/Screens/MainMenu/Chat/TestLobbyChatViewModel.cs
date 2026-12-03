@@ -28,12 +28,13 @@ public sealed class TestLobbyChatViewModel : IDisposable
     public TestLobbyChatViewModel()
     {
         var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-        var conversationClient = new FakeConversationClient();
         var notificationClient = new FakeNotificationClient();
-        var clients = new ChatClientSet(_chatClient, conversationClient, notificationClient);
         var timeProvider = new ManualTimeProvider(_now);
-        var context = new ChatContext(session, clients, timeProvider);
-        Func<LobbyChatViewModel> createViewModel = () => new LobbyChatViewModel(context);
+        Func<LobbyChatViewModel> createViewModel = () => new LobbyChatViewModel(
+            session,
+            _chatClient,
+            notificationClient,
+            timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }
 

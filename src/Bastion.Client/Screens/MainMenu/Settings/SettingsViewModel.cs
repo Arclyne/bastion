@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Security;
 using Gum.Mvvm;
@@ -21,18 +22,28 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     private readonly LoggedInSession _session;
     private readonly IAccountSettingsClient _accountSettings;
 
-    public SettingsViewModel(LoggedInSession session, SettingsServices services)
+    public SettingsViewModel(
+        LoggedInSession session,
+        IAccountSettingsClient accountSettings,
+        ITwoFactorClient twoFactor,
+        IProfileClient profiles,
+        IPhotoDropSource photoDrops,
+        IPhotoPreparer photoPreparer)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(accountSettings);
+        ArgumentNullException.ThrowIfNull(twoFactor);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(photoDrops);
+        ArgumentNullException.ThrowIfNull(photoPreparer);
 
         _session = session;
-        _accountSettings = services.AccountSettings;
-        TwoFactor = new TwoFactorSettingsViewModel(session, services.TwoFactor);
-        PasswordChange = new PasswordChangeViewModel(session, services.AccountSettings);
+        _accountSettings = accountSettings;
+        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        PasswordChange = new PasswordChangeViewModel(session, accountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
         PasswordChange.SessionEnded += HandleSessionEnded;
-        ProfileEdit = new ProfileEditViewModel(session, services.Profiles, services.PhotoTools);
+        ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer);
         ProfileEdit.ProfileSaved += HandleProfileSaved;
         ProfileEdit.SessionEnded += HandleSessionEnded;
         NoticeMessage = string.Empty;

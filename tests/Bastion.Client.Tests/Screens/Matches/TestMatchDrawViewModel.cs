@@ -33,8 +33,11 @@ public sealed class TestMatchDrawViewModel : IDisposable
             _matchClient,
             _timeProvider);
         _matchPlay = InlineUiContext.CreateViewModel(createMatchPlay);
-        var services = new MatchConnectionServices(_notificationClient, _matchClient, _timeProvider);
-        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(_joinedMatch, _matchPlay, services);
+        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(
+            _joinedMatch,
+            _matchPlay,
+            _matchClient,
+            _timeProvider);
         _draw = InlineUiContext.CreateViewModel(createDraw);
         _viewModels.Add(_draw);
         _viewModels.Add(_matchPlay);
@@ -55,14 +58,17 @@ public sealed class TestMatchDrawViewModel : IDisposable
     public void Constructor_FourPlayers_HidesTheOfferButton()
     {
         JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
-        var services = new MatchConnectionServices(_notificationClient, _matchClient, _timeProvider);
         Func<MatchPlayViewModel> createMatchPlay = () => new MatchPlayViewModel(
             fourPlayerMatch,
             _matchClient,
             _timeProvider);
         MatchPlayViewModel fourPlayerPlay = InlineUiContext.CreateViewModel(createMatchPlay);
         _viewModels.Add(fourPlayerPlay);
-        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(fourPlayerMatch, fourPlayerPlay, services);
+        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(
+            fourPlayerMatch,
+            fourPlayerPlay,
+            _matchClient,
+            _timeProvider);
 
         MatchDrawViewModel fourPlayerDraw = InlineUiContext.CreateViewModel(createDraw);
 

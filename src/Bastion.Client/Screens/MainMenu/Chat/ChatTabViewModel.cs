@@ -33,19 +33,29 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
 
-    public ChatTabViewModel(ChatContext context, IFriendDirectory friends)
+    public ChatTabViewModel(
+        LoggedInSession session,
+        IChatClient lobby,
+        IConversationClient conversations,
+        INotificationClient notifications,
+        TimeProvider timeProvider,
+        IFriendDirectory friends)
     {
-        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(lobby);
+        ArgumentNullException.ThrowIfNull(conversations);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(friends);
 
-        _session = context.Session;
-        _conversations = context.Clients.Conversations;
+        _session = session;
+        _conversations = conversations;
         _friends = friends;
-        _notifications = context.Clients.Notifications;
-        _timeProvider = context.TimeProvider;
+        _notifications = notifications;
+        _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
-        LobbyChat = new LobbyChatViewModel(context);
-        PrivateConversation = new PrivateConversationViewModel(context);
+        LobbyChat = new LobbyChatViewModel(session, lobby, notifications, timeProvider);
+        PrivateConversation = new PrivateConversationViewModel(session, conversations, timeProvider);
         Conversations = [];
         UnreadText = string.Empty;
         Pane = ChatPane.List;

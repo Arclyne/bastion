@@ -235,27 +235,33 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private MainMenuViewModel CreateViewModel(LoggedInSession session)
     {
-        var services = new MainMenuServices(_notificationClient, _matchClient, _timeProvider);
-        var roomServices = new PrivateRoomServices(_roomClient, new FakeClipboard(), _timeProvider)
-        {
-            Invitations = new FakeRoomInvitationClient(),
-        };
-        var privateRoom = new PrivateRoomViewModel(session, roomServices);
+        var privateRoom = new PrivateRoomViewModel(
+            session,
+            _roomClient,
+            new FakeRoomInvitationClient(),
+            new FakeClipboard(),
+            _timeProvider);
         var twoFactorClient = new FakeTwoFactorClient();
         var accountSettingsClient = new FakeAccountSettingsClient();
         var profileClient = new FakeProfileClient();
-        var settingsServices = new SettingsServices(accountSettingsClient, twoFactorClient, profileClient)
-        {
-            PhotoTools = PhotoToolsSampleFactory.Create(),
-        };
-        var settings = new SettingsViewModel(session, settingsServices);
+        var settings = new SettingsViewModel(
+            session,
+            accountSettingsClient,
+            twoFactorClient,
+            profileClient,
+            new FakePhotoDropSource(),
+            new FakePhotoPreparer());
         var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
         var playerCardActions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
         var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit, playerCardActions);
         var matchHistoryClient = new FakeMatchHistoryClient();
         var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
         var reportDialog = new ReportDialogViewModel(session, new FakeReportClient());
-        Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(session, services)
+        Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(
+            session,
+            _notificationClient,
+            _matchClient,
+            _timeProvider)
         {
             PrivateRoom = privateRoom,
             Settings = settings,

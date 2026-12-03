@@ -61,14 +61,16 @@ public sealed class BastionGame : Game
         var clipboard = new Clipboard(GumService.Default.Clipboard);
         _photoDropSource = new WindowPhotoDropSource(Window);
         var photoPreparer = new ProfilePhotoPreparer(GraphicsDevice);
-        var photoTools = new ProfilePhotoTools(_photoDropSource, photoPreparer);
-        var localServices = new LocalServiceSet(languages, clipboard, TimeProvider.System)
-        {
-            PhotoTools = photoTools,
-            SearchChoices = new SearchChoiceStore(),
-        };
         var screenHost = new ScreenHost(GumService.Default.Root, GumService.Default.ModalRoot);
-        _screenNavigator = new Navigator(_serverConnection, localServices, screenHost);
+        _screenNavigator = new Navigator(
+            _serverConnection,
+            languages,
+            clipboard,
+            TimeProvider.System,
+            _photoDropSource,
+            photoPreparer,
+            new SearchChoiceStore(),
+            screenHost);
         _screenNavigator.ShowLogin();
         Window.ClientSizeChanged += HandleClientSizeChanged;
         ApplyUiScale();

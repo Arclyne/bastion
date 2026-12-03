@@ -37,15 +37,21 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private int _attemptNumber;
     private bool _isClosed;
 
-    public MainMenuViewModel(LoggedInSession session, MainMenuServices services)
+    public MainMenuViewModel(
+        LoggedInSession session,
+        INotificationClient notifications,
+        IMatchClient matches,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
-        _notifications = services.Notifications;
-        _matches = services.Matches;
-        _timeProvider = services.TimeProvider;
+        _notifications = notifications;
+        _matches = matches;
+        _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
         Nickname = session.Nickname;
         IsGuest = session.IsGuest;

@@ -72,11 +72,12 @@ public sealed class TestPrivateRoomViewModelCulture : IDisposable
     private async Task<PrivateRoomViewModel> OpenRoomAsHost()
     {
         var session = new LoggedInSession(SessionToken, PrivateRoomSampleFactory.HostNickname, PreferredLanguage);
-        var services = new PrivateRoomServices(_roomClient, _clipboard, _timeProvider)
-        {
-            Invitations = _invitationClient,
-        };
-        Func<PrivateRoomViewModel> createViewModel = () => new PrivateRoomViewModel(session, services);
+        Func<PrivateRoomViewModel> createViewModel = () => new PrivateRoomViewModel(
+            session,
+            _roomClient,
+            _invitationClient,
+            _clipboard,
+            _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
         _roomClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuestNickname(GuestNickname);
         _viewModel.OpenCreateSheet();

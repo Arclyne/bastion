@@ -30,8 +30,7 @@ public sealed class TestProfilePhotoViewModel
     public TestProfilePhotoViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var photoTools = new ProfilePhotoTools(_photoDrops, _photoPreparer);
-        _photo = new ProfilePhotoViewModel(session, _profiles, photoTools);
+        _photo = new ProfilePhotoViewModel(session, _profiles, _photoDrops, _photoPreparer);
     }
 
     [Fact]

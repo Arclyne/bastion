@@ -19,20 +19,27 @@ public sealed class ProfilePhotoViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly IProfileClient _profiles;
-    private readonly ProfilePhotoTools _tools;
+    private readonly IPhotoDropSource _photoDrops;
+    private readonly IPhotoPreparer _photoPreparer;
     private byte[] _savedPhoto;
     private byte[] _pendingPhoto;
     private bool _isListening;
 
-    public ProfilePhotoViewModel(LoggedInSession session, IProfileClient profiles, ProfilePhotoTools tools)
+    public ProfilePhotoViewModel(
+        LoggedInSession session,
+        IProfileClient profiles,
+        IPhotoDropSource photoDrops,
+        IPhotoPreparer photoPreparer)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
-        ArgumentNullException.ThrowIfNull(tools);
+        ArgumentNullException.ThrowIfNull(photoDrops);
+        ArgumentNullException.ThrowIfNull(photoPreparer);
 
         _session = session;
         _profiles = profiles;
-        _tools = tools;
+        _photoDrops = photoDrops;
+        _photoPreparer = photoPreparer;
         _savedPhoto = [];
         _pendingPhoto = [];
         PhotoBytes = [];
@@ -111,13 +118,13 @@ public sealed class ProfilePhotoViewModel : ViewModel
             return;
         }
 
-        _tools.Drops.PhotoDropped += HandlePhotoDropped;
+        _photoDrops.PhotoDropped += HandlePhotoDropped;
         _isListening = true;
     }
 
     public void StopListening()
     {
-        _tools.Drops.PhotoDropped -= HandlePhotoDropped;
+        _photoDrops.PhotoDropped -= HandlePhotoDropped;
         _isListening = false;
     }
 
@@ -125,7 +132,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(filePath);
 
-        PreparedPhoto preparedPhoto = _tools.Preparer.Prepare(filePath);
+        PreparedPhoto preparedPhoto = _photoPreparer.Prepare(filePath);
         if (!preparedPhoto.IsReady)
         {
             ErrorText = DescribeDefect(preparedPhoto.Defect);

@@ -22,15 +22,20 @@ public sealed class ProfileEditViewModel : ViewModel
     private readonly IProfileClient _profiles;
     private EditableProfile _savedProfile;
 
-    public ProfileEditViewModel(LoggedInSession session, IProfileClient profiles, ProfilePhotoTools photoTools)
+    public ProfileEditViewModel(
+        LoggedInSession session,
+        IProfileClient profiles,
+        IPhotoDropSource photoDrops,
+        IPhotoPreparer photoPreparer)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
-        ArgumentNullException.ThrowIfNull(photoTools);
+        ArgumentNullException.ThrowIfNull(photoDrops);
+        ArgumentNullException.ThrowIfNull(photoPreparer);
 
         _session = session;
         _profiles = profiles;
-        Photo = new ProfilePhotoViewModel(session, profiles, photoTools);
+        Photo = new ProfilePhotoViewModel(session, profiles, photoDrops, photoPreparer);
         _savedProfile = new EditableProfile(ProfilePolicy.FirstIconId, []);
         IEnumerable<IconChoiceViewModel> iconChoices = Enumerable
             .Range(ProfilePolicy.FirstIconId, ProfilePolicy.LastIconId)

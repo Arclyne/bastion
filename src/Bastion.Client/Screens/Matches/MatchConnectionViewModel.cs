@@ -51,17 +51,21 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     public MatchConnectionViewModel(
         JoinedMatch joinedMatch,
         MatchPlayViewModel matchPlayViewModel,
-        MatchConnectionServices services)
+        INotificationClient notifications,
+        IMatchClient matches,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
-        _notifications = services.Notifications;
-        _matches = services.Matches;
-        _timeProvider = services.TimeProvider;
+        _notifications = notifications;
+        _matches = matches;
+        _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
         _awaySinceByTurnOrder = [];
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();

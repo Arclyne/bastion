@@ -25,12 +25,20 @@ public sealed class LobbyChatViewModel : ModeratedChatViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private int _unreadCount;
 
-    public LobbyChatViewModel(ChatContext context)
-        : base(GetTimeProvider(context))
+    public LobbyChatViewModel(
+        LoggedInSession session,
+        IChatClient chat,
+        INotificationClient notifications,
+        TimeProvider timeProvider)
+        : base(timeProvider)
     {
-        _session = context.Session;
-        _chat = context.Clients.Lobby;
-        _notifications = context.Clients.Notifications;
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(chat);
+        ArgumentNullException.ThrowIfNull(notifications);
+
+        _session = session;
+        _chat = chat;
+        _notifications = notifications;
         _uiContext = SynchronizationContext.Current;
         Messages = [];
         ChannelDetail = string.Empty;
