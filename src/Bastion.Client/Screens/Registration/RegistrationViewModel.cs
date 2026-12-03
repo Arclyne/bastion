@@ -753,14 +753,8 @@ public sealed class RegistrationViewModel : ViewModel
 
     private bool IsAnswerValid(RegistrationStep question)
     {
-        Func<bool>? checkAnswer = _answerChecksByQuestion.GetValueOrDefault(question);
-        if (checkAnswer is null)
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(question),
-                question,
-                "Only a question has an answer to check.");
-        }
+        Func<bool> checkAnswer = _answerChecksByQuestion.GetValueOrDefault(question)
+            ?? throw new ArgumentOutOfRangeException(nameof(question), question, "Only a question has an answer to check.");
 
         return checkAnswer();
     }

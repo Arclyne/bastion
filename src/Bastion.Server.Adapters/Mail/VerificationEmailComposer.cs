@@ -61,12 +61,7 @@ public sealed class VerificationEmailComposer
 
     private static string ReadText(string key, CultureInfo culture)
     {
-        string? text = _emailTexts.GetString(key, culture);
-        if (text is null)
-        {
-            throw new InvalidOperationException($"The verification email has no text for this key. Key={key}");
-        }
-
-        return text;
+        return _emailTexts.GetString(key, culture)
+            ?? throw new InvalidOperationException($"The verification email has no text for this key. Key={key}");
     }
 }

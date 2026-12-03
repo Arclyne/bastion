@@ -48,12 +48,9 @@ public sealed class FriendListService : IFriendListService
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         string normalizedCode = FriendCodePolicy.Normalize(friendCode);
-        FriendSummary? friendSummary = _unitOfWork.Friendships.ListFriends(player.AccountId)
-            .FirstOrDefault(summary => summary.Friend.FriendCode == normalizedCode);
-        if (friendSummary is null)
-        {
-            throw new FriendshipRejectedException(FriendshipRejection.NotFriends);
-        }
+        IReadOnlyList<FriendSummary> friendSummaries = _unitOfWork.Friendships.ListFriends(player.AccountId);
+        FriendSummary friendSummary = friendSummaries.FirstOrDefault(summary => summary.Friend.FriendCode == normalizedCode)
+            ?? throw new FriendshipRejectedException(FriendshipRejection.NotFriends);
 
         bool isRemoved = _unitOfWork.Friendships.Remove(player.AccountId, friendSummary.Friend.AccountId);
         if (!isRemoved)

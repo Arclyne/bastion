@@ -36,24 +36,12 @@ public sealed class FakeSessionVerifier : ISessionVerifier
 
     public ConnectedPlayer Verify(string sessionToken, DateTime now)
     {
-        ConnectedPlayer? player = _players.GetValueOrDefault(sessionToken);
-        if (player is null)
-        {
-            throw new InvalidSessionException();
-        }
-
-        return player;
+        return _players.GetValueOrDefault(sessionToken) ?? throw new InvalidSessionException();
     }
 
     public PlayerIdentity VerifyIdentity(string sessionToken, DateTime now)
     {
-        PlayerIdentity? identity = _identities.GetValueOrDefault(sessionToken);
-        if (identity is null)
-        {
-            throw new InvalidSessionException();
-        }
-
-        return identity;
+        return _identities.GetValueOrDefault(sessionToken) ?? throw new InvalidSessionException();
     }
 
     public ConnectedPlayer VerifyRegistered(string sessionToken, DateTime now)

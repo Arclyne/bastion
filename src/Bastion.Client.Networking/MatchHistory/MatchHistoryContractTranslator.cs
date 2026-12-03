@@ -66,11 +66,7 @@ public static class MatchHistoryContractTranslator
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        MatchHistoryEntry[]? entries = page.Entries;
-        if (entries is null)
-        {
-            throw new ServerErrorException(MissingEntriesMessage);
-        }
+        MatchHistoryEntry[] entries = page.Entries ?? throw new ServerErrorException(MissingEntriesMessage);
 
         HistoryMatch[] matches = Array.ConvertAll(entries, ToHistoryMatch);
         return new HistoryPage(matches, page.PageIndex, page.PageCount);

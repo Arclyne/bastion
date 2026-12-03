@@ -137,12 +137,9 @@ public static class Program
     private static MailSettings GetMailSettings(IConfiguration configuration, IHostEnvironment environment)
     {
         IConfigurationSection mailSection = configuration.GetSection(MailSettings.SectionName);
-        MailSettings? mailSettings = mailSection.Get<MailSettings>();
-        if (mailSettings is null)
-        {
-            throw new InvalidOperationException(
+        MailSettings mailSettings = mailSection.Get<MailSettings>()
+            ?? throw new InvalidOperationException(
                 $"The mail settings are not configured. Section={MailSettings.SectionName}");
-        }
 
         RequireMailSetting(mailSettings.SenderAddress, nameof(MailSettings.SenderAddress));
         if (mailSettings.DeliveryMode == MailDeliveryMode.Smtp)

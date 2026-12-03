@@ -350,14 +350,9 @@ public sealed class RoomRegistry : IRoomRegistry
 
     private WaitingRoom GetInvitingRoom(string hostNickname, int inviteeAccountId)
     {
-        WaitingRoom? room = _roomsByCode.Values.FirstOrDefault(
-            candidate => candidate.IsHostNamed(hostNickname) && candidate.HasInvited(inviteeAccountId));
-        if (room is null)
-        {
-            throw new RoomInvitationRejectedException(RoomInvitationRejection.NoLongerValid);
-        }
-
-        return room;
+        return _roomsByCode.Values.FirstOrDefault(
+                candidate => candidate.IsHostNamed(hostNickname) && candidate.HasInvited(inviteeAccountId))
+            ?? throw new RoomInvitationRejectedException(RoomInvitationRejection.NoLongerValid);
     }
 
     private WaitingRoom ClaimRoomToJoin(string code, int accountId, DateTime now)
@@ -427,13 +422,7 @@ public sealed class RoomRegistry : IRoomRegistry
 
     private WaitingRoom GetRoomOf(int accountId)
     {
-        WaitingRoom? room = _roomsByAccountId.GetValueOrDefault(accountId);
-        if (room is null)
-        {
-            throw new RoomRejectedException(RoomRejection.NotInRoom);
-        }
-
-        return room;
+        return _roomsByAccountId.GetValueOrDefault(accountId) ?? throw new RoomRejectedException(RoomRejection.NotInRoom);
     }
 
     private void RemoveRoom(WaitingRoom room)
