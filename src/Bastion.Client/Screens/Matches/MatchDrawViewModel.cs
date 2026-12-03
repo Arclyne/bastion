@@ -24,11 +24,10 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
     private readonly IMatchClient _matches;
-    private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly byte _ownTurnOrder;
     private readonly string _ownNickname;
-    private ITimer? _toastTimer;
+    private readonly ITimer _toastTimer;
 
     public MatchDrawViewModel(
         JoinedMatch joinedMatch,
@@ -44,7 +43,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
         _matches = matches;
-        _timeProvider = timeProvider;
+        _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         _ownNickname = joinedMatch.Session.Nickname;
@@ -187,7 +186,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
+        _toastTimer.Dispose();
         _matches.DrawOffered -= HandleDrawOffered;
         _matches.DrawRejected -= HandleDrawRejected;
         _matches.DrawOfferExpired -= HandleDrawOfferExpired;
@@ -256,10 +255,9 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void ShowToast(string text)
     {
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
         ToastText = text;
         var duration = TimeSpan.FromSeconds(ToastSeconds);
-        _toastTimer = _timeProvider.CreateTimer(HandleToastTimer, state: null, duration, Timeout.InfiniteTimeSpan);
+        _toastTimer.Change(duration, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleToastTimer(object? state)
@@ -269,7 +267,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void HideToast()
     {
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
+        _toastTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         ToastText = string.Empty;
     }
 

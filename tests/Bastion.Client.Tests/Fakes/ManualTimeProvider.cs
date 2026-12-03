@@ -25,6 +25,7 @@ public sealed class ManualTimeProvider : TimeProvider
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new ManualTimer(callback, state);
+        timer.Change(dueTime, period);
         _timers.Add(timer);
         return timer;
     }
@@ -41,13 +42,16 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public int CountActiveTimers()
     {
-        return _timers.Count(timer => !timer.IsDisposed);
+        return _timers.Count(timer => timer.IsRunning);
     }
 
     private sealed class ManualTimer : ITimer
     {
         private readonly TimerCallback _callback;
         private readonly object? _state;
+        private bool _isDisposed;
+        private bool _isScheduled;
+        private bool _isRepeating;
 
         public ManualTimer(TimerCallback callback, object? state)
         {
@@ -55,26 +59,34 @@ public sealed class ManualTimeProvider : TimeProvider
             _state = state;
         }
 
-        public bool IsDisposed { get; private set; }
+        public bool IsRunning => !_isDisposed && _isScheduled;
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
-            return !IsDisposed;
+            if (_isDisposed)
+            {
+                return false;
+            }
+
+            _isScheduled = dueTime != Timeout.InfiniteTimeSpan;
+            _isRepeating = period != Timeout.InfiniteTimeSpan;
+            return true;
         }
 
         public void Fire()
         {
-            if (IsDisposed)
+            if (!IsRunning)
             {
                 return;
             }
 
+            _isScheduled = _isRepeating;
             _callback(_state);
         }
 
         public void Dispose()
         {
-            IsDisposed = true;
+            _isDisposed = true;
         }
 
         public ValueTask DisposeAsync()

@@ -27,7 +27,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
     private readonly ISearchChoiceStore _searchChoices;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
-    private ITimer? _clockTimer;
+    private readonly ITimer _clockTimer;
     private DateTimeOffset _searchStartedAt;
     private DateTimeOffset _presenceDeadline;
     private RankedSearchChoice _choice;
@@ -47,6 +47,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient = matchmakingClient;
         _searchChoices = searchChoices;
         _timeProvider = timeProvider;
+        _clockTimer = timeProvider.CreateTimer(HandleClockTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _choice = searchChoices.LoadChoice(session.Nickname);
         Sheet = new SearchChoiceSheetViewModel();
         ChoiceText = RankedModes.Describe(_choice);
@@ -215,7 +216,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        StopClock();
+        _clockTimer.Dispose();
         _matchmakingClient.MatchFound -= HandleMatchFound;
         _matchmakingClient.PresenceRequested -= HandlePresenceRequested;
         _matchmakingClient.SearchEnded -= HandleSearchEnded;
@@ -243,7 +244,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     private void StopClock()
     {
-        Interlocked.Exchange(ref _clockTimer, value: null)?.Dispose();
+        _clockTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void OnMatchFound(MatchFoundEventArgs e)
@@ -368,7 +369,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _searchStartedAt = _timeProvider.GetUtcNow();
         Stage = MatchSearchStage.Searching;
         UpdateClock();
-        _clockTimer = _timeProvider.CreateTimer(HandleClockTick, state: null, _clockTick, _clockTick);
+        _clockTimer.Change(_clockTick, _clockTick);
     }
 
     private void UpdateClock()

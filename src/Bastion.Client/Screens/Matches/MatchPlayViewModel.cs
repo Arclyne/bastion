@@ -36,9 +36,10 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     private readonly byte _boardSize;
     private readonly byte _ownTurnOrder;
     private readonly List<Wall> _walls;
+    private readonly ITimer _moveNotificationTimer;
+    private readonly ITimer _clockTimer;
     private List<BoardCoordinates> _reachableSquares;
-    private ITimer? _moveNotificationTimer;
-    private ITimer? _clockTimer;
+    private bool _isWaitingForMoveNotification;
     private DateTimeOffset _turnStartedAt;
     private bool _areClocksStopped;
 
@@ -69,6 +70,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         PlacePawnsAtStart(participants, joinedMatch.FoundMatch.Format);
         _turnStartedAt = timeProvider.GetUtcNow() + MatchClockPolicy.OpeningDelay;
         _clockTimer = timeProvider.CreateTimer(HandleClockTick, state: null, _clockTick, _clockTick);
+        _moveNotificationTimer = timeProvider.CreateTimer(
+            HandleMoveNotificationTimeout,
+            state: null,
+            Timeout.InfiniteTimeSpan,
+            Timeout.InfiniteTimeSpan);
         _matches.PawnMoved += HandlePawnMoved;
         _matches.WallPlaced += HandleWallPlaced;
         _matches.ParticipationEnded += HandleParticipationEnded;
@@ -279,6 +285,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     {
         StopClocks();
         StopWaitingForMoveNotification();
+        _clockTimer.Dispose();
+        _moveNotificationTimer.Dispose();
         _matches.PawnMoved -= HandlePawnMoved;
         _matches.WallPlaced -= HandleWallPlaced;
         _matches.ParticipationEnded -= HandleParticipationEnded;
@@ -412,13 +420,13 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void StopWaitingForMoveNotification()
     {
-        ITimer? timer = Interlocked.Exchange(ref _moveNotificationTimer, value: null);
-        if (timer is null)
+        if (!_isWaitingForMoveNotification)
         {
             return;
         }
 
-        timer.Dispose();
+        _isWaitingForMoveNotification = false;
+        _moveNotificationTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         IsSending = false;
     }
 
@@ -449,7 +457,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             _areClocksStopped = true;
         }
 
-        Interlocked.Exchange(ref _clockTimer, value: null)?.Dispose();
+        _clockTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void OnStateChanged()
@@ -671,11 +679,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         }
 
         IsSending = true;
-        _moveNotificationTimer = _timeProvider.CreateTimer(
-            HandleMoveNotificationTimeout,
-            state: null,
-            _moveNotificationWait,
-            Timeout.InfiniteTimeSpan);
+        _isWaitingForMoveNotification = true;
+        _moveNotificationTimer.Change(_moveNotificationWait, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleMoveNotificationTimeout(object? state)
@@ -685,7 +690,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void StopWaitingAfterTimeout()
     {
-        if (_moveNotificationTimer is null)
+        if (!_isWaitingForMoveNotification)
         {
             return;
         }
