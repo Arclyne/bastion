@@ -504,11 +504,12 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private PrivateRoomViewModel CreateViewModel(string nickname)
     {
         var session = new LoggedInSession(SessionToken, nickname, PreferredLanguage);
-        var services = new PrivateRoomServices(_roomClient, _clipboard, _timeProvider)
-        {
-            Invitations = _invitationClient,
-        };
-        Func<PrivateRoomViewModel> createViewModel = () => new PrivateRoomViewModel(session, services);
+        Func<PrivateRoomViewModel> createViewModel = () => new PrivateRoomViewModel(
+            session,
+            _roomClient,
+            _invitationClient,
+            _clipboard,
+            _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
         return _viewModel;
     }

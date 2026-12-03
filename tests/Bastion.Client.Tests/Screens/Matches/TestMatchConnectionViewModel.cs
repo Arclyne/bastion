@@ -36,11 +36,12 @@ public sealed class TestMatchConnectionViewModel : IDisposable
             _matchClient,
             _timeProvider);
         _matchPlay = InlineUiContext.CreateViewModel(createMatchPlay);
-        var services = new MatchConnectionServices(_notificationClient, _matchClient, _timeProvider);
         Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
             _joinedMatch,
             _matchPlay,
-            services);
+            _notificationClient,
+            _matchClient,
+            _timeProvider);
         _connection = InlineUiContext.CreateViewModel(createConnection);
         _viewModels.Add(_connection);
         _viewModels.Add(_matchPlay);

@@ -23,11 +23,17 @@ public sealed class PrivateConversationViewModel : ModeratedChatViewModel
     private DateTime? _lastDay;
     private bool _isOpen;
 
-    public PrivateConversationViewModel(ChatContext context)
-        : base(GetTimeProvider(context))
+    public PrivateConversationViewModel(
+        LoggedInSession session,
+        IConversationClient conversations,
+        TimeProvider timeProvider)
+        : base(timeProvider)
     {
-        _session = context.Session;
-        _conversations = context.Clients.Conversations;
+        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(conversations);
+
+        _session = session;
+        _conversations = conversations;
         _partner = new PlayerTag(string.Empty, string.Empty);
         Messages = [];
         PartnerNickname = string.Empty;

@@ -16,17 +16,24 @@ public sealed class LoginCodeViewModel : ViewModel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
-    private readonly LoginServices _services;
+    private readonly ILanguageService _languages;
+    private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
 
-    public LoginCodeViewModel(PendingVerification pendingVerification, LoginServices services, INavigator navigator)
+    public LoginCodeViewModel(
+        PendingVerification pendingVerification,
+        ILanguageService languages,
+        IAccountClient accounts,
+        INavigator navigator)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(languages);
+        ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(navigator);
 
         _pendingVerification = pendingVerification;
-        _services = services;
+        _languages = languages;
+        _accounts = accounts;
         _navigator = navigator;
         DateTime expiresAt = pendingVerification.ExpiresAt;
         DateTime localExpiry = expiresAt.ToLocalTime();
@@ -215,7 +222,7 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private LoggedInSession CompleteLogIn(string code)
     {
-        return _services.Accounts.CompleteLogIn(_pendingVerification, code);
+        return _accounts.CompleteLogIn(_pendingVerification, code);
     }
 
     private void EnterMainMenu(LoggedInSession session)
@@ -224,7 +231,7 @@ public sealed class LoginCodeViewModel : ViewModel
         if (foundLanguage.IsFound)
         {
             SupportedLanguage preferredLanguage = foundLanguage.GetValue();
-            _services.Languages.ChangeLanguage(preferredLanguage);
+            _languages.ChangeLanguage(preferredLanguage);
         }
 
         _navigator.ShowMainMenu(session);
@@ -267,7 +274,7 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private void AbandonLogIn()
     {
-        Action abandonLogIn = () => _services.Accounts.AbandonLogIn(_pendingVerification);
+        Action abandonLogIn = () => _accounts.AbandonLogIn(_pendingVerification);
         OneWayCall.RunQuietly(abandonLogIn, nameof(IAccountClient.AbandonLogIn));
     }
 }

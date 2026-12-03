@@ -50,21 +50,19 @@ public sealed class TestRegistrationViewModel
 
     private readonly FakeRegistrationClient _registrations = new FakeRegistrationClient();
     private readonly FakeNavigator _navigator = new FakeNavigator();
-    private readonly RegistrationServices _services;
+    private readonly FakeLanguageService _languages = new FakeLanguageService();
+    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private readonly RegistrationViewModel _viewModel;
 
     public TestRegistrationViewModel()
     {
-        var languages = new FakeLanguageService();
-        var timeProvider = new ManualTimeProvider(_now);
-        _services = new RegistrationServices(languages, _registrations, timeProvider);
-        _viewModel = new RegistrationViewModel(_services, _navigator);
+        _viewModel = new RegistrationViewModel(_languages, _registrations, _timeProvider, _navigator);
     }
 
     [Fact]
     public void Constructor_NewQuestionnaire_StartsOnLanguage()
     {
-        var viewModel = new RegistrationViewModel(_services, _navigator);
+        var viewModel = new RegistrationViewModel(_languages, _registrations, _timeProvider, _navigator);
 
         Assert.Equal(RegistrationStep.Language, viewModel.CurrentStep);
     }
@@ -250,7 +248,7 @@ public sealed class TestRegistrationViewModel
             FirstStepNumber,
             RegistrationViewModel.QuestionCount);
 
-        var viewModel = new RegistrationViewModel(_services, _navigator);
+        var viewModel = new RegistrationViewModel(_languages, _registrations, _timeProvider, _navigator);
 
         Assert.Equal(expectedCaption, viewModel.StepCaption);
     }

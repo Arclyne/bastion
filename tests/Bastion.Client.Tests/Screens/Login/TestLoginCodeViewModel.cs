@@ -28,9 +28,8 @@ public sealed class TestLoginCodeViewModel
     public TestLoginCodeViewModel()
     {
         var languages = new FakeLanguageService();
-        var services = new LoginServices(languages, _accounts);
         var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
-        _viewModel = new LoginCodeViewModel(pendingVerification, services, _navigator);
+        _viewModel = new LoginCodeViewModel(pendingVerification, languages, _accounts, _navigator);
     }
 
     [Fact]

@@ -34,12 +34,8 @@ public sealed class TestPrivateConversationViewModel
     public TestPrivateConversationViewModel()
     {
         var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-        var chatClient = new FakeChatClient();
-        var notificationClient = new FakeNotificationClient();
-        var clients = new ChatClientSet(chatClient, _conversationClient, notificationClient);
         var timeProvider = new ManualTimeProvider(_now);
-        var context = new ChatContext(session, clients, timeProvider);
-        _viewModel = new PrivateConversationViewModel(context);
+        _viewModel = new PrivateConversationViewModel(session, _conversationClient, timeProvider);
     }
 
     [Fact]

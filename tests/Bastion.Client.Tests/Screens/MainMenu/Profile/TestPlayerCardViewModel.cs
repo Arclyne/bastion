@@ -52,7 +52,11 @@ public sealed class TestPlayerCardViewModel
     public TestPlayerCardViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var profileEdit = new ProfileEditViewModel(session, _profiles, PhotoToolsSampleFactory.Create());
+        var profileEdit = new ProfileEditViewModel(
+            session,
+            _profiles,
+            new FakePhotoDropSource(),
+            new FakePhotoPreparer());
         var actions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
         _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions);
     }

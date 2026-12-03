@@ -35,21 +35,29 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private string _pendingKickNickname;
     private PlayerTag? _challengedFriend;
 
-    public PrivateRoomViewModel(LoggedInSession session, PrivateRoomServices services)
+    public PrivateRoomViewModel(
+        LoggedInSession session,
+        IRoomClient rooms,
+        IRoomInvitationClient invitations,
+        IClipboard clipboard,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(rooms);
+        ArgumentNullException.ThrowIfNull(invitations);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
-        _rooms = services.Rooms;
-        _invitations = services.Invitations;
-        _clipboard = services.Clipboard;
-        _timeProvider = services.TimeProvider;
+        _rooms = rooms;
+        _invitations = invitations;
+        _clipboard = clipboard;
+        _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
         _pendingKickNickname = string.Empty;
         Sheet = new RoomSettingsSheetViewModel();
-        JoinDialog = new JoinRoomDialogViewModel(services.TimeProvider);
-        Invitation = new RoomInvitationViewModel(session, services.Invitations, services.TimeProvider);
+        JoinDialog = new JoinRoomDialogViewModel(timeProvider);
+        Invitation = new RoomInvitationViewModel(session, invitations, timeProvider);
         IEnumerable<RoomSeatViewModel> seats = Enumerable.Range(0, MaximumSeatCount)
             .Select(seatIndex => new RoomSeatViewModel(seatIndex));
         Seats = [.. seats];

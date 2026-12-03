@@ -8,8 +8,10 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.PrivateChat;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Domain.Friends;
@@ -30,22 +32,33 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     private readonly List<FriendRowViewModel> _allRows;
     private string _formattedFriendCode;
 
-    public FriendsPanelViewModel(LoggedInSession session, SocialClientSet clients, LocalServiceSet localServices)
+    public FriendsPanelViewModel(
+        LoggedInSession session,
+        IFriendClient friends,
+        IChatClient lobby,
+        IConversationClient conversations,
+        INotificationClient notifications,
+        IClipboard clipboard,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
-        ArgumentNullException.ThrowIfNull(clients);
-        ArgumentNullException.ThrowIfNull(localServices);
+        ArgumentNullException.ThrowIfNull(friends);
+        ArgumentNullException.ThrowIfNull(lobby);
+        ArgumentNullException.ThrowIfNull(conversations);
+        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
-        _friends = clients.Friends;
-        _notifications = clients.Chat.Notifications;
-        _clipboard = localServices.Clipboard;
+        _friends = friends;
+        _notifications = notifications;
+        _clipboard = clipboard;
         _uiContext = SynchronizationContext.Current;
         _allRows = [];
         _formattedFriendCode = string.Empty;
-        AddFriend = new AddFriendViewModel(session, clients.Friends);
-        Actions = new FriendActionsViewModel(session, clients.Friends);
-        Requests = new FriendRequestsViewModel(session, clients.Friends, localServices.TimeProvider);
+        AddFriend = new AddFriendViewModel(session, friends);
+        Actions = new FriendActionsViewModel(session, friends);
+        Requests = new FriendRequestsViewModel(session, friends, timeProvider);
         ConnectedFriends = [];
         OfflineFriends = [];
         SelectedTab = FriendsTab.Friends;
@@ -55,8 +68,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         OfflineGroupTitle = string.Empty;
         OwnFriendCodeText = string.Empty;
         NoMatchText = string.Empty;
-        var chatContext = new ChatContext(session, clients.Chat, localServices.TimeProvider);
-        Chat = new ChatTabViewModel(chatContext, this);
+        Chat = new ChatTabViewModel(session, lobby, conversations, notifications, timeProvider, this);
         AddFriend.FriendshipStarted += HandleFriendshipStarted;
         Actions.FriendRemoved += HandleFriendRemoved;
         Requests.FriendshipStarted += HandleFriendshipStarted;

@@ -33,16 +33,18 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     public MatchDrawViewModel(
         JoinedMatch joinedMatch,
         MatchPlayViewModel matchPlayViewModel,
-        MatchConnectionServices services)
+        IMatchClient matches,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
-        _matches = services.Matches;
-        _timeProvider = services.TimeProvider;
+        _matches = matches;
+        _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         _ownNickname = joinedMatch.Session.Nickname;

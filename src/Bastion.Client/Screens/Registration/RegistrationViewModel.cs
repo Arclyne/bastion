@@ -45,17 +45,27 @@ public sealed class RegistrationViewModel : ViewModel
             [AnswerField.TermsLanguage] = RegistrationStep.Terms,
         };
 
-    private readonly RegistrationServices _services;
+    private readonly ILanguageService _languages;
+    private readonly IRegistrationClient _registrations;
+    private readonly TimeProvider _timeProvider;
     private readonly INavigator _navigator;
     private readonly IReadOnlyDictionary<RegistrationStep, Func<bool>> _answerChecksByQuestion;
     private bool _isChangingFromReview;
 
-    public RegistrationViewModel(RegistrationServices services, INavigator navigator)
+    public RegistrationViewModel(
+        ILanguageService languages,
+        IRegistrationClient registrations,
+        TimeProvider timeProvider,
+        INavigator navigator)
     {
-        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(languages);
+        ArgumentNullException.ThrowIfNull(registrations);
+        ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(navigator);
 
-        _services = services;
+        _languages = languages;
+        _registrations = registrations;
+        _timeProvider = timeProvider;
         _navigator = navigator;
         _answerChecksByQuestion = new Dictionary<RegistrationStep, Func<bool>>
         {
@@ -80,10 +90,10 @@ public sealed class RegistrationViewModel : ViewModel
         NoticeMessage = string.Empty;
         DialogTitleKey = string.Empty;
         DialogMessageKey = string.Empty;
-        Set(services.Languages.CurrentLanguage, nameof(SelectedLanguage));
+        Set(languages.CurrentLanguage, nameof(SelectedLanguage));
     }
 
-    public IReadOnlyList<SupportedLanguage> Languages => _services.Languages.Languages;
+    public IReadOnlyList<SupportedLanguage> Languages => _languages.Languages;
 
     public SupportedLanguage SelectedLanguage
     {
@@ -95,7 +105,7 @@ public sealed class RegistrationViewModel : ViewModel
                 return;
             }
 
-            _services.Languages.ChangeLanguage(value);
+            _languages.ChangeLanguage(value);
             ShowStepCaption();
             ClearPassword();
             HasAcceptedTerms = false;
@@ -554,7 +564,7 @@ public sealed class RegistrationViewModel : ViewModel
 
     private DateOnly GetLocalToday()
     {
-        DateTimeOffset now = _services.TimeProvider.GetLocalNow();
+        DateTimeOffset now = _timeProvider.GetLocalNow();
         var today = DateOnly.FromDateTime(now.DateTime);
         return today;
     }
@@ -768,7 +778,7 @@ public sealed class RegistrationViewModel : ViewModel
         {
             AccountRegistration registration = CollectAnswers();
             VerificationCodeDelivery verificationCodeDelivery = await Task.Run(
-                () => _services.Registrations.Register(registration));
+                () => _registrations.Register(registration));
             var pendingAccount = new PendingAccount(registration.Email, verificationCodeDelivery);
             _navigator.ShowEmailVerification(pendingAccount);
         }
