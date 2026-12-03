@@ -21,12 +21,11 @@ public static class CallerAddress
     private static string ReadRemoteAddress(MessageProperties incomingProperties)
     {
         bool hasRemoteEndpoint = incomingProperties.TryGetValue(RemoteEndpointMessageProperty.Name, out object? property);
-        if (!hasRemoteEndpoint)
+        if (!hasRemoteEndpoint || property is not RemoteEndpointMessageProperty remoteEndpoint)
         {
             return UnknownAddress;
         }
 
-        var remoteEndpoint = (RemoteEndpointMessageProperty)property;
         return remoteEndpoint.Address;
     }
 }
