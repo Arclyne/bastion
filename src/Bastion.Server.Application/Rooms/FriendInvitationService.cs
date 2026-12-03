@@ -15,17 +15,28 @@ public sealed class FriendInvitationService : IFriendInvitationService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly RoomInvitationDesk _desk;
+    private readonly IRoomPlayerVerifier _playerVerifier;
+    private readonly IRoomSettingsValidator _settingsValidator;
+    private readonly IRoomKeeper _roomKeeper;
 
-    public FriendInvitationService(IUnitOfWork unitOfWork, ISessionVerifier sessionVerifier, RoomInvitationDesk desk)
+    public FriendInvitationService(
+        IUnitOfWork unitOfWork,
+        ISessionVerifier sessionVerifier,
+        IRoomPlayerVerifier playerVerifier,
+        IRoomSettingsValidator settingsValidator,
+        IRoomKeeper roomKeeper)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(desk);
+        ArgumentNullException.ThrowIfNull(playerVerifier);
+        ArgumentNullException.ThrowIfNull(settingsValidator);
+        ArgumentNullException.ThrowIfNull(roomKeeper);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
-        _desk = desk;
+        _playerVerifier = playerVerifier;
+        _settingsValidator = settingsValidator;
+        _roomKeeper = roomKeeper;
     }
 
     /// <inheritdoc/>
@@ -35,18 +46,18 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(invitation);
 
         PlayerIdentity inviter = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
-        RoomSettings settings = _desk.SettingsValidator.Validate(invitation.RequestedSettings);
+        RoomSettings settings = _settingsValidator.Validate(invitation.RequestedSettings);
         PlayerIdentity friend = FindFriend(inviter.AccountId, invitation.FriendCode);
-        _desk.PlayerVerifier.VerifyPlayerCanBeInvited(friend.AccountId);
-        Lookup<RoomSnapshot> foundRoom = _desk.RoomKeeper.FindRoomOf(inviter.AccountId);
+        _playerVerifier.VerifyPlayerCanBeInvited(friend.AccountId);
+        Lookup<RoomSnapshot> foundRoom = _roomKeeper.FindRoomOf(inviter.AccountId);
         if (!foundRoom.IsFound)
         {
-            ConnectedPlayer host = _desk.PlayerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
-            _desk.RoomKeeper.Open(host, settings, now);
+            ConnectedPlayer host = _playerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
+            _roomKeeper.Open(host, settings, now);
         }
 
         var invitee = new RoomMember(friend.AccountId, friend.Nickname);
-        return _desk.RoomKeeper.Invite(inviter.AccountId, invitee, now);
+        return _roomKeeper.Invite(inviter.AccountId, invitee, now);
     }
 
     /// <inheritdoc/>
@@ -55,8 +66,8 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(hostNickname);
 
-        ConnectedPlayer invitee = _desk.PlayerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
-        return _desk.RoomKeeper.JoinInvited(hostNickname, invitee.AccountId, now);
+        ConnectedPlayer invitee = _playerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
+        return _roomKeeper.JoinInvited(hostNickname, invitee.AccountId, now);
     }
 
     /// <inheritdoc/>
@@ -66,7 +77,7 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(hostNickname);
 
         ConnectedPlayer invitee = _sessionVerifier.VerifyRegistered(sessionToken, now);
-        _desk.RoomKeeper.DeclineInvitation(hostNickname, invitee.AccountId);
+        _roomKeeper.DeclineInvitation(hostNickname, invitee.AccountId);
     }
 
     private PlayerIdentity FindFriend(int accountId, string friendCode)

@@ -46,8 +46,9 @@ public sealed class TestMatchConnectionService
     public TestMatchConnectionService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        var followUp = new MatchConnectionFollowUp(matchCloser, _connectionNotifier, new MatchGate(_closureStore));
-        _connectionService = new MatchConnectionService(_sessionVerifier, _matchRepository, followUp);
+        var matchGate = new MatchGate(_closureStore);
+        _connectionService = new MatchConnectionService(
+            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate);
         _sessionVerifier.Add(FirstToken, _firstPlayer);
         _sessionVerifier.Add(SecondToken, _secondPlayer);
         _sessionVerifier.Add(OutsiderToken, _outsider);

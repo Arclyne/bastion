@@ -38,7 +38,6 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
-        services.AddScoped<AccountSecurity>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddScoped<IGuestEntryService, GuestEntryService>();
         services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
@@ -52,31 +51,25 @@ public static class ServiceRegistration
         services.AddScoped<ISessionVerifier, SessionVerifier>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
-        services.AddScoped<MatchAbandonmentFollowUp>();
         services.AddScoped<IMatchAbandonmentService, MatchAbandonmentService>();
         services.AddScoped<IMatchMoveService, MatchMoveService>();
         services.AddScoped<IMatchCloser, MatchCloser>();
-        services.AddScoped<MatchMoveFollowUp>();
         services.AddScoped<IMatchClockService, MatchClockService>();
         services.AddScoped<IMatchClosureRetryService, MatchClosureRetryService>();
         services.AddScoped<IMatchConnectionService, MatchConnectionService>();
         services.AddScoped<IMatchRecoveryService, MatchRecoveryService>();
-        services.AddScoped<MatchConnectionFollowUp>();
         services.AddScoped<IMatchDrawService, MatchDrawService>();
-        services.AddScoped<MatchDrawFollowUp>();
         services.AddScoped<IChatModerator, ChatModerator>();
         services.AddScoped<IMatchSearchService, MatchSearchService>();
         services.AddScoped<IMatchmakingPlayerVerifier, MatchmakingPlayerVerifier>();
         services.AddScoped<IFriendListService, FriendListService>();
         services.AddScoped<IFriendRequestService, FriendRequestService>();
         services.AddScoped<IFriendPresenceService, FriendPresenceService>();
-        services.AddScoped<PrivateChatChannel>();
         services.AddScoped<IPrivateChatService, PrivateChatService>();
         services.AddScoped<IPrivateRoomService, PrivateRoomService>();
         services.AddScoped<IRoomPlayerVerifier, RoomPlayerVerifier>();
         services.AddScoped<IRoomSettingsValidator, RoomSettingsValidator>();
         services.AddScoped<IFriendInvitationService, FriendInvitationService>();
-        services.AddScoped<RoomInvitationDesk>();
         services.AddScoped<IRankingService, RankingService>();
         services.AddScoped<IAccountRegistrationService, AccountRegistrationService>();
         services.AddSingleton<IMatchmakingQueue, MatchmakingQueue>();
@@ -91,7 +84,6 @@ public static class ServiceRegistration
         services.AddSingleton<IMatchmakingDispatcher, MatchmakingDispatcher>();
         services.AddSingleton<IMatchGate, MatchGate>();
         services.AddSingleton<IMatchClosureStore, MatchClosureStore>();
-        services.AddSingleton<RegistrationGenerators>();
         return services;
     }
 
@@ -115,7 +107,6 @@ public static class ServiceRegistration
         services.AddSingleton<IPrivateMessageNotifier>(GetChannelRegistry);
         services.AddSingleton<IRoomNotifier>(GetChannelRegistry);
         services.AddSingleton<ISanctionNotifier>(GetChannelRegistry);
-        services.AddSingleton<SanctionFollowUp>();
         services.AddHostedService<MatchmakingBackgroundService>();
         services.AddHostedService<MatchConnectionWatcher>();
         services.AddHostedService<MatchClockBackgroundService>();

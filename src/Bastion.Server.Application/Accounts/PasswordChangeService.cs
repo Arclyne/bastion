@@ -19,17 +19,24 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly AccountSecurity _security;
+    private readonly IPasswordHasher _passwordHasher;
+    private readonly ISessionTokenGenerator _tokenGenerator;
 
-    public PasswordChangeService(IUnitOfWork unitOfWork, ISessionVerifier sessionVerifier, AccountSecurity security)
+    public PasswordChangeService(
+        IUnitOfWork unitOfWork,
+        ISessionVerifier sessionVerifier,
+        IPasswordHasher passwordHasher,
+        ISessionTokenGenerator tokenGenerator)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(tokenGenerator);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
-        _security = security;
+        _passwordHasher = passwordHasher;
+        _tokenGenerator = tokenGenerator;
     }
 
     /// <inheritdoc/>
@@ -79,7 +86,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
     private bool IsCurrentPassword(Account account, string password)
     {
-        return _security.PasswordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt);
+        return _passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt);
     }
 
     private Exception RejectCurrentPassword(Account account, AccessAttempt attempt)
@@ -119,7 +126,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
     private Session FindSession(string sessionToken)
     {
-        byte[] tokenHash = _security.TokenGenerator.Hash(sessionToken);
+        byte[] tokenHash = _tokenGenerator.Hash(sessionToken);
         Lookup<Session> foundSession = _unitOfWork.Sessions.FindByTokenHash(tokenHash);
         return foundSession.GetValue();
     }
@@ -144,7 +151,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
     private void SaveNewPassword(Account account, string newPassword)
     {
-        HashedPassword hashedPassword = _security.PasswordHasher.HashNewPassword(newPassword);
+        HashedPassword hashedPassword = _passwordHasher.HashNewPassword(newPassword);
         account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
         InvalidatePendingCodes(account.AccountId);
         _unitOfWork.SaveChanges();

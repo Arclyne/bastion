@@ -19,16 +19,18 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
     public MatchAbandonmentService(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
-        MatchAbandonmentFollowUp followUp)
+        IMatchCloser matchCloser,
+        IMatchGate matchGate)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(followUp);
+        ArgumentNullException.ThrowIfNull(matchCloser);
+        ArgumentNullException.ThrowIfNull(matchGate);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchCloser = followUp.Closer;
-        _matchGate = followUp.Gate;
+        _matchCloser = matchCloser;
+        _matchGate = matchGate;
     }
 
     /// <inheritdoc/>

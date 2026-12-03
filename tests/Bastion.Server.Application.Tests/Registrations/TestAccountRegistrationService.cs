@@ -67,8 +67,8 @@ public sealed class TestAccountRegistrationService
     {
         var passwordHasher = new FakePasswordHasher();
         var friendCodeGenerator = new FakeFriendCodeGenerator();
-        var generators = new RegistrationGenerators(passwordHasher, _codeGenerator, friendCodeGenerator);
-        _accountRegistrationService = new AccountRegistrationService(_unitOfWork, generators, _emailSender);
+        _accountRegistrationService = new AccountRegistrationService(
+            _unitOfWork, passwordHasher, _codeGenerator, friendCodeGenerator, _emailSender);
     }
 
     [Fact]

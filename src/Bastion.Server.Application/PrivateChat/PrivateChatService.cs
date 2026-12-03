@@ -19,16 +19,21 @@ public sealed class PrivateChatService : IPrivateChatService
     private readonly IPrivateChatRoom _chatRoom;
     private readonly IChatModerator _chatModerator;
 
-    public PrivateChatService(ISessionVerifier sessionVerifier, IUnitOfWork unitOfWork, PrivateChatChannel channel)
+    public PrivateChatService(
+        ISessionVerifier sessionVerifier,
+        IUnitOfWork unitOfWork,
+        IPrivateChatRoom chatRoom,
+        IChatModerator chatModerator)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(chatRoom);
+        ArgumentNullException.ThrowIfNull(chatModerator);
 
         _sessionVerifier = sessionVerifier;
         _unitOfWork = unitOfWork;
-        _chatRoom = channel.Room;
-        _chatModerator = channel.Moderator;
+        _chatRoom = chatRoom;
+        _chatModerator = chatModerator;
     }
 
     /// <inheritdoc/>

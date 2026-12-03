@@ -23,17 +23,21 @@ public sealed class MatchMoveService : IMatchMoveService
     public MatchMoveService(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
-        MatchMoveFollowUp followUp)
+        IMatchMoveNotifier matchMoveNotifier,
+        IMatchCloser matchCloser,
+        IMatchDrawNotifier drawNotifier)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(followUp);
+        ArgumentNullException.ThrowIfNull(matchMoveNotifier);
+        ArgumentNullException.ThrowIfNull(matchCloser);
+        ArgumentNullException.ThrowIfNull(drawNotifier);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchMoveNotifier = followUp.MoveNotifier;
-        _matchCloser = followUp.Closer;
-        _drawNotifier = followUp.DrawNotifier;
+        _matchMoveNotifier = matchMoveNotifier;
+        _matchCloser = matchCloser;
+        _drawNotifier = drawNotifier;
     }
 
     /// <inheritdoc/>

@@ -23,17 +23,21 @@ public sealed class MatchConnectionService : IMatchConnectionService
     public MatchConnectionService(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
-        MatchConnectionFollowUp followUp)
+        IMatchCloser matchCloser,
+        IMatchConnectionNotifier connectionNotifier,
+        IMatchGate matchGate)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(followUp);
+        ArgumentNullException.ThrowIfNull(matchCloser);
+        ArgumentNullException.ThrowIfNull(connectionNotifier);
+        ArgumentNullException.ThrowIfNull(matchGate);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchCloser = followUp.Closer;
-        _connectionNotifier = followUp.ConnectionNotifier;
-        _matchGate = followUp.Gate;
+        _matchCloser = matchCloser;
+        _connectionNotifier = connectionNotifier;
+        _matchGate = matchGate;
     }
 
     /// <inheritdoc/>

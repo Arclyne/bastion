@@ -18,16 +18,21 @@ public sealed class MatchDrawService : IMatchDrawService
     private readonly IMatchCloser _matchCloser;
     private readonly IMatchDrawNotifier _drawNotifier;
 
-    public MatchDrawService(ISessionVerifier sessionVerifier, IMatchRepository matchRepository, MatchDrawFollowUp followUp)
+    public MatchDrawService(
+        ISessionVerifier sessionVerifier,
+        IMatchRepository matchRepository,
+        IMatchCloser matchCloser,
+        IMatchDrawNotifier drawNotifier)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(followUp);
+        ArgumentNullException.ThrowIfNull(matchCloser);
+        ArgumentNullException.ThrowIfNull(drawNotifier);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchCloser = followUp.Closer;
-        _drawNotifier = followUp.DrawNotifier;
+        _matchCloser = matchCloser;
+        _drawNotifier = drawNotifier;
     }
 
     /// <inheritdoc/>
