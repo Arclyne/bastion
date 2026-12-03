@@ -6,7 +6,7 @@ using Bastion.Server.Application.Sessions;
 namespace Bastion.Server.Application.Matchmaking;
 
 /// <summary>
-/// Puts registered players in the ranked matchmaking queue and takes them out of it.
+/// Puts registered players in the ranked matchmaking pool and takes them out of it.
 /// </summary>
 public interface IMatchSearchService
 {

@@ -15,7 +15,7 @@ public sealed class TestMatchHistoryRowViewModel
     public void Create_WinAtGoal_SaysWin()
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreateRanked(
-            StandingResult.Won,
+            HistoryResult.Won,
             EndedMatchReason.Goal,
             HistoryMatchSampleFactory.GainedElo);
 
@@ -28,7 +28,7 @@ public sealed class TestMatchHistoryRowViewModel
     public void Create_WinOnTime_SaysWinOnTime()
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreateRanked(
-            StandingResult.Won,
+            HistoryResult.Won,
             EndedMatchReason.Timeout,
             HistoryMatchSampleFactory.GainedElo);
 
@@ -41,7 +41,7 @@ public sealed class TestMatchHistoryRowViewModel
     public void Create_RankedGain_ShowsTheSignedChange()
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreateRanked(
-            StandingResult.Won,
+            HistoryResult.Won,
             EndedMatchReason.Goal,
             HistoryMatchSampleFactory.GainedElo);
 
@@ -55,7 +55,7 @@ public sealed class TestMatchHistoryRowViewModel
     public void Create_RankedLoss_MarksTheEloAsLost()
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreateRanked(
-            StandingResult.Lost,
+            HistoryResult.Lost,
             EndedMatchReason.Goal,
             LostElo);
 
@@ -67,7 +67,7 @@ public sealed class TestMatchHistoryRowViewModel
     [Fact]
     public void Create_PrivateMatch_SaysNoElo()
     {
-        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(StandingResult.Draw, EndedMatchReason.Draw);
+        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(HistoryResult.Draw, EndedMatchReason.Draw);
 
         var row = new MatchHistoryRowViewModel(match);
 
@@ -77,7 +77,7 @@ public sealed class TestMatchHistoryRowViewModel
     [Fact]
     public void Create_OneRival_NamesTheRival()
     {
-        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(StandingResult.Lost, EndedMatchReason.Goal);
+        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(HistoryResult.Lost, EndedMatchReason.Goal);
 
         var row = new MatchHistoryRowViewModel(match);
 

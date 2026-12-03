@@ -54,7 +54,7 @@ public sealed class TestFriendInvitationService
     private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
+    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeRoomCodeGenerator _codeGenerator = new FakeRoomCodeGenerator();
     private readonly FakeRoomRepository _roomRepository = new FakeRoomRepository();
@@ -71,7 +71,7 @@ public sealed class TestFriendInvitationService
             _sessionVerifier,
             _matchRepository,
             _matchmakingNotifier,
-            _matchmakingQueue,
+            _matchmakingPool,
             _roomRegistry);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, new FakeTurnOrderShuffler());
         _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
@@ -134,7 +134,7 @@ public sealed class TestFriendInvitationService
     {
         AddOnlinePlayer(HostToken, _host);
         AddOnlineFriend(FriendToken, _friend);
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
+        _matchmakingPool.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
         RequestedInvitation invitation = CreateInvitation(FriendCode);
 
         RoomInvitationRejection? rejection = RecordInvitationRejection(HostToken, invitation);
@@ -372,7 +372,7 @@ public sealed class TestFriendInvitationService
     public void AcceptInvitation_FriendStartedSearching_RejectsSearchingMatch()
     {
         InviteFriend();
-        _matchmakingQueue.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
+        _matchmakingPool.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
         Action accept = () => _invitationService.AcceptInvitation(FriendToken, HostNickname, _now);
 
         Exception? exception = Record.Exception(accept);

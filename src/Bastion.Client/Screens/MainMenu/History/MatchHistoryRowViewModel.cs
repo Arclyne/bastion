@@ -1,5 +1,4 @@
 using System;
-using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.MatchHistory;
 
 namespace Bastion.Client.Screens.MainMenu.History;
@@ -16,8 +15,8 @@ public sealed class MatchHistoryRowViewModel
         RivalsText = HistoryText.DescribeRivals(match.Lineup.Rivals);
         DetailText = HistoryText.DescribeDetail(match);
         EloText = HistoryText.DescribeElo(match);
-        IsWon = match.Outcome.Result == StandingResult.Won;
-        IsLost = match.Outcome.Result == StandingResult.Lost;
+        IsWon = match.Outcome.Result == HistoryResult.Won;
+        IsLost = match.Outcome.Result == HistoryResult.Lost;
         IsEloGained = match.Lineup.IsRanked && match.Outcome.EloChange > NoChange;
         IsEloLost = match.Lineup.IsRanked && match.Outcome.EloChange < NoChange;
     }

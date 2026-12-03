@@ -19,9 +19,6 @@ indent_style = space
 indent_size = 4
 tab_width = 4
 
-# 3.4.1 At most 120 characters per line
-max_line_length = 120
-
 # 3.3.1 Allman braces
 csharp_new_line_before_open_brace = all
 csharp_new_line_before_else = true
@@ -112,6 +109,94 @@ dotnet_naming_symbols.member_symbols.applicable_kinds = class, struct, enum, del
 
 dotnet_naming_style.pascal_style.capitalization = pascal_case
 dotnet_naming_style.camel_style.capitalization = camel_case
+
+# ---- Standard rules also checked by Qodana ----
+
+# 2.3.2 const for compile-time values
+dotnet_diagnostic.CA1802.severity = warning
+
+# 2.12.2 EventHandler and EventArgs; 2.14.1 .NET suffixes
+dotnet_diagnostic.CA1003.severity = warning
+dotnet_diagnostic.CA1710.severity = warning
+dotnet_diagnostic.CA1711.severity = warning
+
+# 2.15.1 Singular enums, plural only with [Flags]; 2.15.2 None in flag enums
+dotnet_diagnostic.CA1714.severity = warning
+dotnet_diagnostic.CA1717.severity = warning
+dotnet_diagnostic.CA1008.severity = warning
+
+# 3.2.1 Blank line between members; 3.6.1 one attribute per line (ReSharper formatting)
+resharper_blank_lines_around_method = 1
+resharper_blank_lines_around_property = 1
+resharper_place_attribute_on_same_line = false
+resharper_missing_blank_lines_highlighting = warning
+resharper_missing_linebreak_highlighting = warning
+
+# 3.7.1 Object initializer when creating an object (IDE0017)
+dotnet_style_object_initializer = true:warning
+dotnet_diagnostic.IDE0017.severity = warning
+
+# 3.4.2 Collection expressions (IDE0028, IDE0300 to IDE0305)
+dotnet_style_collection_initializer = true:warning
+dotnet_style_prefer_collection_expression = true:warning
+dotnet_diagnostic.IDE0028.severity = warning
+dotnet_diagnostic.IDE0300.severity = warning
+dotnet_diagnostic.IDE0301.severity = warning
+dotnet_diagnostic.IDE0302.severity = warning
+dotnet_diagnostic.IDE0303.severity = warning
+dotnet_diagnostic.IDE0304.severity = warning
+dotnet_diagnostic.IDE0305.severity = warning
+
+# 4.2.1 Guard clauses (ReSharper InvertIf, suggestion only)
+resharper_invert_if_highlighting = suggestion
+
+# 4.3.2 default branch in switch
+dotnet_diagnostic.IDE0010.severity = warning
+dotnet_diagnostic.IDE0072.severity = warning
+resharper_switch_statement_missing_some_enum_cases_no_default_highlighting = warning
+
+# 4.7.1 Type pattern instead of as with a null check (IDE0019, IDE0020, IDE0038)
+csharp_style_pattern_matching_over_as_with_null_check = true:warning
+csharp_style_pattern_matching_over_is_with_cast_check = true:warning
+dotnet_diagnostic.IDE0019.severity = warning
+dotnet_diagnostic.IDE0020.severity = warning
+dotnet_diagnostic.IDE0038.severity = warning
+
+# 5.2.1 Method group instead of a forwarding lambda (IDE0200)
+csharp_style_prefer_method_group_conversion = true:warning
+dotnet_diagnostic.IDE0200.severity = warning
+
+# 9.2.2 throw; instead of throw ex;
+dotnet_diagnostic.CA2200.severity = warning
+
+# 9.3.1 / 9.3.2 Do not throw Exception or other reserved exception types
+dotnet_diagnostic.CA2201.severity = warning
+
+# 9.4.1 Argument validation with the throw helpers
+dotnet_diagnostic.CA1510.severity = warning
+dotnet_diagnostic.CA1511.severity = warning
+dotnet_diagnostic.CA1512.severity = warning
+dotnet_diagnostic.CA1513.severity = warning
+
+# 9.4.2 ?? when an expression can be null (IDE0029, IDE0030, IDE0270)
+dotnet_style_coalesce_expression = true:warning
+dotnet_diagnostic.IDE0029.severity = warning
+dotnet_diagnostic.IDE0030.severity = warning
+dotnet_diagnostic.IDE0270.severity = warning
+
+# 9.5.1 The owner of a resource disposes it
+dotnet_diagnostic.CA2000.severity = warning
+dotnet_diagnostic.CA1001.severity = warning
+dotnet_diagnostic.CA2213.severity = warning
+
+# 9.7.1 async void only in event handlers (ReSharper)
+resharper_async_void_method_highlighting = warning
+
+# 1.3.1 English identifiers (ReSharper spell checker)
+resharper_identifier_typo_highlighting = warning
+
+# 10.4.1 / 11.2.1 Banned APIs listed in BannedSymbols.txt
+dotnet_diagnostic.RS0030.severity = warning
 
 [I*Service.cs]
 dotnet_diagnostic.CS1591.severity = error

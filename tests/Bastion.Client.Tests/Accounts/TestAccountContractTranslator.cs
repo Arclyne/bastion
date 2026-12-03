@@ -9,6 +9,8 @@ namespace Bastion.Client.Tests.Accounts;
 public sealed class TestAccountContractTranslator
 {
     private const TwoFactorRejectionReason UnknownReason = (TwoFactorRejectionReason)99;
+    private const LoginCodeRejectionReason UnknownLoginCodeReason = (LoginCodeRejectionReason)99;
+    private const int TwoAttemptsLeft = 2;
     private const int RetryAfterMinutes = 42;
 
     [Theory]
@@ -41,6 +43,48 @@ public sealed class TestAccountContractTranslator
         Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
+    [Theory]
+    [InlineData(LoginCodeRejectionReason.WrongCode, LoginCodeRejection.WrongCode)]
+    [InlineData(LoginCodeRejectionReason.AttemptsExhausted, LoginCodeRejection.AttemptsExhausted)]
+    [InlineData(LoginCodeRejectionReason.CodeAlreadyUsed, LoginCodeRejection.CodeAlreadyUsed)]
+    public void ToServiceCallException_LoginCodeRejectedFault_MapsRejection(
+        LoginCodeRejectionReason reason,
+        LoginCodeRejection expected)
+    {
+        FaultException<LoginCodeRejectedFault> failure = CreateLoginCodeRejectedFault(reason);
+
+        Exception translated = AccountContractTranslator.ToServiceCallException(failure);
+
+        var rejected = translated as LoginCodeRejectedException;
+        Assert.Equal(expected, rejected?.Rejection);
+    }
+
+    [Fact]
+    public void ToServiceCallException_LoginCodeRejectedFault_KeepsTheRemainingAttempts()
+    {
+        var fault = new LoginCodeRejectedFault
+        {
+            Reason = LoginCodeRejectionReason.WrongCode,
+            RemainingAttempts = TwoAttemptsLeft,
+        };
+        var failure = new FaultException<LoginCodeRejectedFault>(fault);
+
+        Exception translated = AccountContractTranslator.ToServiceCallException(failure);
+
+        var rejected = translated as LoginCodeRejectedException;
+        Assert.Equal(TwoAttemptsLeft, rejected?.RemainingAttempts);
+    }
+
+    [Fact]
+    public void ToServiceCallException_UnknownLoginCodeReason_ThrowsArgumentOutOfRangeException()
+    {
+        FaultException<LoginCodeRejectedFault> failure = CreateLoginCodeRejectedFault(UnknownLoginCodeReason);
+
+        Action translate = () => AccountContractTranslator.ToServiceCallException(failure);
+
+        Assert.Throws<ArgumentOutOfRangeException>(translate);
+    }
+
     [Fact]
     public void ToServiceCallException_GuestEntryRejectedFault_KeepsTheMinutesToWait()
     {
@@ -57,5 +101,11 @@ public sealed class TestAccountContractTranslator
     {
         var fault = new TwoFactorRejectedFault { Reason = reason };
         return new FaultException<TwoFactorRejectedFault>(fault);
+    }
+
+    private static FaultException<LoginCodeRejectedFault> CreateLoginCodeRejectedFault(LoginCodeRejectionReason reason)
+    {
+        var fault = new LoginCodeRejectedFault { Reason = reason };
+        return new FaultException<LoginCodeRejectedFault>(fault);
     }
 }

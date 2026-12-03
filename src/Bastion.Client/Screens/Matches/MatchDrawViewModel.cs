@@ -240,9 +240,11 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             case DrawOfferRefusal.AlreadyOffered:
                 SetOwnOfferPending(isPending: true);
                 break;
-            default:
+            case DrawOfferRefusal.NotTwoPlayers:
                 IsAvailable = false;
                 break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(refusal), refusal.Refusal, "Unsupported draw offer refusal.");
         }
     }
 

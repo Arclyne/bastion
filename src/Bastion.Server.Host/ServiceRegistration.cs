@@ -72,7 +72,7 @@ public static class ServiceRegistration
         services.AddScoped<IFriendInvitationService, FriendInvitationService>();
         services.AddScoped<IRankingService, RankingService>();
         services.AddScoped<IAccountRegistrationService, AccountRegistrationService>();
-        services.AddSingleton<IMatchmakingQueue, MatchmakingQueue>();
+        services.AddSingleton<IMatchmakingPool, MatchmakingPool>();
         services.AddSingleton<IRoomRegistry, RoomRegistry>();
         services.AddSingleton<IRoomKeeper, RoomKeeper>();
         services.AddSingleton<IPrivateMatchCreator, PrivateMatchCreator>();

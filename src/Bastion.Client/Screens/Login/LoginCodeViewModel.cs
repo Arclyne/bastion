@@ -187,7 +187,7 @@ public sealed class LoginCodeViewModel : ViewModel
             LoggedInSession session = await Task.Run(() => CompleteLogIn(code));
             EnterMainMenu(session);
         }
-        catch (TwoFactorRejectedException ex)
+        catch (LoginCodeRejectedException ex)
         {
             _logger.Warn($"The server turned down the authenticator code. Rejection={ex.Rejection}", ex);
             ShowRejection(ex.Rejection, ex.RemainingAttempts);
@@ -237,21 +237,18 @@ public sealed class LoginCodeViewModel : ViewModel
         _navigator.ShowMainMenu(session);
     }
 
-    private void ShowRejection(TwoFactorRejection rejection, int remainingAttempts)
+    private void ShowRejection(LoginCodeRejection rejection, int remainingAttempts)
     {
         switch (rejection)
         {
-            case TwoFactorRejection.WrongCode:
+            case LoginCodeRejection.WrongCode:
                 ShowRejectedCode(Strings.TwoFactorWrongCodeFormat, remainingAttempts);
                 break;
-            case TwoFactorRejection.CodeAlreadyUsed:
+            case LoginCodeRejection.CodeAlreadyUsed:
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsedFormat, remainingAttempts);
                 break;
-            case TwoFactorRejection.AttemptsExhausted:
+            case LoginCodeRejection.AttemptsExhausted:
                 EndVerification(Strings.TwoFactorAttemptsExhausted);
-                break;
-            case TwoFactorRejection.GuestAccount:
-                EndVerification(Strings.RegisteredAccountsOnly);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported login rejection.");

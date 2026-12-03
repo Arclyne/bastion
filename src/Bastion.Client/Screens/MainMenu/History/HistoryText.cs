@@ -27,11 +27,11 @@ public static class HistoryText
         bool isOnTime = outcome.EndReason == EndedMatchReason.Timeout;
         switch (outcome.Result)
         {
-            case StandingResult.Won:
+            case HistoryResult.Won:
                 return isOnTime ? Strings.MatchHistoryWonOnTime : Strings.MatchHistoryWon;
-            case StandingResult.Lost:
+            case HistoryResult.Lost:
                 return isOnTime ? Strings.MatchHistoryLostOnTime : Strings.MatchHistoryLost;
-            case StandingResult.Draw:
+            case HistoryResult.Draw:
                 return Strings.MatchHistoryDraw;
             default:
                 throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Result, "Unsupported match result.");

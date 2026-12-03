@@ -45,7 +45,7 @@ public interface ILoginService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, or the player abandoned the login.
     /// </exception>
-    /// <exception cref="TwoFactorRejectedException">
+    /// <exception cref="AuthenticatorCodeRejectedException">
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>

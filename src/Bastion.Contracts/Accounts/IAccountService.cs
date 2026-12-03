@@ -50,7 +50,7 @@ public interface IAccountService
     /// unknown, expired, already used or abandoned.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="TwoFactorRejectedFault"/>: the code is wrong, was already used, or used up the last attempt; the
+    /// With <see cref="LoginCodeRejectedFault"/>: the code is wrong, was already used, or used up the last attempt; the
     /// detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
@@ -61,7 +61,7 @@ public interface IAccountService
     /// </exception>
     [OperationContract]
     [FaultContract(typeof(InvalidVerificationFault))]
-    [FaultContract(typeof(TwoFactorRejectedFault))]
+    [FaultContract(typeof(LoginCodeRejectedFault))]
     [FaultContract(typeof(AccountRestrictedFault))]
     PlayerSession CompleteLogIn(AuthenticatorAnswer? answer, ClientDevice? device);
 

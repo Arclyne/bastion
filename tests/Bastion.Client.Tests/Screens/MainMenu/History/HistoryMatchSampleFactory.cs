@@ -17,13 +17,13 @@ public static class HistoryMatchSampleFactory
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new DateTime(2026, 11, 28, 18, 12, 34, DateTimeKind.Utc);
 
-    public static HistoryMatch CreateRanked(StandingResult result, EndedMatchReason endReason, short eloChange)
+    public static HistoryMatch CreateRanked(HistoryResult result, EndedMatchReason endReason, short eloChange)
     {
         var outcome = new HistoryOutcome(result, endReason, eloChange);
         return Create(isRanked: true, outcome);
     }
 
-    public static HistoryMatch CreatePrivate(StandingResult result, EndedMatchReason endReason)
+    public static HistoryMatch CreatePrivate(HistoryResult result, EndedMatchReason endReason)
     {
         var outcome = new HistoryOutcome(result, endReason, NoEloChange);
         return Create(isRanked: false, outcome);

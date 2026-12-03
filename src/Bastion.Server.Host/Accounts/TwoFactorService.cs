@@ -123,6 +123,10 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             throw TwoFactorTranslator.ToFault(ex);
         }
+        catch (AuthenticatorCodeRejectedException ex)
+        {
+            throw TwoFactorTranslator.ToFault(ex);
+        }
         catch (AccountRestrictedException ex)
         {
             throw LoginTranslator.ToFault(ex);

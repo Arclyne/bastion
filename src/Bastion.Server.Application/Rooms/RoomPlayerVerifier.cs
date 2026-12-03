@@ -11,26 +11,26 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchmakingNotifier _matchmakingNotifier;
-    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly IMatchmakingPool _matchmakingPool;
     private readonly IRoomRegistry _roomRegistry;
 
     public RoomPlayerVerifier(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
         IMatchmakingNotifier matchmakingNotifier,
-        IMatchmakingQueue matchmakingQueue,
+        IMatchmakingPool matchmakingPool,
         IRoomRegistry roomRegistry)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
-        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(roomRegistry);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
         _matchmakingNotifier = matchmakingNotifier;
-        _matchmakingQueue = matchmakingQueue;
+        _matchmakingPool = matchmakingPool;
         _roomRegistry = roomRegistry;
     }
 
@@ -71,7 +71,7 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
             throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendInRoom);
         }
 
-        if (_matchmakingQueue.IsSearching(accountId))
+        if (_matchmakingPool.IsSearching(accountId))
         {
             throw new RoomInvitationRejectedException(RoomInvitationRejection.FriendSearchingMatch);
         }
@@ -94,7 +94,7 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
             throw new RoomRejectedException(RoomRejection.InRoom);
         }
 
-        if (_matchmakingQueue.IsSearching(accountId))
+        if (_matchmakingPool.IsSearching(accountId))
         {
             throw new RoomRejectedException(RoomRejection.SearchingMatch);
         }
