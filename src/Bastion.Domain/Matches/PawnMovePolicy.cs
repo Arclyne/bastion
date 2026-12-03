@@ -50,7 +50,7 @@ public static class PawnMovePolicy
     {
         var firstSide = new BoardStep(step.RowStep, step.ColumnStep);
         BoardStep secondSide = firstSide.GetOpposite();
-        BoardStep[] sides = { firstSide, secondSide };
+        BoardStep[] sides = [firstSide, secondSide];
         var diagonalLandings = new List<BoardCoordinates>();
         foreach (BoardStep side in sides)
         {

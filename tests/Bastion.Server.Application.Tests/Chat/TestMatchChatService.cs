@@ -58,7 +58,7 @@ public sealed class TestMatchChatService
     public void SendMessage_Participant_NotifiesOnlyTheOtherParticipant()
     {
         AddParticipants();
-        int[] expectedRecipients = { RivalAccountId };
+        int[] expectedRecipients = [RivalAccountId];
 
         _matchChatService.SendMessage(AuthorToken, _submission, _now);
 

@@ -386,8 +386,7 @@ public sealed class NotificationCallback : INotificationCallback
 
     private static MatchFoundEventArgs ToMatchFoundEventArgs(MatchFoundNotification notification)
     {
-        MatchFoundParticipant[] notifiedParticipants =
-            notification.Participants ?? Array.Empty<MatchFoundParticipant>();
+        MatchFoundParticipant[] notifiedParticipants = notification.Participants ?? [];
         IEnumerable<FoundMatchParticipant> foundParticipants = notifiedParticipants.Select(ToFoundMatchParticipant);
         List<FoundMatchParticipant> participants = [.. foundParticipants];
         var format = new FoundMatchFormat(

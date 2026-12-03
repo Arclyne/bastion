@@ -281,7 +281,7 @@ public sealed class TestPrivateChatService
         AddPlayers();
         AddMessage(_friendToCaller, FirstText);
         AddMessage(_callerToFriend, SecondText);
-        string[] expectedTexts = { FirstText, SecondText };
+        string[] expectedTexts = [FirstText, SecondText];
 
         PrivateConversation conversation = _privateChatService.OpenConversation(Token, FriendFriendCode, _now);
 
@@ -383,7 +383,7 @@ public sealed class TestPrivateChatService
         DateTime olderSentAt = _now.AddDays(-OlderMessageDays);
         AddMessage(_strangerToCaller, OldText, olderSentAt);
         AddMessage(_friendToCaller, NewText, _oneMinuteAgo);
-        int[] expectedPartnerIds = { FriendAccountId, StrangerAccountId };
+        int[] expectedPartnerIds = [FriendAccountId, StrangerAccountId];
 
         IReadOnlyList<ConversationSummary> conversations = _privateChatService.ListConversations(Token, _now);
 

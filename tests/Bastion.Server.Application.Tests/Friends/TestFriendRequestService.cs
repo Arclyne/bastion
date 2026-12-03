@@ -318,7 +318,7 @@ public sealed class TestFriendRequestService
     public void SendFriendRequest_NewPair_NotifiesRecipient()
     {
         AddPlayers();
-        int[] expectedRecipients = { OtherAccountId };
+        int[] expectedRecipients = [OtherAccountId];
 
         _friendRequestService.SendFriendRequest(Token, OtherFriendCode, _now);
 
@@ -329,7 +329,7 @@ public sealed class TestFriendRequestService
     public void SendFriendRequest_CrossRequest_NotifiesRequester()
     {
         AddPlayersWithReceivedRequest(_yesterday);
-        int[] expectedRecipients = { OtherAccountId };
+        int[] expectedRecipients = [OtherAccountId];
 
         _friendRequestService.SendFriendRequest(Token, OtherFriendCode, _now);
 
@@ -462,7 +462,7 @@ public sealed class TestFriendRequestService
     public void AcceptFriendRequest_PendingRequest_NotifiesRequester()
     {
         AddPlayersWithReceivedRequest(_yesterday);
-        int[] expectedRecipients = { OtherAccountId };
+        int[] expectedRecipients = [OtherAccountId];
 
         _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
 

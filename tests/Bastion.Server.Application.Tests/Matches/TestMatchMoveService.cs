@@ -51,11 +51,11 @@ public sealed class TestMatchMoveService
     private static readonly ConnectedPlayer _outsider = new ConnectedPlayer(OutsiderAccountId, OutsiderNickname);
     private static readonly MatchEntrant _firstEntrant = new MatchEntrant(FirstAccountId, StartingElo);
     private static readonly MatchEntrant _secondEntrant = new MatchEntrant(SecondAccountId, StartingElo);
-    private static readonly MatchEntrant[] _entrants = { _firstEntrant, _secondEntrant };
+    private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
     private static readonly string[] _quickMovesBeforeFirstPlayerGoal =
-    {
+    [
         "d2", "c7", "d3", "c6", "d4", "c5", "d5", "c4", "d6", "c3",
-    };
+    ];
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
@@ -89,7 +89,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
-        int[] expectedRecipients = { FirstAccountId, SecondAccountId };
+        int[] expectedRecipients = [FirstAccountId, SecondAccountId];
 
         _matchMoveService.MovePawn(FirstToken, chosenMove, _now);
 
@@ -258,7 +258,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         ChosenWall wall = CreateWall(Match.FirstMoveNumber, CenterGroove);
-        int[] expectedRecipients = { FirstAccountId, SecondAccountId };
+        int[] expectedRecipients = [FirstAccountId, SecondAccountId];
 
         _matchMoveService.PlaceWall(FirstToken, wall, _now);
 
@@ -453,7 +453,7 @@ public sealed class TestMatchMoveService
     public void MovePawn_PawnReachesGoal_AnnouncesEndToBothPlayers()
     {
         PlayQuickMatchBeforeFirstPlayerGoal();
-        int[] expectedRecipients = { FirstAccountId, SecondAccountId };
+        int[] expectedRecipients = [FirstAccountId, SecondAccountId];
 
         MoveFirstPlayerToGoal();
 
@@ -542,7 +542,7 @@ public sealed class TestMatchMoveService
         _matchRepository.ActiveGameMode = quickMode;
         var quickFormat = new MatchFormat(quickMode, ClockMinutes);
         AddMatch(quickFormat);
-        string[] tokensInTurnOrder = { FirstToken, SecondToken };
+        string[] tokensInTurnOrder = [FirstToken, SecondToken];
         for (int moveIndex = 0; moveIndex < _quickMovesBeforeFirstPlayerGoal.Length; moveIndex++)
         {
             string token = tokensInTurnOrder[moveIndex % tokensInTurnOrder.Length];

@@ -71,7 +71,7 @@ public sealed class TestMatchPlayViewModel : IDisposable
     public async Task SelectSquare_OwnPawnOnOwnTurn_ListsReachableSquares()
     {
         MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
-        BoardCoordinates[] expectedSquares = { _forward, _rightOfFirstStart, _leftOfFirstStart };
+        BoardCoordinates[] expectedSquares = [_forward, _rightOfFirstStart, _leftOfFirstStart];
 
         await viewModel.SelectSquare(_firstStart);
 

@@ -373,7 +373,7 @@ public sealed class TestPrivateRoomService
     public void SetReady_Member_FillsTheRoomWithReadyPlayers()
     {
         OpenHostRoomWithGuest();
-        bool[] expectedReadyStates = { true, true };
+        bool[] expectedReadyStates = [true, true];
 
         RoomSnapshot room = _privateRoomService.SetReady(GuestToken, isReady: true, _now);
 
@@ -446,7 +446,7 @@ public sealed class TestPrivateRoomService
     public void LeaveRoom_Member_NotifiesRemainingMembers()
     {
         OpenHostRoomWithGuest();
-        int[] expectedAccountIds = { HostAccountId };
+        int[] expectedAccountIds = [HostAccountId];
 
         _privateRoomService.LeaveRoom(GuestToken, _now);
 
@@ -459,7 +459,7 @@ public sealed class TestPrivateRoomService
     public void LeaveRoom_Host_ClosesRoomInRepository()
     {
         RoomSnapshot openedRoom = OpenHostRoom();
-        int[] expectedClosedRoomIds = { openedRoom.Identity.RoomId };
+        int[] expectedClosedRoomIds = [openedRoom.Identity.RoomId];
 
         _privateRoomService.LeaveRoom(HostToken, _now);
 
@@ -527,7 +527,7 @@ public sealed class TestPrivateRoomService
         RoomSnapshot openedRoom = OpenHostRoom();
         JoinGuest();
         _privateRoomService.LeaveRoom(HostToken, _now);
-        int[] expectedClosedRoomIds = { openedRoom.Identity.RoomId };
+        int[] expectedClosedRoomIds = [openedRoom.Identity.RoomId];
 
         _privateRoomService.LeaveRoom(GuestToken, _now);
 
@@ -548,7 +548,7 @@ public sealed class TestPrivateRoomService
     public void KickPlayer_Guest_TellsTheGuest()
     {
         OpenHostRoomWithGuest();
-        int[] expectedAccountIds = { GuestAccountId };
+        int[] expectedAccountIds = [GuestAccountId];
 
         _privateRoomService.KickPlayer(HostToken, GuestNickname, _now);
 
@@ -676,7 +676,7 @@ public sealed class TestPrivateRoomService
     public void StartMatch_ReadyRoom_GivesWallsOfRoomToEveryPlayer()
     {
         int roomId = OpenReadyRoom(_guest);
-        byte[] expectedWalls = { FewWalls, FewWalls };
+        byte[] expectedWalls = [FewWalls, FewWalls];
 
         _privateRoomService.StartMatch(HostToken, _now);
 

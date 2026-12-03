@@ -7,8 +7,8 @@ public sealed class TestChatWordFilter
 {
     private const string CleanText = "hello";
 
-    private static readonly string[] _bannedTerms = { "tonto", "estúpido", "mala palabra" };
-    private static readonly string[] _blankTerms = { "  " };
+    private static readonly string[] _bannedTerms = ["tonto", "estúpido", "mala palabra"];
+    private static readonly string[] _blankTerms = ["  "];
 
     [Theory]
     [InlineData("eres un tonto")]

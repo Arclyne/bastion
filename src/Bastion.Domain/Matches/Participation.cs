@@ -6,13 +6,13 @@ public class Participation
 {
     public const byte FirstPlacement = 1;
 
-    private static readonly PawnSymbol[] _pawnSymbolsInTurnOrder = new PawnSymbol[]
-    {
+    private static readonly PawnSymbol[] _pawnSymbolsInTurnOrder =
+    [
         PawnSymbol.Blue,
         PawnSymbol.Red,
         PawnSymbol.Green,
         PawnSymbol.Yellow,
-    };
+    ];
 
     internal Participation(MatchEntrant entrant, byte turnOrder, MatchFormat format)
     {

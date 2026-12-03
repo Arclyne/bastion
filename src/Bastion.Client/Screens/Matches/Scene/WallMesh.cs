@@ -42,7 +42,7 @@ public static class WallMesh
         AddFace(vertices, leftFace);
         AddFace(vertices, backFace);
         AddFace(vertices, frontFace);
-        return vertices.ToArray();
+        return [.. vertices];
     }
 
     private static void AddFace(List<VertexPositionNormalTexture> vertices, BoxFace face)

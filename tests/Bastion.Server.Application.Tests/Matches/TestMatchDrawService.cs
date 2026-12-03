@@ -58,7 +58,7 @@ public sealed class TestMatchDrawService
     public void OfferDraw_TwoPlayers_TellsOnlyTheRival()
     {
         AddMatch();
-        int[] expectedRecipients = { SecondAccountId };
+        int[] expectedRecipients = [SecondAccountId];
 
         _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
 
@@ -136,7 +136,7 @@ public sealed class TestMatchDrawService
     {
         Match match = AddMatch();
         match.OfferDraw(FirstAccountId, _offeredAt);
-        int[] expectedRecipients = { FirstAccountId };
+        int[] expectedRecipients = [FirstAccountId];
 
         _drawService.RespondToDraw(SecondToken, _rejection, _answeredAt);
 

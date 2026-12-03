@@ -11,7 +11,7 @@ public sealed class TestSession
 
     private static readonly DateTime _issuedAt = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
-    private static readonly byte[] _tokenHash = { 1, 2, 3 };
+    private static readonly byte[] _tokenHash = [1, 2, 3];
 
     [Fact]
     public void IsActiveAt_BeforeExpiry_ReturnsTrue()

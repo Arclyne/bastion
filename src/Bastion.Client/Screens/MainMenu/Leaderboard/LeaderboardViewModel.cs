@@ -9,10 +9,9 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Gum.Mvvm;
 using log4net;
-
-using Bastion.Client.Screens.MainMenu.Profile;
 
 namespace Bastion.Client.Screens.MainMenu.Leaderboard;
 

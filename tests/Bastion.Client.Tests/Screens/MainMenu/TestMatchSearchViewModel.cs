@@ -46,7 +46,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
         RivalNickname,
         RivalEloRating,
         RivalTurnOrder);
-    private static readonly FoundMatchParticipant[] _foundMatchParticipants = { _own, _rival };
+    private static readonly FoundMatchParticipant[] _foundMatchParticipants = [_own, _rival];
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
     private static readonly RankedSearchChoice _storedQuickChoice = new RankedSearchChoice(RankedGameMode.Quick, ThreeMinutes);
 

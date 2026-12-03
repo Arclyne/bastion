@@ -29,8 +29,8 @@ public static class MatchSnapshotTranslator
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
-        SnapshotPlayer[] snapshotPlayers = snapshot.Players ?? Array.Empty<SnapshotPlayer>();
-        SnapshotMove[] snapshotMoves = snapshot.Moves ?? Array.Empty<SnapshotMove>();
+        SnapshotPlayer[] snapshotPlayers = snapshot.Players ?? [];
+        SnapshotMove[] snapshotMoves = snapshot.Moves ?? [];
         MatchFoundEventArgs foundMatch = ToFoundMatch(snapshot, snapshotPlayers);
         IEnumerable<RejoinedPlayer> players = snapshotPlayers.Select(ToRejoinedPlayer);
         IEnumerable<RejoinedMove> moves = snapshotMoves.Select(ToRejoinedMove);

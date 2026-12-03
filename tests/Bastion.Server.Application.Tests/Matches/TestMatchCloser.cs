@@ -224,7 +224,7 @@ public sealed class TestMatchCloser
     public void AnnounceEnd_TwoPlayers_NotifiesStandingsInTurnOrder()
     {
         Match match = StartAbandonedRankedMatch();
-        byte[] expectedTurnOrders = { Match.FirstTurnOrder, Match.SecondTurnOrder };
+        byte[] expectedTurnOrders = [Match.FirstTurnOrder, Match.SecondTurnOrder];
 
         _matchCloser.AnnounceEnd(match, LeaverAccountId);
 

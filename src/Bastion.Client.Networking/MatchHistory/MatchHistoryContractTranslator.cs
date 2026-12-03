@@ -4,8 +4,8 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Ranking;
-using Bastion.Contracts.MatchHistory;
 using Bastion.Contracts.Matches;
+using Bastion.Contracts.MatchHistory;
 
 namespace Bastion.Client.Networking.MatchHistory;
 
@@ -94,7 +94,7 @@ public static class MatchHistoryContractTranslator
             throw new ServerErrorException(MissingEntryMessage);
         }
 
-        MatchHistoryRival[] rivalEntries = entry.Rivals ?? Array.Empty<MatchHistoryRival>();
+        MatchHistoryRival[] rivalEntries = entry.Rivals ?? [];
         PlayerTag[] rivals = Array.ConvertAll(rivalEntries, ToRival);
         var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
         var lineup = new HistoryLineup(gameMode, entry.IsRanked, rivals);

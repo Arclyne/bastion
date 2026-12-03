@@ -646,7 +646,8 @@ public sealed class RegistrationViewModel : ViewModel
         string digits = string.Empty;
         if (text is not null)
         {
-            char[] digitCharacters = text.Where(char.IsAsciiDigit).Take(maximumLength).ToArray();
+            IEnumerable<char> keptDigits = text.Where(char.IsAsciiDigit).Take(maximumLength);
+            char[] digitCharacters = [.. keptDigits];
             digits = new string(digitCharacters);
         }
 

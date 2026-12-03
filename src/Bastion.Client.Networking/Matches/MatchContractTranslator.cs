@@ -151,7 +151,7 @@ public static class MatchContractTranslator
 
     public static IReadOnlyList<PlayerStanding> ToPlayerStandings(MatchStanding[]? standings)
     {
-        MatchStanding[] notifiedStandings = standings ?? Array.Empty<MatchStanding>();
+        MatchStanding[] notifiedStandings = standings ?? [];
         IEnumerable<PlayerStanding> playerStandings = notifiedStandings.Select(ToPlayerStanding);
         return [.. playerStandings];
     }

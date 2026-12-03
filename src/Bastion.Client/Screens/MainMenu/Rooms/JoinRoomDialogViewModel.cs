@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -131,7 +132,9 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
             return string.Empty;
         }
 
-        string letters = new string(code.Where(char.IsLetterOrDigit).ToArray());
+        IEnumerable<char> keptCharacters = code.Where(char.IsLetterOrDigit);
+        char[] letterCharacters = [.. keptCharacters];
+        string letters = new string(letterCharacters);
         string upperLetters = letters.ToUpper(CultureInfo.InvariantCulture);
         return upperLetters.Length > RoomPolicy.CodeLength ? upperLetters[..RoomPolicy.CodeLength] : upperLetters;
     }

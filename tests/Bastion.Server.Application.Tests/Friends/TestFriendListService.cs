@@ -179,7 +179,7 @@ public sealed class TestFriendListService
     public void RemoveFriend_HyphenatedCode_RemovesFriendship()
     {
         AddCallerWithFriend();
-        int[] expectedRemovedAccountIds = { FriendAccountId };
+        int[] expectedRemovedAccountIds = [FriendAccountId];
 
         _friendListService.RemoveFriend(Token, HyphenatedStoredFriendCode, _now);
 

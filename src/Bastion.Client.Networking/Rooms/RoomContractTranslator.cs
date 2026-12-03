@@ -66,12 +66,12 @@ public static class RoomContractTranslator
         string code = state.Code ?? string.Empty;
         RoomOptions options = state.Options ?? new RoomOptions();
         PrivateRoomOptions privateOptions = ToPrivateRoomOptions(options);
-        RoomMemberState[] stateMembers = state.Members ?? Array.Empty<RoomMemberState>();
+        RoomMemberState[] stateMembers = state.Members ?? [];
         IEnumerable<PrivateRoomMember> seatedMembers = stateMembers
             .Select(ToMember)
             .OrderBy(member => member.SeatIndex);
         List<PrivateRoomMember> members = [.. seatedMembers];
-        RoomInviteeState[] stateInvitees = state.Invitees ?? Array.Empty<RoomInviteeState>();
+        RoomInviteeState[] stateInvitees = state.Invitees ?? [];
         IEnumerable<PrivateRoomInvitee> invitees = stateInvitees.Select(ToInvitee);
         return new PrivateRoom
         {

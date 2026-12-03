@@ -39,7 +39,7 @@ public sealed class TestMatchAbandonmentService
     private static readonly ConnectedPlayer _outsider = new ConnectedPlayer(OutsiderAccountId, OutsiderNickname);
     private static readonly MatchEntrant _abandoningEntrant = new MatchEntrant(AbandoningAccountId, StartingElo);
     private static readonly MatchEntrant _rivalEntrant = new MatchEntrant(RivalAccountId, StartingElo);
-    private static readonly MatchEntrant[] _rankedEntrants = { _abandoningEntrant, _rivalEntrant };
+    private static readonly MatchEntrant[] _rankedEntrants = [_abandoningEntrant, _rivalEntrant];
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
@@ -94,7 +94,7 @@ public sealed class TestMatchAbandonmentService
     {
         _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
         AddFourPlayerMatch();
-        int[] expectedRecipients = { AbandoningAccountId, RivalAccountId, ThirdAccountId, FourthAccountId };
+        int[] expectedRecipients = [AbandoningAccountId, RivalAccountId, ThirdAccountId, FourthAccountId];
 
         _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
 
@@ -109,7 +109,7 @@ public sealed class TestMatchAbandonmentService
         _sessionVerifier.Add(RivalToken, _rival);
         AddFourPlayerMatch();
         _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
-        int[] expectedRecipients = { RivalAccountId, ThirdAccountId, FourthAccountId };
+        int[] expectedRecipients = [RivalAccountId, ThirdAccountId, FourthAccountId];
 
         _abandonmentService.AbandonMatch(RivalToken, FourPlayerMatchId, _now);
 
@@ -144,7 +144,7 @@ public sealed class TestMatchAbandonmentService
     public void AbandonMatch_Player_NotifiesLeaverAndRival()
     {
         AddAbandoningPlayerWithTwoPlayerMatch();
-        int[] expectedRecipients = { AbandoningAccountId, RivalAccountId };
+        int[] expectedRecipients = [AbandoningAccountId, RivalAccountId];
 
         _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
 
@@ -341,7 +341,7 @@ public sealed class TestMatchAbandonmentService
         MatchEntrant rival = CreateUnrankedEntrant(RivalAccountId);
         MatchEntrant third = CreateUnrankedEntrant(ThirdAccountId);
         MatchEntrant fourth = CreateUnrankedEntrant(FourthAccountId);
-        MatchEntrant[] entrants = { abandoning, rival, third, fourth };
+        MatchEntrant[] entrants = [abandoning, rival, third, fourth];
         var match = Match.StartPrivate(format, entrants, _startedAt);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
     }

@@ -13,7 +13,7 @@ public static class ChatContractTranslator
     {
         ArgumentNullException.ThrowIfNull(log);
 
-        LobbyChatMessage[] logMessages = log.Messages ?? Array.Empty<LobbyChatMessage>();
+        LobbyChatMessage[] logMessages = log.Messages ?? [];
         IEnumerable<ChatMessage> chatMessages = logMessages.Select(ToChatMessage);
         List<ChatMessage> messages = [.. chatMessages];
         var muteStatus = new ChatMuteStatus(log.IsMuted, log.MutedUntil);

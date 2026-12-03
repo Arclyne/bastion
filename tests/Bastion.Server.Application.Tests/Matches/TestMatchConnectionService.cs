@@ -82,7 +82,7 @@ public sealed class TestMatchConnectionService
     public void MarkDisconnected_PlayerInMatch_NotifiesOnlyTheOtherPlayers()
     {
         AddMatch();
-        int[] expectedRecipients = { FirstAccountId };
+        int[] expectedRecipients = [FirstAccountId];
 
         _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
 

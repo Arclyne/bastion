@@ -73,11 +73,11 @@ public sealed class TestEloPolicy
     public void CalculateFinalElo_FirstOfFourBeatsThreeRivals_AddsHalfTheFactor()
     {
         EloDuel[] duels =
-        {
+        [
             new EloDuel(FourPlayerStrongElo, ParticipationResult.Won),
             new EloDuel(FourPlayerWeakElo, ParticipationResult.Won),
             new EloDuel(FourPlayerEvenElo, ParticipationResult.Won),
-        };
+        ];
 
         short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
 
@@ -88,11 +88,11 @@ public sealed class TestEloPolicy
     public void CalculateFinalElo_LastOfFourLosesThreeDuels_TakesHalfTheFactor()
     {
         EloDuel[] duels =
-        {
+        [
             new EloDuel(FourPlayerEvenElo, ParticipationResult.Lost),
             new EloDuel(FourPlayerStrongElo, ParticipationResult.Lost),
             new EloDuel(FourPlayerWeakElo, ParticipationResult.Lost),
-        };
+        ];
 
         short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
 

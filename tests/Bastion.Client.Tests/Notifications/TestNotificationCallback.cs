@@ -305,7 +305,7 @@ public sealed class TestNotificationCallback
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         MatchFoundNotification notification = CreateMatchFoundNotification();
-        string[] expectedNicknames = { FirstNickname, SecondNickname };
+        string[] expectedNicknames = [FirstNickname, SecondNickname];
 
         _notificationCallback.ReceiveNotification(notification);
 
@@ -361,7 +361,7 @@ public sealed class TestNotificationCallback
     {
         _notificationCallback.RoomUpdated += HandleRoomUpdated;
         RoomUpdatedNotification notification = CreateRoomUpdatedNotification();
-        string[] expectedNicknames = { HostNickname, GuestNickname };
+        string[] expectedNicknames = [HostNickname, GuestNickname];
 
         _notificationCallback.ReceiveNotification(notification);
 
@@ -491,7 +491,7 @@ public sealed class TestNotificationCallback
             EloRating = SecondEloRating,
             TurnOrder = SecondTurnOrder,
         };
-        MatchFoundParticipant[] participants = { firstParticipant, secondParticipant };
+        MatchFoundParticipant[] participants = [firstParticipant, secondParticipant];
         return new MatchFoundNotification
         {
             MatchId = FoundMatchId,
@@ -538,7 +538,7 @@ public sealed class TestNotificationCallback
             WallsPerPlayer = RoomWallsPerPlayer,
             ClockMinutes = RoomClockMinutes,
         };
-        RoomMemberState[] members = { guest, host };
+        RoomMemberState[] members = [guest, host];
         var room = new RoomState
         {
             Code = RoomCode,

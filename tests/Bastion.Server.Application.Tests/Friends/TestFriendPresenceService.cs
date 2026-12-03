@@ -40,7 +40,7 @@ public sealed class TestFriendPresenceService
         _unitOfWork.AccountRepository.AddPlayerIdentity(_identity);
         AddFriend(AccountId, FriendAccountId);
         AddFriend(AccountId, SecondFriendAccountId);
-        int[] expectedRecipients = { FriendAccountId, SecondFriendAccountId };
+        int[] expectedRecipients = [FriendAccountId, SecondFriendAccountId];
 
         _friendPresenceService.ReportConnected(AccountId);
 

@@ -55,7 +55,7 @@ public sealed class TestPrivateRoomViewModelCulture : IDisposable
         PrivateRoomViewModel host = await OpenRoomAsHost();
         host.AskToKick(GuestNickname);
         _roomClient.NextRoom = PrivateRoomSampleFactory.CreateHostAlone();
-        string[] expectedNicknames = { GuestNickname };
+        string[] expectedNicknames = [GuestNickname];
 
         await host.ConfirmKick();
 
