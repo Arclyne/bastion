@@ -1,0 +1,20 @@
+version: "1.0"
+
+linter: qodana-dotnet
+
+profile:
+  name: qodana.starter
+
+dotnet:
+  solution: Bastion.slnx
+  configuration: Debug
+
+bootstrap: |
+  set -eu
+  dotnet tool restore
+  dotnet restore Bastion.slnx
+
+exclude:
+  - name: All
+    paths:
+      - database
