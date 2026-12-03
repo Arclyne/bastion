@@ -9,7 +9,7 @@ public sealed class ServiceChannel<TContract> : IServiceChannel<TContract>, IDis
     private readonly ChannelFactory<TContract> _channelFactory;
 
     public ServiceChannel(string path)
-        : this(path, ChannelConfiguration.CreateBinding())
+        : this(path, ChannelLifecycle.CreateBinding())
     {
     }
 
@@ -18,9 +18,9 @@ public sealed class ServiceChannel<TContract> : IServiceChannel<TContract>, IDis
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(binding);
 
-        EndpointAddress address = ChannelConfiguration.CreateAddress(path);
+        EndpointAddress address = ChannelLifecycle.CreateAddress(path);
         _channelFactory = new ChannelFactory<TContract>(binding, address);
-        ChannelConfiguration.ApplyCertificateValidation(_channelFactory);
+        ChannelLifecycle.ApplyCertificateValidation(_channelFactory);
     }
 
     public void Call(Action<TContract> operation)
@@ -57,7 +57,7 @@ public sealed class ServiceChannel<TContract> : IServiceChannel<TContract>, IDis
 
     public void Dispose()
     {
-        ChannelCloser.CloseOrAbort(_channelFactory);
+        ChannelLifecycle.CloseOrAbort(_channelFactory);
     }
 
     private static bool CompleteOperation(Action<TContract> operation, TContract channel)

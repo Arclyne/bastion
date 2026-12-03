@@ -1,10 +1,11 @@
 using System;
 using System.ServiceModel;
 using System.ServiceModel.Security;
+using log4net;
 
 namespace Bastion.Client.Networking.Channels;
 
-public static class ChannelConfiguration
+public static class ChannelLifecycle
 {
     private const string ServerCertificateName = "bastion-server";
     private const int OpenTimeoutSeconds = 10;
@@ -12,6 +13,7 @@ public static class ChannelConfiguration
     private const int ReceiveTimeoutMinutes = 30;
     private const int LargeMessageByteCount = 512 * 1024;
 
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(ChannelLifecycle));
     private static readonly TimeSpan _openTimeout = TimeSpan.FromSeconds(OpenTimeoutSeconds);
     private static readonly TimeSpan _sendTimeout = TimeSpan.FromSeconds(SendTimeoutSeconds);
     private static readonly TimeSpan _receiveTimeout = TimeSpan.FromMinutes(ReceiveTimeoutMinutes);
@@ -57,5 +59,35 @@ public static class ChannelConfiguration
             CustomCertificateValidator = certificateValidator,
         };
         factory.Credentials.ServiceCertificate.SslCertificateAuthentication = certificateAuthentication;
+    }
+
+    public static void CloseOrAbort(ICommunicationObject channel)
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+
+        if (channel.State != CommunicationState.Opened)
+        {
+            channel.Abort();
+            return;
+        }
+
+        try
+        {
+            channel.Close();
+        }
+        catch (CommunicationException ex)
+        {
+            LogAndAbort(channel, ex);
+        }
+        catch (TimeoutException ex)
+        {
+            LogAndAbort(channel, ex);
+        }
+    }
+
+    private static void LogAndAbort(ICommunicationObject channel, Exception cause)
+    {
+        _logger.Warn($"The channel could not be closed and was aborted. Channel={channel.GetType().Name}", cause);
+        channel.Abort();
     }
 }

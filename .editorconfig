@@ -200,3 +200,7 @@ dotnet_diagnostic.RS0030.severity = warning
 
 [I*Service.cs]
 dotnet_diagnostic.CS1591.severity = error
+
+# 9.5.1 WCF channel factories are closed through ChannelLifecycle.CloseOrAbort, which CA2213 cannot follow
+[src/Bastion.Client.Networking/Channels/{ServiceChannel,SessionChannelFactory}.cs]
+dotnet_diagnostic.CA2213.severity = none

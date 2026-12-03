@@ -15,10 +15,10 @@ public sealed class SessionChannelFactory : ISessionChannelFactory, IDisposable
         ArgumentNullException.ThrowIfNull(notificationCallback);
 
         var callbackContext = new InstanceContext(notificationCallback);
-        NetTcpBinding binding = ChannelConfiguration.CreateBinding();
-        EndpointAddress address = ChannelConfiguration.CreateAddress(EndpointCatalog.SessionsPath);
+        NetTcpBinding binding = ChannelLifecycle.CreateBinding();
+        EndpointAddress address = ChannelLifecycle.CreateAddress(EndpointCatalog.SessionsPath);
         _channelFactory = new DuplexChannelFactory<ISessionService>(callbackContext, binding, address);
-        ChannelConfiguration.ApplyCertificateValidation(_channelFactory);
+        ChannelLifecycle.ApplyCertificateValidation(_channelFactory);
     }
 
     public ISessionService CreateChannel()
@@ -28,6 +28,6 @@ public sealed class SessionChannelFactory : ISessionChannelFactory, IDisposable
 
     public void Dispose()
     {
-        ChannelCloser.CloseOrAbort(_channelFactory);
+        ChannelLifecycle.CloseOrAbort(_channelFactory);
     }
 }

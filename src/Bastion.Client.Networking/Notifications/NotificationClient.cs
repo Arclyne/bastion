@@ -217,7 +217,7 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         var communicationObject = (ICommunicationObject)_sessionChannel;
         communicationObject.Faulted -= HandleChannelFaulted;
         _sessionChannel = null;
-        ChannelCloser.CloseOrAbort(communicationObject);
+        ChannelLifecycle.CloseOrAbort(communicationObject);
     }
 
     public void Dispose()
