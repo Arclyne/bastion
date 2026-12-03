@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
+using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Rooms;
@@ -13,16 +14,27 @@ public sealed class RoomKeeper : IRoomKeeper
     private readonly IRoomRegistry _roomRegistry;
     private readonly IRoomRepository _roomRepository;
     private readonly IRoomNotifier _roomNotifier;
+    private readonly IPrivateMatchCreator _matchCreator;
+    private readonly IMatchmakingNotifier _matchmakingNotifier;
 
-    public RoomKeeper(IRoomRegistry roomRegistry, IRoomRepository roomRepository, IRoomNotifier roomNotifier)
+    public RoomKeeper(
+        IRoomRegistry roomRegistry,
+        IRoomRepository roomRepository,
+        IRoomNotifier roomNotifier,
+        IPrivateMatchCreator matchCreator,
+        IMatchmakingNotifier matchmakingNotifier)
     {
         ArgumentNullException.ThrowIfNull(roomRegistry);
         ArgumentNullException.ThrowIfNull(roomRepository);
         ArgumentNullException.ThrowIfNull(roomNotifier);
+        ArgumentNullException.ThrowIfNull(matchCreator);
+        ArgumentNullException.ThrowIfNull(matchmakingNotifier);
 
         _roomRegistry = roomRegistry;
         _roomRepository = roomRepository;
         _roomNotifier = roomNotifier;
+        _matchCreator = matchCreator;
+        _matchmakingNotifier = matchmakingNotifier;
     }
 
     public RoomSnapshot Open(ConnectedPlayer host, RoomSettings settings, DateTime now)
@@ -95,6 +107,14 @@ public sealed class RoomKeeper : IRoomKeeper
         }
 
         return kick.Room;
+    }
+
+    public int StartMatch(int hostAccountId, DateTime now)
+    {
+        Func<RoomSnapshot, CreatedMatch> createMatch = room => _matchCreator.CreateMatch(room, now);
+        CreatedMatch createdMatch = _roomRegistry.StartMatch(hostAccountId, createMatch);
+        _matchmakingNotifier.NotifyMatchFound(createdMatch);
+        return createdMatch.MatchId;
     }
 
     public void Leave(int accountId, DateTime now)

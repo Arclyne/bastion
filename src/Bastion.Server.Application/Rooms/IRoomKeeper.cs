@@ -17,6 +17,8 @@ public interface IRoomKeeper
 
     RoomSnapshot Kick(int hostAccountId, string nickname);
 
+    int StartMatch(int hostAccountId, DateTime now);
+
     void Leave(int accountId, DateTime now);
 
     Lookup<RoomSnapshot> FindRoomOf(int accountId);

@@ -49,7 +49,14 @@ public sealed class TestPlayerReportService
 
     public TestPlayerReportService()
     {
-        var roomKeeper = new RoomKeeper(_roomRegistry, new FakeRoomRepository(), new FakeRoomNotifier());
+        var roomRepository = new FakeRoomRepository();
+        var matchCreator = new PrivateMatchCreator(new FakeMatchRepository(), roomRepository, new FakeTurnOrderShuffler());
+        var roomKeeper = new RoomKeeper(
+            _roomRegistry,
+            roomRepository,
+            new FakeRoomNotifier(),
+            matchCreator,
+            new FakeMatchmakingNotifier());
         _reportService = new PlayerReportService(_unitOfWork, _sessionVerifier, roomKeeper);
         _reported = AccountSampleFactory.CreatePending(ReportedNickname, ReportedEmail);
         _reported.Activate();

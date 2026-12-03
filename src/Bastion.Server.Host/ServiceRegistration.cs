@@ -75,7 +75,6 @@ public static class ServiceRegistration
         services.AddScoped<IPrivateRoomService, PrivateRoomService>();
         services.AddScoped<IRoomPlayerVerifier, RoomPlayerVerifier>();
         services.AddScoped<IRoomSettingsValidator, RoomSettingsValidator>();
-        services.AddScoped<IRoomMatchService, RoomMatchService>();
         services.AddScoped<IFriendInvitationService, FriendInvitationService>();
         services.AddScoped<RoomInvitationDesk>();
         services.AddScoped<IRankingService, RankingService>();
@@ -83,7 +82,6 @@ public static class ServiceRegistration
         services.AddSingleton<IMatchmakingQueue, MatchmakingQueue>();
         services.AddSingleton<IRoomRegistry, RoomRegistry>();
         services.AddSingleton<IRoomKeeper, RoomKeeper>();
-        services.AddSingleton<IRoomMatchStarter, RoomMatchStarter>();
         services.AddSingleton<IPrivateMatchCreator, PrivateMatchCreator>();
         services.AddSingleton<IPlayerActivity, PlayerActivity>();
         services.AddSingleton<IRankedMatchCreator, RankedMatchCreator>();

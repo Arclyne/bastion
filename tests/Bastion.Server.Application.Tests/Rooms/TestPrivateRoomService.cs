@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
+using Bastion.Domain.Matches;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
@@ -52,6 +53,7 @@ public sealed class TestPrivateRoomService
     private readonly FakeRoomCodeGenerator _codeGenerator = new FakeRoomCodeGenerator();
     private readonly FakeRoomRepository _roomRepository = new FakeRoomRepository();
     private readonly FakeRoomNotifier _roomNotifier = new FakeRoomNotifier();
+    private readonly FakeTurnOrderShuffler _turnOrderShuffler = new FakeTurnOrderShuffler();
     private readonly RoomRegistry _roomRegistry;
     private readonly PrivateRoomService _privateRoomService;
 
@@ -60,7 +62,8 @@ public sealed class TestPrivateRoomService
         _roomRegistry = new RoomRegistry(_codeGenerator);
         var playerActivity = new PlayerActivity(_matchmakingNotifier, _matchmakingQueue, _roomRegistry);
         var playerVerifier = new RoomPlayerVerifier(_sessionVerifier, _matchRepository, playerActivity);
-        var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier);
+        var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, _turnOrderShuffler);
+        var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
         _privateRoomService = new PrivateRoomService(playerVerifier, settingsValidator, roomKeeper);
     }
@@ -619,6 +622,141 @@ public sealed class TestPrivateRoomService
     }
 
     [Fact]
+    public void StartMatch_FreeSeat_RejectsNotReadyToStart()
+    {
+        OpenHostRoom();
+        Action start = () => _privateRoomService.StartMatch(HostToken, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as RoomRejectedException;
+        Assert.Equal(RoomRejection.NotReadyToStart, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartMatch_GuestNotReady_RejectsNotReadyToStart()
+    {
+        OpenHostRoomWithGuest();
+        Action start = () => _privateRoomService.StartMatch(HostToken, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as RoomRejectedException;
+        Assert.Equal(RoomRejection.NotReadyToStart, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartMatch_Guest_RejectsNotHost()
+    {
+        OpenReadyRoom(_guest);
+        Action start = () => _privateRoomService.StartMatch(GuestToken, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as RoomRejectedException;
+        Assert.Equal(RoomRejection.NotHost, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartMatch_ReadyRoom_SavesPrivateMatchForRoom()
+    {
+        int roomId = OpenReadyRoom(_guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        Match savedMatch = _roomRepository.SavedMatchesByRoomId[roomId];
+        Assert.Equal(MatchType.Private, savedMatch.MatchType);
+    }
+
+    [Fact]
+    public void StartMatch_ReadyRoom_GivesWallsOfRoomToEveryPlayer()
+    {
+        int roomId = OpenReadyRoom(_guest);
+        byte[] expectedWalls = { FewWalls, FewWalls };
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        Match savedMatch = _roomRepository.SavedMatchesByRoomId[roomId];
+        IEnumerable<byte> remainingWalls = savedMatch.Participations.Select(participation => participation.RemainingWalls);
+        Assert.Equal(expectedWalls, remainingWalls);
+    }
+
+    [Fact]
+    public void StartMatch_ReadyRoom_ReturnsSavedMatchId()
+    {
+        OpenReadyRoom(_guest);
+
+        int matchId = _privateRoomService.StartMatch(HostToken, _now);
+
+        Assert.Equal(FakeRoomRepository.FirstMatchId, matchId);
+    }
+
+    [Fact]
+    public void StartMatch_ShuffledTurnOrder_GivesFirstTurnToGuest()
+    {
+        OpenReadyRoom(_guest);
+        _turnOrderShuffler.ShouldReverseOrder = true;
+        (int AccountId, byte TurnOrder) expectedFirstPlayer = (GuestAccountId, Match.FirstTurnOrder);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatch createdMatch = _matchmakingNotifier.CreatedMatches.Single();
+        CreatedMatchParticipant firstPlayer = createdMatch.Participants[0];
+        Assert.Equal(expectedFirstPlayer, (firstPlayer.Player.AccountId, firstPlayer.TurnOrder));
+    }
+
+    [Theory]
+    [InlineData("rival_one")]
+    [InlineData("peón_ñandú")]
+    public void StartMatch_EnglishOrSpanishNickname_KeepsSameNickname(string nickname)
+    {
+        var guest = new ConnectedPlayer(GuestAccountId, nickname);
+        OpenReadyRoom(guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatch createdMatch = _matchmakingNotifier.CreatedMatches.Single();
+        CreatedMatchParticipant guestParticipant = createdMatch.Participants
+            .Single(participant => participant.Player.AccountId == GuestAccountId);
+        Assert.Equal(nickname, guestParticipant.Player.Nickname);
+    }
+
+    [Fact]
+    public void StartMatch_ReadyRoom_NotifiesMatchWithRoomWalls()
+    {
+        OpenReadyRoom(_guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatch createdMatch = _matchmakingNotifier.CreatedMatches.Single();
+        Assert.Equal(FewWalls, createdMatch.Format.WallsPerPlayer);
+    }
+
+    [Fact]
+    public void StartMatch_ReadyRoom_FreesGuestFromRoom()
+    {
+        OpenReadyRoom(_guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        bool isGuestInRoom = _roomRegistry.IsInRoom(GuestAccountId);
+        Assert.False(isGuestInRoom);
+    }
+
+    [Fact]
+    public void StartMatch_MatchCannotBeSaved_KeepsRoomOpen()
+    {
+        OpenReadyRoom(_guest);
+        _roomRepository.MatchSaveFailure = new RoomRepositoryException();
+        Action start = () => _privateRoomService.StartMatch(HostToken, _now);
+
+        Record.Exception(start);
+
+        bool isGuestInRoom = _roomRegistry.IsInRoom(GuestAccountId);
+        Assert.True(isGuestInRoom);
+    }
+
+    [Fact]
     public void FindOwnRoom_PlayerNotInRoom_ReturnsMissingRoom()
     {
         AddPlayer(GuestToken, _guest);
@@ -648,6 +786,17 @@ public sealed class TestPrivateRoomService
         AddHostWithCode();
         RequestedRoomSettings settings = CreateClassicSettings();
         return _privateRoomService.CreateRoom(HostToken, settings, _now);
+    }
+
+    private int OpenReadyRoom(ConnectedPlayer guest)
+    {
+        AddHostWithCode();
+        RequestedRoomSettings settings = CreateFewWallsSettings();
+        RoomSnapshot room = _privateRoomService.CreateRoom(HostToken, settings, _now);
+        AddPlayer(GuestToken, guest);
+        _privateRoomService.JoinRoom(GuestToken, FirstCode, _now);
+        _privateRoomService.SetReady(GuestToken, isReady: true, _now);
+        return room.Identity.RoomId;
     }
 
     private void AddHostWithCode()

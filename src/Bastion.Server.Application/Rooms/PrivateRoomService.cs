@@ -78,6 +78,15 @@ public sealed class PrivateRoomService : IPrivateRoomService
         return _roomKeeper.Kick(host.AccountId, nickname);
     }
 
+    /// <inheritdoc/>
+    public int StartMatch(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        ConnectedPlayer host = _playerVerifier.VerifySession(sessionToken, now);
+        return _roomKeeper.StartMatch(host.AccountId, now);
+    }
+
     public void LeaveRoom(string sessionToken, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

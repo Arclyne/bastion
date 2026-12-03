@@ -146,8 +146,8 @@ public sealed class RoomService : IRoomService
     private void StartMatchInRequestScope(string token)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
-        IRoomMatchService roomMatchService = scope.ServiceProvider.GetRequiredService<IRoomMatchService>();
-        roomMatchService.StartMatch(token, GetUtcNow());
+        IPrivateRoomService privateRoomService = scope.ServiceProvider.GetRequiredService<IPrivateRoomService>();
+        privateRoomService.StartMatch(token, GetUtcNow());
     }
 
     private RoomState KickPlayerInRequestScope(string token, string kickedNickname)
