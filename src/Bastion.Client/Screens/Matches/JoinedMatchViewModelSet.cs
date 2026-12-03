@@ -8,15 +8,24 @@ public sealed record JoinedMatchViewModelSet
     public JoinedMatchViewModelSet(
         MatchChatViewModel chat,
         MatchAbandonmentViewModel abandonment,
-        MatchPlayViewModel matchPlayViewModel)
+        MatchPlayViewModel matchPlayViewModel,
+        MatchConnectionViewModel connection,
+        MatchDrawViewModel draw,
+        ReportDialogViewModel reportDialog)
     {
         ArgumentNullException.ThrowIfNull(chat);
         ArgumentNullException.ThrowIfNull(abandonment);
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
+        ArgumentNullException.ThrowIfNull(connection);
+        ArgumentNullException.ThrowIfNull(draw);
+        ArgumentNullException.ThrowIfNull(reportDialog);
 
         Chat = chat;
         Abandonment = abandonment;
         MatchPlay = matchPlayViewModel;
+        Connection = connection;
+        Draw = draw;
+        ReportDialog = reportDialog;
     }
 
     public MatchChatViewModel Chat { get; }
@@ -25,9 +34,9 @@ public sealed record JoinedMatchViewModelSet
 
     public MatchPlayViewModel MatchPlay { get; }
 
-    public required MatchConnectionViewModel Connection { get; init; }
+    public MatchConnectionViewModel Connection { get; }
 
-    public required MatchDrawViewModel Draw { get; init; }
+    public MatchDrawViewModel Draw { get; }
 
-    public required ReportDialogViewModel ReportDialog { get; init; }
+    public ReportDialogViewModel ReportDialog { get; }
 }

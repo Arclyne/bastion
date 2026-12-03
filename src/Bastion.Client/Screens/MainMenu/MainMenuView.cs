@@ -85,20 +85,32 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     public MainMenuView(
         MainMenuViewModel viewModel,
         FriendsPanelViewModel friendsPanelViewModel,
-        MatchSearchViewModel matchSearchViewModel)
+        MatchSearchViewModel matchSearchViewModel,
+        PrivateRoomViewModel privateRoomViewModel,
+        SettingsViewModel settingsViewModel,
+        LeaderboardViewModel leaderboardViewModel,
+        PlayerCardViewModel playerCardViewModel,
+        MatchHistoryViewModel matchHistoryViewModel,
+        ReportDialogViewModel reportDialogViewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         ArgumentNullException.ThrowIfNull(friendsPanelViewModel);
         ArgumentNullException.ThrowIfNull(matchSearchViewModel);
+        ArgumentNullException.ThrowIfNull(privateRoomViewModel);
+        ArgumentNullException.ThrowIfNull(settingsViewModel);
+        ArgumentNullException.ThrowIfNull(leaderboardViewModel);
+        ArgumentNullException.ThrowIfNull(playerCardViewModel);
+        ArgumentNullException.ThrowIfNull(matchHistoryViewModel);
+        ArgumentNullException.ThrowIfNull(reportDialogViewModel);
 
         _friendsPanelViewModel = friendsPanelViewModel;
         _matchSearchViewModel = matchSearchViewModel;
-        _privateRoom = viewModel.PrivateRoom;
-        _settings = viewModel.Settings;
-        _leaderboard = viewModel.Leaderboard;
-        _playerCard = viewModel.PlayerCard;
-        _matchHistory = viewModel.MatchHistory;
-        _reportDialog = viewModel.ReportDialog;
+        _privateRoom = privateRoomViewModel;
+        _settings = settingsViewModel;
+        _leaderboard = leaderboardViewModel;
+        _playerCard = playerCardViewModel;
+        _matchHistory = matchHistoryViewModel;
+        _reportDialog = reportDialogViewModel;
         BindingContext = viewModel;
         _identityChipPanel = CreateIdentityChip();
         _menuOptionsStackPanel = CreateMenuOptions();

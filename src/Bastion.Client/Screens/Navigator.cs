@@ -211,19 +211,14 @@ public sealed class Navigator : INavigator, IDisposable
         playerCardViewModel.SessionEnded += HandleSessionExpired;
         var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
         matchHistoryViewModel.SessionExpired += HandleSessionExpired;
+        var reportDialogViewModel = new ReportDialogViewModel(session, _connection.Reports);
         var mainMenuViewModel = new MainMenuViewModel(
             session,
             _connection.Notifications,
             _connection.Matches,
-            _timeProvider)
-        {
-            PrivateRoom = privateRoomViewModel,
-            Settings = settingsViewModel,
-            Leaderboard = leaderboardViewModel,
-            PlayerCard = playerCardViewModel,
-            MatchHistory = matchHistoryViewModel,
-            ReportDialog = new ReportDialogViewModel(session, _connection.Reports),
-        };
+            leaderboardViewModel,
+            matchHistoryViewModel,
+            _timeProvider);
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         mainMenuViewModel.SessionEnded += HandleSessionExpired;
         var friendsPanel = new FriendsPanelViewModel(
@@ -242,7 +237,16 @@ public sealed class Navigator : INavigator, IDisposable
             _timeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
         _shownMatchSearch = matchSearchViewModel;
-        var mainMenuView = new MainMenuView(mainMenuViewModel, friendsPanel, matchSearchViewModel);
+        var mainMenuView = new MainMenuView(
+            mainMenuViewModel,
+            friendsPanel,
+            matchSearchViewModel,
+            privateRoomViewModel,
+            settingsViewModel,
+            leaderboardViewModel,
+            playerCardViewModel,
+            matchHistoryViewModel,
+            reportDialogViewModel);
         ShowScreen(
             mainMenuView,
             mainMenuViewModel,
@@ -341,12 +345,14 @@ public sealed class Navigator : INavigator, IDisposable
             matchPlayViewModel,
             _connection.Matches,
             _timeProvider);
-        return new JoinedMatchViewModelSet(matchChatViewModel, matchAbandonmentViewModel, matchPlayViewModel)
-        {
-            Connection = matchConnectionViewModel,
-            Draw = matchDrawViewModel,
-            ReportDialog = new ReportDialogViewModel(joinedMatch.Session, _connection.Reports),
-        };
+        var reportDialogViewModel = new ReportDialogViewModel(joinedMatch.Session, _connection.Reports);
+        return new JoinedMatchViewModelSet(
+            matchChatViewModel,
+            matchAbandonmentViewModel,
+            matchPlayViewModel,
+            matchConnectionViewModel,
+            matchDrawViewModel,
+            reportDialogViewModel);
     }
 
     private void HandleMatchFound(object? sender, MatchFoundEventArgs e)

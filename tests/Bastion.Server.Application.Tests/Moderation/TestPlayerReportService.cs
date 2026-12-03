@@ -390,8 +390,7 @@ public sealed class TestPlayerReportService
 
     private Session AddOpenSession()
     {
-        var ticket = new SessionTicket([1, 2, 3], _now.AddHours(-1));
-        var session = new Session(ReportedId, ticket, _connection);
+        var session = new Session(ReportedId, [1, 2, 3], _now.AddHours(-1), _connection);
         _unitOfWork.SessionRepository.Add(session);
         return session;
     }

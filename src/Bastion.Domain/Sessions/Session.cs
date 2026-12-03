@@ -6,16 +6,16 @@ public class Session
 {
     public const int MaximumLifetimeHours = 24;
 
-    public Session(int accountId, SessionTicket ticket, ClientConnection connection)
+    public Session(int accountId, byte[] tokenHash, DateTime issuedAt, ClientConnection connection)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        ArgumentNullException.ThrowIfNull(tokenHash);
         ArgumentNullException.ThrowIfNull(connection);
 
         AccountId = accountId;
-        TokenHash = ticket.TokenHash;
-        StartedAt = ticket.IssuedAt;
-        LastUsedAt = ticket.IssuedAt;
-        ExpiresAt = ticket.IssuedAt.AddHours(MaximumLifetimeHours);
+        TokenHash = tokenHash;
+        StartedAt = issuedAt;
+        LastUsedAt = issuedAt;
+        ExpiresAt = issuedAt.AddHours(MaximumLifetimeHours);
         IpAddress = connection.IpAddress;
         DeviceFingerprint = connection.DeviceFingerprint;
         ClientVersion = connection.ClientVersion;

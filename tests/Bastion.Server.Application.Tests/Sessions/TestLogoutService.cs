@@ -81,8 +81,7 @@ public sealed class TestLogoutService
         Account account = AccountSampleFactory.CreatePending(Nickname, Email);
         _unitOfWork.AccountRepository.AddAccount(account);
         byte[] tokenHash = _tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
-        var ticket = new SessionTicket(tokenHash, _now.AddHours(-SessionAgeHours));
-        var session = new Session(account.AccountId, ticket, _connection);
+        var session = new Session(account.AccountId, tokenHash, _now.AddHours(-SessionAgeHours), _connection);
         _unitOfWork.SessionRepository.Add(session);
         return session;
     }

@@ -76,7 +76,6 @@ public static class ServiceRegistration
         services.AddSingleton<IRoomRegistry, RoomRegistry>();
         services.AddSingleton<IRoomKeeper, RoomKeeper>();
         services.AddSingleton<IPrivateMatchCreator, PrivateMatchCreator>();
-        services.AddSingleton<IPlayerActivity, PlayerActivity>();
         services.AddSingleton<IRankedMatchCreator, RankedMatchCreator>();
         services.AddSingleton<ILobbyChatRoom, LobbyChatRoom>();
         services.AddSingleton<IMatchChatRelay, MatchChatRelay>();

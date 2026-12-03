@@ -289,8 +289,7 @@ public sealed class TestPasswordChangeService
 
     private Session AddSession(Account account, byte[] tokenHash)
     {
-        var ticket = new SessionTicket(tokenHash, _now.AddHours(-SessionAgeHours));
-        var session = new Session(account.AccountId, ticket, _connection);
+        var session = new Session(account.AccountId, tokenHash, _now.AddHours(-SessionAgeHours), _connection);
         _unitOfWork.SessionRepository.Add(session);
         return session;
     }
