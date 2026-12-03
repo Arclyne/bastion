@@ -75,9 +75,14 @@ public sealed class TestVerificationCode
     [Fact]
     public void Constructor_ExpiryBeforeIssue_ThrowsArgumentOutOfRangeException()
     {
-        Action createTicket = () => new VerificationTicket(_codeHash, _expiresAt, _issuedAt);
+        Action createCode = () => new VerificationCode(
+            AccountId,
+            VerificationPurpose.TwoFactor,
+            _codeHash,
+            _expiresAt,
+            _issuedAt);
 
-        Assert.Throws<ArgumentOutOfRangeException>(createTicket);
+        Assert.Throws<ArgumentOutOfRangeException>(createCode);
     }
 
     [Fact]
@@ -180,8 +185,7 @@ public sealed class TestVerificationCode
 
     private static VerificationCode CreateCode()
     {
-        var ticket = new VerificationTicket(_codeHash, _issuedAt, _expiresAt);
-        return new VerificationCode(AccountId, VerificationPurpose.TwoFactor, ticket);
+        return new VerificationCode(AccountId, VerificationPurpose.TwoFactor, _codeHash, _issuedAt, _expiresAt);
     }
 
     private static VerificationCode IssueRegistrationCode()

@@ -9,11 +9,7 @@ using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
-using Bastion.Client.Screens.MainMenu.Profile;
-using Bastion.Client.Screens.MainMenu.Rooms;
-using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Matches;
-using Bastion.Client.Screens.Reports;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Screens.Matches;
 using Bastion.Domain.Matches;
@@ -37,17 +33,18 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private readonly FakeMatchClient _matchClient = new FakeMatchClient();
     private readonly FakeNotificationClient _notificationClient = new FakeNotificationClient();
-    private readonly FakeRoomClient _roomClient = new FakeRoomClient();
     private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly List<MainMenuViewModel> _createdViewModels = [];
+    private readonly LeaderboardViewModel _leaderboard;
     private readonly MainMenuViewModel _viewModel;
 
     public TestMainMenuViewModel()
     {
         var session = new LoggedInSession(SessionToken, JoinedMatchSampleFactory.OwnNickname, PreferredLanguage);
-        _viewModel = CreateViewModel(session);
+        _leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
+        _viewModel = CreateViewModel(session, _leaderboard);
     }
 
     public void Dispose()
@@ -55,7 +52,6 @@ public sealed class TestMainMenuViewModel : IDisposable
         foreach (MainMenuViewModel viewModel in _createdViewModels)
         {
             viewModel.Dispose();
-            viewModel.PrivateRoom.Dispose();
         }
     }
 
@@ -92,9 +88,9 @@ public sealed class TestMainMenuViewModel : IDisposable
     [Fact]
     public async Task ConnectNotifications_LeaderboardConnectionLost_ReloadsLeaderboard()
     {
-        await _viewModel.Leaderboard.Open();
+        await _leaderboard.Open();
         _leaderboardClient.PageFailure = new ConnectionLostException();
-        await _viewModel.Leaderboard.Reload();
+        await _leaderboard.Reload();
         _leaderboardClient.PageFailure = null;
 
         await _viewModel.ConnectNotifications();
@@ -230,46 +226,19 @@ public sealed class TestMainMenuViewModel : IDisposable
         {
             IsGuest = true,
         };
-        return CreateViewModel(guestSession);
+        return CreateViewModel(guestSession, new LeaderboardViewModel(guestSession, _leaderboardClient));
     }
 
-    private MainMenuViewModel CreateViewModel(LoggedInSession session)
+    private MainMenuViewModel CreateViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
     {
-        var privateRoom = new PrivateRoomViewModel(
-            session,
-            _roomClient,
-            new FakeRoomInvitationClient(),
-            new FakeClipboard(),
-            _timeProvider);
-        var twoFactorClient = new FakeTwoFactorClient();
-        var accountSettingsClient = new FakeAccountSettingsClient();
-        var profileClient = new FakeProfileClient();
-        var settings = new SettingsViewModel(
-            session,
-            accountSettingsClient,
-            twoFactorClient,
-            profileClient,
-            new FakePhotoDropSource(),
-            new FakePhotoPreparer());
-        var leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
-        var playerCardActions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
-        var playerCard = new PlayerCardViewModel(session, profileClient, settings.ProfileEdit, playerCardActions);
-        var matchHistoryClient = new FakeMatchHistoryClient();
-        var matchHistory = new MatchHistoryViewModel(session, matchHistoryClient);
-        var reportDialog = new ReportDialogViewModel(session, new FakeReportClient());
+        var matchHistory = new MatchHistoryViewModel(session, new FakeMatchHistoryClient());
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(
             session,
             _notificationClient,
             _matchClient,
-            _timeProvider)
-        {
-            PrivateRoom = privateRoom,
-            Settings = settings,
-            Leaderboard = leaderboard,
-            PlayerCard = playerCard,
-            MatchHistory = matchHistory,
-            ReportDialog = reportDialog,
-        };
+            leaderboard,
+            matchHistory,
+            _timeProvider);
         MainMenuViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
         _createdViewModels.Add(viewModel);
         return viewModel;

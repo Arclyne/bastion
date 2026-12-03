@@ -46,8 +46,11 @@ public sealed class TestMatchSearchService
     {
         var codeGenerator = new FakeRoomCodeGenerator();
         _roomRegistry = new RoomRegistry(codeGenerator);
-        var playerActivity = new PlayerActivity(_matchmakingNotifier, _matchmakingQueue, _roomRegistry);
-        var playerVerifier = new MatchmakingPlayerVerifier(_sessionVerifier, playerActivity, _matchRepository);
+        var playerVerifier = new MatchmakingPlayerVerifier(
+            _sessionVerifier,
+            _matchRepository,
+            _matchmakingNotifier,
+            _roomRegistry);
         _matchSearchService = new MatchSearchService(
             playerVerifier,
             _matchmakingQueue,

@@ -7,15 +7,24 @@ public class VerificationCode
 {
     public const byte MaximumAttempts = 3;
 
-    public VerificationCode(int accountId, VerificationPurpose purpose, VerificationTicket ticket)
+    public VerificationCode(
+        int accountId,
+        VerificationPurpose purpose,
+        byte[] codeHash,
+        DateTime issuedAt,
+        DateTime expiresAt)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        ArgumentNullException.ThrowIfNull(codeHash);
+        if (expiresAt <= issuedAt)
+        {
+            throw new ArgumentOutOfRangeException(nameof(expiresAt), expiresAt, "A code must expire after it is issued.");
+        }
 
         AccountId = accountId;
         Purpose = purpose;
-        CodeHash = ticket.CodeHash;
-        IssuedAt = ticket.IssuedAt;
-        ExpiresAt = ticket.ExpiresAt;
+        CodeHash = codeHash;
+        IssuedAt = issuedAt;
+        ExpiresAt = expiresAt;
         Status = VerificationStatus.Pending;
     }
 
@@ -45,8 +54,7 @@ public class VerificationCode
         ArgumentNullException.ThrowIfNull(codeHash);
 
         DateTime expiresAt = issuedAt + VerificationCodePolicy.RegistrationValidity;
-        var ticket = new VerificationTicket(codeHash, issuedAt, expiresAt);
-        return new VerificationCode(accountId, VerificationPurpose.Registration, ticket);
+        return new VerificationCode(accountId, VerificationPurpose.Registration, codeHash, issuedAt, expiresAt);
     }
 
     public bool IsUsableAt(DateTime now)

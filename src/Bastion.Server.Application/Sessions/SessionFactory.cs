@@ -12,8 +12,7 @@ public static class SessionFactory
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(attempt);
 
-        var ticket = new SessionTicket(token.TokenHash, attempt.OccurredAt);
-        var session = new Session(accountId, ticket, attempt.Connection);
+        var session = new Session(accountId, token.TokenHash, attempt.OccurredAt, attempt.Connection);
         return session;
     }
 }

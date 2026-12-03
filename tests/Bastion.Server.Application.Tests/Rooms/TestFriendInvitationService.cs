@@ -67,8 +67,12 @@ public sealed class TestFriendInvitationService
     public TestFriendInvitationService()
     {
         _roomRegistry = new RoomRegistry(_codeGenerator);
-        var playerActivity = new PlayerActivity(_matchmakingNotifier, _matchmakingQueue, _roomRegistry);
-        var playerVerifier = new RoomPlayerVerifier(_sessionVerifier, _matchRepository, playerActivity);
+        var playerVerifier = new RoomPlayerVerifier(
+            _sessionVerifier,
+            _matchRepository,
+            _matchmakingNotifier,
+            _matchmakingQueue,
+            _roomRegistry);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, new FakeTurnOrderShuffler());
         _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);

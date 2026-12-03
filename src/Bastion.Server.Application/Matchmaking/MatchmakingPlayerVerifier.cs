@@ -2,6 +2,7 @@ using System;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Matchmaking;
@@ -9,21 +10,25 @@ namespace Bastion.Server.Application.Matchmaking;
 public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
 {
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly IPlayerActivity _playerActivity;
     private readonly IMatchRepository _matchRepository;
+    private readonly IMatchmakingNotifier _matchmakingNotifier;
+    private readonly IRoomRegistry _roomRegistry;
 
     public MatchmakingPlayerVerifier(
         ISessionVerifier sessionVerifier,
-        IPlayerActivity playerActivity,
-        IMatchRepository matchRepository)
+        IMatchRepository matchRepository,
+        IMatchmakingNotifier matchmakingNotifier,
+        IRoomRegistry roomRegistry)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(playerActivity);
         ArgumentNullException.ThrowIfNull(matchRepository);
+        ArgumentNullException.ThrowIfNull(matchmakingNotifier);
+        ArgumentNullException.ThrowIfNull(roomRegistry);
 
         _sessionVerifier = sessionVerifier;
-        _playerActivity = playerActivity;
         _matchRepository = matchRepository;
+        _matchmakingNotifier = matchmakingNotifier;
+        _roomRegistry = roomRegistry;
     }
 
     public ConnectedPlayer VerifySession(string sessionToken, DateTime now)
@@ -44,7 +49,7 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
             throw new SearchRejectedException(SearchRejection.InvalidChoice);
         }
 
-        if (!_playerActivity.HasNotificationChannel(player.AccountId))
+        if (!_matchmakingNotifier.HasNotificationChannel(player.AccountId))
         {
             throw new SearchRejectedException(SearchRejection.NotificationsUnavailable);
         }
@@ -54,7 +59,7 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
             throw new SearchRejectedException(SearchRejection.UnfinishedMatch);
         }
 
-        if (_playerActivity.IsInRoom(player.AccountId))
+        if (_roomRegistry.IsInRoom(player.AccountId))
         {
             throw new SearchRejectedException(SearchRejection.InRoom);
         }

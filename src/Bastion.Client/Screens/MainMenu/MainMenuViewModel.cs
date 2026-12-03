@@ -12,10 +12,6 @@ using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
-using Bastion.Client.Screens.MainMenu.Profile;
-using Bastion.Client.Screens.MainMenu.Rooms;
-using Bastion.Client.Screens.MainMenu.Settings;
-using Bastion.Client.Screens.Reports;
 using Gum.Mvvm;
 using log4net;
 
@@ -31,6 +27,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private readonly LoggedInSession _session;
     private readonly INotificationClient _notifications;
     private readonly IMatchClient _matches;
+    private readonly LeaderboardViewModel _leaderboard;
+    private readonly MatchHistoryViewModel _matchHistory;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private ITimer? _retryTimer;
@@ -41,16 +39,22 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         LoggedInSession session,
         INotificationClient notifications,
         IMatchClient matches,
+        LeaderboardViewModel leaderboard,
+        MatchHistoryViewModel matchHistory,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(notifications);
         ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(leaderboard);
+        ArgumentNullException.ThrowIfNull(matchHistory);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _notifications = notifications;
         _matches = matches;
+        _leaderboard = leaderboard;
+        _matchHistory = matchHistory;
         _timeProvider = timeProvider;
         _uiContext = SynchronizationContext.Current;
         Nickname = session.Nickname;
@@ -65,18 +69,6 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public string IdentityDetailKey =>
         IsGuest ? nameof(Strings.MainMenuGuestMark) : nameof(Strings.MainMenuClassicMode);
-
-    public required PrivateRoomViewModel PrivateRoom { get; init; }
-
-    public required SettingsViewModel Settings { get; init; }
-
-    public required LeaderboardViewModel Leaderboard { get; init; }
-
-    public required PlayerCardViewModel PlayerCard { get; init; }
-
-    public required MatchHistoryViewModel MatchHistory { get; init; }
-
-    public required ReportDialogViewModel ReportDialog { get; init; }
 
     public bool IsReturningToMatch
     {
@@ -206,8 +198,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        await Leaderboard.ReloadAfterReconnection();
-        await MatchHistory.ReloadAfterReconnection();
+        await _leaderboard.ReloadAfterReconnection();
+        await _matchHistory.ReloadAfterReconnection();
     }
 
     private void ReportConnectFailure(Exception cause)

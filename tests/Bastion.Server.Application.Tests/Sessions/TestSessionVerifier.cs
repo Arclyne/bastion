@@ -174,8 +174,7 @@ public sealed class TestSessionVerifier
     {
         _unitOfWork.AccountRepository.AddAccount(account);
         byte[] tokenHash = _tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
-        var ticket = new SessionTicket(tokenHash, _issuedAt);
-        var session = new Session(account.AccountId, ticket, _connection);
+        var session = new Session(account.AccountId, tokenHash, _issuedAt, _connection);
         _unitOfWork.SessionRepository.Add(session);
     }
 

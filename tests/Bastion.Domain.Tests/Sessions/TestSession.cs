@@ -71,7 +71,6 @@ public sealed class TestSession
 
     private static Session CreateSession()
     {
-        var ticket = new SessionTicket(_tokenHash, _issuedAt);
-        return new Session(AccountId, ticket, _connection);
+        return new Session(AccountId, _tokenHash, _issuedAt, _connection);
     }
 }
