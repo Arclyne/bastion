@@ -139,6 +139,9 @@ resharper_place_attribute_on_same_line = false
 resharper_missing_blank_lines_highlighting = warning
 resharper_missing_linebreak_highlighting = warning
 
+# 9.4.1 / 2.6.1 Classes keep an explicit constructor that validates its arguments and stores them in readonly _camelCase fields
+resharper_convert_to_primary_constructor_highlighting = none
+
 # 3.7.1 Object initializer when creating an object (IDE0017)
 dotnet_style_object_initializer = true:warning
 dotnet_diagnostic.IDE0017.severity = warning
