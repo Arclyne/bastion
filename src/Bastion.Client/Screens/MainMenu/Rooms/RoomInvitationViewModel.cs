@@ -99,8 +99,6 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsAnswering))]
     public bool CanAnswer => !IsGone && !IsAnswering;
 
-    public int PendingCount => _pendingInvitations.Count;
-
     public event EventHandler<InvitationAcceptedEventArgs>? InvitationAccepted;
 
     public void ReceiveInvitation(RoomInvitationReceivedEventArgs invitation)

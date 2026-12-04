@@ -186,11 +186,6 @@ public sealed class FakeMatchClient : IMatchClient
         return ParticipationEnded is not null;
     }
 
-    public bool HasMatchEndedSubscribers()
-    {
-        return MatchEnded is not null;
-    }
-
     public bool HasPawnMovedSubscribers()
     {
         return PawnMoved is not null;
