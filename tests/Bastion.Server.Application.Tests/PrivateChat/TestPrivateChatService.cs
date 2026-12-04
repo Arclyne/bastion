@@ -73,9 +73,9 @@ public sealed class TestPrivateChatService
 
     public TestPrivateChatService()
     {
-        var chatRoom = new PrivateChatRoom(_notifier);
         var moderator = new ChatModerator(_unitOfWork);
-        _privateChatService = new PrivateChatService(_sessionVerifier, _unitOfWork, chatRoom, moderator);
+        var chatCooldown = new ChatCooldown();
+        _privateChatService = new PrivateChatService(_sessionVerifier, _unitOfWork, moderator, chatCooldown, _notifier);
     }
 
     [Fact]

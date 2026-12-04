@@ -10,16 +10,23 @@ public sealed class LobbyChatService : ILobbyChatService
 {
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IChatModerator _chatModerator;
+    private readonly IChatCooldown _chatCooldown;
     private readonly ILobbyChatRoom _chatRoom;
 
-    public LobbyChatService(ISessionVerifier sessionVerifier, IChatModerator chatModerator, ILobbyChatRoom chatRoom)
+    public LobbyChatService(
+        ISessionVerifier sessionVerifier,
+        IChatModerator chatModerator,
+        IChatCooldown chatCooldown,
+        ILobbyChatRoom chatRoom)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(chatModerator);
+        ArgumentNullException.ThrowIfNull(chatCooldown);
         ArgumentNullException.ThrowIfNull(chatRoom);
 
         _sessionVerifier = sessionVerifier;
         _chatModerator = chatModerator;
+        _chatCooldown = chatCooldown;
         _chatRoom = chatRoom;
     }
 
@@ -31,7 +38,7 @@ public sealed class LobbyChatService : ILobbyChatService
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         string screenedText = _chatModerator.ScreenMessage(player.AccountId, text, now);
-        if (!_chatRoom.TryStartCooldown(player.AccountId, now))
+        if (!_chatCooldown.TryStartCooldown(player.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

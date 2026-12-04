@@ -5,7 +5,7 @@ using Bastion.Domain.Chat;
 
 namespace Bastion.Server.Application.Chat;
 
-public sealed class ChatCooldown
+public sealed class ChatCooldown : IChatCooldown
 {
     private readonly Lock _cooldownLock = new();
     private readonly Dictionary<int, DateTime> _lastMessageTimesByAccountId = [];

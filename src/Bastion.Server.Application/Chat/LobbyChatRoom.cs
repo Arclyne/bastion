@@ -9,7 +9,6 @@ public sealed class LobbyChatRoom : ILobbyChatRoom
 {
     private readonly Lock _roomLock = new();
     private readonly Queue<PostedChatLine> _recentLines = new();
-    private readonly ChatCooldown _cooldown = new();
     private readonly IChatBroadcaster _broadcaster;
     private long _lastMessageId;
 
@@ -18,11 +17,6 @@ public sealed class LobbyChatRoom : ILobbyChatRoom
         ArgumentNullException.ThrowIfNull(broadcaster);
 
         _broadcaster = broadcaster;
-    }
-
-    public bool TryStartCooldown(int accountId, DateTime now)
-    {
-        return _cooldown.TryStartCooldown(accountId, now);
     }
 
     public PostedChatLine Post(ChatLine line)

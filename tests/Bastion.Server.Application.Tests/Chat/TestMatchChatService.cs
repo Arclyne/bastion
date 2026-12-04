@@ -39,8 +39,13 @@ public sealed class TestMatchChatService
     {
         var sessionVerifier = new FakeSessionVerifier();
         var moderator = new ChatModerator(_unitOfWork);
-        var matchChatRelay = new MatchChatRelay(_matchRepository, _matchChatNotifier);
-        _matchChatService = new MatchChatService(sessionVerifier, moderator, matchChatRelay);
+        var chatCooldown = new ChatCooldown();
+        _matchChatService = new MatchChatService(
+            sessionVerifier,
+            moderator,
+            chatCooldown,
+            _matchRepository,
+            _matchChatNotifier);
         sessionVerifier.Add(AuthorToken, _author);
     }
 

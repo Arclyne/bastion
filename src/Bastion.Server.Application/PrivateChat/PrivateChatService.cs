@@ -16,24 +16,28 @@ public sealed class PrivateChatService : IPrivateChatService
 {
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IPrivateChatRoom _chatRoom;
     private readonly IChatModerator _chatModerator;
+    private readonly IChatCooldown _chatCooldown;
+    private readonly IPrivateMessageNotifier _messageNotifier;
 
     public PrivateChatService(
         ISessionVerifier sessionVerifier,
         IUnitOfWork unitOfWork,
-        IPrivateChatRoom chatRoom,
-        IChatModerator chatModerator)
+        IChatModerator chatModerator,
+        IChatCooldown chatCooldown,
+        IPrivateMessageNotifier messageNotifier)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(unitOfWork);
-        ArgumentNullException.ThrowIfNull(chatRoom);
         ArgumentNullException.ThrowIfNull(chatModerator);
+        ArgumentNullException.ThrowIfNull(chatCooldown);
+        ArgumentNullException.ThrowIfNull(messageNotifier);
 
         _sessionVerifier = sessionVerifier;
         _unitOfWork = unitOfWork;
-        _chatRoom = chatRoom;
         _chatModerator = chatModerator;
+        _chatCooldown = chatCooldown;
+        _messageNotifier = messageNotifier;
     }
 
     /// <inheritdoc/>
@@ -118,7 +122,7 @@ public sealed class PrivateChatService : IPrivateChatService
         }
 
         string screenedText = _chatModerator.ScreenMessage(author.AccountId, draft.Text, now);
-        if (!_chatRoom.TryStartCooldown(author.AccountId, now))
+        if (!_chatCooldown.TryStartCooldown(author.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }
@@ -128,7 +132,7 @@ public sealed class PrivateChatService : IPrivateChatService
         _unitOfWork.Messages.Add(message);
         _unitOfWork.SaveChanges();
         var delivery = new PrivateMessageDelivery(author, message);
-        _chatRoom.Deliver(delivery);
+        _messageNotifier.NotifyPrivateMessage(delivery);
         return message;
     }
 

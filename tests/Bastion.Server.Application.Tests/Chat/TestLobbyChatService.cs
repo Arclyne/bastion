@@ -52,8 +52,9 @@ public sealed class TestLobbyChatService
     public TestLobbyChatService()
     {
         var moderator = new ChatModerator(_unitOfWork);
+        var chatCooldown = new ChatCooldown();
         var chatRoom = new LobbyChatRoom(_broadcaster);
-        _lobbyChatService = new LobbyChatService(_sessionVerifier, moderator, chatRoom);
+        _lobbyChatService = new LobbyChatService(_sessionVerifier, moderator, chatCooldown, chatRoom);
     }
 
     [Fact]
