@@ -10,6 +10,9 @@ public static class Palette
     private const byte ErrorHaloAlpha = 0x1A;
     private const byte ReachableSquareAlpha = 0xC8;
     private const byte HeroIconFillAlpha = 0x29;
+    private const byte EntranceVeilStrongAlpha = 0xEB;
+    private const byte EntranceVeilSoftAlpha = 0xBF;
+    private const byte EntranceVeilClearAlpha = 0x00;
 
     private static readonly Color _pawnBlue = new(0x2F, 0x6F, 0xB8);
     private static readonly Color _pawnRed = new(0xC2, 0x3B, 0x2E);
@@ -101,6 +104,14 @@ public static class Palette
     public static Color HeroIconFill { get; } = new(White, HeroIconFillAlpha);
 
     public static Color HeroDetail { get; } = new(0xFF, 0xF2, 0xEC);
+
+    public static Color EntranceVeilStrong { get; } = new(Background, EntranceVeilStrongAlpha);
+
+    public static Color EntranceVeilSoft { get; } = new(Background, EntranceVeilSoftAlpha);
+
+    public static Color EntranceVeilClear { get; } = new(Background, EntranceVeilClearAlpha);
+
+    public static Color QuietHover { get; } = new(0xFB, 0xF6, 0xEE);
 
     public static Color GetPawnColor(PawnSymbol symbol)
     {

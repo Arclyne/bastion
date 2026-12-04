@@ -3687,9 +3687,9 @@ namespace Bastion.Client.Localization {
             }
         }
 
-        internal static string RegistrationLanguageQuestion {
+        internal static string RegistrationReviewLanguageNote {
             get {
-                return ResourceManager.GetString("RegistrationLanguageQuestion", resourceCulture);
+                return ResourceManager.GetString("RegistrationReviewLanguageNote", resourceCulture);
             }
         }
 
@@ -3834,12 +3834,6 @@ namespace Bastion.Client.Localization {
         internal static string RegistrationReviewQuestion {
             get {
                 return ResourceManager.GetString("RegistrationReviewQuestion", resourceCulture);
-            }
-        }
-
-        internal static string RegistrationReviewLanguage {
-            get {
-                return ResourceManager.GetString("RegistrationReviewLanguage", resourceCulture);
             }
         }
 

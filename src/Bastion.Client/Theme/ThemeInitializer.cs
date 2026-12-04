@@ -36,6 +36,7 @@ public static class ThemeInitializer
         CustomSetPropertyOnRenderable.InMemoryFontCreator = new KernSmithFontCreator(game.GraphicsDevice);
         ShapeRenderer.Self.Initialize(game.GraphicsDevice, game.Content);
         IconCatalog.Initialize(game);
+        EntranceArt.Initialize(game);
         AvatarTextures.Initialize(game);
         QrCodeTextureFactory.Initialize(game.GraphicsDevice);
     }

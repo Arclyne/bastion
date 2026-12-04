@@ -10,25 +10,22 @@ namespace Bastion.Client.Screens.Login;
 
 public sealed class LoginView : ScreenView
 {
-    private const float CardX = 96;
-    private const float CardWidth = 440;
-    private const float CardPaddingX = 32;
-    private const float CardPaddingTop = 28;
-    private const float CardPaddingBottom = 26;
-    private const float ContentWidth = CardWidth - (CardPaddingX * HorizontalSideCount);
-    private const int HorizontalSideCount = 2;
-    private const float SectionSpacing = 18;
-    private const float HeaderSpacing = 4;
-    private const float LanguagePickerWidth = 140;
-    private const float LanguagePickerHeight = 36;
-    private const float LanguagePickerMarginY = 8;
+    private const float ContentWidth = EntranceMetrics.ColumnWidth;
+    private const float LogoSize = 64;
+    private const float BrandSpacing = 16;
+    private const float BrandTextSpacing = 6;
+    private const float BrandBottomGap = 10;
     private const float RevealButtonWidth = 96;
     private const float RevealButtonSpacing = 8;
     private const float PasswordInputWidth = ContentWidth - RevealButtonWidth - RevealButtonSpacing;
     private const float PrimaryButtonHeight = 52;
     private const float SecondaryButtonHeight = 48;
+    private const float SecondaryButtonSpacing = 12;
+    private const int SecondaryButtonsPerRow = 2;
+    private const float SecondaryButtonWidth = (ContentWidth - SecondaryButtonSpacing) / SecondaryButtonsPerRow;
+    private const float LanguagePickerWidth = 170;
+    private const float CornerPillHeight = ScreenMetrics.MenuPillHeight;
     private const float ExitButtonWidth = 96;
-    private const float ExitButtonHeight = ScreenMetrics.MenuPillHeight;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginView));
 
@@ -43,97 +40,101 @@ public sealed class LoginView : ScreenView
         _viewModel = viewModel;
         _languages = languages;
         BindingContext = viewModel;
-        Panel cardPanel = CreateCard();
-        Button exitButton = CreateExitButton();
+        StackPanel columnStackPanel = CreateColumn();
+        StackPanel cornerStackPanel = CreateCornerPills();
         Label versionLabel = ViewFactory.CreateVersionLabel();
-        AddChild(cardPanel);
-        AddChild(exitButton);
+        AddChild(columnStackPanel);
+        AddChild(cornerStackPanel);
         AddChild(versionLabel);
+        EntranceBackdrop.Apply(Visual);
         var serverFailureDialogView = new ServerFailureDialogView(viewModel);
         AddDialog(serverFailureDialogView, viewModel, nameof(LoginViewModel.IsDialogOpen));
         ChoiceDialogView guestNoticeDialogView = CreateGuestNoticeDialog();
         AddDialog(guestNoticeDialogView, viewModel, nameof(LoginViewModel.IsGuestNoticeOpen));
     }
 
-    private Panel CreateCard()
+    private StackPanel CreateColumn()
     {
-        var cardPanel = new Panel
+        var columnStackPanel = new StackPanel
         {
-            Width = CardWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = CardPaddingBottom,
-            HeightUnits = DimensionUnitType.RelativeToChildren,
-        };
-        cardPanel.Anchor(Gum.Wireframe.Anchor.Left);
-        cardPanel.X = CardX;
-        StackPanel contentStackPanel = CreateCardContent();
-        cardPanel.AddChild(contentStackPanel);
-        CardSkin.Apply(cardPanel.Visual);
-        return cardPanel;
-    }
-
-    private StackPanel CreateCardContent()
-    {
-        var contentStackPanel = new StackPanel
-        {
-            X = CardPaddingX,
-            Y = CardPaddingTop,
             Width = ContentWidth,
             WidthUnits = DimensionUnitType.Absolute,
-            Spacing = SectionSpacing,
+            Spacing = EntranceMetrics.ColumnSpacing,
         };
-        Panel headerPanel = CreateHeader();
+        columnStackPanel.Anchor(Gum.Wireframe.Anchor.Left);
+        columnStackPanel.X = EntranceMetrics.ColumnX;
+        Panel brandPanel = CreateBrand();
         StackPanel identifierFieldStackPanel = CreateIdentifierField();
         StackPanel passwordFieldStackPanel = CreatePasswordField();
         NoticeBox noticeBox = CreateNotice();
         Button logInButton = CreateLogInButton();
         Label noAccountLabel = ViewFactory.CreateLabel(nameof(Strings.LoginNoAccount), TextStyleCatalog.Divider);
-        Button createAccountButton = CreateCreateAccountButton();
-        Button guestButton = CreateGuestButton();
+        StackPanel accountlessEntryStackPanel = CreateAccountlessEntryButtons();
         Label twoFactorHintLabel = CreateTwoFactorHint();
-        contentStackPanel.AddChild(headerPanel);
-        contentStackPanel.AddChild(identifierFieldStackPanel);
-        contentStackPanel.AddChild(passwordFieldStackPanel);
-        contentStackPanel.AddChild(noticeBox);
-        contentStackPanel.AddChild(logInButton);
-        contentStackPanel.AddChild(noAccountLabel);
-        contentStackPanel.AddChild(createAccountButton);
-        contentStackPanel.AddChild(guestButton);
-        contentStackPanel.AddChild(twoFactorHintLabel);
-        return contentStackPanel;
+        columnStackPanel.AddChild(brandPanel);
+        columnStackPanel.AddChild(identifierFieldStackPanel);
+        columnStackPanel.AddChild(passwordFieldStackPanel);
+        columnStackPanel.AddChild(noticeBox);
+        columnStackPanel.AddChild(logInButton);
+        columnStackPanel.AddChild(noAccountLabel);
+        columnStackPanel.AddChild(accountlessEntryStackPanel);
+        columnStackPanel.AddChild(twoFactorHintLabel);
+        return columnStackPanel;
     }
 
-    private Panel CreateHeader()
+    private static Panel CreateBrand()
     {
+        var namesStackPanel = new StackPanel
+        {
+            Spacing = BrandTextSpacing,
+        };
+        Label appNameLabel = ViewFactory.CreateLabel(nameof(Strings.AppName), TextStyleCatalog.EntranceTitle);
+        Label taglineLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTagline), TextStyleCatalog.EntranceTagline);
+        namesStackPanel.AddChild(appNameLabel);
+        namesStackPanel.AddChild(taglineLabel);
+
         var brandStackPanel = new StackPanel
         {
-            Spacing = HeaderSpacing,
+            Orientation = Orientation.Horizontal,
+            Spacing = BrandSpacing,
         };
-        Label appNameLabel = ViewFactory.CreateLabel(nameof(Strings.AppName), TextStyleCatalog.Title);
-        Label taglineLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTagline), TextStyleCatalog.Tagline);
-        brandStackPanel.AddChild(appNameLabel);
-        brandStackPanel.AddChild(taglineLabel);
+        Panel logoPanel = EntranceArt.CreateLogo(LogoSize);
+        brandStackPanel.AddChild(logoPanel);
+        brandStackPanel.AddChild(namesStackPanel);
 
-        var headerPanel = new Panel
+        var brandPanel = new Panel
         {
-            Width = ContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
+            WidthUnits = DimensionUnitType.RelativeToChildren,
+            Height = BrandBottomGap,
             HeightUnits = DimensionUnitType.RelativeToChildren,
         };
+        brandPanel.AddChild(brandStackPanel);
+        return brandPanel;
+    }
+
+    private StackPanel CreateCornerPills()
+    {
+        var cornerStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = EntranceMetrics.CornerPillSpacing,
+        };
+        cornerStackPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
+        cornerStackPanel.X = -ScreenMetrics.MarginX;
+        cornerStackPanel.Y = ScreenMetrics.MarginY;
         LanguagePicker languagePicker = CreateLanguagePicker();
-        headerPanel.AddChild(brandStackPanel);
-        headerPanel.AddChild(languagePicker);
-        return headerPanel;
+        Button exitButton = CreateExitButton();
+        cornerStackPanel.AddChild(languagePicker);
+        cornerStackPanel.AddChild(exitButton);
+        return cornerStackPanel;
     }
 
     private LanguagePicker CreateLanguagePicker()
     {
-        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, LanguagePickerHeight);
+        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, CornerPillHeight);
         languagePicker.SetBinding(nameof(LanguagePicker.Items), nameof(LoginViewModel.Languages));
         languagePicker.SetBinding(nameof(LanguagePicker.SelectedObject), nameof(LoginViewModel.SelectedLanguage));
         BindEnabledToIdle(languagePicker);
-        languagePicker.Anchor(Gum.Wireframe.Anchor.TopRight);
-        languagePicker.Y = LanguagePickerMarginY;
         return languagePicker;
     }
 
@@ -273,27 +274,27 @@ public sealed class LoginView : ScreenView
         }
     }
 
-    private Button CreateCreateAccountButton()
+    private StackPanel CreateAccountlessEntryButtons()
     {
-        Button button = ViewFactory.CreateButton(
-            nameof(Strings.LoginCreateAccountButton),
-            ContentWidth,
-            SecondaryButtonHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
-        BindEnabledToIdle(button);
-        button.Click += (_, _) => _viewModel.OpenRegistration();
-        return button;
+        Button createAccountButton = CreateSecondaryButton(nameof(Strings.LoginCreateAccountButton));
+        createAccountButton.Click += (_, _) => _viewModel.OpenRegistration();
+        Button guestButton = CreateSecondaryButton(nameof(Strings.LoginGuestButton));
+        guestButton.Click += (_, _) => _viewModel.AskToEnterAsGuest();
+        var rowStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = SecondaryButtonSpacing,
+        };
+        rowStackPanel.AddChild(createAccountButton);
+        rowStackPanel.AddChild(guestButton);
+        return rowStackPanel;
     }
 
-    private Button CreateGuestButton()
+    private static Button CreateSecondaryButton(string textKey)
     {
-        Button button = ViewFactory.CreateButton(
-            nameof(Strings.LoginGuestButton),
-            ContentWidth,
-            SecondaryButtonHeight);
+        Button button = ViewFactory.CreateButton(textKey, SecondaryButtonWidth, SecondaryButtonHeight);
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
         BindEnabledToIdle(button);
-        button.Click += (_, _) => _viewModel.AskToEnterAsGuest();
         return button;
     }
 
@@ -306,11 +307,8 @@ public sealed class LoginView : ScreenView
 
     private static Button CreateExitButton()
     {
-        Button button = ViewFactory.CreateButton(nameof(Strings.CommonExitButton), ExitButtonWidth, ExitButtonHeight);
+        Button button = ViewFactory.CreateButton(nameof(Strings.CommonExitButton), ExitButtonWidth, CornerPillHeight);
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
-        button.Anchor(Gum.Wireframe.Anchor.TopRight);
-        button.X = -ScreenMetrics.MarginX;
-        button.Y = ScreenMetrics.MarginY;
         return button;
     }
 

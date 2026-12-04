@@ -1233,8 +1233,8 @@
   <data name="RegistrationReviewCaption" xml:space="preserve">
     <value>Revisión</value>
   </data>
-  <data name="RegistrationLanguageQuestion" xml:space="preserve">
-    <value>¿En qué idioma quieres jugar?</value>
+  <data name="RegistrationReviewLanguageNote" xml:space="preserve">
+    <value>Jugarás en {0}, el idioma que elegiste al entrar.</value>
   </data>
   <data name="RegistrationBirthDateQuestion" xml:space="preserve">
     <value>¿Cuándo naciste?</value>
@@ -1307,9 +1307,6 @@
   </data>
   <data name="RegistrationReviewQuestion" xml:space="preserve">
     <value>Revisa tus respuestas</value>
-  </data>
-  <data name="RegistrationReviewLanguage" xml:space="preserve">
-    <value>Idioma</value>
   </data>
   <data name="RegistrationReviewBirthDate" xml:space="preserve">
     <value>Fecha de nacimiento</value>
