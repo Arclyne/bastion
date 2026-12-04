@@ -45,7 +45,7 @@ public sealed class TestPrivateChatService
     private const string OwnText = "mine";
     private const int OneSave = 1;
     private const int TwoUnread = 2;
-    private const int SecondsWithinCooldown = 1;
+    private const int SecondsBeforeRefill = 1;
     private const int SanctionDays = 1;
     private const int OlderMessageDays = 2;
     private const int OneMinute = 1;
@@ -73,9 +73,14 @@ public sealed class TestPrivateChatService
 
     public TestPrivateChatService()
     {
-        var chatRoom = new PrivateChatRoom(_notifier);
         var moderator = new ChatModerator(_unitOfWork);
-        _privateChatService = new PrivateChatService(_sessionVerifier, _unitOfWork, chatRoom, moderator);
+        var chatRateLimiter = new ChatRateLimiter();
+        _privateChatService = new PrivateChatService(
+            _sessionVerifier,
+            _unitOfWork,
+            moderator,
+            chatRateLimiter,
+            _notifier);
     }
 
     [Fact]
@@ -239,14 +244,18 @@ public sealed class TestPrivateChatService
     }
 
     [Fact]
-    public void SendPrivateMessage_SecondMessageWithinCooldown_RejectsTooFast()
+    public void SendPrivateMessage_MessageAfterFullBurst_RejectsTooFast()
     {
         AddPlayers();
-        PrivateMessageDraft firstDraft = CreateDraftToFriend(CleanText);
-        _privateChatService.SendPrivateMessage(Token, firstDraft, _now);
+        PrivateMessageDraft draft = CreateDraftToFriend(CleanText);
+        for (int message = 0; message < ChatPolicy.MessageBurstSize; message++)
+        {
+            _privateChatService.SendPrivateMessage(Token, draft, _now);
+        }
+
         PrivateMessageDraft repeatedDraft = CreateDraftToFriend(RepeatedText);
-        DateTime withinCooldown = _now.AddSeconds(SecondsWithinCooldown);
-        Action sendAgain = () => _privateChatService.SendPrivateMessage(Token, repeatedDraft, withinCooldown);
+        DateTime beforeRefill = _now.AddSeconds(SecondsBeforeRefill);
+        Action sendAgain = () => _privateChatService.SendPrivateMessage(Token, repeatedDraft, beforeRefill);
 
         Exception? exception = Record.Exception(sendAgain);
 
