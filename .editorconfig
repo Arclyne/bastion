@@ -154,6 +154,10 @@ dotnet_diagnostic.IDE0303.severity = warning
 dotnet_diagnostic.IDE0304.severity = warning
 dotnet_diagnostic.IDE0305.severity = warning
 
+# 3.3.1 Every element of a multiline list ends with a comma, the last one included (ReSharper)
+resharper_trailing_comma_in_multiline_lists = true
+resharper_trailing_comma_in_singleline_lists = false
+
 # 4.2.1 Guard clauses (ReSharper InvertIf, suggestion only)
 resharper_invert_if_highlighting = suggestion
 
