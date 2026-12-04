@@ -259,8 +259,8 @@ public sealed class MatchMoveService : IMatchMoveService
 
     private static void EnsureWallFits(Match match, WallPlacement placement, byte boardSize)
     {
-        WallRejection rejection = match.FindWallRejection(placement, boardSize);
-        if (rejection.Reason == WallRejectionReason.None)
+        WallRejection? rejection = match.FindWallRejection(placement, boardSize);
+        if (rejection is null)
         {
             return;
         }

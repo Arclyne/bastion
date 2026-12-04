@@ -131,8 +131,8 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
         }
 
         var wall = new Wall(groove, _orientation);
-        WallRejection rejection = FindRejection(wall);
-        if (rejection.Reason != WallRejectionReason.None)
+        WallRejection? rejection = FindRejection(wall);
+        if (rejection is not null)
         {
             PendingWall = null;
             ShowHoveredWall(wall, rejection);
@@ -178,23 +178,22 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     private void ShowHoveredWall(BoardCoordinates groove)
     {
         var wall = new Wall(groove, _orientation);
-        WallRejection rejection = FindRejection(wall);
+        WallRejection? rejection = FindRejection(wall);
         ShowHoveredWall(wall, rejection);
     }
 
-    private WallRejection FindRejection(Wall wall)
+    private WallRejection? FindRejection(Wall wall)
     {
         Board board = _matchPlayViewModel.BuildBoard();
-        WallRejection rejection = WallPolicy.FindRejection(board, wall);
+        WallRejection? rejection = WallPolicy.FindRejection(board, wall);
         return rejection;
     }
 
-    private void ShowHoveredWall(Wall wall, WallRejection rejection)
+    private void ShowHoveredWall(Wall wall, WallRejection? rejection)
     {
-        bool isWallValid = rejection.Reason == WallRejectionReason.None;
         HoveredWall = wall;
-        IsHoveredWallValid = isWallValid;
-        HintText = isWallValid
+        IsHoveredWallValid = rejection is null;
+        HintText = rejection is null
             ? Strings.MatchWallChooseHint
             : _matchPlayViewModel.DescribeWallRejection(rejection.Reason, rejection.BlockedTurnOrder);
     }

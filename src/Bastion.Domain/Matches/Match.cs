@@ -521,7 +521,7 @@ public class Match
         return activeParticipations.Count;
     }
 
-    public WallRejection FindWallRejection(WallPlacement placement, byte boardSize)
+    public WallRejection? FindWallRejection(WallPlacement placement, byte boardSize)
     {
         ArgumentNullException.ThrowIfNull(placement);
 
@@ -538,7 +538,7 @@ public class Match
         }
 
         Board board = BuildBoard(boardSize);
-        WallRejection rejection = WallPolicy.FindRejection(board, placement.Wall);
+        WallRejection? rejection = WallPolicy.FindRejection(board, placement.Wall);
         return rejection;
     }
 
@@ -548,8 +548,8 @@ public class Match
 
         EnsureClockLeft(playedAt);
         EnsureExpectedMove(placement.AccountId, placement.MoveNumber);
-        WallRejection rejection = FindWallRejection(placement, boardSize);
-        if (rejection.Reason != WallRejectionReason.None)
+        WallRejection? rejection = FindWallRejection(placement, boardSize);
+        if (rejection is not null)
         {
             throw new InvalidOperationException($"The wall cannot be placed. Reason={rejection.Reason}");
         }
