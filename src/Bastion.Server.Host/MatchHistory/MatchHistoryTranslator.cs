@@ -6,6 +6,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
+using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
 using CoreWCF;
 using DomainMatchEndReason = Bastion.Domain.Matches.MatchEndReason;
@@ -102,7 +103,7 @@ public static class MatchHistoryTranslator
         MatchHistoryRival[] rivals = ContractArray.ConvertAll(playedMatch.Rivals, ToMatchHistoryRival);
         return new MatchHistoryEntry
         {
-            GameMode = GameModeTranslator.ToLeaderboardGameMode(entry.GameModeCode),
+            GameMode = LeaderboardTranslator.ToLeaderboardGameMode(entry.GameModeCode),
             IsRanked = playedMatch.Match.MatchType == DomainMatchType.Ranked,
             Result = MatchTranslator.ToContractResult(playedMatch.OwnParticipation.Result.Value),
             Placement = playedMatch.OwnParticipation.Placement ?? MatchHistoryEntry.NoPlacement,

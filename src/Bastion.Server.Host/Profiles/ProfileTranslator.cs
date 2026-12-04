@@ -7,6 +7,7 @@ using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Friends;
+using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
 using CoreWCF;
 
@@ -139,7 +140,7 @@ public static class ProfileTranslator
 
     private static ProfileModeRecord ToProfileModeRecord(ModeRecord modeRecord)
     {
-        var gameMode = GameModeTranslator.ToLeaderboardGameMode(modeRecord.GameModeCode);
+        var gameMode = LeaderboardTranslator.ToLeaderboardGameMode(modeRecord.GameModeCode);
         return new ProfileModeRecord
         {
             GameMode = gameMode,
@@ -154,7 +155,7 @@ public static class ProfileTranslator
     {
         return new SharedMatchEntry
         {
-            GameMode = GameModeTranslator.ToLeaderboardGameMode(summary.GameModeCode),
+            GameMode = LeaderboardTranslator.ToLeaderboardGameMode(summary.GameModeCode),
             EndReason = MatchTranslator.ToContractEndReason(summary.EndReason),
             EndedAt = summary.EndedAt,
             Result = ToHeadToHeadResult(summary.Outcome),
