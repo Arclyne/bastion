@@ -3,6 +3,4 @@ using System.Runtime.Serialization;
 namespace Bastion.Contracts.Matches;
 
 [DataContract]
-public sealed class DrawNotPendingFault
-{
-}
+public sealed class DrawNotPendingFault;

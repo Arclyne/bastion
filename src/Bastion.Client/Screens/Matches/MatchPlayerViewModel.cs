@@ -10,12 +10,12 @@ namespace Bastion.Client.Screens.Matches;
 
 public sealed class MatchPlayerViewModel : ViewModel
 {
-    public const int LowClockSeconds = 30;
+    private const int LowClockSeconds = 30;
 
     private static readonly TimeSpan _lowClockThreshold = TimeSpan.FromSeconds(LowClockSeconds);
 
     private readonly string _eloText;
-    private string _departureText;
+    private string _departureText = string.Empty;
 
     public MatchPlayerViewModel(FoundMatchParticipant participant, FoundMatchFormat format, bool isOwn)
     {
@@ -24,7 +24,6 @@ public sealed class MatchPlayerViewModel : ViewModel
 
         Nickname = participant.Nickname;
         _eloText = MatchScreenText.FormatElo(participant.EloRating);
-        _departureText = string.Empty;
         AwayText = string.Empty;
         WallsText = MatchScreenText.FormatWallCount(format.WallsPerPlayer);
         ClockText = MatchScreenText.FormatClock(format.ClockMinutes);

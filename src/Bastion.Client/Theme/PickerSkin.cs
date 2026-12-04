@@ -43,13 +43,12 @@ public sealed class PickerSkin : InteractiveSkin
         StyleList(pickerComboBox.ListBox);
     }
 
-    public static PickerSkin CreateAndAttach(ComboBox pickerComboBox)
+    public static void CreateAndAttach(ComboBox pickerComboBox)
     {
         ArgumentNullException.ThrowIfNull(pickerComboBox);
 
         var skin = new PickerSkin(pickerComboBox);
         skin.Attach(pickerComboBox);
-        return skin;
     }
 
     public override void ShowState(InteractionStates flags)

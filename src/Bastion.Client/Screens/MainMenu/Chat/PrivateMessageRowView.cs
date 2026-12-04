@@ -22,7 +22,7 @@ public sealed class PrivateMessageRowView : StackPanel
     private const int HorizontalSideCount = 2;
     private const int VerticalSideCount = 2;
 
-    public PrivateMessageRowView(PrivateMessageRowViewModel row, float rowWidth)
+    private PrivateMessageRowView(PrivateMessageRowViewModel row, float rowWidth)
     {
         ArgumentNullException.ThrowIfNull(row);
 

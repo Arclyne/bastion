@@ -25,8 +25,8 @@ public sealed class FriendRequestsViewModel : ViewModel
     private readonly LoggedInSession _session;
     private readonly IFriendClient _friends;
     private readonly TimeProvider _timeProvider;
-    private readonly List<FriendRequestRowViewModel> _receivedRequests;
-    private readonly List<FriendRequestRowViewModel> _sentRequests;
+    private readonly List<FriendRequestRowViewModel> _receivedRequests = [];
+    private readonly List<FriendRequestRowViewModel> _sentRequests = [];
     private FriendRequestRowViewModel? _toastRow;
 
     public FriendRequestsViewModel(LoggedInSession session, IFriendClient friends, TimeProvider timeProvider)
@@ -38,8 +38,6 @@ public sealed class FriendRequestsViewModel : ViewModel
         _session = session;
         _friends = friends;
         _timeProvider = timeProvider;
-        _receivedRequests = [];
-        _sentRequests = [];
         IsReceivedTab = true;
         VisibleRows = [];
         ReceivedTitle = string.Empty;

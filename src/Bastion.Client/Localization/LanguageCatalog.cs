@@ -13,7 +13,7 @@ public static class LanguageCatalog
         AccountPolicy.SpanishLanguageCode,
         Strings.LanguageNameSpanish);
 
-    public static SupportedLanguage English { get; } = new SupportedLanguage(
+    public static SupportedLanguage English { get; } = new(
         "en-US",
         AccountPolicy.EnglishLanguageCode,
         Strings.LanguageNameEnglish);

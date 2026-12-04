@@ -11,7 +11,7 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 
 public sealed class RoomSettingsSheetViewModel : ViewModel
 {
-    public const byte DefaultClockMinutes = 5;
+    private const byte DefaultClockMinutes = 5;
     private const string UnsupportedPurposeMessage = "Unsupported room sheet purpose.";
 
     private static readonly byte[] _clockMinuteOptions = [3, 5, 10];
@@ -76,10 +76,10 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
         private set => Set(value);
     }
 
-    public byte ClockMinutes
+    private byte ClockMinutes
     {
         get => Get<byte>();
-        private set => Set(value);
+        set => Set(value);
     }
 
     public int MemberCount

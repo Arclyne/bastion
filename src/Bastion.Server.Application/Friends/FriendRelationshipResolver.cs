@@ -12,7 +12,7 @@ public sealed class FriendRelationshipResolver
     private readonly IReadOnlyList<int> _friendAccountIds;
     private readonly IReadOnlyList<FriendRequest> _pendingRequests;
 
-    public FriendRelationshipResolver(
+    private FriendRelationshipResolver(
         int ownAccountId,
         IReadOnlyList<int> friendAccountIds,
         IReadOnlyList<FriendRequest> pendingRequests)

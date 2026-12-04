@@ -11,13 +11,11 @@ public sealed class FakeRoomRepository : IRoomRepository
     private const int FirstRoomId = 1;
     public const int FirstMatchId = 100;
 
-    private int _nextRoomId;
-    private int _nextMatchId;
+    private int _nextRoomId = FirstRoomId;
+    private int _nextMatchId = FirstMatchId;
 
     public FakeRoomRepository()
     {
-        _nextRoomId = FirstRoomId;
-        _nextMatchId = FirstMatchId;
         TakenCodes = [];
         AddedRooms = [];
         ChangedSettingsByRoomId = [];

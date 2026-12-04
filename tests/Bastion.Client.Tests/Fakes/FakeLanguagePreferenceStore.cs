@@ -12,7 +12,7 @@ public sealed class FakeLanguagePreferenceStore : ILanguagePreferenceStore
         _savedCultureName = savedCultureName;
     }
 
-    public Exception? ReadFailure { get; set; }
+    public Exception? ReadFailure { get; init; }
 
     public string LoadCultureName()
     {

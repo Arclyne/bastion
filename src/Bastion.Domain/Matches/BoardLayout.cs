@@ -15,7 +15,7 @@ public static class BoardLayout
     private const int ShortestSquareLength = 2;
     private const int OffBoardIndex = -1;
 
-    public static BoardCoordinates OffBoardSquare { get; } = new BoardCoordinates(OffBoardIndex, OffBoardIndex);
+    public static BoardCoordinates OffBoardSquare { get; } = new(OffBoardIndex, OffBoardIndex);
 
     public static BoardCoordinates GetStartingCoordinates(byte boardSize, byte turnOrder)
     {

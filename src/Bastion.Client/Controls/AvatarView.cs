@@ -19,8 +19,8 @@ public sealed class AvatarView : Panel
 
     private readonly SpriteRuntime _sprite;
     private Texture2D? _photoTexture;
-    private byte _iconId;
-    private byte[] _photo;
+    private byte _iconId = ProfilePolicy.FirstIconId;
+    private byte[] _photo = [];
 
     public AvatarView(float size, Color ringColor, float ringWidth)
     {
@@ -45,8 +45,6 @@ public sealed class AvatarView : Panel
             YUnits = GeneralUnitType.PixelsFromMiddle,
         };
         Visual.Children.Add(_sprite);
-        _iconId = ProfilePolicy.FirstIconId;
-        _photo = [];
         ShowAvatar();
     }
 

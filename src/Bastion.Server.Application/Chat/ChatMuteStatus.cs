@@ -7,7 +7,7 @@ namespace Bastion.Server.Application.Chat;
 
 public sealed record ChatMuteStatus(bool IsMuted, DateTime? EndsAt)
 {
-    public static ChatMuteStatus None { get; } = new ChatMuteStatus(IsMuted: false, EndsAt: null);
+    public static ChatMuteStatus None { get; } = new(IsMuted: false, EndsAt: null);
 
     public static ChatMuteStatus FromSanctionsInEffect(IReadOnlyCollection<Sanction> sanctions)
     {

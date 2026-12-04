@@ -5,7 +5,6 @@ namespace Bastion.Domain.Matchmaking;
 
 public static class MatchmakingPolicy
 {
-    public const GameModeCode DefaultGameModeCode = GameModeCode.Classic;
     public const byte DefaultClockMinutes = 5;
     public const int InitialEloWindow = 100;
     public const int EloWindowGrowth = 50;

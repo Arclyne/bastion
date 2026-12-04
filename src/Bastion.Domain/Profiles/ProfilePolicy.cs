@@ -45,12 +45,7 @@ public static class ProfilePolicy
         }
 
         bool isAbsoluteAddress = Uri.TryCreate(link, UriKind.Absolute, out Uri? address);
-        if (!isAbsoluteAddress || address is null)
-        {
-            return LinkDefect.NotWebAddress;
-        }
-
-        if (!IsWebAddress(address))
+        if (!isAbsoluteAddress || address is null || !IsWebAddress(address))
         {
             return LinkDefect.NotWebAddress;
         }

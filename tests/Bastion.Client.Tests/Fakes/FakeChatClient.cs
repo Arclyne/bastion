@@ -8,7 +8,7 @@ public sealed class FakeChatClient : IChatClient
 {
     private const string LobbyChatNotSupported = "The tests that use this fake never load the lobby chat.";
 
-    public static DateTime ConfirmedSentAt { get; } = new DateTime(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
+    private static readonly DateTime _confirmedSentAt = new(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
 
     public Exception? LobbyChatSendFailure { get; set; }
 
@@ -32,7 +32,7 @@ public sealed class FakeChatClient : IChatClient
         }
 
         LastSentText = text;
-        return ConfirmedSentAt;
+        return _confirmedSentAt;
     }
 
     public DateTime SendMatchChatMessage(string sessionToken, int matchId, string text)
@@ -45,7 +45,7 @@ public sealed class FakeChatClient : IChatClient
         MatchChatSendCount++;
         LastSentMatchId = matchId;
         LastSentText = text;
-        return ConfirmedSentAt;
+        return _confirmedSentAt;
     }
 
     public LobbyChatTranscript OpenLobbyChat(string sessionToken)

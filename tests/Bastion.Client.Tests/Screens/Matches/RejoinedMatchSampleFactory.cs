@@ -8,10 +8,10 @@ namespace Bastion.Client.Tests.Screens.Matches;
 
 public static class RejoinedMatchSampleFactory
 {
-    public const string RivalForwardSquare = "e8";
-    public const string WallGroove = "e4";
     public const short NextMoveNumberAfterTwoMoves = 3;
 
+    private const string RivalForwardSquare = "e8";
+    private const string WallGroove = "e4";
     private const string OwnStartingSquare = "e1";
     private const byte WallsAfterOne = JoinedMatchSampleFactory.WallsPerPlayer - 1;
 

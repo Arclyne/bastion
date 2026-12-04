@@ -127,8 +127,7 @@ public sealed class RegistrationViewModel : ViewModel
         }
     }
 
-    [DependsOn(nameof(CurrentStep))]
-    public int StepNumber
+    private int StepNumber
     {
         get
         {

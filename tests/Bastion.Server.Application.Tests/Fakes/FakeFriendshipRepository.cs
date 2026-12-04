@@ -9,11 +9,10 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeFriendshipRepository : IFriendshipRepository
 {
-    private readonly Dictionary<int, List<FriendSummary>> _friendsByAccountId;
+    private readonly Dictionary<int, List<FriendSummary>> _friendsByAccountId = [];
 
     public FakeFriendshipRepository()
     {
-        _friendsByAccountId = [];
         AddedFriendships = [];
         RemovedFriendAccountIds = [];
     }

@@ -260,17 +260,13 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     private static string FormatPasswordChanged(int closedSessionCount)
     {
-        if (closedSessionCount == NoSessions)
+        string notice = closedSessionCount switch
         {
-            return Strings.PasswordChangeSucceeded;
-        }
-
-        if (closedSessionCount == OneSession)
-        {
-            return Strings.PasswordChangeSucceededOneSession;
-        }
-
-        return string.Format(CultureInfo.CurrentCulture, Strings.PasswordChangeSucceededFormat, closedSessionCount);
+            NoSessions => Strings.PasswordChangeSucceeded,
+            OneSession => Strings.PasswordChangeSucceededOneSession,
+            _ => string.Format(CultureInfo.CurrentCulture, Strings.PasswordChangeSucceededFormat, closedSessionCount),
+        };
+        return notice;
     }
 
     private void HandleProfileSaved(object? sender, EventArgs e)

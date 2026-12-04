@@ -84,16 +84,12 @@ public sealed class ChatClient : IChatClient
 
     private static Exception ToServiceCallException(Exception cause)
     {
-        if (cause is FaultException<ChatMessageRejectedFault> rejected)
+        Exception translated = cause switch
         {
-            return ChatContractTranslator.ToMessageRejectedException(rejected);
-        }
-
-        if (cause is FaultException<ChatChannelForbiddenFault>)
-        {
-            return new ChatChannelForbiddenException(cause);
-        }
-
-        return ServiceFailureTranslator.ToServiceCallException(cause);
+            FaultException<ChatMessageRejectedFault> rejected => ChatContractTranslator.ToMessageRejectedException(rejected),
+            FaultException<ChatChannelForbiddenFault> => new ChatChannelForbiddenException(cause),
+            _ => ServiceFailureTranslator.ToServiceCallException(cause),
+        };
+        return translated;
     }
 }

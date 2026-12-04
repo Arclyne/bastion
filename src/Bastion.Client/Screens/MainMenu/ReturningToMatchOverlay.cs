@@ -13,7 +13,7 @@ public sealed class ReturningToMatchOverlay : Panel
         ArgumentNullException.ThrowIfNull(viewModel);
 
         BindingContext = viewModel;
-        this.Dock(Gum.Wireframe.Dock.Fill);
+        Dock(Gum.Wireframe.Dock.Fill);
         SetBinding(nameof(IsVisible), nameof(MainMenuViewModel.IsReturningToMatch));
         RectangleRuntime veil = ShapeFactory.CreateRounded(Palette.Overlay, radius: 0);
         ShapeFactory.InsertBehindContent(Visual, veil);

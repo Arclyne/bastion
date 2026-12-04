@@ -7,7 +7,7 @@ namespace Bastion.Server.Application.Rooms;
 
 public sealed record RoomSnapshot
 {
-    public RoomSnapshot(RoomIdentity identity, RoomSettings settings, IReadOnlyList<RoomMemberSnapshot> members)
+    private RoomSnapshot(RoomIdentity identity, RoomSettings settings, IReadOnlyList<RoomMemberSnapshot> members)
     {
         ArgumentNullException.ThrowIfNull(identity);
         ArgumentNullException.ThrowIfNull(settings);
@@ -24,7 +24,7 @@ public sealed record RoomSnapshot
 
     public IReadOnlyList<RoomMemberSnapshot> Members { get; }
 
-    public IReadOnlyList<InvitationSnapshot> Invitations { get; init; } = [];
+    public IReadOnlyList<InvitationSnapshot> Invitations { get; private init; } = [];
 
     public static RoomSnapshot Capture(WaitingRoom room)
     {

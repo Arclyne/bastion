@@ -184,8 +184,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    [DependsOn(nameof(NoticeTone))]
-    public bool HasNotice => NoticeTone != NoticeTone.None;
+    private bool HasNotice => NoticeTone != NoticeTone.None;
 
     [DependsOn(nameof(NoticeTone))]
     [DependsOn(nameof(Step))]

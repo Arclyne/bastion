@@ -59,8 +59,6 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public int ConnectCount { get; private set; }
 
-    public int DisconnectCount { get; private set; }
-
     public void Connect(string sessionToken)
     {
         if (ConnectFailure is not null)
@@ -73,7 +71,6 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public void Disconnect()
     {
-        DisconnectCount++;
     }
 
     public void RaiseDisconnected()

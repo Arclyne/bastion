@@ -32,16 +32,16 @@ public sealed class SearchChoiceSheetViewModel : ViewModel
         private set => Set(value);
     }
 
-    public RankedGameMode Mode
+    private RankedGameMode Mode
     {
         get => Get<RankedGameMode>();
-        private set => Set(value);
+        set => Set(value);
     }
 
-    public byte ClockMinutes
+    private byte ClockMinutes
     {
         get => Get<byte>();
-        private set => Set(value);
+        set => Set(value);
     }
 
     public void Open(RankedSearchChoice choice)

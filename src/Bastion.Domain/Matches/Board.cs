@@ -23,8 +23,6 @@ public sealed record Board
 
     public byte Size { get; }
 
-    public IReadOnlyCollection<Wall> Walls => _walls;
-
     public BoardCoordinates GetPawnCoordinates(byte turnOrder)
     {
         return _pawnsByTurnOrder.GetValueOrDefault(turnOrder)

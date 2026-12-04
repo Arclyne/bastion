@@ -19,12 +19,11 @@ public class Match
     private const int NotFoundIndex = -1;
     private const string PlacementsTakenMessage = "Every placement of the match is taken.";
 
-    private readonly List<Participation> _participations;
-    private readonly List<Move> _moves;
-    private readonly List<DrawOffer> _drawOffers;
+    private readonly List<Participation> _participations = [];
+    private readonly List<Move> _moves = [];
+    private readonly List<DrawOffer> _drawOffers = [];
 
     private Match(MatchType matchType, MatchFormat format, DateTime startedAt)
-        : this()
     {
         GameModeId = format.GameMode.GameModeId;
         MatchType = matchType;
@@ -37,13 +36,9 @@ public class Match
 
     private Match()
     {
-        _participations = [];
-        _moves = [];
-        _drawOffers = [];
     }
 
     private Match(Match source)
-        : this()
     {
         MatchId = source.MatchId;
         GameModeId = source.GameModeId;

@@ -7,12 +7,7 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeSocialLinkRepository : ISocialLinkRepository
 {
-    private readonly List<SocialLink> _links;
-
-    public FakeSocialLinkRepository()
-    {
-        _links = [];
-    }
+    private readonly List<SocialLink> _links = [];
 
     public IReadOnlyList<SocialLink> ListByAccount(int accountId)
     {

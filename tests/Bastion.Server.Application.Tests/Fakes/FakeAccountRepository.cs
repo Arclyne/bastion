@@ -9,13 +9,11 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeAccountRepository : IAccountRepository
 {
-    private readonly List<Account> _accounts;
-    private readonly List<PlayerIdentity> _playerIdentities;
+    private readonly List<Account> _accounts = [];
+    private readonly List<PlayerIdentity> _playerIdentities = [];
 
     public FakeAccountRepository()
     {
-        _accounts = [];
-        _playerIdentities = [];
         NextGuestNumber = GuestPolicy.FirstGuestNumber;
     }
 

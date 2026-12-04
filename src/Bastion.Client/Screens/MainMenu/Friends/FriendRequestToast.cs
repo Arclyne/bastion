@@ -31,7 +31,7 @@ public sealed class FriendRequestToast : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = ToastHeight;
         HeightUnits = DimensionUnitType.Absolute;
-        this.SetBinding(nameof(IsVisible), nameof(FriendRequestsViewModel.IsToastVisible));
+        SetBinding(nameof(IsVisible), nameof(FriendRequestsViewModel.IsToastVisible));
         Label messageLabel = CreateMessage();
         StackPanel actionsStackPanel = CreateActions();
         AddChild(messageLabel);

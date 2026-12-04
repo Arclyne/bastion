@@ -6,12 +6,7 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeModerationLogRepository : IModerationLogRepository
 {
-    private readonly List<ModerationLogEntry> _entries;
-
-    public FakeModerationLogRepository()
-    {
-        _entries = [];
-    }
+    private readonly List<ModerationLogEntry> _entries = [];
 
     public IReadOnlyList<ModerationLogEntry> Entries => _entries;
 

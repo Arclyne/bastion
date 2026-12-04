@@ -7,8 +7,7 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 
 public static class OptionCardFactory
 {
-    public const float OptionSpacing = 10;
-
+    private const float OptionSpacing = 10;
     private const int OptionsPerRow = 3;
     private const float OptionGaps = OptionSpacing * (OptionsPerRow - 1);
     private const float OptionWidth = (DialogMetrics.ContentWidth - OptionGaps) / OptionsPerRow;

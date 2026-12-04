@@ -4,12 +4,9 @@ namespace Bastion.Server.Application.Moderation;
 
 public sealed class ReportRejectedException : Exception
 {
-    public ReportRejectedException(ReportRejection rejection)
-        : this(rejection, 0)
-    {
-    }
+    private const int NoWaitMinutes = 0;
 
-    public ReportRejectedException(ReportRejection rejection, int remainingWaitMinutes)
+    public ReportRejectedException(ReportRejection rejection, int remainingWaitMinutes = NoWaitMinutes)
         : base($"The report was not saved. Rejection={rejection}")
     {
         Rejection = rejection;

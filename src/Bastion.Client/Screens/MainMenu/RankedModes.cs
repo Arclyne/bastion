@@ -17,7 +17,7 @@ public static class RankedModes
     private const int ClockField = 1;
 
     public static RankedSearchChoice DefaultChoice { get; } =
-        new RankedSearchChoice(RankedGameMode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+        new(RankedGameMode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     public static PrivateRoomGameMode ToRoomMode(RankedGameMode mode)
     {

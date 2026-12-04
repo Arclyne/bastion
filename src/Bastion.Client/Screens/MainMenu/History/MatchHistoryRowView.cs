@@ -16,7 +16,7 @@ public sealed class MatchHistoryRowView : Panel
     private const float TextColumnWidth = RowWidth - EloColumnWidth - (PanelMetrics.RowContentPaddingX * PaddedSides);
     private const int PaddedSides = 3;
 
-    public MatchHistoryRowView(MatchHistoryRowViewModel row)
+    private MatchHistoryRowView(MatchHistoryRowViewModel row)
     {
         ArgumentNullException.ThrowIfNull(row);
 

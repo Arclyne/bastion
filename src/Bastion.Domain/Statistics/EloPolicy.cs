@@ -6,8 +6,7 @@ namespace Bastion.Domain.Statistics;
 
 public static class EloPolicy
 {
-    public const int KFactor = 32;
-
+    private const int KFactor = 32;
     private const double RatingScale = 400;
     private const double ExponentBase = 10;
     private const double WinScore = 1;
