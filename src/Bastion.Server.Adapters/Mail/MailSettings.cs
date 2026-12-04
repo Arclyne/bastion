@@ -22,21 +22,21 @@ public sealed class MailSettings
         PickupFolderPath = string.Empty;
     }
 
-    public MailDeliveryMode DeliveryMode { get; set; }
+    public MailDeliveryMode DeliveryMode { get; init; }
 
-    public string SenderAddress { get; set; }
+    public string SenderAddress { get; init; }
 
-    public string SenderName { get; set; }
+    public string SenderName { get; init; }
 
-    public string SmtpHost { get; set; }
+    public string SmtpHost { get; init; }
 
-    public int SmtpPort { get; set; }
+    public int SmtpPort { get; init; }
 
-    public SecureSocketOptions SmtpSocketSecurity { get; set; }
+    public SecureSocketOptions SmtpSocketSecurity { get; init; }
 
-    public string SmtpUserName { get; set; }
+    public string SmtpUserName { get; init; }
 
-    public string SmtpPassword { get; set; }
+    public string SmtpPassword { get; init; }
 
-    public string PickupFolderPath { get; set; }
+    public string PickupFolderPath { get; init; }
 }

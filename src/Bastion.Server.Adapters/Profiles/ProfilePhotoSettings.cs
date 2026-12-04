@@ -11,5 +11,5 @@ public sealed class ProfilePhotoSettings
         FolderPath = DefaultFolderPath;
     }
 
-    public string FolderPath { get; set; }
+    public string FolderPath { get; init; }
 }
