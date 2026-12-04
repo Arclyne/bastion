@@ -3,6 +3,4 @@ using System.Runtime.Serialization;
 namespace Bastion.Contracts.Accounts;
 
 [DataContract]
-public sealed class InvalidCredentialsFault
-{
-}
+public sealed class InvalidCredentialsFault;
