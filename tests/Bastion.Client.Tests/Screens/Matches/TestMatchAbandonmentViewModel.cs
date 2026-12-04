@@ -329,7 +329,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     [Fact]
     public void ParticipationEnded_RivalLeft_RemembersDeparture()
     {
-        string[] expectedNicknames = { JoinedMatchSampleFactory.RivalNickname };
+        string[] expectedNicknames = [JoinedMatchSampleFactory.RivalNickname];
 
         RaiseRivalDeparture(EndedMatchReason.Abandonment);
 

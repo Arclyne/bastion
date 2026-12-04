@@ -87,7 +87,7 @@ public sealed class TestFriendContractTranslator
             FriendCode = OwnFriendCode,
             Relationship = PlayerRelationship.Self,
         };
-        PlayerSearchEntry[] entries = { selfEntry };
+        PlayerSearchEntry[] entries = [selfEntry];
 
         IReadOnlyList<FoundPlayer> foundPlayers = FriendContractTranslator.ToFoundPlayers(entries);
 
@@ -169,7 +169,7 @@ public sealed class TestFriendContractTranslator
 
     private static FriendList CreateList(FriendListEntry entry)
     {
-        FriendListEntry[] friends = { entry };
+        FriendListEntry[] friends = [entry];
         return new FriendList
         {
             OwnFriendCode = OwnFriendCode,

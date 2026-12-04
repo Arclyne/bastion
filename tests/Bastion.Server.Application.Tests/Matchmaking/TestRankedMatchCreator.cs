@@ -135,10 +135,10 @@ public sealed class TestRankedMatchCreator
         _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateQuick();
         var quickChoice = new SearchChoice(GameModeCode.Quick, TenMinutes);
         MatchSearch[] players =
-        {
+        [
             new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
             new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
-        };
+        ];
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(quickChoice, players), _startedAt);
 
@@ -152,12 +152,12 @@ public sealed class TestRankedMatchCreator
         _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
         var fourPlayersChoice = new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
         MatchSearch[] players =
-        {
+        [
             new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
             new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
             new MatchSearch(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
             new MatchSearch(FourthAccountId, FourthNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
-        };
+        ];
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(fourPlayersChoice, players), _startedAt);
 
@@ -181,7 +181,7 @@ public sealed class TestRankedMatchCreator
     {
         var firstSearch = new MatchSearch(FirstAccountId, firstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
         var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        MatchSearch[] players = { firstSearch, secondSearch };
+        MatchSearch[] players = [firstSearch, secondSearch];
         return new MatchPairing(_classicChoice, players);
     }
 

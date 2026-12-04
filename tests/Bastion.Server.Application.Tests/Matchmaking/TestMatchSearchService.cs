@@ -36,7 +36,7 @@ public sealed class TestMatchSearchService
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
+    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly RoomRegistry _roomRegistry;
@@ -53,7 +53,7 @@ public sealed class TestMatchSearchService
             _roomRegistry);
         _matchSearchService = new MatchSearchService(
             playerVerifier,
-            _matchmakingQueue,
+            _matchmakingPool,
             _matchmakingNotifier,
             _matchRepository);
     }
@@ -132,7 +132,7 @@ public sealed class TestMatchSearchService
     }
 
     [Fact]
-    public void StartSearch_ClockNotOffered_DoesNotJoinQueue()
+    public void StartSearch_ClockNotOffered_DoesNotJoinPool()
     {
         AddPlayer();
         var choice = new SearchChoice(GameModeCode.Classic, FourMinutes);
@@ -140,17 +140,17 @@ public sealed class TestMatchSearchService
 
         Record.Exception(start);
 
-        Assert.False(_matchmakingQueue.IsSearching(AccountId));
+        Assert.False(_matchmakingPool.IsSearching(AccountId));
     }
 
     [Fact]
-    public void StartSearch_SubscribedPlayer_JoinsQueue()
+    public void StartSearch_SubscribedPlayer_JoinsPool()
     {
         AddPlayer();
 
         _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
-        bool isSearching = _matchmakingQueue.IsSearching(AccountId);
+        bool isSearching = _matchmakingPool.IsSearching(AccountId);
         Assert.True(isSearching);
     }
 
@@ -162,7 +162,7 @@ public sealed class TestMatchSearchService
 
         _matchSearchService.StartSearch(Token, _classicChoice, repeatedStartAt);
 
-        Lookup<DateTime> foundSearchStart = _matchmakingQueue.FindSearchStart(AccountId);
+        Lookup<DateTime> foundSearchStart = _matchmakingPool.FindSearchStart(AccountId);
         DateTime searchStart = foundSearchStart.GetValue();
         Assert.Equal(_now, searchStart);
     }
@@ -178,9 +178,9 @@ public sealed class TestMatchSearchService
             ModeStatistic.DefaultEloRating,
             _classicChoice,
             _now);
-        _matchmakingQueue.TryAdd(rivalSearch);
+        _matchmakingPool.TryAdd(rivalSearch);
 
-        QueueReview review = _matchmakingQueue.Review(_now);
+        PoolReview review = _matchmakingPool.Review(_now);
 
         Assert.Empty(review.Pairings);
     }
@@ -210,11 +210,11 @@ public sealed class TestMatchSearchService
     public void ConfirmPresence_PlayerAwaitingPresence_StopsAwaitingPresence()
     {
         AddSearchingPlayer();
-        _matchmakingQueue.Review(_presenceCheckAt);
+        _matchmakingPool.Review(_presenceCheckAt);
 
         _matchSearchService.ConfirmPresence(Token, _presenceCheckAt);
 
-        bool isAwaitingPresence = _matchmakingQueue.IsAwaitingPresence(AccountId);
+        bool isAwaitingPresence = _matchmakingPool.IsAwaitingPresence(AccountId);
         Assert.False(isAwaitingPresence);
     }
 

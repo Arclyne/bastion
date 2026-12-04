@@ -105,7 +105,7 @@ public sealed class TestChatContractTranslator
             SentAt = _sentAt,
             IsOwn = true,
         };
-        LobbyChatMessage[] messages = { message };
+        LobbyChatMessage[] messages = [message];
         return new LobbyChatLog
         {
             Messages = messages,

@@ -21,6 +21,7 @@ public static class WallRejectionText
                 return Strings.MatchWallGrooveTaken;
             case WallRejectionReason.WouldBlockPlayer:
                 return DescribeBlockedPlayer(blockedNickname);
+            case WallRejectionReason.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
         }

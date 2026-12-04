@@ -28,7 +28,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly List<ReceivedInvitation> _pendingInvitations;
-    private ITimer? _tickTimer;
+    private readonly ITimer _tickTimer;
     private DateTimeOffset _goneNoticeEndsAt;
 
     public RoomInvitationViewModel(
@@ -43,6 +43,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _session = session;
         _invitations = invitations;
         _timeProvider = timeProvider;
+        _tickTimer = timeProvider.CreateTimer(HandleTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _pendingInvitations = [];
         TitleText = string.Empty;
@@ -229,7 +230,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        StopTicking();
+        _tickTimer.Dispose();
         _invitations.InvitationReceived -= HandleInvitationReceived;
         _invitations.InvitationEnded -= HandleInvitationEnded;
     }
@@ -307,17 +308,12 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     private void StartTicking()
     {
-        if (_tickTimer is not null)
-        {
-            return;
-        }
-
-        _tickTimer = _timeProvider.CreateTimer(HandleTick, state: null, _tickInterval, _tickInterval);
+        _tickTimer.Change(_tickInterval, _tickInterval);
     }
 
     private void StopTicking()
     {
-        Interlocked.Exchange(ref _tickTimer, value: null)?.Dispose();
+        _tickTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleTick(object? state)

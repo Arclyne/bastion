@@ -287,7 +287,7 @@ public sealed class TestLobbyChatService
         AddBothPlayers();
         _lobbyChatService.SendMessage(Token, FirstText, _now);
         _lobbyChatService.SendMessage(OtherToken, SecondText, _now);
-        string[] expectedTexts = { FirstText, SecondText };
+        string[] expectedTexts = [FirstText, SecondText];
 
         LobbyChatHistory history = _lobbyChatService.OpenLobbyChat(Token, _now);
 

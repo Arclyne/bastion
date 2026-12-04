@@ -41,6 +41,10 @@
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     </ItemGroup>
 
+    <ItemGroup Label="Analyzers">
+        <GlobalPackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" />
+    </ItemGroup>
+
     <ItemGroup Label="Security pins">
         <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.15" />
     </ItemGroup>

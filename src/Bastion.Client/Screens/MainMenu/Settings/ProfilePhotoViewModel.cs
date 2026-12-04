@@ -196,6 +196,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
                     maximumMegabytes);
             case PhotoDefect.Unreadable:
                 return Strings.ProfileEditPhotoUnreadable;
+            case PhotoDefect.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported photo defect.");
         }

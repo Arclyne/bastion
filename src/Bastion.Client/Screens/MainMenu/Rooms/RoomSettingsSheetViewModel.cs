@@ -13,7 +13,7 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
 {
     public const byte DefaultClockMinutes = 5;
 
-    private static readonly byte[] _clockMinuteOptions = { 3, 5, 10 };
+    private static readonly byte[] _clockMinuteOptions = [3, 5, 10];
 
     public RoomSettingsSheetViewModel()
     {

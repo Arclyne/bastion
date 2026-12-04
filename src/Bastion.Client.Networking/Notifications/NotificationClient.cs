@@ -16,9 +16,9 @@ public sealed class NotificationClient : INotificationClient, IDisposable
 
     private readonly NotificationCallback _notificationCallback;
     private readonly ISessionChannelFactory _sessionChannelFactory;
-    private readonly TimeProvider _timeProvider;
+    private readonly ITimer _keepAliveTimer;
     private ISessionService? _sessionChannel;
-    private ITimer? _keepAliveTimer;
+    private bool _isKeepingAlive;
 
     public NotificationClient(
         NotificationCallback notificationCallback,
@@ -31,7 +31,7 @@ public sealed class NotificationClient : INotificationClient, IDisposable
 
         _notificationCallback = notificationCallback;
         _sessionChannelFactory = sessionChannelFactory;
-        _timeProvider = timeProvider;
+        _keepAliveTimer = timeProvider.CreateTimer(SendKeepAlive, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     public event EventHandler<ChatMessageReceivedEventArgs>? ChatMessageReceived
@@ -202,7 +202,8 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         var communicationObject = (ICommunicationObject)channel;
         communicationObject.Faulted += HandleChannelFaulted;
         _sessionChannel = channel;
-        _keepAliveTimer = _timeProvider.CreateTimer(SendKeepAlive, state: null, _keepAliveInterval, _keepAliveInterval);
+        Volatile.Write(ref _isKeepingAlive, true);
+        _keepAliveTimer.Change(_keepAliveInterval, _keepAliveInterval);
     }
 
     public void Disconnect()
@@ -216,23 +217,24 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         var communicationObject = (ICommunicationObject)_sessionChannel;
         communicationObject.Faulted -= HandleChannelFaulted;
         _sessionChannel = null;
-        ChannelCloser.CloseOrAbort(communicationObject);
+        ChannelLifecycle.CloseOrAbort(communicationObject);
     }
 
     public void Dispose()
     {
         Disconnect();
+        _keepAliveTimer.Dispose();
     }
 
     private bool TryStopKeepAlive()
     {
-        ITimer? timer = Interlocked.Exchange(ref _keepAliveTimer, value: null);
-        if (timer is null)
+        bool wasKeepingAlive = Interlocked.Exchange(ref _isKeepingAlive, false);
+        if (!wasKeepingAlive)
         {
             return false;
         }
 
-        timer.Dispose();
+        _keepAliveTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         return true;
     }
 

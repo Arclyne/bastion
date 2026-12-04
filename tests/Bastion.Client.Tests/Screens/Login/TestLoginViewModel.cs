@@ -5,8 +5,8 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications;
-using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Registrations;
+using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu.Chat;
@@ -41,8 +41,10 @@ public sealed class TestLoginViewModel
 
     public TestLoginViewModel()
     {
-        _viewModel = new LoginViewModel(_languages, _accounts, _navigator);
-        _viewModel.Password = AnyPassword;
+        _viewModel = new LoginViewModel(_languages, _accounts, _navigator)
+        {
+            Password = AnyPassword,
+        };
     }
 
     [Fact]

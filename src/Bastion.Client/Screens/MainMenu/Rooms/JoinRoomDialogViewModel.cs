@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
@@ -15,7 +16,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
 
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
-    private ITimer? _retryTimer;
+    private readonly ITimer _retryTimer;
     private DateTimeOffset _retryAt;
 
     public JoinRoomDialogViewModel(TimeProvider timeProvider)
@@ -23,6 +24,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _timeProvider = timeProvider;
+        _retryTimer = timeProvider.CreateTimer(HandleRetryTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         CodeText = string.Empty;
         ErrorText = string.Empty;
@@ -121,7 +123,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
+        _retryTimer.Dispose();
     }
 
     private static string NormalizeCode(string? code)
@@ -131,18 +133,19 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
             return string.Empty;
         }
 
-        string letters = new string(code.Where(char.IsLetterOrDigit).ToArray());
+        IEnumerable<char> keptCharacters = code.Where(char.IsLetterOrDigit);
+        char[] letterCharacters = [.. keptCharacters];
+        string letters = new string(letterCharacters);
         string upperLetters = letters.ToUpper(CultureInfo.InvariantCulture);
         return upperLetters.Length > RoomPolicy.CodeLength ? upperLetters[..RoomPolicy.CodeLength] : upperLetters;
     }
 
     private void StartRetryCountdown(TimeSpan retryDelay)
     {
-        Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
         _retryAt = _timeProvider.GetUtcNow() + retryDelay;
         IsWaitingRetry = true;
         ShowRetryTime();
-        _retryTimer = _timeProvider.CreateTimer(HandleRetryTick, state: null, _tick, _tick);
+        _retryTimer.Change(_tick, _tick);
     }
 
     private void ShowRetryTime()
@@ -150,7 +153,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
         TimeSpan left = _retryAt - _timeProvider.GetUtcNow();
         if (left <= TimeSpan.Zero)
         {
-            Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
+            _retryTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
             IsWaitingRetry = false;
             ErrorText = string.Empty;
             return;

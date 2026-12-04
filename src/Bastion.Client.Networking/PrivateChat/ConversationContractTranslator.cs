@@ -12,7 +12,7 @@ public static class ConversationContractTranslator
 {
     public static IReadOnlyList<ConversationPreview> ToPreviews(ConversationEntry[]? entries)
     {
-        ConversationEntry[] conversationEntries = entries ?? Array.Empty<ConversationEntry>();
+        ConversationEntry[] conversationEntries = entries ?? [];
         IEnumerable<ConversationPreview> previews = conversationEntries.Select(ToPreview);
         return [.. previews];
     }
@@ -22,7 +22,7 @@ public static class ConversationContractTranslator
         ArgumentNullException.ThrowIfNull(log);
 
         ConversationContact contact = ToContact(log.PartnerNickname, log.PartnerFriendCode, log.IsFriend);
-        PrivateChatMessage[] logMessages = log.Messages ?? Array.Empty<PrivateChatMessage>();
+        PrivateChatMessage[] logMessages = log.Messages ?? [];
         IEnumerable<PrivateMessage> privateMessages = logMessages.Select(ToPrivateMessage);
         List<PrivateMessage> messages = [.. privateMessages];
         var muteStatus = new ChatMuteStatus(log.IsMuted, log.MutedUntil);

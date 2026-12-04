@@ -23,11 +23,8 @@ public static class FriendRejectionText
 
     public static string Describe(FriendshipRejection rejection)
     {
-        Func<string>? readText = _textsByRejection.GetValueOrDefault(rejection);
-        if (readText is null)
-        {
-            throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported friendship rejection.");
-        }
+        Func<string> readText = _textsByRejection.GetValueOrDefault(rejection)
+            ?? throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported friendship rejection.");
 
         return readText();
     }

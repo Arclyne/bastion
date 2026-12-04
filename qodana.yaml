@@ -3,7 +3,7 @@ version: "1.0"
 linter: qodana-dotnet
 
 profile:
-  name: qodana.starter
+  name: qodana.recommended
 
 dotnet:
   solution: Bastion.slnx

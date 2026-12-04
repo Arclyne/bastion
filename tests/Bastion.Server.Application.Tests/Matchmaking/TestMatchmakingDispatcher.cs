@@ -22,7 +22,7 @@ public sealed class TestMatchmakingDispatcher
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
-    private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
+    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly MatchmakingDispatcher _matchmakingDispatcher;
@@ -31,9 +31,9 @@ public sealed class TestMatchmakingDispatcher
     {
         var turnOrderShuffler = new FakeTurnOrderShuffler();
         var rankedMatchCreator = new RankedMatchCreator(_matchRepository, turnOrderShuffler, _matchmakingNotifier);
-        _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingQueue, _matchmakingNotifier, rankedMatchCreator);
+        _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingPool, _matchmakingNotifier, rankedMatchCreator);
         var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingQueue.TryAdd(firstSearch);
+        _matchmakingPool.TryAdd(firstSearch);
     }
 
     [Fact]
@@ -82,6 +82,6 @@ public sealed class TestMatchmakingDispatcher
     private void AddSecondSearch()
     {
         var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingQueue.TryAdd(secondSearch);
+        _matchmakingPool.TryAdd(secondSearch);
     }
 }

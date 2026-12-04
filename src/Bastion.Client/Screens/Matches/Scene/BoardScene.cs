@@ -111,7 +111,7 @@ public sealed class BoardScene : IDisposable
         var nearRight = new VertexPositionColor(nearRightCorner, color);
         var farLeft = new VertexPositionColor(farLeftCorner, color);
         var farRight = new VertexPositionColor(farRightCorner, color);
-        VertexPositionColor[] quadVertices = new[] { nearLeft, farLeft, farRight, nearLeft, farRight, nearRight };
+        VertexPositionColor[] quadVertices = [nearLeft, farLeft, farRight, nearLeft, farRight, nearRight];
         return quadVertices;
     }
 

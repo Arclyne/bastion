@@ -4,7 +4,7 @@ using Bastion.Domain.Matchmaking;
 
 namespace Bastion.Server.Application.Matchmaking;
 
-public interface IMatchmakingQueue
+public interface IMatchmakingPool
 {
     bool TryAdd(MatchSearch matchSearch);
 
@@ -18,5 +18,5 @@ public interface IMatchmakingQueue
 
     void ConfirmPresence(int accountId, DateTime now);
 
-    QueueReview Review(DateTime now);
+    PoolReview Review(DateTime now);
 }

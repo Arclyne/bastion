@@ -88,7 +88,7 @@ public sealed class TestPawnMovePolicy
             [Match.SecondTurnOrder] = _aheadOfCenter,
             [Match.ThirdTurnOrder] = _twoAheadOfCenter,
         };
-        Wall[] noWalls = Array.Empty<Wall>();
+        Wall[] noWalls = [];
         var board = new Board(GameModeSampleFactory.ClassicBoardSize, pawnsByTurnOrder, noWalls);
 
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);

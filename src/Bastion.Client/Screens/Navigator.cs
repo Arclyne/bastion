@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Reports;
@@ -42,8 +43,6 @@ public sealed class Navigator : INavigator, IDisposable
     private LoggedInSession? _loggedInSession;
     private JoinedMatch? _joinedMatch;
     private JoinedMatchViewModelSet? _joinedMatchViewModels;
-    private MatchSearchViewModel? _shownMatchSearch;
-    private PrivateRoomViewModel? _shownPrivateRoom;
 
     public Navigator(
         ServerConnection connection,
@@ -101,9 +100,9 @@ public sealed class Navigator : INavigator, IDisposable
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        MainMenuViewModel mainMenuViewModel = OpenMainMenu(session);
-        _ = RunSafely(mainMenuViewModel.ConnectNotifications());
-        _ = RunSafely(mainMenuViewModel.ReturnToOngoingMatch());
+        MainMenuScreen mainMenu = OpenMainMenu(session);
+        _ = RunSafely(mainMenu.Menu.ConnectNotifications());
+        _ = RunSafely(mainMenu.Menu.ReturnToOngoingMatch());
     }
 
     public void ShowRegistration()
@@ -181,7 +180,7 @@ public sealed class Navigator : INavigator, IDisposable
         _screenViewModels.Clear();
     }
 
-    private MainMenuViewModel OpenMainMenu(LoggedInSession session)
+    private MainMenuScreen OpenMainMenu(LoggedInSession session)
     {
         var privateRoomViewModel = new PrivateRoomViewModel(
             session,
@@ -189,7 +188,7 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.RoomInvitations,
             _clipboard,
             _timeProvider);
-        _shownPrivateRoom = privateRoomViewModel;
+        EventHandler<ChallengeRequestedEventArgs> challengeFriend = (_, e) => ChallengeFriend(privateRoomViewModel, e.Friend);
         var settingsViewModel = new SettingsViewModel(
             session,
             _connection.AccountSettings,
@@ -202,7 +201,7 @@ public sealed class Navigator : INavigator, IDisposable
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
         var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends);
-        playerCardActions.ChallengeRequested += HandleChallengeRequested;
+        playerCardActions.ChallengeRequested += challengeFriend;
         var playerCardViewModel = new PlayerCardViewModel(
             session,
             _connection.Profiles,
@@ -229,14 +228,13 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.Notifications,
             _clipboard,
             _timeProvider);
-        friendsPanel.Actions.ChallengeRequested += HandleChallengeRequested;
+        friendsPanel.Actions.ChallengeRequested += challengeFriend;
         var matchSearchViewModel = new MatchSearchViewModel(
             session,
             _connection.Matchmaking,
             _searchChoices,
             _timeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
-        _shownMatchSearch = matchSearchViewModel;
         var mainMenuView = new MainMenuView(
             mainMenuViewModel,
             friendsPanel,
@@ -257,7 +255,7 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadAll());
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
-        return mainMenuViewModel;
+        return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel);
     }
 
     private void HandleSessionExpired(object? sender, EventArgs e)
@@ -401,23 +399,13 @@ public sealed class Navigator : INavigator, IDisposable
             return;
         }
 
-        OpenMainMenu(_loggedInSession);
-        if (_shownMatchSearch is null)
-        {
-            return;
-        }
-
-        _ = RunSafely(_shownMatchSearch.StartSearch());
+        MainMenuScreen mainMenu = OpenMainMenu(_loggedInSession);
+        _ = RunSafely(mainMenu.Search.StartSearch());
     }
 
-    private void HandleChallengeRequested(object? sender, ChallengeRequestedEventArgs e)
+    private static void ChallengeFriend(PrivateRoomViewModel privateRoom, PlayerTag friend)
     {
-        if (_shownPrivateRoom is null)
-        {
-            return;
-        }
-
-        _ = RunSafely(_shownPrivateRoom.ChallengeFriend(e.Friend));
+        _ = RunSafely(privateRoom.ChallengeFriend(friend));
     }
 
     private void HandleCountdownFinished(object? sender, EventArgs e)
@@ -463,4 +451,6 @@ public sealed class Navigator : INavigator, IDisposable
             _logger.Warn("A screen task ended after the screen was closed.", ex);
         }
     }
+
+    private sealed record MainMenuScreen(MainMenuViewModel Menu, MatchSearchViewModel Search);
 }

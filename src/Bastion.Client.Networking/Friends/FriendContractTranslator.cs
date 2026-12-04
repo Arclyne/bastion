@@ -29,7 +29,7 @@ public static class FriendContractTranslator
         ArgumentNullException.ThrowIfNull(list);
 
         string ownFriendCode = list.OwnFriendCode ?? string.Empty;
-        FriendListEntry[] entries = list.Friends ?? Array.Empty<FriendListEntry>();
+        FriendListEntry[] entries = list.Friends ?? [];
         IEnumerable<ListedFriend> listedFriends = entries.Select(ToListedFriend);
         List<ListedFriend> friends = [.. listedFriends];
         return new FriendListing(ownFriendCode, friends, list.ListedAt);
@@ -46,7 +46,7 @@ public static class FriendContractTranslator
 
     public static IReadOnlyList<FoundPlayer> ToFoundPlayers(PlayerSearchEntry[]? entries)
     {
-        PlayerSearchEntry[] searchEntries = entries ?? Array.Empty<PlayerSearchEntry>();
+        PlayerSearchEntry[] searchEntries = entries ?? [];
         IEnumerable<FoundPlayer> foundPlayers = searchEntries.Select(ToFoundPlayer);
         return [.. foundPlayers];
     }
@@ -154,7 +154,7 @@ public static class FriendContractTranslator
 
     private static List<PendingFriendRequest> ToPendingRequests(FriendRequestEntry[]? entries)
     {
-        FriendRequestEntry[] requestEntries = entries ?? Array.Empty<FriendRequestEntry>();
+        FriendRequestEntry[] requestEntries = entries ?? [];
         IEnumerable<PendingFriendRequest> pendingRequests = requestEntries.Select(ToPendingRequest);
         return [.. pendingRequests];
     }

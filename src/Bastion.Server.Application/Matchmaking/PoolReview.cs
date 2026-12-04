@@ -4,9 +4,9 @@ using Bastion.Domain.Matchmaking;
 
 namespace Bastion.Server.Application.Matchmaking;
 
-public sealed record QueueReview
+public sealed record PoolReview
 {
-    public QueueReview(
+    public PoolReview(
         IReadOnlyList<MatchSearch> expiredSearches,
         IReadOnlyList<MatchPairing> pairings,
         IReadOnlyList<PresenceRequest> presenceRequests)

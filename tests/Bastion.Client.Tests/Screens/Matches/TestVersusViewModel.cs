@@ -161,11 +161,11 @@ public sealed class TestVersusViewModel
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
         string[] expectedNicknames =
-        {
+        [
             JoinedMatchSampleFactory.RivalNickname,
             JoinedMatchSampleFactory.SecondRivalNickname,
             JoinedMatchSampleFactory.ThirdRivalNickname,
-        };
+        ];
         Func<VersusViewModel> createViewModel = () => new VersusViewModel(joinedMatch, _timeProvider);
 
         using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);

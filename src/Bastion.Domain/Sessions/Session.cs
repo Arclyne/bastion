@@ -23,7 +23,7 @@ public class Session
 
     private Session()
     {
-        TokenHash = Array.Empty<byte>();
+        TokenHash = [];
         IpAddress = string.Empty;
         DeviceFingerprint = string.Empty;
         ClientVersion = string.Empty;

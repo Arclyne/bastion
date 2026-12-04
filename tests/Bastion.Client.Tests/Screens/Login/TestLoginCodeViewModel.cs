@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
@@ -85,7 +84,7 @@ public sealed class TestLoginCodeViewModel
     [Fact]
     public async Task Verify_WrongCode_ShowsAWarning()
     {
-        _accounts.CodeFailure = CreateRejection(TwoFactorRejection.WrongCode, TwoAttemptsLeft);
+        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft);
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -96,7 +95,7 @@ public sealed class TestLoginCodeViewModel
     [Fact]
     public async Task Verify_CodeAlreadyUsed_ClearsTheCode()
     {
-        _accounts.CodeFailure = CreateRejection(TwoFactorRejection.CodeAlreadyUsed, TwoAttemptsLeft);
+        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.CodeAlreadyUsed, TwoAttemptsLeft);
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -107,23 +106,12 @@ public sealed class TestLoginCodeViewModel
     [Fact]
     public async Task Verify_AttemptsExhausted_EndsTheVerification()
     {
-        _accounts.CodeFailure = CreateRejection(TwoFactorRejection.AttemptsExhausted, NoAttemptsLeft);
+        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft);
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
 
         Assert.False(_viewModel.CanVerify);
-    }
-
-    [Fact]
-    public async Task Verify_GuestAccount_ShowsRegisteredAccountsOnly()
-    {
-        _accounts.CodeFailure = CreateRejection(TwoFactorRejection.GuestAccount, NoAttemptsLeft);
-        _viewModel.AuthenticatorCode = ValidCode;
-
-        await _viewModel.Verify();
-
-        Assert.Equal(Strings.RegisteredAccountsOnly, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -146,9 +134,9 @@ public sealed class TestLoginCodeViewModel
         Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
     }
 
-    private static TwoFactorRejectedException CreateRejection(TwoFactorRejection rejection, int remainingAttempts)
+    private static LoginCodeRejectedException CreateRejection(LoginCodeRejection rejection, int remainingAttempts)
     {
         var cause = new InvalidOperationException();
-        return new TwoFactorRejectedException(rejection, remainingAttempts, cause);
+        return new LoginCodeRejectedException(rejection, remainingAttempts, cause);
     }
 }

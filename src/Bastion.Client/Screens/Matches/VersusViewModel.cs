@@ -20,7 +20,8 @@ public sealed class VersusViewModel : ViewModel, IDisposable
     private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
 
     private readonly SynchronizationContext? _uiContext;
-    private ITimer? _countdownTimer;
+    private readonly ITimer _countdownTimer;
+    private bool _isCountingDown;
     private int _secondsLeft;
 
     public VersusViewModel(JoinedMatch joinedMatch, TimeProvider timeProvider)
@@ -41,6 +42,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
         ModeText = DescribeMode(seatCount, format, IsFreeForAll);
         _secondsLeft = CountdownSeconds;
         CountdownText = FormatCountdown(_secondsLeft);
+        _isCountingDown = true;
         _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
     }
 
@@ -63,6 +65,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         StopCountdown();
+        _countdownTimer.Dispose();
     }
 
     private static VersusPlayer ToVersusPlayer(FoundMatchParticipant participant)
@@ -95,7 +98,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
 
     private void AdvanceCountdown()
     {
-        if (_countdownTimer is null)
+        if (!_isCountingDown)
         {
             return;
         }
@@ -113,7 +116,8 @@ public sealed class VersusViewModel : ViewModel, IDisposable
 
     private void StopCountdown()
     {
-        Interlocked.Exchange(ref _countdownTimer, value: null)?.Dispose();
+        _isCountingDown = false;
+        _countdownTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void OnCountdownFinished()

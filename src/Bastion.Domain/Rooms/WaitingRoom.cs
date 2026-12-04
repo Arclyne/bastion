@@ -229,13 +229,8 @@ public sealed class WaitingRoom
 
     private RoomInvitation GetInvitation(int accountId)
     {
-        RoomInvitation? invitation = _invitations.Find(candidate => candidate.Invitee.AccountId == accountId);
-        if (invitation is null)
-        {
-            throw new InvalidOperationException("The player has no pending invitation to this room.");
-        }
-
-        return invitation;
+        return _invitations.Find(candidate => candidate.Invitee.AccountId == accountId)
+            ?? throw new InvalidOperationException("The player has no pending invitation to this room.");
     }
 
     private bool HasMember(int accountId)
@@ -261,12 +256,7 @@ public sealed class WaitingRoom
 
     private RoomMember GetMember(int accountId)
     {
-        RoomMember? member = _members.FirstOrDefault(candidate => candidate.AccountId == accountId);
-        if (member is null)
-        {
-            throw new InvalidOperationException("The player is not a member of this room.");
-        }
-
-        return member;
+        return _members.FirstOrDefault(candidate => candidate.AccountId == accountId)
+            ?? throw new InvalidOperationException("The player is not a member of this room.");
     }
 }

@@ -32,8 +32,10 @@ public static class MatchEndText
                 return Strings.MatchEndDefeatTitle;
             case StandingResult.Draw:
                 return Strings.MatchEndDrawTitle;
-            default:
+            case StandingResult.StillPlaying:
                 return Strings.MatchOverTitle;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(ownStanding), ownStanding.Result, "Unsupported standing result.");
         }
     }
 
@@ -170,6 +172,7 @@ public static class MatchEndText
                 return Strings.MatchEndResultLost;
             case StandingResult.Draw:
                 return Strings.MatchEndResultDraw;
+            case StandingResult.StillPlaying:
             default:
                 throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported final result.");
         }

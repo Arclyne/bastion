@@ -43,21 +43,21 @@ public sealed class NotificationChannelRegistry
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationChannelRegistry));
 
     private readonly ConcurrentDictionary<int, INotificationCallback> _callbacksByAccountId;
-    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly IMatchmakingPool _matchmakingPool;
     private readonly IFriendPresenceReporter _presenceReporter;
     private readonly TimeProvider _timeProvider;
 
     public NotificationChannelRegistry(
-        IMatchmakingQueue matchmakingQueue,
+        IMatchmakingPool matchmakingPool,
         IFriendPresenceReporter presenceReporter,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(presenceReporter);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _callbacksByAccountId = new ConcurrentDictionary<int, INotificationCallback>();
-        _matchmakingQueue = matchmakingQueue;
+        _matchmakingPool = matchmakingPool;
         _presenceReporter = presenceReporter;
         _timeProvider = timeProvider;
     }
@@ -438,7 +438,7 @@ public sealed class NotificationChannelRegistry
         _logger.Info($"Player unsubscribed from notifications. AccountId={accountId}");
         _presenceReporter.ReportDisconnected(accountId);
 
-        if (_matchmakingQueue.TryRemove(accountId))
+        if (_matchmakingPool.TryRemove(accountId))
         {
             _logger.Info($"Match search ended because the player disconnected. AccountId={accountId}");
         }

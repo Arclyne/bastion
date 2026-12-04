@@ -31,7 +31,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private readonly MatchHistoryViewModel _matchHistory;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
-    private ITimer? _retryTimer;
+    private readonly ITimer _retryTimer;
     private int _attemptNumber;
     private bool _isClosed;
 
@@ -56,6 +56,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         _leaderboard = leaderboard;
         _matchHistory = matchHistory;
         _timeProvider = timeProvider;
+        _retryTimer = timeProvider.CreateTimer(HandleRetryTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         Nickname = session.Nickname;
         IsGuest = session.IsGuest;
@@ -145,7 +146,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         _isClosed = true;
-        Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
+        _retryTimer.Dispose();
         _notifications.Disconnected -= HandleDisconnected;
     }
 
@@ -174,11 +175,10 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
         int delayIndex = Math.Min(_attemptNumber, _retryDelaysInSeconds.Length - 1);
         var delay = TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
         _attemptNumber++;
-        _retryTimer = _timeProvider.CreateTimer(HandleRetryTimer, state: null, delay, Timeout.InfiniteTimeSpan);
+        _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleRetryTimer(object? state)

@@ -5,27 +5,27 @@ namespace Bastion.Server.Application.Matchmaking;
 
 public sealed class MatchmakingDispatcher : IMatchmakingDispatcher
 {
-    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly IMatchmakingPool _matchmakingPool;
     private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IRankedMatchCreator _rankedMatchCreator;
 
     public MatchmakingDispatcher(
-        IMatchmakingQueue matchmakingQueue,
+        IMatchmakingPool matchmakingPool,
         IMatchmakingNotifier matchmakingNotifier,
         IRankedMatchCreator rankedMatchCreator)
     {
-        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(rankedMatchCreator);
 
-        _matchmakingQueue = matchmakingQueue;
+        _matchmakingPool = matchmakingPool;
         _matchmakingNotifier = matchmakingNotifier;
         _rankedMatchCreator = rankedMatchCreator;
     }
 
     public void ReviewAndNotify(DateTime now)
     {
-        QueueReview review = _matchmakingQueue.Review(now);
+        PoolReview review = _matchmakingPool.Review(now);
         foreach (MatchSearch matchSearch in review.ExpiredSearches)
         {
             _matchmakingNotifier.NotifySearchEnded(matchSearch.AccountId, SearchEndReason.PresenceExpired);

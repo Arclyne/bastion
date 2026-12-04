@@ -4,6 +4,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Ranking;
+using Bastion.Contracts.Matches;
 using Bastion.Contracts.MatchHistory;
 
 namespace Bastion.Client.Networking.MatchHistory;
@@ -65,11 +66,7 @@ public static class MatchHistoryContractTranslator
     {
         ArgumentNullException.ThrowIfNull(page);
 
-        MatchHistoryEntry[]? entries = page.Entries;
-        if (entries is null)
-        {
-            throw new ServerErrorException(MissingEntriesMessage);
-        }
+        MatchHistoryEntry[] entries = page.Entries ?? throw new ServerErrorException(MissingEntriesMessage);
 
         HistoryMatch[] matches = Array.ConvertAll(entries, ToHistoryMatch);
         return new HistoryPage(matches, page.PageIndex, page.PageCount);
@@ -93,11 +90,11 @@ public static class MatchHistoryContractTranslator
             throw new ServerErrorException(MissingEntryMessage);
         }
 
-        MatchHistoryRival[] rivalEntries = entry.Rivals ?? Array.Empty<MatchHistoryRival>();
+        MatchHistoryRival[] rivalEntries = entry.Rivals ?? [];
         PlayerTag[] rivals = Array.ConvertAll(rivalEntries, ToRival);
         var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
         var lineup = new HistoryLineup(gameMode, entry.IsRanked, rivals);
-        var result = MatchContractTranslator.ToStandingResult(entry.Result);
+        HistoryResult result = ToHistoryResult(entry.Result);
         var endReason = MatchContractTranslator.ToEndedMatchReason(entry.EndReason);
         var outcome = new HistoryOutcome(result, endReason, entry.EloChange);
         var period = new MatchPeriod(entry.StartedAt, entry.EndedAt);
@@ -107,5 +104,20 @@ public static class MatchHistoryContractTranslator
     private static PlayerTag ToRival(MatchHistoryRival rival)
     {
         return FriendContractTranslator.ToPlayerTag(rival.Nickname, rival.FriendCode);
+    }
+
+    private static HistoryResult ToHistoryResult(ParticipationResult result)
+    {
+        switch (result)
+        {
+            case ParticipationResult.Won:
+                return HistoryResult.Won;
+            case ParticipationResult.Lost:
+                return HistoryResult.Lost;
+            case ParticipationResult.Draw:
+                return HistoryResult.Draw;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
+        }
     }
 }

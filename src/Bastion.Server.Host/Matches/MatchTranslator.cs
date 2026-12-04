@@ -250,6 +250,7 @@ public static class MatchTranslator
                 return DrawOfferRejectionReason.AlreadyOffered;
             case DomainDrawOfferRejectionReason.TooSoon:
                 return DrawOfferRejectionReason.TooSoon;
+            case DomainDrawOfferRejectionReason.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported draw offer rejection.");
         }
@@ -267,6 +268,7 @@ public static class MatchTranslator
                 return WallRejectionReason.GrooveTaken;
             case DomainWallRejectionReason.WouldBlockPlayer:
                 return WallRejectionReason.WouldBlockPlayer;
+            case DomainWallRejectionReason.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
         }

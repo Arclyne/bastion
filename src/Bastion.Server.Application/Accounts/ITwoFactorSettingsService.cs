@@ -56,7 +56,7 @@ public interface ITwoFactorSettingsService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
-    /// <exception cref="TwoFactorRejectedException">
+    /// <exception cref="AuthenticatorCodeRejectedException">
     /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
@@ -104,7 +104,7 @@ public interface ITwoFactorSettingsService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
-    /// <exception cref="TwoFactorRejectedException">
+    /// <exception cref="AuthenticatorCodeRejectedException">
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>

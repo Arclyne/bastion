@@ -102,7 +102,7 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as TwoFactorRejectedException;
+        var rejection = exception as AuthenticatorCodeRejectedException;
         Assert.Equal(TwoAttemptsLeft, rejection?.RemainingAttempts);
     }
 
@@ -117,8 +117,8 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as TwoFactorRejectedException;
-        Assert.Equal(TwoFactorRejection.AttemptsExhausted, rejection?.Rejection);
+        var rejection = exception as AuthenticatorCodeRejectedException;
+        Assert.Equal(AuthenticatorCodeRejection.AttemptsExhausted, rejection?.Rejection);
     }
 
     [Fact]
@@ -159,8 +159,8 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as TwoFactorRejectedException;
-        Assert.Equal(TwoFactorRejection.CodeAlreadyUsed, rejection?.Rejection);
+        var rejection = exception as AuthenticatorCodeRejectedException;
+        Assert.Equal(AuthenticatorCodeRejection.CodeAlreadyUsed, rejection?.Rejection);
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as TwoFactorRejectedException;
+        var rejection = exception as AuthenticatorCodeRejectedException;
         Assert.Equal(TwoAttemptsLeft, rejection?.RemainingAttempts);
     }
 

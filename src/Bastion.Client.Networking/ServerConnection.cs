@@ -57,7 +57,7 @@ public sealed class ServerConnection : IDisposable
         _accountChannel = new ServiceChannel<IAccountService>(EndpointCatalog.AccountsPath);
         _twoFactorChannel = new ServiceChannel<ITwoFactorService>(EndpointCatalog.TwoFactorPath);
         _accountSettingsChannel = new ServiceChannel<IAccountSettingsService>(EndpointCatalog.AccountSettingsPath);
-        NetTcpBinding largeMessageBinding = ChannelConfiguration.CreateLargeMessageBinding();
+        NetTcpBinding largeMessageBinding = ChannelLifecycle.CreateLargeMessageBinding();
         _profileChannel = new ServiceChannel<IProfileService>(EndpointCatalog.ProfilesPath, largeMessageBinding);
         _matchHistoryChannel = new ServiceChannel<IMatchHistoryService>(EndpointCatalog.MatchHistoryPath);
         _chatChannel = new ServiceChannel<IChatService>(EndpointCatalog.ChatPath);

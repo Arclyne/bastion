@@ -85,11 +85,8 @@ public sealed class ProfilePhotoService : IProfilePhotoService
             throw new ProfileRejectedException(ProfileRejection.PlayerNotFound, []);
         }
 
-        string? fileName = foundAccount.GetValue().PhotoFileName;
-        if (fileName is null)
-        {
-            throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
-        }
+        string fileName = foundAccount.GetValue().PhotoFileName
+            ?? throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
 
         Lookup<byte[]> foundPhoto = _photoFolder.Read(fileName);
         if (!foundPhoto.IsFound)

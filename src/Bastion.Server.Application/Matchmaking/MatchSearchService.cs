@@ -11,23 +11,23 @@ namespace Bastion.Server.Application.Matchmaking;
 public sealed class MatchSearchService : IMatchSearchService
 {
     private readonly IMatchmakingPlayerVerifier _playerVerifier;
-    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly IMatchmakingPool _matchmakingPool;
     private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IMatchRepository _matchRepository;
 
     public MatchSearchService(
         IMatchmakingPlayerVerifier playerVerifier,
-        IMatchmakingQueue matchmakingQueue,
+        IMatchmakingPool matchmakingPool,
         IMatchmakingNotifier matchmakingNotifier,
         IMatchRepository matchRepository)
     {
         ArgumentNullException.ThrowIfNull(playerVerifier);
-        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
 
         _playerVerifier = playerVerifier;
-        _matchmakingQueue = matchmakingQueue;
+        _matchmakingPool = matchmakingPool;
         _matchmakingNotifier = matchmakingNotifier;
         _matchRepository = matchRepository;
     }
@@ -42,7 +42,7 @@ public sealed class MatchSearchService : IMatchSearchService
         Lookup<short> foundEloRating = _matchRepository.FindEloRating(player.AccountId, choice.GameModeCode);
         short eloRating = foundEloRating.IsFound ? foundEloRating.GetValue() : ModeStatistic.DefaultEloRating;
         var matchSearch = new MatchSearch(player.AccountId, player.Nickname, eloRating, choice, now);
-        _matchmakingQueue.TryAdd(matchSearch);
+        _matchmakingPool.TryAdd(matchSearch);
     }
 
     /// <inheritdoc/>
@@ -51,7 +51,7 @@ public sealed class MatchSearchService : IMatchSearchService
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _playerVerifier.VerifySession(sessionToken, now);
-        if (!_matchmakingQueue.TryRemove(player.AccountId))
+        if (!_matchmakingPool.TryRemove(player.AccountId))
         {
             return;
         }
@@ -65,6 +65,6 @@ public sealed class MatchSearchService : IMatchSearchService
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _playerVerifier.VerifySession(sessionToken, now);
-        _matchmakingQueue.ConfirmPresence(player.AccountId, now);
+        _matchmakingPool.ConfirmPresence(player.AccountId, now);
     }
 }

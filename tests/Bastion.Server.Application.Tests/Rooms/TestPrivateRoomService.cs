@@ -48,7 +48,7 @@ public sealed class TestPrivateRoomService
 
     private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly MatchmakingQueue _matchmakingQueue = new MatchmakingQueue();
+    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
     private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
     private readonly FakeRoomCodeGenerator _codeGenerator = new FakeRoomCodeGenerator();
     private readonly FakeRoomRepository _roomRepository = new FakeRoomRepository();
@@ -64,7 +64,7 @@ public sealed class TestPrivateRoomService
             _sessionVerifier,
             _matchRepository,
             _matchmakingNotifier,
-            _matchmakingQueue,
+            _matchmakingPool,
             _roomRegistry);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, _turnOrderShuffler);
         var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
@@ -111,7 +111,7 @@ public sealed class TestPrivateRoomService
     {
         AddPlayer(HostToken, _host);
         var matchSearch = new MatchSearch(HostAccountId, HostNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now);
-        _matchmakingQueue.TryAdd(matchSearch);
+        _matchmakingPool.TryAdd(matchSearch);
         RequestedRoomSettings settings = CreateClassicSettings();
         Action create = () => _privateRoomService.CreateRoom(HostToken, settings, _now);
 
@@ -373,7 +373,7 @@ public sealed class TestPrivateRoomService
     public void SetReady_Member_FillsTheRoomWithReadyPlayers()
     {
         OpenHostRoomWithGuest();
-        bool[] expectedReadyStates = { true, true };
+        bool[] expectedReadyStates = [true, true];
 
         RoomSnapshot room = _privateRoomService.SetReady(GuestToken, isReady: true, _now);
 
@@ -446,7 +446,7 @@ public sealed class TestPrivateRoomService
     public void LeaveRoom_Member_NotifiesRemainingMembers()
     {
         OpenHostRoomWithGuest();
-        int[] expectedAccountIds = { HostAccountId };
+        int[] expectedAccountIds = [HostAccountId];
 
         _privateRoomService.LeaveRoom(GuestToken, _now);
 
@@ -459,7 +459,7 @@ public sealed class TestPrivateRoomService
     public void LeaveRoom_Host_ClosesRoomInRepository()
     {
         RoomSnapshot openedRoom = OpenHostRoom();
-        int[] expectedClosedRoomIds = { openedRoom.Identity.RoomId };
+        int[] expectedClosedRoomIds = [openedRoom.Identity.RoomId];
 
         _privateRoomService.LeaveRoom(HostToken, _now);
 
@@ -527,7 +527,7 @@ public sealed class TestPrivateRoomService
         RoomSnapshot openedRoom = OpenHostRoom();
         JoinGuest();
         _privateRoomService.LeaveRoom(HostToken, _now);
-        int[] expectedClosedRoomIds = { openedRoom.Identity.RoomId };
+        int[] expectedClosedRoomIds = [openedRoom.Identity.RoomId];
 
         _privateRoomService.LeaveRoom(GuestToken, _now);
 
@@ -548,7 +548,7 @@ public sealed class TestPrivateRoomService
     public void KickPlayer_Guest_TellsTheGuest()
     {
         OpenHostRoomWithGuest();
-        int[] expectedAccountIds = { GuestAccountId };
+        int[] expectedAccountIds = [GuestAccountId];
 
         _privateRoomService.KickPlayer(HostToken, GuestNickname, _now);
 
@@ -676,7 +676,7 @@ public sealed class TestPrivateRoomService
     public void StartMatch_ReadyRoom_GivesWallsOfRoomToEveryPlayer()
     {
         int roomId = OpenReadyRoom(_guest);
-        byte[] expectedWalls = { FewWalls, FewWalls };
+        byte[] expectedWalls = [FewWalls, FewWalls];
 
         _privateRoomService.StartMatch(HostToken, _now);
 

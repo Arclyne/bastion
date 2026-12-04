@@ -40,9 +40,9 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly Dictionary<byte, DateTimeOffset> _awaySinceByTurnOrder;
     private readonly byte _ownTurnOrder;
-    private ITimer? _retryTimer;
-    private ITimer? _rivalTimer;
-    private ITimer? _toastTimer;
+    private readonly ITimer _retryTimer;
+    private readonly ITimer _rivalTimer;
+    private readonly ITimer _toastTimer;
     private int _attemptNumber;
     private bool _wasOwnAway;
     private bool _isClosed;
@@ -66,6 +66,9 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _notifications = notifications;
         _matches = matches;
         _timeProvider = timeProvider;
+        _retryTimer = timeProvider.CreateTimer(HandleRetryTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _rivalTimer = timeProvider.CreateTimer(HandleRivalTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _awaySinceByTurnOrder = [];
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
@@ -223,9 +226,9 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         _isClosed = true;
-        StopRetrying();
-        StopRivalTimer();
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
+        _retryTimer.Dispose();
+        _rivalTimer.Dispose();
+        _toastTimer.Dispose();
         _notifications.Disconnected -= HandleDisconnected;
         _matches.OpponentDisconnected -= HandleOpponentDisconnected;
         _matches.OpponentReconnected -= HandleOpponentReconnected;
@@ -251,7 +254,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void StopRivalTimer()
     {
-        Interlocked.Exchange(ref _rivalTimer, value: null)?.Dispose();
+        _rivalTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void ShowAwayRival(byte turnOrder, DateTimeOffset awaySince)
@@ -288,12 +291,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void StartRivalTimer()
     {
-        if (_rivalTimer is not null)
-        {
-            return;
-        }
-
-        _rivalTimer = _timeProvider.CreateTimer(HandleRivalTick, state: null, _rivalTick, _rivalTick);
+        _rivalTimer.Change(_rivalTick, _rivalTick);
     }
 
     private void HandleRivalTick(object? state)
@@ -341,7 +339,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void StopRetrying()
     {
-        Interlocked.Exchange(ref _retryTimer, value: null)?.Dispose();
+        _retryTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private RejoinedMatch ReconnectAndRejoin()
@@ -390,11 +388,10 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void ShowToast(string text, ConnectionToastTone tone, int seconds)
     {
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
         ToastTone = tone;
         ToastText = text;
         var duration = TimeSpan.FromSeconds(seconds);
-        _toastTimer = _timeProvider.CreateTimer(HandleToastTimer, state: null, duration, Timeout.InfiniteTimeSpan);
+        _toastTimer.Change(duration, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleToastTimer(object? state)
@@ -404,7 +401,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void HideToast()
     {
-        Interlocked.Exchange(ref _toastTimer, value: null)?.Dispose();
+        _toastTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         ToastText = string.Empty;
     }
 
@@ -424,7 +421,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         int delayIndex = Math.Min(_attemptNumber, _retryDelaysInSeconds.Length - 1);
         var delay = TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
         _attemptNumber++;
-        _retryTimer = _timeProvider.CreateTimer(HandleRetryTimer, state: null, delay, Timeout.InfiniteTimeSpan);
+        _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
 
     private void HandleRetryTimer(object? state)

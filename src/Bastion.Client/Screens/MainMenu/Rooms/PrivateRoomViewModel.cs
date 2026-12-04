@@ -30,8 +30,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private readonly IClipboard _clipboard;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
+    private readonly ITimer _copiedTimer;
     private PrivateRoom? _room;
-    private ITimer? _copiedTimer;
     private string _pendingKickNickname;
     private PlayerTag? _challengedFriend;
 
@@ -53,6 +53,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _invitations = invitations;
         _clipboard = clipboard;
         _timeProvider = timeProvider;
+        _copiedTimer = timeProvider.CreateTimer(HandleCopiedTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _pendingKickNickname = string.Empty;
         Sheet = new RoomSettingsSheetViewModel();
@@ -551,10 +552,9 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         _clipboard.CopyText(Code);
-        Interlocked.Exchange(ref _copiedTimer, value: null)?.Dispose();
         IsCodeCopied = true;
         var duration = TimeSpan.FromSeconds(CopiedSeconds);
-        _copiedTimer = _timeProvider.CreateTimer(HandleCopiedTimer, state: null, duration, Timeout.InfiniteTimeSpan);
+        _copiedTimer.Change(duration, Timeout.InfiniteTimeSpan);
     }
 
     public void DismissNotice()
@@ -620,7 +620,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        Interlocked.Exchange(ref _copiedTimer, value: null)?.Dispose();
+        _copiedTimer.Dispose();
         JoinDialog.Dispose();
         Invitation.InvitationAccepted -= HandleInvitationAccepted;
         Invitation.Dispose();
@@ -822,7 +822,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private void HideCopied()
     {
-        Interlocked.Exchange(ref _copiedTimer, value: null)?.Dispose();
+        _copiedTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         IsCodeCopied = false;
     }
 

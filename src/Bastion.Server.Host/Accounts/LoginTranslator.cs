@@ -76,6 +76,18 @@ public static class LoginTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
+    public static FaultException<LoginCodeRejectedFault> ToFault(AuthenticatorCodeRejectedException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new LoginCodeRejectedFault
+        {
+            Reason = ToReason(rejection.Rejection),
+            RemainingAttempts = rejection.RemainingAttempts,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
     private static string CleanClientText(string? receivedText, int maximumLength)
     {
         string text = receivedText ?? string.Empty;
@@ -105,6 +117,21 @@ public static class LoginTranslator
                 return RestrictionReason.Banned;
             default:
                 throw new ArgumentOutOfRangeException(nameof(restriction), restriction, "Unsupported account restriction.");
+        }
+    }
+
+    private static LoginCodeRejectionReason ToReason(AuthenticatorCodeRejection rejection)
+    {
+        switch (rejection)
+        {
+            case AuthenticatorCodeRejection.WrongCode:
+                return LoginCodeRejectionReason.WrongCode;
+            case AuthenticatorCodeRejection.AttemptsExhausted:
+                return LoginCodeRejectionReason.AttemptsExhausted;
+            case AuthenticatorCodeRejection.CodeAlreadyUsed:
+                return LoginCodeRejectionReason.CodeAlreadyUsed;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection.");
         }
     }
 }

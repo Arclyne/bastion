@@ -15,9 +15,6 @@ public static class TwoFactorTranslator
     private static readonly IReadOnlyDictionary<TwoFactorRejection, TwoFactorRejectionReason> _reasonsByRejection =
         new Dictionary<TwoFactorRejection, TwoFactorRejectionReason>
         {
-            [TwoFactorRejection.WrongCode] = TwoFactorRejectionReason.WrongCode,
-            [TwoFactorRejection.AttemptsExhausted] = TwoFactorRejectionReason.AttemptsExhausted,
-            [TwoFactorRejection.CodeAlreadyUsed] = TwoFactorRejectionReason.CodeAlreadyUsed,
             [TwoFactorRejection.WrongPassword] = TwoFactorRejectionReason.WrongPassword,
             [TwoFactorRejection.AlreadyEnabled] = TwoFactorRejectionReason.AlreadyEnabled,
             [TwoFactorRejection.AlreadyDisabled] = TwoFactorRejectionReason.AlreadyDisabled,
@@ -84,6 +81,18 @@ public static class TwoFactorTranslator
         var fault = new TwoFactorRejectedFault
         {
             Reason = reason,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static FaultException<TwoFactorRejectedFault> ToFault(AuthenticatorCodeRejectedException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        TwoFactorRejectionReason reason = ToReason(rejection.Rejection);
+        var fault = new TwoFactorRejectedFault
+        {
+            Reason = reason,
             RemainingAttempts = rejection.RemainingAttempts,
         };
         return FaultExceptionFactory.Create(fault, rejection);
@@ -117,5 +126,20 @@ public static class TwoFactorTranslator
         }
 
         return reason;
+    }
+
+    private static TwoFactorRejectionReason ToReason(AuthenticatorCodeRejection rejection)
+    {
+        switch (rejection)
+        {
+            case AuthenticatorCodeRejection.WrongCode:
+                return TwoFactorRejectionReason.WrongCode;
+            case AuthenticatorCodeRejection.AttemptsExhausted:
+                return TwoFactorRejectionReason.AttemptsExhausted;
+            case AuthenticatorCodeRejection.CodeAlreadyUsed:
+                return TwoFactorRejectionReason.CodeAlreadyUsed;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection.");
+        }
     }
 }

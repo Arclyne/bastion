@@ -89,13 +89,13 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         if (timeStep == ITwoFactorProvider.NoMatchingTimeStep)
         {
             int remainingAttempts = CountFailedCode(verificationCode, account, attempt);
-            throw new TwoFactorRejectedException(TwoFactorRejection.WrongCode, remainingAttempts);
+            throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.WrongCode, remainingAttempts);
         }
 
         if (account.IsTimeStepUsed(timeStep))
         {
             int remainingAttempts = CountFailedCode(verificationCode, account, attempt);
-            throw new TwoFactorRejectedException(TwoFactorRejection.CodeAlreadyUsed, remainingAttempts);
+            throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.CodeAlreadyUsed, remainingAttempts);
         }
 
         verificationCode.MarkUsed();
@@ -155,7 +155,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
         }
 
-        throw new TwoFactorRejectedException(TwoFactorRejection.AttemptsExhausted);
+        throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.AttemptsExhausted);
     }
 
     private void RecordFailure(AccessLogResult result, AccessAttempt attempt, int accountId)

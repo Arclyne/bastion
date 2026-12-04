@@ -4,7 +4,7 @@ using Bastion.Contracts.Sessions;
 namespace Bastion.Contracts.Matchmaking;
 
 /// <summary>
-/// Puts a logged-in player in the ranked matchmaking queue and takes them out of it.
+/// Puts a logged-in player in the ranked matchmaking pool and takes them out of it.
 /// The outcome of a search arrives through the notification channel opened with <see cref="ISessionService"/>.
 /// </summary>
 [ServiceContract]

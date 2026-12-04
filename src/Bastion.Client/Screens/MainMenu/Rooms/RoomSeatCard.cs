@@ -35,12 +35,12 @@ public sealed class RoomSeatCard : Panel
     private const float ActionSpacing = 8;
 
     private static readonly PawnSymbol[] _seatSymbols =
-    {
+    [
         PawnSymbol.Red,
         PawnSymbol.Green,
         PawnSymbol.Blue,
         PawnSymbol.Yellow,
-    };
+    ];
 
     private readonly PrivateRoomViewModel _room;
     private readonly RoomSeatViewModel _seat;

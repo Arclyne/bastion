@@ -26,7 +26,7 @@ public sealed class TestConversationContractTranslator
             SentAt = _sentAt,
         };
         ConversationEntry entry = CreateEntry(lastMessage);
-        ConversationEntry[] entries = { entry };
+        ConversationEntry[] entries = [entry];
 
         IReadOnlyList<ConversationPreview> previews = ConversationContractTranslator.ToPreviews(entries);
 
@@ -46,7 +46,7 @@ public sealed class TestConversationContractTranslator
     public void ToPreviews_EntryWithoutLastMessage_UsesEmptyText()
     {
         ConversationEntry entry = CreateEntry(lastMessage: null);
-        ConversationEntry[] entries = { entry };
+        ConversationEntry[] entries = [entry];
 
         IReadOnlyList<ConversationPreview> previews = ConversationContractTranslator.ToPreviews(entries);
 
@@ -63,7 +63,7 @@ public sealed class TestConversationContractTranslator
             SentAt = _sentAt,
             IsOwn = true,
         };
-        PrivateChatMessage[] messages = { ownMessage };
+        PrivateChatMessage[] messages = [ownMessage];
         var log = new PrivateConversationLog
         {
             PartnerNickname = PartnerNickname,

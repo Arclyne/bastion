@@ -43,12 +43,12 @@ public sealed class TestMatchConnectionViewModel : IDisposable
             _matchClient,
             _timeProvider);
         _connection = InlineUiContext.CreateViewModel(createConnection);
-        _viewModels.Add(_connection);
-        _viewModels.Add(_matchPlay);
     }
 
     public void Dispose()
     {
+        _connection.Dispose();
+        _matchPlay.Dispose();
         _viewModels.ForEach(viewModel => viewModel.Dispose());
     }
 

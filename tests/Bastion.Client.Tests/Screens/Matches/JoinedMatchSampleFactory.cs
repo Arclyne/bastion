@@ -33,7 +33,7 @@ public static class JoinedMatchSampleFactory
         byte rivalTurnOrder = ownTurnOrder == Match.FirstTurnOrder ? Match.SecondTurnOrder : Match.FirstTurnOrder;
         var rival = new FoundMatchParticipant(rivalNickname, RivalEloRating, rivalTurnOrder);
         var own = new FoundMatchParticipant(OwnNickname, OwnEloRating, ownTurnOrder);
-        FoundMatchParticipant[] participants = { rival, own };
+        FoundMatchParticipant[] participants = [rival, own];
         var format = new FoundMatchFormat(BoardSize, WallsPerPlayer, ClockMinutes);
         return Create(format, participants);
     }
@@ -44,7 +44,7 @@ public static class JoinedMatchSampleFactory
         var rival = new FoundMatchParticipant(RivalNickname, RivalEloRating, Match.FirstTurnOrder);
         var own = new FoundMatchParticipant(OwnNickname, OwnEloRating, Match.ThirdTurnOrder);
         var secondRival = new FoundMatchParticipant(SecondRivalNickname, RivalEloRating, Match.SecondTurnOrder);
-        FoundMatchParticipant[] participants = { thirdRival, rival, own, secondRival };
+        FoundMatchParticipant[] participants = [thirdRival, rival, own, secondRival];
         var format = new FoundMatchFormat(BoardSize, FourPlayerWallsPerPlayer, ClockMinutes);
         return Create(format, participants);
     }

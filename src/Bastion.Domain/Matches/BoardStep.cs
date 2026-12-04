@@ -14,12 +14,12 @@ public sealed record BoardStep(int ColumnStep, int RowStep)
     private static readonly BoardStep _nextColumn = new BoardStep(Forward, Still);
     private static readonly BoardStep _previousColumn = new BoardStep(Backward, Still);
     private static readonly BoardStep[] _orthogonalSteps =
-    {
+    [
         _nextRow,
         _previousRow,
         _nextColumn,
         _previousColumn,
-    };
+    ];
 
     public static BoardStep NextRow => _nextRow;
 

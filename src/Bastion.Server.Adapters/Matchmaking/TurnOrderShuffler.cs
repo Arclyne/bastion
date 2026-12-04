@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Bastion.Server.Application.Matchmaking;
 
 namespace Bastion.Server.Adapters.Matchmaking;
@@ -11,7 +10,7 @@ public sealed class TurnOrderShuffler : ITurnOrderShuffler
     {
         ArgumentNullException.ThrowIfNull(players);
 
-        TPlayer[] shuffledPlayers = players.ToArray();
+        TPlayer[] shuffledPlayers = [.. players];
         Random.Shared.Shuffle(shuffledPlayers);
         return shuffledPlayers;
     }

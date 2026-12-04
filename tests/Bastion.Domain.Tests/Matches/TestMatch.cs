@@ -63,27 +63,27 @@ public sealed class TestMatch
     private static readonly DateTime _restartedAt = new DateTime(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
     private static readonly MatchEntrant _firstEntrant = new MatchEntrant(FirstAccountId, FirstEloRating);
     private static readonly MatchEntrant _secondEntrant = new MatchEntrant(SecondAccountId, SecondEloRating);
-    private static readonly MatchEntrant[] _entrants = { _firstEntrant, _secondEntrant };
+    private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
     private static readonly BoardCoordinates _centerGroove = BoardLayout.ParseSquare(CenterGrooveSquare);
     private static readonly BoardCoordinates _firstRowCenterGroove = BoardLayout.ParseSquare(FirstRowCenterGroove);
     private static readonly Wall _centerWall = new Wall(_centerGroove, WallOrientation.Horizontal);
     private static readonly Wall _wallAheadOfFirstPawn = new Wall(_firstRowCenterGroove, WallOrientation.Horizontal);
     private static readonly string[] _fourPlayerMovesBeforeFirstGoal =
-    {
+    [
         "e2", "f9", "a4", "i4", "e3", "e9", "a5", "i5", "e4", "f9", "a4", "i4", "e5", "e9",
         "a5", "i5", "e6", "f9", "a4", "i4", "e7", "e9", "a5", "i5", "e8", "f9", "a4", "i4",
-    };
+    ];
 
     private static readonly string[] _quickMovesBeforeFirstPlayerGoal =
-    {
+    [
         "d2", "c7", "d3", "c6", "d4", "c5", "d5", "c4", "d6", "c3",
-    };
+    ];
 
     [Fact]
     public void StartRanked_TwoEntrants_CreatesOneParticipationEach()
     {
         MatchFormat format = CreateClassicFormat();
-        int[] expectedAccountIds = { FirstAccountId, SecondAccountId };
+        int[] expectedAccountIds = [FirstAccountId, SecondAccountId];
 
         var match = Match.StartRanked(format, _entrants, _startedAt);
 
@@ -107,7 +107,7 @@ public sealed class TestMatch
     {
         MatchFormat format = CreateClassicFormatWithWalls(RoomWallsPerPlayer);
         MatchEntrant[] entrants = CreatePrivateEntrants();
-        byte[] expectedWalls = { RoomWallsPerPlayer, RoomWallsPerPlayer };
+        byte[] expectedWalls = [RoomWallsPerPlayer, RoomWallsPerPlayer];
 
         var match = Match.StartPrivate(format, entrants, _startedAt);
 
@@ -120,7 +120,7 @@ public sealed class TestMatch
     {
         MatchFormat format = CreateClassicFormat();
         MatchEntrant[] entrants = CreatePrivateEntrants();
-        short?[] expectedElos = { null, null };
+        short?[] expectedElos = [null, null];
 
         var match = Match.StartPrivate(format, entrants, _startedAt);
 
@@ -220,7 +220,7 @@ public sealed class TestMatch
     public void StartRanked_OneEntrant_ThrowsArgumentException()
     {
         MatchFormat format = CreateClassicFormat();
-        MatchEntrant[] entrants = { _firstEntrant };
+        MatchEntrant[] entrants = [_firstEntrant];
 
         Action start = () => Match.StartRanked(format, entrants, _startedAt);
 
@@ -842,11 +842,11 @@ public sealed class TestMatch
     public void Rate_RankedFourPlayerMatch_RatesEachPlayerAgainstTheOtherThree()
     {
         Match match = StartFinishedRankedFourPlayerMatch();
-        short?[] expectedFinalElos = { FirstPlaceFinalElo, StrongFourPlayerElo, WeakFourPlayerElo, LastPlaceFinalElo };
+        short?[] expectedFinalElos = [FirstPlaceFinalElo, StrongFourPlayerElo, WeakFourPlayerElo, LastPlaceFinalElo];
 
         match.Rate();
 
-        int[] accountIdsByPlacement = { FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId };
+        int[] accountIdsByPlacement = [FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId];
         IEnumerable<short?> finalElos = accountIdsByPlacement.Select(
             accountId => match.GetParticipation(accountId).FinalElo);
         Assert.Equal(expectedFinalElos, finalElos);
@@ -1341,7 +1341,7 @@ public sealed class TestMatch
 
     private static Match PlayFourPlayerMatchUntilFirstGoal(Match match)
     {
-        int[] accountIdsInTurnOrder = { FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId };
+        int[] accountIdsInTurnOrder = [FirstAccountId, SecondAccountId, ThirdAccountId, FourthAccountId];
         for (int moveIndex = 0; moveIndex < _fourPlayerMovesBeforeFirstGoal.Length; moveIndex++)
         {
             int accountId = accountIdsInTurnOrder[moveIndex % accountIdsInTurnOrder.Length];
@@ -1364,7 +1364,7 @@ public sealed class TestMatch
     {
         MatchEntrant first = CreateUnrankedEntrant(FirstAccountId);
         MatchEntrant second = CreateUnrankedEntrant(SecondAccountId);
-        return new MatchEntrant[] { first, second };
+        return [first, second];
     }
 
     private static MatchEntrant CreateUnrankedEntrant(int accountId)
@@ -1396,12 +1396,12 @@ public sealed class TestMatch
         GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
-        {
+        [
             new MatchEntrant(FirstAccountId, EvenFourPlayerElo),
             new MatchEntrant(SecondAccountId, StrongFourPlayerElo),
             new MatchEntrant(ThirdAccountId, WeakFourPlayerElo),
             new MatchEntrant(FourthAccountId, EvenFourPlayerElo),
-        };
+        ];
         return Match.StartRanked(format, entrants, _startedAt);
     }
 
@@ -1422,7 +1422,7 @@ public sealed class TestMatch
         MatchEntrant second = CreateUnrankedEntrant(SecondAccountId);
         MatchEntrant third = CreateUnrankedEntrant(ThirdAccountId);
         MatchEntrant fourth = CreateUnrankedEntrant(FourthAccountId);
-        MatchEntrant[] entrants = { first, second, third, fourth };
+        MatchEntrant[] entrants = [first, second, third, fourth];
         return Match.StartPrivate(format, entrants, _startedAt);
     }
 

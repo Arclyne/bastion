@@ -27,7 +27,7 @@ public sealed class TestLoginService
 
     private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
-    private static readonly byte[] _salt = { 9 };
+    private static readonly byte[] _salt = [9];
 
     private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
     private readonly FakePasswordHasher _passwordHasher = new FakePasswordHasher();

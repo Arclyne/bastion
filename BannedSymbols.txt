@@ -1,0 +1,12 @@
+P:System.DateTime.Now;Use the injected TimeProvider
+P:System.DateTime.UtcNow;Use the injected TimeProvider
+P:System.DateTime.Today;Use the injected TimeProvider
+P:System.DateTimeOffset.Now;Use the injected TimeProvider
+P:System.DateTimeOffset.UtcNow;Use the injected TimeProvider
+M:System.Console.WriteLine;Log through the project logger
+M:System.Console.Write;Log through the project logger
+P:System.Console.Error;Log through the project logger
+P:System.Console.Out;Log through the project logger
+M:System.Diagnostics.Debug.Print;Log through the project logger
+M:System.Diagnostics.Debug.WriteLine;Log through the project logger
+M:System.Diagnostics.Trace.WriteLine;Log through the project logger

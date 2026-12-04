@@ -74,15 +74,12 @@ public static class AdaptersRegistration
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(settings);
 
-        Func<MailSettings, IVerificationEmailSender>? createSender = _senderFactoriesByDeliveryMode.GetValueOrDefault(
-            settings.DeliveryMode);
-        if (createSender is null)
-        {
-            throw new ArgumentOutOfRangeException(
+        Func<MailSettings, IVerificationEmailSender> createSender =
+            _senderFactoriesByDeliveryMode.GetValueOrDefault(settings.DeliveryMode)
+            ?? throw new ArgumentOutOfRangeException(
                 nameof(settings),
                 settings.DeliveryMode,
                 "The mail delivery mode is not supported.");
-        }
 
         IVerificationEmailSender sender = createSender(settings);
         services.AddSingleton<IVerificationEmailSender>(sender);

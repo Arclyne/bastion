@@ -6,7 +6,7 @@ using Bastion.Domain.Matchmaking;
 
 namespace Bastion.Server.Application.Matchmaking;
 
-public sealed class MatchmakingQueue : IMatchmakingQueue
+public sealed class MatchmakingPool : IMatchmakingPool
 {
     private readonly object _searchesLock = new object();
     private readonly Dictionary<int, MatchSearch> _searches = [];
@@ -80,14 +80,14 @@ public sealed class MatchmakingQueue : IMatchmakingQueue
         }
     }
 
-    public QueueReview Review(DateTime now)
+    public PoolReview Review(DateTime now)
     {
         lock (_searchesLock)
         {
             List<MatchSearch> expiredSearches = RemoveExpiredSearches(now);
             List<MatchPairing> pairings = TakePairings(now);
             List<PresenceRequest> presenceRequests = StartPresenceChecks(now);
-            return new QueueReview(expiredSearches, pairings, presenceRequests);
+            return new PoolReview(expiredSearches, pairings, presenceRequests);
         }
     }
 

@@ -41,7 +41,7 @@ public static class ProfileContractTranslator
     {
         ArgumentNullException.ThrowIfNull(content);
 
-        string[] links = content.Links ?? Array.Empty<string>();
+        string[] links = content.Links ?? [];
         string photoId = content.PhotoId ?? string.Empty;
         return new EditableProfile(content.IconId, links)
         {
@@ -74,13 +74,13 @@ public static class ProfileContractTranslator
             PhotoId = photoId,
             FriendCode = friendCode,
         };
-        string[] links = card.Links ?? Array.Empty<string>();
-        ProfileModeRecord[] modeRecordEntries = card.ModeRecords ?? Array.Empty<ProfileModeRecord>();
+        string[] links = card.Links ?? [];
+        ProfileModeRecord[] modeRecordEntries = card.ModeRecords ?? [];
         ModeRecord[] modeRecords = Array.ConvertAll(modeRecordEntries, ToModeRecord);
         var showcase = new ProfileShowcase(links, modeRecords);
         FriendRelationship relationship = FriendContractTranslator.ToRelationship(card.Relationship);
         var score = new HeadToHead(card.ViewerWins, card.ShownPlayerWins, card.Draws);
-        SharedMatchEntry[] sharedMatchEntries = card.SharedMatches ?? Array.Empty<SharedMatchEntry>();
+        SharedMatchEntry[] sharedMatchEntries = card.SharedMatches ?? [];
         SharedMatch[] sharedMatches = Array.ConvertAll(sharedMatchEntries, ToSharedMatch);
         return new PlayerProfile(owner, showcase, relationship)
         {
@@ -127,7 +127,7 @@ public static class ProfileContractTranslator
             throw new ArgumentOutOfRangeException(nameof(rejected), fault.Reason, "Unsupported profile rejection.");
         }
 
-        int[] rejectedLinkPositions = fault.RejectedLinkPositions ?? Array.Empty<int>();
+        int[] rejectedLinkPositions = fault.RejectedLinkPositions ?? [];
         return new ProfileRejectedException(rejection, rejectedLinkPositions, rejected);
     }
 }

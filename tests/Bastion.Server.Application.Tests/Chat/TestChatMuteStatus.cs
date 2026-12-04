@@ -17,7 +17,7 @@ public sealed class TestChatMuteStatus
     [Fact]
     public void FromSanctionsInEffect_NoSanctions_ReturnsNone()
     {
-        Sanction[] noSanctions = Array.Empty<Sanction>();
+        Sanction[] noSanctions = [];
 
         var muteStatus = ChatMuteStatus.FromSanctionsInEffect(noSanctions);
 
@@ -30,7 +30,7 @@ public sealed class TestChatMuteStatus
         DateTime latestEnd = _now.AddDays(LatestEndDays);
         var earlierSanction = new Sanction(AccountId, SanctionScope.Chat, _earlierEnd);
         var latestSanction = new Sanction(AccountId, SanctionScope.Chat, latestEnd);
-        Sanction[] sanctions = { earlierSanction, latestSanction };
+        Sanction[] sanctions = [earlierSanction, latestSanction];
 
         var muteStatus = ChatMuteStatus.FromSanctionsInEffect(sanctions);
 
@@ -42,7 +42,7 @@ public sealed class TestChatMuteStatus
     {
         var temporarySanction = new Sanction(AccountId, SanctionScope.Chat, _earlierEnd);
         var permanentSanction = new Sanction(AccountId, SanctionScope.Chat, endsAt: null);
-        Sanction[] sanctions = { temporarySanction, permanentSanction };
+        Sanction[] sanctions = [temporarySanction, permanentSanction];
         var expectedMuteStatus = new ChatMuteStatus(IsMuted: true, EndsAt: null);
 
         var muteStatus = ChatMuteStatus.FromSanctionsInEffect(sanctions);

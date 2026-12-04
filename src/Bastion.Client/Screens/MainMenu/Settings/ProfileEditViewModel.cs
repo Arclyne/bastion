@@ -394,6 +394,7 @@ public sealed class ProfileEditViewModel : ViewModel
                 return Strings.ProfileEditLinkShortener;
             case LinkDefect.TooLong:
                 return Strings.ProfileEditLinkTooLong;
+            case LinkDefect.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported link defect.");
         }

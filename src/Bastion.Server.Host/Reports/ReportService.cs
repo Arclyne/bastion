@@ -29,26 +29,26 @@ public sealed class ReportService : IReportService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IRoomKeeper _roomKeeper;
-    private readonly IMatchmakingQueue _matchmakingQueue;
+    private readonly IMatchmakingPool _matchmakingPool;
     private readonly ISanctionNotifier _sanctionNotifier;
     private readonly TimeProvider _timeProvider;
 
     public ReportService(
         IServiceScopeFactory scopeFactory,
         IRoomKeeper roomKeeper,
-        IMatchmakingQueue matchmakingQueue,
+        IMatchmakingPool matchmakingPool,
         ISanctionNotifier sanctionNotifier,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);
         ArgumentNullException.ThrowIfNull(roomKeeper);
-        ArgumentNullException.ThrowIfNull(matchmakingQueue);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(sanctionNotifier);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _scopeFactory = scopeFactory;
         _roomKeeper = roomKeeper;
-        _matchmakingQueue = matchmakingQueue;
+        _matchmakingPool = matchmakingPool;
         _sanctionNotifier = sanctionNotifier;
         _timeProvider = timeProvider;
     }
@@ -115,7 +115,7 @@ public sealed class ReportService : IReportService
 
     private void TakeOutOfPlay(int accountId, DateTime now)
     {
-        if (_matchmakingQueue.TryRemove(accountId))
+        if (_matchmakingPool.TryRemove(accountId))
         {
             _logger.Info($"Match search ended because the account was sanctioned. AccountId={accountId}");
         }

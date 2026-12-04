@@ -10,6 +10,7 @@ public static class AccountContractTranslator
 {
     private const AccountRestriction NoRestriction = (AccountRestriction)(-1);
     private const TwoFactorRejection NoRejection = (TwoFactorRejection)(-1);
+    private const LoginCodeRejection NoLoginCodeRejection = (LoginCodeRejection)(-1);
     private const PasswordChangeRejection NoPasswordChangeRejection = (PasswordChangeRejection)(-1);
 
     private static readonly IReadOnlyDictionary<RestrictionReason, AccountRestriction> _restrictionsByReason =
@@ -31,6 +32,14 @@ public static class AccountContractTranslator
             [TwoFactorRejectionReason.AlreadyEnabled] = TwoFactorRejection.AlreadyEnabled,
             [TwoFactorRejectionReason.AlreadyDisabled] = TwoFactorRejection.AlreadyDisabled,
             [TwoFactorRejectionReason.GuestAccount] = TwoFactorRejection.GuestAccount,
+        };
+
+    private static readonly IReadOnlyDictionary<LoginCodeRejectionReason, LoginCodeRejection>
+        _loginCodeRejectionsByReason = new Dictionary<LoginCodeRejectionReason, LoginCodeRejection>
+        {
+            [LoginCodeRejectionReason.WrongCode] = LoginCodeRejection.WrongCode,
+            [LoginCodeRejectionReason.AttemptsExhausted] = LoginCodeRejection.AttemptsExhausted,
+            [LoginCodeRejectionReason.CodeAlreadyUsed] = LoginCodeRejection.CodeAlreadyUsed,
         };
 
     private static readonly IReadOnlyDictionary<PasswordChangeRejectionReason, PasswordChangeRejection>
@@ -64,6 +73,11 @@ public static class AccountContractTranslator
         if (cause is FaultException<TwoFactorRejectedFault> rejected)
         {
             return ToRejectedException(rejected);
+        }
+
+        if (cause is FaultException<LoginCodeRejectedFault> loginCodeRejected)
+        {
+            return ToLoginCodeRejectedException(loginCodeRejected);
         }
 
         if (cause is FaultException<InvalidVerificationFault>)
@@ -146,6 +160,19 @@ public static class AccountContractTranslator
         }
 
         return new TwoFactorRejectedException(rejection, fault.RemainingAttempts, rejected);
+    }
+
+    private static LoginCodeRejectedException ToLoginCodeRejectedException(
+        FaultException<LoginCodeRejectedFault> rejected)
+    {
+        LoginCodeRejectedFault fault = rejected.Detail;
+        LoginCodeRejection rejection = _loginCodeRejectionsByReason.GetValueOrDefault(fault.Reason, NoLoginCodeRejection);
+        if (rejection == NoLoginCodeRejection)
+        {
+            throw new ArgumentOutOfRangeException(nameof(rejected), fault.Reason, "Unsupported login code rejection.");
+        }
+
+        return new LoginCodeRejectedException(rejection, fault.RemainingAttempts, rejected);
     }
 
     private static PasswordChangeRejectedException ToPasswordChangeRejectedException(

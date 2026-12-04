@@ -27,13 +27,8 @@ public sealed record Board
 
     public BoardCoordinates GetPawnCoordinates(byte turnOrder)
     {
-        BoardCoordinates? pawn = _pawnsByTurnOrder.GetValueOrDefault(turnOrder);
-        if (pawn is null)
-        {
-            throw new ArgumentOutOfRangeException(nameof(turnOrder), turnOrder, "No pawn plays that turn.");
-        }
-
-        return pawn;
+        return _pawnsByTurnOrder.GetValueOrDefault(turnOrder)
+            ?? throw new ArgumentOutOfRangeException(nameof(turnOrder), turnOrder, "No pawn plays that turn.");
     }
 
     public IReadOnlyList<byte> ListTurnOrders()
