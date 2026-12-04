@@ -20,7 +20,6 @@ public sealed class FakeProfileClient : IProfileClient
         RequestedNickname = string.Empty;
         UploadedPhotos = [];
         StoredPhoto = [];
-        NextPhotoId = DefaultPhotoId;
     }
 
     public PlayerProfile ShownProfile { get; set; }
@@ -44,8 +43,6 @@ public sealed class FakeProfileClient : IProfileClient
     public int SaveCount { get; private set; }
 
     public List<byte[]> UploadedPhotos { get; }
-
-    public string NextPhotoId { get; set; }
 
     public Exception? PhotoFailure { get; set; }
 
@@ -97,7 +94,7 @@ public sealed class FakeProfileClient : IProfileClient
     {
         ThrowPhotoFailure();
         UploadedPhotos.Add(photo);
-        return NextPhotoId;
+        return DefaultPhotoId;
     }
 
     public void RemovePhoto(string sessionToken)

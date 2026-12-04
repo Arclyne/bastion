@@ -104,10 +104,10 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    public string HostNickname
+    private string HostNickname
     {
         get => Get<string>();
-        private set => Set(value);
+        set => Set(value);
     }
 
     public string ModeText

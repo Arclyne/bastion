@@ -17,7 +17,7 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 {
     public const int GoneNoticeSeconds = 3;
-    public const int TickSeconds = 1;
+    private const int TickSeconds = 1;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RoomInvitationViewModel));
     private static readonly TimeSpan _tickInterval = TimeSpan.FromSeconds(TickSeconds);
@@ -100,38 +100,6 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     public bool CanAnswer => !IsGone && !IsAnswering;
 
     public event EventHandler<InvitationAcceptedEventArgs>? InvitationAccepted;
-
-    public void ReceiveInvitation(RoomInvitationReceivedEventArgs invitation)
-    {
-        ArgumentNullException.ThrowIfNull(invitation);
-
-        bool isReplacingShown = IsShowing(invitation.HostNickname);
-        _pendingInvitations.RemoveAll(pending => pending.HostNickname == invitation.HostNickname);
-        DateTimeOffset expiresAt = _timeProvider.GetUtcNow() + invitation.RemainingTime;
-        var receivedInvitation = new ReceivedInvitation(invitation.HostNickname, invitation.Options, expiresAt);
-        _pendingInvitations.Add(receivedInvitation);
-        if (!IsToastVisible || IsGone || isReplacingShown)
-        {
-            ShowFirstPending();
-        }
-    }
-
-    public void EndInvitation(RoomInvitationEndedEventArgs endedInvitation)
-    {
-        ArgumentNullException.ThrowIfNull(endedInvitation);
-
-        if (endedInvitation.InviteeNickname != _session.Nickname)
-        {
-            return;
-        }
-
-        bool isShown = IsShowing(endedInvitation.HostNickname);
-        _pendingInvitations.RemoveAll(pending => pending.HostNickname == endedInvitation.HostNickname);
-        if (isShown)
-        {
-            ShowGone();
-        }
-    }
 
     public async Task Accept()
     {
@@ -361,9 +329,41 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         UiThread.Run(_uiContext, receiveInvitation);
     }
 
+    private void ReceiveInvitation(RoomInvitationReceivedEventArgs invitation)
+    {
+        ArgumentNullException.ThrowIfNull(invitation);
+
+        bool isReplacingShown = IsShowing(invitation.HostNickname);
+        _pendingInvitations.RemoveAll(pending => pending.HostNickname == invitation.HostNickname);
+        DateTimeOffset expiresAt = _timeProvider.GetUtcNow() + invitation.RemainingTime;
+        var receivedInvitation = new ReceivedInvitation(invitation.HostNickname, invitation.Options, expiresAt);
+        _pendingInvitations.Add(receivedInvitation);
+        if (!IsToastVisible || IsGone || isReplacingShown)
+        {
+            ShowFirstPending();
+        }
+    }
+
     private void HandleInvitationEnded(object? sender, RoomInvitationEndedEventArgs e)
     {
         Action endInvitation = () => EndInvitation(e);
         UiThread.Run(_uiContext, endInvitation);
+    }
+
+    private void EndInvitation(RoomInvitationEndedEventArgs endedInvitation)
+    {
+        ArgumentNullException.ThrowIfNull(endedInvitation);
+
+        if (endedInvitation.InviteeNickname != _session.Nickname)
+        {
+            return;
+        }
+
+        bool isShown = IsShowing(endedInvitation.HostNickname);
+        _pendingInvitations.RemoveAll(pending => pending.HostNickname == endedInvitation.HostNickname);
+        if (isShown)
+        {
+            ShowGone();
+        }
     }
 }

@@ -5,8 +5,8 @@ namespace Bastion.Domain.Accounts;
 
 public static class PasswordPolicy
 {
-    public const int MinimumLength = 8;
-    public const int RequiredCharacterGroupCount = 3;
+    private const int MinimumLength = 8;
+    private const int RequiredCharacterGroupCount = 3;
 
     public static PasswordShortfalls FindShortfalls(string password, string nickname, string email)
     {

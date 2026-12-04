@@ -4,8 +4,8 @@ namespace Bastion.Domain.Accounts;
 
 public static class AgePolicy
 {
-    public const int MinimumAge = 8;
-    public const int AgeLimit = 120;
+    private const int MinimumAge = 8;
+    private const int AgeLimit = 120;
 
     public static bool IsOldEnough(DateOnly birthDate, DateOnly today)
     {

@@ -18,7 +18,7 @@ namespace Bastion.Client.Screens.Matches;
 public sealed class MatchPlayViewModel : ViewModel, IDisposable
 {
     public const int MoveNotificationWaitSeconds = 5;
-    public const int ClockTickMilliseconds = 250;
+    private const int ClockTickMilliseconds = 250;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchPlayViewModel));
     private static readonly TimeSpan _moveNotificationWait = TimeSpan.FromSeconds(MoveNotificationWaitSeconds);

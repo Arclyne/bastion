@@ -128,13 +128,6 @@ public static class MatchContractTranslator
         };
     }
 
-    public static IReadOnlyList<PlayerStanding> ToPlayerStandings(MatchStanding[]? standings)
-    {
-        MatchStanding[] notifiedStandings = standings ?? [];
-        IEnumerable<PlayerStanding> playerStandings = notifiedStandings.Select(ToPlayerStanding);
-        return [.. playerStandings];
-    }
-
     public static ParticipationEndedEventArgs ToParticipationEndedEventArgs(
         ParticipationEndedNotification notification)
     {
@@ -171,6 +164,13 @@ public static class MatchContractTranslator
         };
     }
 
+    private static IReadOnlyList<PlayerStanding> ToPlayerStandings(MatchStanding[]? standings)
+    {
+        MatchStanding[] notifiedStandings = standings ?? [];
+        IEnumerable<PlayerStanding> playerStandings = notifiedStandings.Select(ToPlayerStanding);
+        return [.. playerStandings];
+    }
+
     private static PlayerStanding ToPlayerStanding(MatchStanding standing)
     {
         StandingResult result = ToStandingResult(standing.Result);
@@ -193,7 +193,7 @@ public static class MatchContractTranslator
         return playerStanding with { EndReason = endReason };
     }
 
-    public static StandingResult ToStandingResult(ParticipationResult? result)
+    private static StandingResult ToStandingResult(ParticipationResult? result)
     {
         return result switch
         {

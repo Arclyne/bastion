@@ -10,7 +10,7 @@ namespace Bastion.Client.Screens.Matches;
 
 public sealed class MatchPlayerViewModel : ViewModel
 {
-    public const int LowClockSeconds = 30;
+    private const int LowClockSeconds = 30;
 
     private static readonly TimeSpan _lowClockThreshold = TimeSpan.FromSeconds(LowClockSeconds);
 

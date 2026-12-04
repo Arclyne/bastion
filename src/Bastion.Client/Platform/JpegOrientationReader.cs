@@ -6,8 +6,8 @@ namespace Bastion.Client.Platform;
 public static class JpegOrientationReader
 {
     public const int UprightOrientation = 1;
-    public const int LastOrientation = 8;
 
+    private const int LastOrientation = 8;
     private const int PrefixPosition = 0;
     private const int MarkerPosition = 1;
     private const int ByteOrderPosition = 0;

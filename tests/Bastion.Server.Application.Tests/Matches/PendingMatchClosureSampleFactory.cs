@@ -8,8 +8,7 @@ namespace Bastion.Server.Application.Tests.Matches;
 
 public static class PendingMatchClosureSampleFactory
 {
-    public const int LeaverAccountId = 12;
-
+    private const int LeaverAccountId = 12;
     private const int WinnerAccountId = 13;
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;

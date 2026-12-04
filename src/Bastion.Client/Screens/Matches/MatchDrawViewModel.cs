@@ -17,8 +17,7 @@ namespace Bastion.Client.Screens.Matches;
 
 public sealed class MatchDrawViewModel : ViewModel, IDisposable
 {
-    public const int ToastSeconds = 3;
-
+    private const int ToastSeconds = 3;
     private const int NoMovesLeft = 0;
     private const int OneMoveLeft = 1;
 

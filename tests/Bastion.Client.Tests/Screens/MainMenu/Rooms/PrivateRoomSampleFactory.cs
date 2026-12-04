@@ -14,8 +14,8 @@ public static class PrivateRoomSampleFactory
     public const byte FiveMinutes = 5;
     public const byte ThreeMinutes = 3;
     public const int TwoSeats = 2;
-    public const int FourSeats = 4;
 
+    private const int FourSeats = 4;
     private const int HostSeat = 0;
     private const int GuestSeat = 1;
 

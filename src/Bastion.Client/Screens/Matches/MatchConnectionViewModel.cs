@@ -18,11 +18,10 @@ namespace Bastion.Client.Screens.Matches;
 
 public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 {
-    public const int ToastSeconds = 3;
-    public const int ReturnNoticeSeconds = 6;
-    public const int TakeOverGraceSeconds = 10;
-    public const int EndingCountdownSeconds = 10;
-
+    private const int ToastSeconds = 3;
+    private const int ReturnNoticeSeconds = 6;
+    private const int TakeOverGraceSeconds = 10;
+    private const int EndingCountdownSeconds = 10;
     private const int RivalTickSeconds = 1;
     private const int NoMissedMoves = 0;
     private const int OneMissedMove = 1;

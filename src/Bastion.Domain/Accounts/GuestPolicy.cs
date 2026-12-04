@@ -5,11 +5,11 @@ namespace Bastion.Domain.Accounts;
 
 public static class GuestPolicy
 {
-    public const string NicknamePrefix = "Guest#";
     public const int FirstGuestNumber = 1;
     public const int NoGuestNumber = -1;
     public const int MaximumEntriesPerAddress = 5;
 
+    private const string NicknamePrefix = "Guest#";
     private const int EntryWindowMinutes = 60;
     private const int NoWaitMinutes = 0;
 
