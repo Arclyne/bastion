@@ -245,13 +245,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
             return;
         }
 
-        if (preview.InitialElo is null)
-        {
-            ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
-            return;
-        }
-
-        if (preview.FinalElo is null)
+        if (preview.InitialElo is null || preview.FinalElo is null)
         {
             ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
             return;
