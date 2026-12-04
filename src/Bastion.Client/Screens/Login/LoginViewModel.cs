@@ -372,7 +372,7 @@ public sealed class LoginViewModel : ViewModel
 
     private void ApplyPreferredLanguage(string preferredLanguage)
     {
-        Lookup<SupportedLanguage> foundLanguage = PreferredLanguageFinder.Find(preferredLanguage);
+        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindPreferred(preferredLanguage);
         if (!foundLanguage.IsFound)
         {
             return;

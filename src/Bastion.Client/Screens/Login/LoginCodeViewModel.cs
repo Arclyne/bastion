@@ -227,7 +227,7 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private void EnterMainMenu(LoggedInSession session)
     {
-        Lookup<SupportedLanguage> foundLanguage = PreferredLanguageFinder.Find(session.PreferredLanguage);
+        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindPreferred(session.PreferredLanguage);
         if (foundLanguage.IsFound)
         {
             SupportedLanguage preferredLanguage = foundLanguage.GetValue();

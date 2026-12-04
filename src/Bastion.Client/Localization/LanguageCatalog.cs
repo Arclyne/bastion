@@ -58,4 +58,16 @@ public static class LanguageCatalog
 
         return Lookup.Missing<SupportedLanguage>($"CultureName={culture.Name}");
     }
+
+    public static Lookup<SupportedLanguage> FindPreferred(string preferredLanguage)
+    {
+        ArgumentNullException.ThrowIfNull(preferredLanguage);
+        if (string.IsNullOrWhiteSpace(preferredLanguage))
+        {
+            return Lookup.Missing<SupportedLanguage>("PreferredLanguage=blank");
+        }
+
+        var preferredCulture = new CultureInfo(preferredLanguage);
+        return FindClosest(preferredCulture);
+    }
 }
