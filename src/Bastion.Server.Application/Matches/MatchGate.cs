@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
 using Bastion.Domain.Common;
 
 namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchGate : IMatchGate
 {
-    private readonly ConcurrentDictionary<int, object> _locksByMatchId = new();
+    private readonly ConcurrentDictionary<int, Lock> _locksByMatchId = new();
     private readonly IMatchClosureStore _closureStore;
 
     public MatchGate(IMatchClosureStore closureStore)
@@ -20,7 +21,7 @@ public sealed class MatchGate : IMatchGate
     {
         ArgumentNullException.ThrowIfNull(operation);
 
-        object matchLock = _locksByMatchId.GetOrAdd(matchId, CreateLock);
+        Lock matchLock = _locksByMatchId.GetOrAdd(matchId, CreateLock);
         lock (matchLock)
         {
             EnsureNoPendingClosure(matchId);
@@ -42,9 +43,9 @@ public sealed class MatchGate : IMatchGate
         return foundClosure.IsFound;
     }
 
-    private static object CreateLock(int matchId)
+    private static Lock CreateLock(int matchId)
     {
-        return new object();
+        return new Lock();
     }
 
     private static bool CompleteOperation(Action operation)

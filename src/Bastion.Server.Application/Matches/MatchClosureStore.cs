@@ -1,13 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Bastion.Domain.Common;
 
 namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchClosureStore : IMatchClosureStore
 {
-    private readonly object _closuresLock = new();
+    private readonly Lock _closuresLock = new();
     private readonly Dictionary<int, PendingMatchClosure> _closuresByMatchId = [];
 
     public void Keep(PendingMatchClosure pendingClosure)
