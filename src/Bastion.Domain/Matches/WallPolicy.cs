@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bastion.Domain.Matches;
 
 public static class WallPolicy
 {
-    public static WallRejection FindRejection(Board board, Wall wall)
+    public static WallRejection? FindRejection(Board board, Wall wall)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(wall);
@@ -21,7 +22,7 @@ public static class WallPolicy
         }
 
         Board boardWithWall = board.CopyWithWall(wall);
-        WallRejection blockingRejection = FindBlockedPlayer(boardWithWall);
+        WallRejection? blockingRejection = FindBlockedPlayer(boardWithWall);
         return blockingRejection;
     }
 
@@ -55,7 +56,7 @@ public static class WallPolicy
         return board.HasWall(nextWall) || board.HasWall(previousWall);
     }
 
-    private static WallRejection FindBlockedPlayer(Board boardWithWall)
+    private static WallRejection? FindBlockedPlayer(Board boardWithWall)
     {
         foreach (byte turnOrder in boardWithWall.ListTurnOrders())
         {
@@ -65,7 +66,7 @@ public static class WallPolicy
             }
         }
 
-        return WallRejection.None;
+        return null;
     }
 
     private static bool HasPathToGoal(Board board, byte turnOrder)
@@ -96,16 +97,10 @@ public static class WallPolicy
 
     private static List<BoardCoordinates> ListOpenNeighbors(Board board, BoardCoordinates square)
     {
-        var openNeighbors = new List<BoardCoordinates>();
-        foreach (BoardStep step in BoardStep.OrthogonalSteps)
-        {
-            if (board.IsStepOpen(square, step))
-            {
-                BoardCoordinates neighbor = step.Advance(square);
-                openNeighbors.Add(neighbor);
-            }
-        }
-
-        return openNeighbors;
+        IEnumerable<BoardCoordinates> openNeighbors = BoardStep.OrthogonalSteps
+            .Where(step => board.IsStepOpen(square, step))
+            .Select(step => step.Advance(square));
+        List<BoardCoordinates> neighbors = [.. openNeighbors];
+        return neighbors;
     }
 }

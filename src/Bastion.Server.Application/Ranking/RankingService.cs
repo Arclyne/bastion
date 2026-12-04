@@ -82,19 +82,12 @@ public sealed class RankingService : IRankingService
 
     private RankingFilter CreateFilter(int accountId, RankingScope scope, byte gameModeId)
     {
-        RankingFilter filter;
-        switch (scope)
+        RankingFilter filter = scope switch
         {
-            case RankingScope.Global:
-                filter = RankingFilter.CreateGlobal(gameModeId);
-                break;
-            case RankingScope.Friends:
-                filter = CreateFriendsFilter(accountId, gameModeId);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported ranking scope.");
-        }
-
+            RankingScope.Global => RankingFilter.CreateGlobal(gameModeId),
+            RankingScope.Friends => CreateFriendsFilter(accountId, gameModeId),
+            _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported ranking scope."),
+        };
         return filter;
     }
 

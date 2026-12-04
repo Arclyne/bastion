@@ -98,17 +98,13 @@ public static class ProfileContractTranslator
 
     private static SharedMatchResult ToSharedMatchResult(HeadToHeadResult result)
     {
-        switch (result)
+        return result switch
         {
-            case HeadToHeadResult.ViewerWon:
-                return SharedMatchResult.ViewerWon;
-            case HeadToHeadResult.ShownPlayerWon:
-                return SharedMatchResult.ShownPlayerWon;
-            case HeadToHeadResult.Draw:
-                return SharedMatchResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported head-to-head result.");
-        }
+            HeadToHeadResult.ViewerWon => SharedMatchResult.ViewerWon,
+            HeadToHeadResult.ShownPlayerWon => SharedMatchResult.ShownPlayerWon,
+            HeadToHeadResult.Draw => SharedMatchResult.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported head-to-head result."),
+        };
     }
 
     private static ModeRecord ToModeRecord(ProfileModeRecord entry)

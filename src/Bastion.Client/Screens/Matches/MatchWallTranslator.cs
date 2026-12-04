@@ -8,50 +8,39 @@ public static class MatchWallTranslator
 {
     public static WallOrientation ToWallOrientation(PlacedWallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case PlacedWallOrientation.Horizontal:
-                return WallOrientation.Horizontal;
-            case PlacedWallOrientation.Vertical:
-                return WallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            PlacedWallOrientation.Horizontal => WallOrientation.Horizontal,
+            PlacedWallOrientation.Vertical => WallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     public static PlacedWallOrientation ToPlacedWallOrientation(WallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case WallOrientation.Horizontal:
-                return PlacedWallOrientation.Horizontal;
-            case WallOrientation.Vertical:
-                return PlacedWallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            WallOrientation.Horizontal => PlacedWallOrientation.Horizontal,
+            WallOrientation.Vertical => PlacedWallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     public static WallRejectionReason ToRejectionReason(WallPlacementRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case WallPlacementRejection.NoWallsLeft:
-                return WallRejectionReason.NoWallsLeft;
-            case WallPlacementRejection.OutOfBoard:
-                return WallRejectionReason.OutOfBoard;
-            case WallPlacementRejection.GrooveTaken:
-                return WallRejectionReason.GrooveTaken;
-            case WallPlacementRejection.WouldBlockPlayer:
-                return WallRejectionReason.WouldBlockPlayer;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported wall rejection.");
-        }
+            WallPlacementRejection.NoWallsLeft => WallRejectionReason.NoWallsLeft,
+            WallPlacementRejection.OutOfBoard => WallRejectionReason.OutOfBoard,
+            WallPlacementRejection.GrooveTaken => WallRejectionReason.GrooveTaken,
+            WallPlacementRejection.WouldBlockPlayer => WallRejectionReason.WouldBlockPlayer,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported wall rejection."),
+        };
     }
 }

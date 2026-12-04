@@ -50,15 +50,12 @@ public static class FriendshipTranslator
 
     public static FriendRequestResult ToFriendRequestResult(FriendRequestOutcome outcome)
     {
-        switch (outcome)
+        return outcome switch
         {
-            case FriendRequestOutcome.RequestSent:
-                return FriendRequestResult.RequestSent;
-            case FriendRequestOutcome.FriendshipStarted:
-                return FriendRequestResult.FriendshipStarted;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported friend request outcome.");
-        }
+            FriendRequestOutcome.RequestSent => FriendRequestResult.RequestSent,
+            FriendRequestOutcome.FriendshipStarted => FriendRequestResult.FriendshipStarted,
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported friend request outcome."),
+        };
     }
 
     public static FriendRequestList ToFriendRequestList(FriendRequestBoard board)
@@ -124,21 +121,15 @@ public static class FriendshipTranslator
 
     public static PlayerRelationship ToRelationship(FriendRelationship relationship)
     {
-        switch (relationship)
+        return relationship switch
         {
-            case FriendRelationship.None:
-                return PlayerRelationship.NotRelated;
-            case FriendRelationship.RequestSent:
-                return PlayerRelationship.RequestSent;
-            case FriendRelationship.RequestReceived:
-                return PlayerRelationship.RequestReceived;
-            case FriendRelationship.AlreadyFriends:
-                return PlayerRelationship.Friends;
-            case FriendRelationship.OwnAccount:
-                return PlayerRelationship.Self;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship.");
-        }
+            FriendRelationship.None => PlayerRelationship.NotRelated,
+            FriendRelationship.RequestSent => PlayerRelationship.RequestSent,
+            FriendRelationship.RequestReceived => PlayerRelationship.RequestReceived,
+            FriendRelationship.AlreadyFriends => PlayerRelationship.Friends,
+            FriendRelationship.OwnAccount => PlayerRelationship.Self,
+            _ => throw new ArgumentOutOfRangeException(nameof(relationship), relationship, "Unsupported relationship."),
+        };
     }
 
     private static FriendListEntry ToFriendListEntry(FriendStatus status)
@@ -155,15 +146,12 @@ public static class FriendshipTranslator
 
     private static PresenceState ToPresenceState(FriendPresence presence)
     {
-        switch (presence)
+        return presence switch
         {
-            case FriendPresence.Connected:
-                return PresenceState.Connected;
-            case FriendPresence.Disconnected:
-                return PresenceState.Disconnected;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(presence), presence, "Unsupported friend presence.");
-        }
+            FriendPresence.Connected => PresenceState.Connected,
+            FriendPresence.Disconnected => PresenceState.Disconnected,
+            _ => throw new ArgumentOutOfRangeException(nameof(presence), presence, "Unsupported friend presence."),
+        };
     }
 
     private static PlayerSearchEntry ToSearchEntry(PlayerSearchResult result)
@@ -190,26 +178,17 @@ public static class FriendshipTranslator
 
     private static FriendshipRejectionReason ToReason(FriendshipRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case FriendshipRejection.PlayerNotFound:
-                return FriendshipRejectionReason.PlayerNotFound;
-            case FriendshipRejection.OwnAccount:
-                return FriendshipRejectionReason.OwnAccount;
-            case FriendshipRejection.AlreadyFriends:
-                return FriendshipRejectionReason.AlreadyFriends;
-            case FriendshipRejection.RequestAlreadySent:
-                return FriendshipRejectionReason.RequestAlreadySent;
-            case FriendshipRejection.FriendLimitReached:
-                return FriendshipRejectionReason.FriendLimitReached;
-            case FriendshipRejection.RecipientFriendLimitReached:
-                return FriendshipRejectionReason.RecipientFriendLimitReached;
-            case FriendshipRejection.RequestNotFound:
-                return FriendshipRejectionReason.RequestNotFound;
-            case FriendshipRejection.NotFriends:
-                return FriendshipRejectionReason.NotFriends;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported rejection.");
-        }
+            FriendshipRejection.PlayerNotFound => FriendshipRejectionReason.PlayerNotFound,
+            FriendshipRejection.OwnAccount => FriendshipRejectionReason.OwnAccount,
+            FriendshipRejection.AlreadyFriends => FriendshipRejectionReason.AlreadyFriends,
+            FriendshipRejection.RequestAlreadySent => FriendshipRejectionReason.RequestAlreadySent,
+            FriendshipRejection.FriendLimitReached => FriendshipRejectionReason.FriendLimitReached,
+            FriendshipRejection.RecipientFriendLimitReached => FriendshipRejectionReason.RecipientFriendLimitReached,
+            FriendshipRejection.RequestNotFound => FriendshipRejectionReason.RequestNotFound,
+            FriendshipRejection.NotFriends => FriendshipRejectionReason.NotFriends,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported rejection."),
+        };
     }
 }

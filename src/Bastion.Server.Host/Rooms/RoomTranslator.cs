@@ -227,17 +227,13 @@ public static class RoomTranslator
 
     private static GameModeCode ToGameModeCode(RoomGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case RoomGameMode.Classic:
-                return GameModeCode.Classic;
-            case RoomGameMode.FourPlayers:
-                return GameModeCode.FourPlayers;
-            case RoomGameMode.Quick:
-                return GameModeCode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported room game mode.");
-        }
+            RoomGameMode.Classic => GameModeCode.Classic,
+            RoomGameMode.FourPlayers => GameModeCode.FourPlayers,
+            RoomGameMode.Quick => GameModeCode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported room game mode."),
+        };
     }
 
     private static RoomOptions ToOptions(RoomSettings settings)
@@ -294,17 +290,13 @@ public static class RoomTranslator
 
     private static RoomGameMode ToRoomGameMode(GameModeCode code)
     {
-        switch (code)
+        return code switch
         {
-            case GameModeCode.Classic:
-                return RoomGameMode.Classic;
-            case GameModeCode.FourPlayers:
-                return RoomGameMode.FourPlayers;
-            case GameModeCode.Quick:
-                return RoomGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(code), code, "Unsupported game mode code.");
-        }
+            GameModeCode.Classic => RoomGameMode.Classic,
+            GameModeCode.FourPlayers => RoomGameMode.FourPlayers,
+            GameModeCode.Quick => RoomGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Unsupported game mode code."),
+        };
     }
 
     private static RoomMemberState ToMemberState(RoomMemberSnapshot member)

@@ -54,16 +54,12 @@ public static class EloPolicy
 
     private static double ToScore(ParticipationResult result)
     {
-        switch (result)
+        return result switch
         {
-            case ParticipationResult.Won:
-                return WinScore;
-            case ParticipationResult.Draw:
-                return DrawScore;
-            case ParticipationResult.Lost:
-                return LossScore;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "The result has no elo score.");
-        }
+            ParticipationResult.Won => WinScore,
+            ParticipationResult.Draw => DrawScore,
+            ParticipationResult.Lost => LossScore,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "The result has no elo score."),
+        };
     }
 }

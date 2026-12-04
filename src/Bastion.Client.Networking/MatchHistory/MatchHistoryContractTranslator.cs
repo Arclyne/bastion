@@ -108,16 +108,12 @@ public static class MatchHistoryContractTranslator
 
     private static HistoryResult ToHistoryResult(ParticipationResult result)
     {
-        switch (result)
+        return result switch
         {
-            case ParticipationResult.Won:
-                return HistoryResult.Won;
-            case ParticipationResult.Lost:
-                return HistoryResult.Lost;
-            case ParticipationResult.Draw:
-                return HistoryResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
-        }
+            ParticipationResult.Won => HistoryResult.Won,
+            ParticipationResult.Lost => HistoryResult.Lost,
+            ParticipationResult.Draw => HistoryResult.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result."),
+        };
     }
 }

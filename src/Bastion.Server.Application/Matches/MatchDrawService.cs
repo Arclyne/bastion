@@ -42,8 +42,8 @@ public sealed class MatchDrawService : IMatchDrawService
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         Match match = FindPlayedMatch(player, matchId, now);
-        DrawOfferRejection rejection = match.FindDrawOfferRejection(player.AccountId);
-        if (rejection.Reason != DrawOfferRejectionReason.None)
+        DrawOfferRejection? rejection = match.FindDrawOfferRejection(player.AccountId);
+        if (rejection is not null)
         {
             _logger.Info(
                 $"A draw offer was turned down. AccountId={player.AccountId}; MatchId={matchId}; "

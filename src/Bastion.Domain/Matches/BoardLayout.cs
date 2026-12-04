@@ -21,22 +21,17 @@ public static class BoardLayout
     {
         int centerIndex = boardSize / BoardHalves;
         int lastIndex = GetLastIndex(boardSize);
-        switch (turnOrder)
+        return turnOrder switch
         {
-            case Match.FirstTurnOrder:
-                return new BoardCoordinates(centerIndex, FirstIndex);
-            case Match.SecondTurnOrder:
-                return new BoardCoordinates(centerIndex, lastIndex);
-            case Match.ThirdTurnOrder:
-                return new BoardCoordinates(FirstIndex, centerIndex);
-            case Match.FourthTurnOrder:
-                return new BoardCoordinates(lastIndex, centerIndex);
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(turnOrder),
-                    turnOrder,
-                    "Starting squares are defined for four players at most.");
-        }
+            Match.FirstTurnOrder => new BoardCoordinates(centerIndex, FirstIndex),
+            Match.SecondTurnOrder => new BoardCoordinates(centerIndex, lastIndex),
+            Match.ThirdTurnOrder => new BoardCoordinates(FirstIndex, centerIndex),
+            Match.FourthTurnOrder => new BoardCoordinates(lastIndex, centerIndex),
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(turnOrder),
+                                turnOrder,
+                                "Starting squares are defined for four players at most."),
+        };
     }
 
     public static string GetStartingSquare(byte boardSize, byte turnOrder)
@@ -110,22 +105,17 @@ public static class BoardLayout
         ArgumentNullException.ThrowIfNull(coordinates);
 
         int lastIndex = GetLastIndex(boardSize);
-        switch (turnOrder)
+        return turnOrder switch
         {
-            case Match.FirstTurnOrder:
-                return coordinates.RowIndex == lastIndex;
-            case Match.SecondTurnOrder:
-                return coordinates.RowIndex == FirstIndex;
-            case Match.ThirdTurnOrder:
-                return coordinates.ColumnIndex == lastIndex;
-            case Match.FourthTurnOrder:
-                return coordinates.ColumnIndex == FirstIndex;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(turnOrder),
-                    turnOrder,
-                    "Goals are defined for four players at most.");
-        }
+            Match.FirstTurnOrder => coordinates.RowIndex == lastIndex,
+            Match.SecondTurnOrder => coordinates.RowIndex == FirstIndex,
+            Match.ThirdTurnOrder => coordinates.ColumnIndex == lastIndex,
+            Match.FourthTurnOrder => coordinates.ColumnIndex == FirstIndex,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(turnOrder),
+                                turnOrder,
+                                "Goals are defined for four players at most."),
+        };
     }
 
     internal static bool AreIndexesBelow(BoardCoordinates coordinates, int limit)

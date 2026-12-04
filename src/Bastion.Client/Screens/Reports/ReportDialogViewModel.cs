@@ -32,23 +32,23 @@ public sealed class ReportDialogViewModel : ViewModel
         _reports = reports;
         Reasons =
         [
-            new(
+            new ReportReasonOptionViewModel(
                 ReportedConduct.OffensiveLanguage,
                 Strings.ReportReasonOffensiveLanguage,
                 Strings.ReportReasonOffensiveLanguageHint),
-            new(
+            new ReportReasonOptionViewModel(
                 ReportedConduct.Harassment,
                 Strings.ReportReasonHarassment,
                 Strings.ReportReasonHarassmentHint),
-            new(
+            new ReportReasonOptionViewModel(
                 ReportedConduct.InappropriateName,
                 Strings.ReportReasonInappropriateName,
                 Strings.ReportReasonInappropriateNameHint),
-            new(
+            new ReportReasonOptionViewModel(
                 ReportedConduct.Cheating,
                 Strings.ReportReasonCheating,
                 Strings.ReportReasonCheatingHint),
-            new(
+            new ReportReasonOptionViewModel(
                 ReportedConduct.UnsportsmanlikeConduct,
                 Strings.ReportReasonUnsportsmanlikeConduct,
                 Strings.ReportReasonUnsportsmanlikeConductHint),

@@ -18,23 +18,16 @@ public static class ChatRejectionText
 
     public static string Describe(ChatRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case ChatRejection.InvalidMessage:
-                return DescribeInvalidMessage();
-            case ChatRejection.Muted:
-                return Strings.ChatRejectedMuted;
-            case ChatRejection.BannedTerm:
-                return Strings.ChatRejectedBannedTerm;
-            case ChatRejection.TooFast:
-                return Strings.ChatRejectedTooFast;
-            case ChatRejection.NotFriends:
-                return Strings.ChatRejectedNotFriends;
-            case ChatRejection.PlayerNotFound:
-                return Strings.ChatRejectedPlayerNotFound;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported chat rejection.");
-        }
+            ChatRejection.InvalidMessage => DescribeInvalidMessage(),
+            ChatRejection.Muted => Strings.ChatRejectedMuted,
+            ChatRejection.BannedTerm => Strings.ChatRejectedBannedTerm,
+            ChatRejection.TooFast => Strings.ChatRejectedTooFast,
+            ChatRejection.NotFriends => Strings.ChatRejectedNotFriends,
+            ChatRejection.PlayerNotFound => Strings.ChatRejectedPlayerNotFound,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported chat rejection."),
+        };
     }
 
     public static string DescribeMuteStatus(ChatMuteStatus muteStatus, TimeProvider timeProvider)

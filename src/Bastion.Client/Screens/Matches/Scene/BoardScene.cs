@@ -170,15 +170,12 @@ public sealed class BoardScene : IDisposable
 
     private SceneModel GetBoardModel(byte boardSize)
     {
-        switch (boardSize)
+        return boardSize switch
         {
-            case ClassicBoardSize:
-                return _classicBoardModel;
-            case QuickBoardSize:
-                return _quickBoardModel;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(boardSize), boardSize, "Unsupported board size.");
-        }
+            ClassicBoardSize => _classicBoardModel,
+            QuickBoardSize => _quickBoardModel,
+            _ => throw new ArgumentOutOfRangeException(nameof(boardSize), boardSize, "Unsupported board size."),
+        };
     }
 
     private void DrawBoard(SceneModel boardModel, SceneCamera camera)
@@ -246,14 +243,14 @@ public sealed class BoardScene : IDisposable
         }
 
         WallPlacementViewModel wallPlacement = match.WallPlacement;
-        if (wallPlacement.PendingWall is Wall pendingWall)
+        if (wallPlacement.PendingWall is not null)
         {
-            DrawWall(match.BoardSize, pendingWall, Palette.PendingWall);
+            DrawWall(match.BoardSize, wallPlacement.PendingWall, Palette.PendingWall);
         }
 
-        if (wallPlacement.HoveredWall is Wall hoveredWall)
+        if (wallPlacement.HoveredWall is not null)
         {
-            DrawWallGhost(match.BoardSize, hoveredWall, wallPlacement.IsHoveredWallValid);
+            DrawWallGhost(match.BoardSize, wallPlacement.HoveredWall, wallPlacement.IsHoveredWallValid);
         }
     }
 

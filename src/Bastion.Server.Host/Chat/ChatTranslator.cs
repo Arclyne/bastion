@@ -117,22 +117,15 @@ public static class ChatTranslator
 
     private static ChatRejectionReason ToReason(ChatRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case ChatRejection.InvalidMessage:
-                return ChatRejectionReason.InvalidMessage;
-            case ChatRejection.Muted:
-                return ChatRejectionReason.Muted;
-            case ChatRejection.BannedTerm:
-                return ChatRejectionReason.BannedTerm;
-            case ChatRejection.TooFast:
-                return ChatRejectionReason.TooFast;
-            case ChatRejection.NotFriends:
-                return ChatRejectionReason.NotFriends;
-            case ChatRejection.PlayerNotFound:
-                return ChatRejectionReason.PlayerNotFound;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported chat rejection.");
-        }
+            ChatRejection.InvalidMessage => ChatRejectionReason.InvalidMessage,
+            ChatRejection.Muted => ChatRejectionReason.Muted,
+            ChatRejection.BannedTerm => ChatRejectionReason.BannedTerm,
+            ChatRejection.TooFast => ChatRejectionReason.TooFast,
+            ChatRejection.NotFriends => ChatRejectionReason.NotFriends,
+            ChatRejection.PlayerNotFound => ChatRejectionReason.PlayerNotFound,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported chat rejection."),
+        };
     }
 }

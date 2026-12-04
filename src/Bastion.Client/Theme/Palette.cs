@@ -104,18 +104,13 @@ public static class Palette
 
     public static Color GetPawnColor(PawnSymbol symbol)
     {
-        switch (symbol)
+        return symbol switch
         {
-            case PawnSymbol.Blue:
-                return _pawnBlue;
-            case PawnSymbol.Red:
-                return _pawnRed;
-            case PawnSymbol.Green:
-                return _pawnGreen;
-            case PawnSymbol.Yellow:
-                return _pawnYellow;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(symbol), symbol, "Unsupported pawn symbol.");
-        }
+            PawnSymbol.Blue => _pawnBlue,
+            PawnSymbol.Red => _pawnRed,
+            PawnSymbol.Green => _pawnGreen,
+            PawnSymbol.Yellow => _pawnYellow,
+            _ => throw new ArgumentOutOfRangeException(nameof(symbol), symbol, "Unsupported pawn symbol."),
+        };
     }
 }

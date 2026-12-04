@@ -215,32 +215,24 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
 
     private static string DescribeTitleKey(RoomSheetPurpose purpose)
     {
-        switch (purpose)
+        return purpose switch
         {
-            case RoomSheetPurpose.Create:
-                return nameof(Strings.RoomCreateTitle);
-            case RoomSheetPurpose.Edit:
-                return nameof(Strings.RoomEditTitle);
-            case RoomSheetPurpose.Challenge:
-                return nameof(Strings.RoomChallengeTitle);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage);
-        }
+            RoomSheetPurpose.Create => nameof(Strings.RoomCreateTitle),
+            RoomSheetPurpose.Edit => nameof(Strings.RoomEditTitle),
+            RoomSheetPurpose.Challenge => nameof(Strings.RoomChallengeTitle),
+            _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage),
+        };
     }
 
     private static string DescribeConfirmKey(RoomSheetPurpose purpose)
     {
-        switch (purpose)
+        return purpose switch
         {
-            case RoomSheetPurpose.Create:
-                return nameof(Strings.RoomOpen);
-            case RoomSheetPurpose.Edit:
-                return nameof(Strings.RoomSave);
-            case RoomSheetPurpose.Challenge:
-                return nameof(Strings.RoomChallengeSend);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage);
-        }
+            RoomSheetPurpose.Create => nameof(Strings.RoomOpen),
+            RoomSheetPurpose.Edit => nameof(Strings.RoomSave),
+            RoomSheetPurpose.Challenge => nameof(Strings.RoomChallengeSend),
+            _ => throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage),
+        };
     }
 
     private void OpenWithDefaults(RoomSheetPurpose purpose)

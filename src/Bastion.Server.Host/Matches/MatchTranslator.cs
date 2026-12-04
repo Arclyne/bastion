@@ -208,102 +208,75 @@ public static class MatchTranslator
 
     public static MatchEndReason ToContractEndReason(DomainMatchEndReason endReason)
     {
-        switch (endReason)
+        return endReason switch
         {
-            case DomainMatchEndReason.Goal:
-                return MatchEndReason.Goal;
-            case DomainMatchEndReason.Timeout:
-                return MatchEndReason.Timeout;
-            case DomainMatchEndReason.Resignation:
-                return MatchEndReason.Resignation;
-            case DomainMatchEndReason.Draw:
-                return MatchEndReason.Draw;
-            case DomainMatchEndReason.Abandonment:
-                return MatchEndReason.Abandonment;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
-        }
+            DomainMatchEndReason.Goal => MatchEndReason.Goal,
+            DomainMatchEndReason.Timeout => MatchEndReason.Timeout,
+            DomainMatchEndReason.Resignation => MatchEndReason.Resignation,
+            DomainMatchEndReason.Draw => MatchEndReason.Draw,
+            DomainMatchEndReason.Abandonment => MatchEndReason.Abandonment,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason."),
+        };
     }
 
     public static ParticipationResult ToContractResult(DomainParticipationResult result)
     {
-        switch (result)
+        return result switch
         {
-            case DomainParticipationResult.Won:
-                return ParticipationResult.Won;
-            case DomainParticipationResult.Lost:
-                return ParticipationResult.Lost;
-            case DomainParticipationResult.Draw:
-                return ParticipationResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
-        }
+            DomainParticipationResult.Won => ParticipationResult.Won,
+            DomainParticipationResult.Lost => ParticipationResult.Lost,
+            DomainParticipationResult.Draw => ParticipationResult.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result."),
+        };
     }
 
     private static DrawOfferRejectionReason ToContractReason(DomainDrawOfferRejectionReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case DomainDrawOfferRejectionReason.NotTwoPlayers:
-                return DrawOfferRejectionReason.NotTwoPlayers;
-            case DomainDrawOfferRejectionReason.AlreadyOffered:
-                return DrawOfferRejectionReason.AlreadyOffered;
-            case DomainDrawOfferRejectionReason.TooSoon:
-                return DrawOfferRejectionReason.TooSoon;
-            case DomainDrawOfferRejectionReason.None:
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported draw offer rejection.");
-        }
+            DomainDrawOfferRejectionReason.NotTwoPlayers => DrawOfferRejectionReason.NotTwoPlayers,
+            DomainDrawOfferRejectionReason.AlreadyOffered => DrawOfferRejectionReason.AlreadyOffered,
+            DomainDrawOfferRejectionReason.TooSoon => DrawOfferRejectionReason.TooSoon,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported draw offer rejection."),
+        };
     }
 
     private static WallRejectionReason ToContractReason(DomainWallRejectionReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case DomainWallRejectionReason.NoWallsLeft:
-                return WallRejectionReason.NoWallsLeft;
-            case DomainWallRejectionReason.OutOfBoard:
-                return WallRejectionReason.OutOfBoard;
-            case DomainWallRejectionReason.GrooveTaken:
-                return WallRejectionReason.GrooveTaken;
-            case DomainWallRejectionReason.WouldBlockPlayer:
-                return WallRejectionReason.WouldBlockPlayer;
-            case DomainWallRejectionReason.None:
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
-        }
+            DomainWallRejectionReason.NoWallsLeft => WallRejectionReason.NoWallsLeft,
+            DomainWallRejectionReason.OutOfBoard => WallRejectionReason.OutOfBoard,
+            DomainWallRejectionReason.GrooveTaken => WallRejectionReason.GrooveTaken,
+            DomainWallRejectionReason.WouldBlockPlayer => WallRejectionReason.WouldBlockPlayer,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason."),
+        };
     }
 
     private static DomainWallOrientation ToDomainOrientation(WallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case WallOrientation.Horizontal:
-                return DomainWallOrientation.Horizontal;
-            case WallOrientation.Vertical:
-                return DomainWallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            WallOrientation.Horizontal => DomainWallOrientation.Horizontal,
+            WallOrientation.Vertical => DomainWallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     public static WallOrientation ToContractOrientation(DomainWallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case DomainWallOrientation.Horizontal:
-                return WallOrientation.Horizontal;
-            case DomainWallOrientation.Vertical:
-                return WallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            DomainWallOrientation.Horizontal => WallOrientation.Horizontal,
+            DomainWallOrientation.Vertical => WallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     private static MatchStanding ToMatchStanding(PlayerStanding standing)
@@ -316,14 +289,14 @@ public static class MatchTranslator
             FinalElo = standing.FinalElo,
             RemainingWalls = standing.RemainingWalls,
         };
-        if (standing.Result is DomainParticipationResult result)
+        if (standing.Result is not null)
         {
-            matchStanding.Result = ToContractResult(result);
+            matchStanding.Result = ToContractResult(standing.Result.Value);
         }
 
-        if (standing.EndReason is DomainMatchEndReason endReason)
+        if (standing.EndReason is not null)
         {
-            matchStanding.EndReason = ToContractEndReason(endReason);
+            matchStanding.EndReason = ToContractEndReason(standing.EndReason.Value);
         }
 
         return matchStanding;

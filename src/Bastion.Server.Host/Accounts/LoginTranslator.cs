@@ -105,33 +105,24 @@ public static class LoginTranslator
 
     private static RestrictionReason ToReason(AccountRestriction restriction)
     {
-        switch (restriction)
+        return restriction switch
         {
-            case AccountRestriction.Locked:
-                return RestrictionReason.Locked;
-            case AccountRestriction.Pending:
-                return RestrictionReason.Pending;
-            case AccountRestriction.Suspended:
-                return RestrictionReason.Suspended;
-            case AccountRestriction.Banned:
-                return RestrictionReason.Banned;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(restriction), restriction, "Unsupported account restriction.");
-        }
+            AccountRestriction.Locked => RestrictionReason.Locked,
+            AccountRestriction.Pending => RestrictionReason.Pending,
+            AccountRestriction.Suspended => RestrictionReason.Suspended,
+            AccountRestriction.Banned => RestrictionReason.Banned,
+            _ => throw new ArgumentOutOfRangeException(nameof(restriction), restriction, "Unsupported account restriction."),
+        };
     }
 
     private static LoginCodeRejectionReason ToReason(AuthenticatorCodeRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case AuthenticatorCodeRejection.WrongCode:
-                return LoginCodeRejectionReason.WrongCode;
-            case AuthenticatorCodeRejection.AttemptsExhausted:
-                return LoginCodeRejectionReason.AttemptsExhausted;
-            case AuthenticatorCodeRejection.CodeAlreadyUsed:
-                return LoginCodeRejectionReason.CodeAlreadyUsed;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection.");
-        }
+            AuthenticatorCodeRejection.WrongCode => LoginCodeRejectionReason.WrongCode,
+            AuthenticatorCodeRejection.AttemptsExhausted => LoginCodeRejectionReason.AttemptsExhausted,
+            AuthenticatorCodeRejection.CodeAlreadyUsed => LoginCodeRejectionReason.CodeAlreadyUsed,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection."),
+        };
     }
 }

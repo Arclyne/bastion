@@ -47,9 +47,9 @@ public sealed class TestMatchDraw
     {
         Match match = StartFourPlayerMatch();
 
-        DrawOfferRejection rejection = match.FindDrawOfferRejection(FirstAccountId);
+        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(DrawOfferRejectionReason.NotTwoPlayers, rejection.Reason);
+        Assert.Equal(DrawOfferRejectionReason.NotTwoPlayers, rejection?.Reason);
     }
 
     [Fact]
@@ -58,9 +58,9 @@ public sealed class TestMatchDraw
         Match match = StartTwoPlayerMatch();
         match.OfferDraw(FirstAccountId, _offeredAt);
 
-        DrawOfferRejection rejection = match.FindDrawOfferRejection(FirstAccountId);
+        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(DrawOfferRejectionReason.AlreadyOffered, rejection.Reason);
+        Assert.Equal(DrawOfferRejectionReason.AlreadyOffered, rejection?.Reason);
     }
 
     [Fact]
@@ -70,9 +70,9 @@ public sealed class TestMatchDraw
         match.OfferDraw(FirstAccountId, _offeredAt);
         match.RejectDraw(SecondAccountId, _answeredAt);
 
-        DrawOfferRejection rejection = match.FindDrawOfferRejection(FirstAccountId);
+        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, rejection.MovesLeft);
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, rejection?.MovesLeft);
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public sealed class TestMatchDraw
         match.RejectDraw(SecondAccountId, _answeredAt);
         PlayFiveFirstPlayerMoves(match);
 
-        DrawOfferRejection rejection = match.FindDrawOfferRejection(FirstAccountId);
+        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(DrawOfferRejectionReason.None, rejection.Reason);
+        Assert.Null(rejection);
     }
 
     [Fact]

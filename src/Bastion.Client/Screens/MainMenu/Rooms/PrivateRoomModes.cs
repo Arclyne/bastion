@@ -45,31 +45,23 @@ public static class PrivateRoomModes
 
     public static byte GetProposedWalls(PrivateRoomGameMode mode)
     {
-        switch (mode)
+        return mode switch
         {
-            case PrivateRoomGameMode.Classic:
-                return ClassicWalls;
-            case PrivateRoomGameMode.FourPlayers:
-                return FourPlayersWalls;
-            case PrivateRoomGameMode.Quick:
-                return QuickWalls;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage);
-        }
+            PrivateRoomGameMode.Classic => ClassicWalls,
+            PrivateRoomGameMode.FourPlayers => FourPlayersWalls,
+            PrivateRoomGameMode.Quick => QuickWalls,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage),
+        };
     }
 
     public static string GetName(PrivateRoomGameMode mode)
     {
-        switch (mode)
+        return mode switch
         {
-            case PrivateRoomGameMode.Classic:
-                return Strings.RoomClassicName;
-            case PrivateRoomGameMode.FourPlayers:
-                return Strings.RoomFourPlayersName;
-            case PrivateRoomGameMode.Quick:
-                return Strings.RoomQuickName;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage);
-        }
+            PrivateRoomGameMode.Classic => Strings.RoomClassicName,
+            PrivateRoomGameMode.FourPlayers => Strings.RoomFourPlayersName,
+            PrivateRoomGameMode.Quick => Strings.RoomQuickName,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage),
+        };
     }
 }
