@@ -108,10 +108,6 @@ public sealed class LeaderboardViewModel : ViewModel
         private set => Set(value);
     }
 
-    [DependsOn(nameof(HasPage))]
-    [DependsOn(nameof(OwnRow))]
-    public bool IsOwnRowUnqualified => HasPage && !OwnRow.IsQualified;
-
     public string PageText
     {
         get => Get<string>();

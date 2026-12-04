@@ -1188,9 +1188,6 @@
   <data name="LeaderboardAddFriend" xml:space="preserve">
     <value>Add friend</value>
   </data>
-  <data name="LeaderboardFindMatch" xml:space="preserve">
-    <value>Find a match</value>
-  </data>
   <data name="LeaderboardPrevious" xml:space="preserve">
     <value>Previous</value>
   </data>

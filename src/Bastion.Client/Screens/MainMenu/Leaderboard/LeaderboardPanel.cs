@@ -36,20 +36,16 @@ public sealed class LeaderboardPanel : Panel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LeaderboardPanel));
 
     private readonly LeaderboardViewModel _viewModel;
-    private readonly MatchSearchViewModel _matchSearchViewModel;
     private readonly Panel _ownRowPanel;
 
     public LeaderboardPanel(
         LeaderboardViewModel viewModel,
-        MatchSearchViewModel matchSearchViewModel,
         EventHandler handleAddFriendClick)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        ArgumentNullException.ThrowIfNull(matchSearchViewModel);
         ArgumentNullException.ThrowIfNull(handleAddFriendClick);
 
         _viewModel = viewModel;
-        _matchSearchViewModel = matchSearchViewModel;
         _ownRowPanel = new Panel
         {
             Width = ContentWidth,
@@ -261,7 +257,6 @@ public sealed class LeaderboardPanel : Panel
         loadFailureStackPanel.SetBinding(nameof(IsVisible), nameof(LeaderboardViewModel.HasLoadFailed));
         Label connectionLostLabel = CreateConnectionLost();
         Panel pagerPanel = CreatePager();
-        Panel findMatchPanel = CreateFindMatch();
 
         var rankingStackPanel = new StackPanel
         {
@@ -273,7 +268,6 @@ public sealed class LeaderboardPanel : Panel
         rankingStackPanel.AddChild(connectionLostLabel);
         rankingStackPanel.AddChild(pagerPanel);
         rankingStackPanel.AddChild(_ownRowPanel);
-        rankingStackPanel.AddChild(findMatchPanel);
         rankingStackPanel.SetBinding(nameof(IsVisible), nameof(LeaderboardViewModel.IsRankingShown));
         return rankingStackPanel;
     }
@@ -372,24 +366,6 @@ public sealed class LeaderboardPanel : Panel
     private void HandleNextClick(object? sender, EventArgs e)
     {
         _ = RunSafely(_viewModel.GoToNextPage());
-    }
-
-    private Panel CreateFindMatch()
-    {
-        Button findMatchButton = ViewFactory.CreateButton(
-            nameof(Strings.LeaderboardFindMatch),
-            ContentWidth,
-            ButtonHeight);
-        ButtonSkin.CreateAndAttach(findMatchButton, ButtonLookCatalog.Primary);
-        findMatchButton.BindingContext = _matchSearchViewModel;
-        findMatchButton.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
-        findMatchButton.Click += HandleFindMatchClick;
-        return ViewFactory.CreateToggledContainer(findMatchButton, nameof(LeaderboardViewModel.IsOwnRowUnqualified));
-    }
-
-    private void HandleFindMatchClick(object? sender, EventArgs e)
-    {
-        _ = RunSafely(_matchSearchViewModel.StartSearch());
     }
 
     private StackPanel CreateSearchResults()

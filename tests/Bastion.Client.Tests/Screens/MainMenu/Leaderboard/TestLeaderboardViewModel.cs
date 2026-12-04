@@ -334,28 +334,6 @@ public sealed class TestLeaderboardViewModel
     }
 
     [Fact]
-    public async Task Open_UnqualifiedOwnEntry_ShowsOwnRowUnqualified()
-    {
-        RankingEntry ownEntry = RankingEntrySampleFactory.CreateUnqualified(OwnNickname, TwoMatchesPlayed);
-        RankingEntry[] noEntries = [];
-        GivePage(noEntries, ownEntry, OnePage);
-
-        await _viewModel.Open();
-
-        Assert.True(_viewModel.IsOwnRowUnqualified);
-    }
-
-    [Fact]
-    public async Task Open_QualifiedOwnEntry_IsNotOwnRowUnqualified()
-    {
-        GiveFirstOfThreePages();
-
-        await _viewModel.Open();
-
-        Assert.False(_viewModel.IsOwnRowUnqualified);
-    }
-
-    [Fact]
     public async Task Open_ServerError_ShowsLoadFailure()
     {
         _leaderboardClient.PageFailure = new ServerErrorException();
