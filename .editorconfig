@@ -169,6 +169,9 @@ dotnet_diagnostic.IDE0019.severity = warning
 dotnet_diagnostic.IDE0020.severity = warning
 dotnet_diagnostic.IDE0038.severity = warning
 
+# 5.1.1 A lambda passed as an argument is stored first in a named Func/Action variable, not a local function
+resharper_convert_to_local_function_highlighting = none
+
 # 5.2.1 Method group instead of a forwarding lambda (IDE0200)
 csharp_style_prefer_method_group_conversion = true:warning
 dotnet_diagnostic.IDE0200.severity = warning
