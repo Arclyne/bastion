@@ -11,14 +11,16 @@ public sealed class CountBadge : Panel
 {
     private const float Size = 22;
 
-    public CountBadge(string countProperty)
+    public CountBadge(string countProperty, string visibilityProperty)
     {
         ArgumentNullException.ThrowIfNull(countProperty);
+        ArgumentNullException.ThrowIfNull(visibilityProperty);
 
         Width = Size;
         WidthUnits = DimensionUnitType.Absolute;
         Height = Size;
         HeightUnits = DimensionUnitType.Absolute;
+        SetBinding(nameof(IsVisible), visibilityProperty);
         RectangleRuntime circle = ShapeFactory.CreateCircle(Palette.IdentityAccent, Size);
         Label countLabel = CreateCount(countProperty);
         ShapeFactory.InsertBehindContent(Visual, circle);

@@ -97,9 +97,10 @@ public sealed class ConversationRowView : Panel
 
     private static Panel CreateBadge()
     {
-        var countBadge = new CountBadge(nameof(ConversationRowViewModel.UnreadText));
+        var countBadge = new CountBadge(
+            nameof(ConversationRowViewModel.UnreadText),
+            nameof(ConversationRowViewModel.HasUnread));
         ViewFactory.CenterVertically(countBadge);
-        countBadge.SetBinding(nameof(IsVisible), nameof(ConversationRowViewModel.HasUnread));
         return countBadge;
     }
 }
