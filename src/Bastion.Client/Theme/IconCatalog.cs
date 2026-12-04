@@ -10,14 +10,15 @@ public static class IconCatalog
     private const string IconsDirectory = "Icons";
     private const string LostConnectionFileName = "lost_connection.png";
     private const string RejoinFileName = "rejoin.png";
+    private const string IconsNotLoadedMessage = "The icons were not loaded.";
 
     private static Texture2D? _lostConnection;
     private static Texture2D? _rejoin;
 
     public static Texture2D LostConnection =>
-        _lostConnection ?? throw new InvalidOperationException("The icons were not loaded.");
+        _lostConnection ?? throw new InvalidOperationException(IconsNotLoadedMessage);
 
-    public static Texture2D Rejoin => _rejoin ?? throw new InvalidOperationException("The icons were not loaded.");
+    public static Texture2D Rejoin => _rejoin ?? throw new InvalidOperationException(IconsNotLoadedMessage);
 
     public static void Initialize(Game game)
     {

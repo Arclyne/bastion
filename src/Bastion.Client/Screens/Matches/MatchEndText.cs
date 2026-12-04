@@ -14,6 +14,7 @@ public static class MatchEndText
     private const int OneWall = 1;
     private const int FourPlayerCount = 4;
     private const string NoPlacement = "-";
+    private const string UnsupportedEndReasonMessage = "Unsupported match end reason.";
 
     public static string DescribeTitle(PlayerStanding ownStanding, int playerCount)
     {
@@ -54,7 +55,7 @@ public static class MatchEndText
             case EndedMatchReason.Abandonment:
                 return Strings.MatchEndOwnAbandonment;
             default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
+                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage);
         }
     }
 
@@ -158,7 +159,7 @@ public static class MatchEndText
             case EndedMatchReason.Abandonment:
                 return Strings.MatchEndRivalAbandonmentFormat;
             default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
+                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage);
         }
     }
 

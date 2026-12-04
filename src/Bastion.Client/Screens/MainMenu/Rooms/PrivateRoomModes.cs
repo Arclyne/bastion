@@ -14,6 +14,7 @@ public static class PrivateRoomModes
     private const byte ClassicWalls = 10;
     private const byte FourPlayersWalls = 5;
     private const byte QuickWalls = 6;
+    private const string UnsupportedModeMessage = "Unsupported room game mode.";
 
     public static IReadOnlyList<PrivateRoomGameMode> All { get; } =
     [
@@ -53,7 +54,7 @@ public static class PrivateRoomModes
             case PrivateRoomGameMode.Quick:
                 return QuickWalls;
             default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported room game mode.");
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage);
         }
     }
 
@@ -68,7 +69,7 @@ public static class PrivateRoomModes
             case PrivateRoomGameMode.Quick:
                 return Strings.RoomQuickName;
             default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported room game mode.");
+                throw new ArgumentOutOfRangeException(nameof(mode), mode, UnsupportedModeMessage);
         }
     }
 }
