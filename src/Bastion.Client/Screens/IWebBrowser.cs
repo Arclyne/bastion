@@ -1,8 +1,8 @@
-using System;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Client.Screens;
 
 public interface IWebBrowser
 {
-    void Open(Uri address);
+    void Open(SocialProfileLink profileLink);
 }

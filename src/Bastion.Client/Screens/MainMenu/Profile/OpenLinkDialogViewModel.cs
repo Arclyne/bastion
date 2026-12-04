@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
 using Bastion.Client.Localization;
+using Bastion.Domain.Common;
+using Bastion.Domain.Profiles;
 using Gum.Mvvm;
 using log4net;
 
@@ -12,11 +14,14 @@ public sealed class OpenLinkDialogViewModel : ViewModel
 
     private readonly IWebBrowser _webBrowser;
 
+    private Lookup<SocialProfileLink> _profileLink;
+
     public OpenLinkDialogViewModel(IWebBrowser webBrowser)
     {
         ArgumentNullException.ThrowIfNull(webBrowser);
 
         _webBrowser = webBrowser;
+        _profileLink = Lookup.Missing<SocialProfileLink>(string.Empty);
         Address = string.Empty;
         ErrorText = string.Empty;
     }
@@ -46,21 +51,27 @@ public sealed class OpenLinkDialogViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(linkChip);
 
-        if (!linkChip.CanOpen)
+        if (!linkChip.ProfileLink.IsFound)
         {
             return;
         }
 
-        Address = linkChip.Address;
+        _profileLink = linkChip.ProfileLink;
+        Address = _profileLink.GetValue().Address;
         ErrorText = string.Empty;
         IsOpen = true;
     }
 
     public void Confirm()
     {
+        if (!_profileLink.IsFound)
+        {
+            return;
+        }
+
         try
         {
-            _webBrowser.Open(new Uri(Address, UriKind.Absolute));
+            _webBrowser.Open(_profileLink.GetValue());
             IsOpen = false;
         }
         catch (Win32Exception ex)

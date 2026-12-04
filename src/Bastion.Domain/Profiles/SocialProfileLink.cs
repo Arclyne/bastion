@@ -4,7 +4,7 @@ namespace Bastion.Domain.Profiles;
 
 public sealed record SocialProfileLink
 {
-    public SocialProfileLink(SocialNetwork network, string accountName, string address)
+    internal SocialProfileLink(SocialNetwork network, string accountName, string address)
     {
         ArgumentNullException.ThrowIfNull(accountName);
         ArgumentNullException.ThrowIfNull(address);

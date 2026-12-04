@@ -14,7 +14,7 @@ public sealed class LinkChipViewModel : ViewModel
     public LinkChipViewModel()
     {
         Text = string.Empty;
-        Address = string.Empty;
+        ProfileLink = Lookup.Missing<SocialProfileLink>(string.Empty);
     }
 
     public bool IsShown
@@ -29,11 +29,7 @@ public sealed class LinkChipViewModel : ViewModel
         private set => Set(value);
     }
 
-    public string Address
-    {
-        get => Get<string>();
-        private set => Set(value);
-    }
+    public Lookup<SocialProfileLink> ProfileLink { get; private set; }
 
     public SocialNetwork Network
     {
@@ -51,17 +47,16 @@ public sealed class LinkChipViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        Address = link;
         IsShown = true;
-        Lookup<SocialProfileLink> profileLink = SocialNetworkCatalog.ReadProfileLink(link);
-        if (!profileLink.IsFound)
+        ProfileLink = SocialNetworkCatalog.ReadProfileLink(link);
+        if (!ProfileLink.IsFound)
         {
             Text = DescribeUnlistedLink(link);
             CanOpen = false;
             return;
         }
 
-        ShowProfileLink(profileLink.GetValue());
+        ShowProfileLink(ProfileLink.GetValue());
     }
 
     public void Hide()
@@ -69,13 +64,12 @@ public sealed class LinkChipViewModel : ViewModel
         IsShown = false;
         CanOpen = false;
         Text = string.Empty;
-        Address = string.Empty;
+        ProfileLink = Lookup.Missing<SocialProfileLink>(string.Empty);
     }
 
     private void ShowProfileLink(SocialProfileLink profileLink)
     {
         Network = profileLink.Network;
-        Address = profileLink.Address;
         string shownName = profileLink.HasAccountName ? profileLink.AccountName : profileLink.Network.ToString();
         Text = CutToChipLength(shownName);
         CanOpen = true;

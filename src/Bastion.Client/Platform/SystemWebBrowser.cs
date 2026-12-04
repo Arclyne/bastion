@@ -1,21 +1,17 @@
 using System;
 using System.Diagnostics;
 using Bastion.Client.Screens;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Client.Platform;
 
 public sealed class SystemWebBrowser : IWebBrowser
 {
-    public void Open(Uri address)
+    public void Open(SocialProfileLink profileLink)
     {
-        ArgumentNullException.ThrowIfNull(address);
+        ArgumentNullException.ThrowIfNull(profileLink);
 
-        if (!address.IsAbsoluteUri || address.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new ArgumentException("Only secure web addresses are opened in the browser.", nameof(address));
-        }
-
-        var startInfo = new ProcessStartInfo(address.AbsoluteUri)
+        var startInfo = new ProcessStartInfo(profileLink.Address)
         {
             UseShellExecute = true,
         };
