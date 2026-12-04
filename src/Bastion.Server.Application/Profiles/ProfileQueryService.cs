@@ -43,7 +43,7 @@ public sealed class ProfileQueryService : IProfileQueryService
         bool isGuest = shownAccount.AccountType == AccountType.Guest;
         var owner = new ProfileOwner(shownAccount.Nickname, shownAccount.IconId, isGuest)
         {
-            PhotoId = ProfilePhotoReader.ReadPhotoId(shownAccount),
+            PhotoId = shownAccount.PhotoId,
             FriendCode = shownAccount.FriendCode,
         };
         ProfileShowcase showcase = ReadShowcase(shownAccount.AccountId, isGuest);
