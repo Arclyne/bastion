@@ -17,13 +17,13 @@ public sealed class FakeMatchMoveNotifier : IMatchMoveNotifier
 
     public void NotifyPawnMoved(int matchId, IReadOnlyCollection<int> recipientAccountIds, PawnMoveNotice notice)
     {
-        var notifiedPawnMove = new NotifiedPawnMove(matchId, recipientAccountIds, notice);
+        var notifiedPawnMove = new NotifiedPawnMove(recipientAccountIds, notice);
         NotifiedPawnMoves.Add(notifiedPawnMove);
     }
 
     public void NotifyWallPlaced(int matchId, IReadOnlyCollection<int> recipientAccountIds, WallPlacementNotice notice)
     {
-        var notifiedWallPlacement = new NotifiedWallPlacement(matchId, recipientAccountIds, notice);
+        var notifiedWallPlacement = new NotifiedWallPlacement(recipientAccountIds, notice);
         NotifiedWallPlacements.Add(notifiedWallPlacement);
     }
 }

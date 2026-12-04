@@ -94,7 +94,7 @@ public static class LeaderboardContractTranslator
 
         IReadOnlyList<RankingEntry> entries = ToRankingEntries(page.Entries);
         RankingEntry ownEntry = ToRankingEntry(leaderboardOwnEntry);
-        var paging = new RankingPaging(page.PageIndex, page.PageCount, page.QualifiedPlayerCount);
+        var paging = new RankingPaging(page.PageIndex, page.PageCount);
         return new RankingPage(entries, paging, ownEntry);
     }
 

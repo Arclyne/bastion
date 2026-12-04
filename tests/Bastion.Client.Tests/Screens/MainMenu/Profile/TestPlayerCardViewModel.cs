@@ -29,7 +29,6 @@ public sealed class TestPlayerCardViewModel
     private const short QuickElo = 1000;
     private const int PlayedMatches = 3;
     private const int WonMatches = 2;
-    private const int LostMatches = 1;
     private const int RoundedWinPercentage = 67;
     private const int NoMatches = 0;
     private const int ClassicTile = 0;
@@ -174,7 +173,7 @@ public sealed class TestPlayerCardViewModel
     {
         _profiles.ProfileFailure = new InvalidSessionException();
         bool isSessionEnded = false;
-        _viewModel.SessionEnded += (sender, e) => isSessionEnded = true;
+        _viewModel.SessionEnded += (_, _) => isSessionEnded = true;
 
         await _viewModel.Open();
 
@@ -334,8 +333,8 @@ public sealed class TestPlayerCardViewModel
     private void GiveRegisteredProfile()
     {
         var owner = new ProfileOwner(Nickname, ChosenIconId, isGuest: false);
-        var classicMatches = new MatchTally(PlayedMatches, WonMatches, LostMatches);
-        var quickMatches = new MatchTally(NoMatches, NoMatches, NoMatches);
+        var classicMatches = new MatchTally(PlayedMatches, WonMatches);
+        var quickMatches = new MatchTally(NoMatches, NoMatches);
         ModeRecord[] modeRecords =
         [
             new(RankingGameMode.Classic, ClassicElo, classicMatches),

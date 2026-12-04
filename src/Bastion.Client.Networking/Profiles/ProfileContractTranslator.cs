@@ -110,7 +110,7 @@ public static class ProfileContractTranslator
     private static ModeRecord ToModeRecord(ProfileModeRecord entry)
     {
         var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
-        var matches = new MatchTally(entry.MatchesPlayed, entry.MatchesWon, entry.MatchesLost);
+        var matches = new MatchTally(entry.MatchesPlayed, entry.MatchesWon);
         return new ModeRecord(gameMode, entry.EloRating, matches);
     }
 

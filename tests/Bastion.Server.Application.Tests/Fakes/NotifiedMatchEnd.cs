@@ -3,4 +3,4 @@ using Bastion.Server.Application.Matches;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 
-public sealed record NotifiedMatchEnd(int MatchId, IReadOnlyCollection<int> RecipientAccountIds, MatchEndNotice Notice);
+public sealed record NotifiedMatchEnd(IReadOnlyCollection<int> RecipientAccountIds, MatchEndNotice Notice);

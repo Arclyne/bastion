@@ -20,13 +20,13 @@ public sealed class FakeMatchEndNotifier : IMatchEndNotifier
         IReadOnlyCollection<int> recipientAccountIds,
         ParticipationEndNotice notice)
     {
-        var notifiedEnd = new NotifiedParticipationEnd(matchId, recipientAccountIds, notice);
+        var notifiedEnd = new NotifiedParticipationEnd(recipientAccountIds, notice);
         NotifiedParticipationEnds.Add(notifiedEnd);
     }
 
     public void NotifyMatchEnded(int matchId, IReadOnlyCollection<int> recipientAccountIds, MatchEndNotice notice)
     {
-        var notifiedEnd = new NotifiedMatchEnd(matchId, recipientAccountIds, notice);
+        var notifiedEnd = new NotifiedMatchEnd(recipientAccountIds, notice);
         NotifiedMatchEnds.Add(notifiedEnd);
     }
 }
