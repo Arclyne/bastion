@@ -736,13 +736,13 @@ public sealed class RegistrationViewModel : ViewModel
 
     private RegistrationStep FindNextStep()
     {
-        if (!_isChangingFromReview)
+        if (_isChangingFromReview)
         {
-            RegistrationStep nextStep = CurrentStep + 1;
-            return nextStep;
+            return FindFirstInvalidStep();
         }
 
-        return FindFirstInvalidStep();
+        RegistrationStep nextStep = CurrentStep + 1;
+        return nextStep;
     }
 
     private RegistrationStep FindFirstInvalidStep()
