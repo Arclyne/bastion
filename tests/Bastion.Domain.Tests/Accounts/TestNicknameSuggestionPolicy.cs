@@ -18,7 +18,7 @@ public sealed class TestNicknameSuggestionPolicy
     {
         IReadOnlyList<string> candidates = NicknameSuggestionPolicy.ListCandidates(nickname);
 
-        string firstCandidate = candidates.First();
+        string firstCandidate = candidates[0];
         Assert.Equal(expectedFirstCandidate, firstCandidate);
     }
 
