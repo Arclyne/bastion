@@ -119,11 +119,11 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
 
     private byte[] EncodePng(byte[] squareRgba)
     {
-        int side = ProfilePhotoPolicy.SidePixels;
-        using var square = new Texture2D(_graphicsDevice, side, side);
+        const int Side = ProfilePhotoPolicy.SidePixels;
+        using var square = new Texture2D(_graphicsDevice, Side, Side);
         square.SetData(squareRgba);
         using var pngStream = new MemoryStream();
-        square.SaveAsPng(pngStream, side, side);
+        square.SaveAsPng(pngStream, Side, Side);
         return pngStream.ToArray();
     }
 }

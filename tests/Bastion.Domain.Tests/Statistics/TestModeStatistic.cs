@@ -73,8 +73,8 @@ public sealed class TestModeStatistic
 
         statistic.RecordMatch(ParticipationResult.Lost, EloChange, _endedAt);
 
-        int expectedElo = ModeStatistic.DefaultEloRating + EloChange;
-        Assert.Equal(expectedElo, statistic.EloRating);
+        const int ExpectedElo = ModeStatistic.DefaultEloRating + EloChange;
+        Assert.Equal(ExpectedElo, statistic.EloRating);
     }
 
     [Fact]
@@ -85,8 +85,8 @@ public sealed class TestModeStatistic
         statistic.RecordMatch(ParticipationResult.Lost, LaterEloChange, _endedAt);
         statistic.RecordMatch(ParticipationResult.Won, EloChange, _endedAt);
 
-        int expectedElo = ModeStatistic.DefaultEloRating + LaterEloChange + EloChange;
-        Assert.Equal(expectedElo, statistic.EloRating);
+        const int ExpectedElo = ModeStatistic.DefaultEloRating + LaterEloChange + EloChange;
+        Assert.Equal(ExpectedElo, statistic.EloRating);
     }
 
     [Fact]

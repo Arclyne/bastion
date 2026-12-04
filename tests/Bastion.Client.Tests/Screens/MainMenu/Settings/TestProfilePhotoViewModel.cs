@@ -63,11 +63,11 @@ public sealed class TestProfilePhotoViewModel
     public void UsePhotoFile_TooLarge_NamesTheLimit()
     {
         _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.TooLarge);
-        long limitMegabytes = PreparedPhoto.MaximumSourceByteCount / BytesPerMegabyte;
+        const long LimitMegabytes = PreparedPhoto.MaximumSourceByteCount / BytesPerMegabyte;
 
         _photo.UsePhotoFile(PhotoFilePath);
 
-        string limitText = limitMegabytes.ToString(CultureInfo.CurrentCulture);
+        string limitText = LimitMegabytes.ToString(CultureInfo.CurrentCulture);
         Assert.Contains(limitText, _photo.ErrorText, StringComparison.Ordinal);
     }
 

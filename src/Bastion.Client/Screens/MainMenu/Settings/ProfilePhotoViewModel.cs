@@ -189,11 +189,11 @@ public sealed class ProfilePhotoViewModel : ViewModel
             case PhotoDefect.UnsupportedFile:
                 return Strings.ProfileEditPhotoUnsupported;
             case PhotoDefect.TooLarge:
-                long maximumMegabytes = PreparedPhoto.MaximumSourceByteCount / BytesPerMegabyte;
+                const long MaximumMegabytes = PreparedPhoto.MaximumSourceByteCount / BytesPerMegabyte;
                 return string.Format(
                     CultureInfo.CurrentCulture,
                     Strings.ProfileEditPhotoTooLargeFormat,
-                    maximumMegabytes);
+                    MaximumMegabytes);
             case PhotoDefect.Unreadable:
                 return Strings.ProfileEditPhotoUnreadable;
             case PhotoDefect.None:

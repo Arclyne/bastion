@@ -43,11 +43,11 @@ public sealed class TestPhotoSquareSampler
     public void SampleRoundSquare_Center_KeepsTheSourceColor()
     {
         SourcePixels source = CreateSolid(Side, Side, JpegOrientationReader.UprightOrientation);
-        int centerIndex = ((Side / 2 * Side) + (Side / 2)) * PhotoSquareSampler.ChannelCount;
+        const int CenterIndex = ((Side / 2 * Side) + (Side / 2)) * PhotoSquareSampler.ChannelCount;
 
         byte[] output = PhotoSquareSampler.SampleRoundSquare(source, Side);
 
-        Assert.Equal(Red, output[centerIndex + RedChannel]);
+        Assert.Equal(Red, output[CenterIndex + RedChannel]);
     }
 
     [Fact]

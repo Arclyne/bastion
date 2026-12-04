@@ -42,8 +42,8 @@ public sealed class TestChatPolicy
     [Fact]
     public void IsValidMessage_AboveMaximumLength_ReturnsFalse()
     {
-        int tooLongLength = ChatPolicy.MaximumMessageLength + 1;
-        string text = new(FillerCharacter, tooLongLength);
+        const int TooLongLength = ChatPolicy.MaximumMessageLength + 1;
+        string text = new(FillerCharacter, TooLongLength);
 
         bool isValidMessage = ChatPolicy.IsValidMessage(text);
 

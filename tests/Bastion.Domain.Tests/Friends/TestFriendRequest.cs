@@ -26,8 +26,8 @@ public sealed class TestFriendRequest
     public void IsExpiredAt_TwentyNineDaysLater_ReturnsFalse()
     {
         FriendRequest request = CreateRequest();
-        int daysBeforeExpiry = FriendshipPolicy.RequestLifetimeDays - 1;
-        DateTime dayBeforeExpiry = _requestedAt.AddDays(daysBeforeExpiry);
+        const int DaysBeforeExpiry = FriendshipPolicy.RequestLifetimeDays - 1;
+        DateTime dayBeforeExpiry = _requestedAt.AddDays(DaysBeforeExpiry);
 
         bool isExpired = request.IsExpiredAt(dayBeforeExpiry);
 
