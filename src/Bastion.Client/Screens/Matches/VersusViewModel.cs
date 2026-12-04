@@ -21,8 +21,8 @@ public sealed class VersusViewModel : ViewModel, IDisposable
 
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _countdownTimer;
-    private bool _isCountingDown;
-    private int _secondsLeft;
+    private bool _isCountingDown = true;
+    private int _secondsLeft = CountdownSeconds;
 
     public VersusViewModel(JoinedMatch joinedMatch, TimeProvider timeProvider)
     {
@@ -40,9 +40,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
         int seatCount = joinedMatch.FoundMatch.Participants.Count;
         IsFreeForAll = Rivals.Count > OneRival;
         ModeText = DescribeMode(seatCount, format, IsFreeForAll);
-        _secondsLeft = CountdownSeconds;
         CountdownText = FormatCountdown(_secondsLeft);
-        _isCountingDown = true;
         _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
     }
 

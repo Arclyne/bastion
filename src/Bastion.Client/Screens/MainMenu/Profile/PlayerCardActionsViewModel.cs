@@ -18,7 +18,7 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly IFriendClient _friends;
-    private string _friendCode;
+    private string _friendCode = string.Empty;
 
     public PlayerCardActionsViewModel(LoggedInSession session, IFriendClient friends)
     {
@@ -27,7 +27,6 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
         _session = session;
         _friends = friends;
-        _friendCode = string.Empty;
         Nickname = string.Empty;
         ErrorText = string.Empty;
         Relationship = FriendRelationship.OwnAccount;

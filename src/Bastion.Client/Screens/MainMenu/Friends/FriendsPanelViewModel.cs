@@ -29,8 +29,8 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     private readonly INotificationClient _notifications;
     private readonly IClipboard _clipboard;
     private readonly SynchronizationContext? _uiContext;
-    private readonly List<FriendRowViewModel> _allRows;
-    private string _formattedFriendCode;
+    private readonly List<FriendRowViewModel> _allRows = [];
+    private string _formattedFriendCode = string.Empty;
 
     public FriendsPanelViewModel(
         LoggedInSession session,
@@ -54,8 +54,6 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         _notifications = notifications;
         _clipboard = clipboard;
         _uiContext = SynchronizationContext.Current;
-        _allRows = [];
-        _formattedFriendCode = string.Empty;
         AddFriend = new AddFriendViewModel(session, friends);
         Actions = new FriendActionsViewModel(session, friends);
         Requests = new FriendRequestsViewModel(session, friends, timeProvider);

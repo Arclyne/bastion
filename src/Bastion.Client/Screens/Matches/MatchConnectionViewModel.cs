@@ -39,7 +39,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly IMatchClient _matches;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
-    private readonly Dictionary<byte, DateTimeOffset> _awaySinceByTurnOrder;
+    private readonly Dictionary<byte, DateTimeOffset> _awaySinceByTurnOrder = [];
     private readonly byte _ownTurnOrder;
     private readonly ITimer _retryTimer;
     private readonly ITimer _rivalTimer;
@@ -47,7 +47,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private int _attemptNumber;
     private bool _wasOwnAway;
     private bool _isClosed;
-    private DateTimeOffset _lastReconnectedAt;
+    private DateTimeOffset _lastReconnectedAt = DateTimeOffset.MinValue;
 
     public MatchConnectionViewModel(
         JoinedMatch joinedMatch,
@@ -71,9 +71,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _rivalTimer = timeProvider.CreateTimer(HandleRivalTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
-        _awaySinceByTurnOrder = [];
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
-        _lastReconnectedAt = DateTimeOffset.MinValue;
         RivalTitleText = string.Empty;
         RivalDetailText = string.Empty;
         CountdownText = string.Empty;

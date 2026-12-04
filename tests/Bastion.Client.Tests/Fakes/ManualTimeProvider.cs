@@ -8,12 +8,11 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class ManualTimeProvider : TimeProvider
 {
-    private readonly List<ManualTimer> _timers;
+    private readonly List<ManualTimer> _timers = [];
     private DateTimeOffset _utcNow;
 
     public ManualTimeProvider(DateTimeOffset utcNow)
     {
-        _timers = [];
         _utcNow = utcNow;
     }
 

@@ -7,12 +7,7 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeSanctionRepository : ISanctionRepository
 {
-    private readonly List<Sanction> _sanctions;
-
-    public FakeSanctionRepository()
-    {
-        _sanctions = [];
-    }
+    private readonly List<Sanction> _sanctions = [];
 
     public void AddSanction(Sanction sanction)
     {

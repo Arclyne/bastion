@@ -15,15 +15,13 @@ public sealed class RoomCodeBoxes : StackPanel
     private const float HeightPerWidth = 1.2f;
     private const int NoBox = -1;
 
-    private readonly List<Label> _letterLabels;
-    private readonly List<RectangleRuntime> _boxes;
+    private readonly List<Label> _letterLabels = [];
+    private readonly List<RectangleRuntime> _boxes = [];
 
     public RoomCodeBoxes(float boxSize, TextStyle letterStyle, float spacing)
     {
         ArgumentNullException.ThrowIfNull(letterStyle);
 
-        _letterLabels = [];
-        _boxes = [];
         Orientation = Orientation.Horizontal;
         Spacing = spacing;
         for (int boxIndex = 0; boxIndex < RoomPolicy.CodeLength; boxIndex++)

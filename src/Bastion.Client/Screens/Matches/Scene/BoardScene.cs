@@ -37,7 +37,7 @@ public sealed class BoardScene : IDisposable
     private readonly SceneModel _pawnModel;
     private readonly BasicEffect _highlightEffect;
     private readonly BasicEffect _wallEffect;
-    private readonly Dictionary<string, Color> _goalColorsByMeshName;
+    private readonly Dictionary<string, Color> _goalColorsByMeshName = [];
     private MatchViewModel? _preparedMatch;
     private int _preparedPawnCount;
 
@@ -47,7 +47,6 @@ public sealed class BoardScene : IDisposable
         ArgumentNullException.ThrowIfNull(content);
 
         _graphicsDevice = graphicsDevice;
-        _goalColorsByMeshName = [];
         _classicBoardModel = LoadSceneModel(content, ClassicBoardAssetName);
         _quickBoardModel = LoadSceneModel(content, QuickBoardAssetName);
         _pawnModel = LoadSceneModel(content, PawnAssetName);

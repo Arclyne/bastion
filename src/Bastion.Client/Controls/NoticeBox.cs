@@ -23,7 +23,7 @@ public sealed class NoticeBox : Panel
     private readonly RectangleRuntime _surface;
     private readonly Label _titleLabel;
     private readonly Label _messageLabel;
-    private NoticeTone _tone;
+    private NoticeTone _tone = NoticeTone.None;
 
     public NoticeBox(float width)
     {
@@ -48,7 +48,6 @@ public sealed class NoticeBox : Panel
         _surface = ShapeFactory.CreateRounded(Palette.Card, Radius);
         _surface.StrokeWidth = BorderWidth;
         ShapeFactory.InsertBehindContent(Visual, _surface);
-        _tone = NoticeTone.None;
         ShowTone(_tone);
         ShowTitle(string.Empty);
     }

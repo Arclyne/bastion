@@ -9,14 +9,13 @@ namespace Bastion.Client.Screens.Matches;
 public sealed class WallPlacementViewModel : ViewModel, IDisposable
 {
     private readonly MatchPlayViewModel _matchPlayViewModel;
-    private WallOrientation _orientation;
+    private WallOrientation _orientation = WallOrientation.Horizontal;
 
     public WallPlacementViewModel(MatchPlayViewModel matchPlayViewModel)
     {
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
 
         _matchPlayViewModel = matchPlayViewModel;
-        _orientation = WallOrientation.Horizontal;
         HintText = string.Empty;
         CanStart = matchPlayViewModel.CanPlaceWall();
         _matchPlayViewModel.StateChanged += HandleMatchPlayStateChanged;

@@ -7,11 +7,10 @@ namespace Bastion.Client.Screens;
 
 public abstract class ScreenView : Panel
 {
-    private readonly List<ModalLayer> _dialogs;
+    private readonly List<ModalLayer> _dialogs = [];
 
     protected ScreenView()
     {
-        _dialogs = [];
         Dock(Gum.Wireframe.Dock.Fill);
     }
 

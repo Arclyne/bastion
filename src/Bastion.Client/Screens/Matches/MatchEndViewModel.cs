@@ -19,7 +19,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
     private readonly byte _ownTurnOrder;
-    private List<MatchEndRow> _rows;
+    private List<MatchEndRow> _rows = [];
     private MatchConnectionViewModel? _connection;
 
     public MatchEndViewModel(JoinedMatch joinedMatch, MatchPlayViewModel matchPlayViewModel)
@@ -31,7 +31,6 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         _matchPlay = matchPlayViewModel;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         CanSearchAgain = !joinedMatch.Session.IsGuest;
-        _rows = [];
         KindText = string.Empty;
         TitleText = string.Empty;
         ReasonText = string.Empty;

@@ -9,9 +9,9 @@ public sealed class WaitingRoom
 {
     private const int FirstSeatIndex = 0;
 
-    private readonly List<RoomMember> _members;
-    private readonly HashSet<int> _kickedAccountIds;
-    private readonly List<RoomInvitation> _invitations;
+    private readonly List<RoomMember> _members = [];
+    private readonly HashSet<int> _kickedAccountIds = [];
+    private readonly List<RoomInvitation> _invitations = [];
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
     {
@@ -19,9 +19,6 @@ public sealed class WaitingRoom
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(host);
 
-        _members = [];
-        _kickedAccountIds = [];
-        _invitations = [];
         Identity = identity;
         Settings = settings;
         HostAccountId = host.AccountId;

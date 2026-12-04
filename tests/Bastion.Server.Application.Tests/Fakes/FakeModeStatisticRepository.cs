@@ -9,11 +9,10 @@ public sealed class FakeModeStatisticRepository : IModeStatisticRepository
 {
     private const byte NoGameModeId = 0;
 
-    private readonly List<ModeStatistic> _qualifiedStatistics;
+    private readonly List<ModeStatistic> _qualifiedStatistics = [];
 
     public FakeModeStatisticRepository()
     {
-        _qualifiedStatistics = [];
         ModeStatistics = [];
         LastCountedFilter = RankingFilter.CreateGlobal(NoGameModeId);
     }

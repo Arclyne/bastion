@@ -27,7 +27,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     private readonly IRoomInvitationClient _invitations;
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
-    private readonly List<ReceivedInvitation> _pendingInvitations;
+    private readonly List<ReceivedInvitation> _pendingInvitations = [];
     private readonly ITimer _tickTimer;
     private DateTimeOffset _goneNoticeEndsAt;
 
@@ -45,7 +45,6 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _timeProvider = timeProvider;
         _tickTimer = timeProvider.CreateTimer(HandleTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
-        _pendingInvitations = [];
         TitleText = string.Empty;
         DetailText = string.Empty;
         ErrorText = string.Empty;

@@ -11,20 +11,16 @@ public sealed class RoomRegistry : IRoomRegistry
 {
     private const int NoInvitations = 0;
 
-    private readonly Lock _roomsLock;
-    private readonly Dictionary<string, WaitingRoom> _roomsByCode;
-    private readonly Dictionary<int, WaitingRoom> _roomsByAccountId;
-    private readonly Dictionary<int, FailedCodeAttemptHistory> _attemptHistoriesByAccountId;
+    private readonly Lock _roomsLock = new();
+    private readonly Dictionary<string, WaitingRoom> _roomsByCode = [];
+    private readonly Dictionary<int, WaitingRoom> _roomsByAccountId = [];
+    private readonly Dictionary<int, FailedCodeAttemptHistory> _attemptHistoriesByAccountId = [];
     private readonly IRoomCodeGenerator _codeGenerator;
 
     public RoomRegistry(IRoomCodeGenerator codeGenerator)
     {
         ArgumentNullException.ThrowIfNull(codeGenerator);
 
-        _roomsLock = new Lock();
-        _roomsByCode = [];
-        _roomsByAccountId = [];
-        _attemptHistoriesByAccountId = [];
         _codeGenerator = codeGenerator;
     }
 
