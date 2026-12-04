@@ -104,7 +104,7 @@ public sealed class ProfileEditService : IProfileEditService
     private static IReadOnlyList<int> ListRejectedPositions(IReadOnlyList<string> links)
     {
         IEnumerable<int> rejectedPositions = Enumerable.Range(FirstLinkIndex, links.Count)
-            .Where(index => ProfilePolicy.FindLinkDefect(links[index]) != LinkDefect.None)
+            .Where(index => ProfilePolicy.FindLinkDefect(links[index]) is not null)
             .Select(ToLinkPosition);
         return [.. rejectedPositions];
     }

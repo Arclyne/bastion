@@ -35,7 +35,7 @@ public static class ProfilePolicy
         return iconId >= FirstIconId && iconId <= LastIconId;
     }
 
-    public static LinkDefect FindLinkDefect(string link)
+    public static LinkDefect? FindLinkDefect(string link)
     {
         ArgumentNullException.ThrowIfNull(link);
 
@@ -60,7 +60,7 @@ public static class ProfilePolicy
             return LinkDefect.Shortener;
         }
 
-        return LinkDefect.None;
+        return null;
     }
 
     private static bool IsWebAddress(Uri address)

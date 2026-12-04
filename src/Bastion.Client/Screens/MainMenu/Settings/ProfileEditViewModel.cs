@@ -373,10 +373,10 @@ public sealed class ProfileEditViewModel : ViewModel
         bool areLinksValid = true;
         foreach (LinkSlotViewModel slot in ListShownSlots())
         {
-            LinkDefect defect = ProfilePolicy.FindLinkDefect(slot.Text);
-            if (defect != LinkDefect.None)
+            LinkDefect? defect = ProfilePolicy.FindLinkDefect(slot.Text);
+            if (defect is LinkDefect foundDefect)
             {
-                slot.ErrorText = DescribeDefect(defect);
+                slot.ErrorText = DescribeDefect(foundDefect);
                 areLinksValid = false;
             }
         }

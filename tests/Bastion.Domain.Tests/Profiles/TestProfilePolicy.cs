@@ -52,25 +52,25 @@ public sealed class TestProfilePolicy
     }
 
     [Fact]
-    public void FindLinkDefect_FullHttpsAddress_ReturnsNone()
+    public void FindLinkDefect_FullHttpsAddress_ReturnsNoDefect()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(TwitchLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(TwitchLink);
 
-        Assert.Equal(LinkDefect.None, defect);
+        Assert.Null(defect);
     }
 
     [Fact]
-    public void FindLinkDefect_FullHttpAddress_ReturnsNone()
+    public void FindLinkDefect_FullHttpAddress_ReturnsNoDefect()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(PlainHttpLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(PlainHttpLink);
 
-        Assert.Equal(LinkDefect.None, defect);
+        Assert.Null(defect);
     }
 
     [Fact]
     public void FindLinkDefect_NoScheme_ReturnsNotWebAddress()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(LinkWithoutScheme);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LinkWithoutScheme);
 
         Assert.Equal(LinkDefect.NotWebAddress, defect);
     }
@@ -78,7 +78,7 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_FtpScheme_ReturnsNotWebAddress()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(FtpLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(FtpLink);
 
         Assert.Equal(LinkDefect.NotWebAddress, defect);
     }
@@ -86,7 +86,7 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_HostWithoutDomain_ReturnsNotWebAddress()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(LocalLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LocalLink);
 
         Assert.Equal(LinkDefect.NotWebAddress, defect);
     }
@@ -94,7 +94,7 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_Shortener_ReturnsShortener()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(ShortenedLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenedLink);
 
         Assert.Equal(LinkDefect.Shortener, defect);
     }
@@ -102,7 +102,7 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_ShortenerInCapitals_ReturnsShortener()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(ShortenedLinkInCapitals);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenedLinkInCapitals);
 
         Assert.Equal(LinkDefect.Shortener, defect);
     }
@@ -110,17 +110,17 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_ShortenerSubdomain_ReturnsShortener()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(ShortenerSubdomainLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenerSubdomainLink);
 
         Assert.Equal(LinkDefect.Shortener, defect);
     }
 
     [Fact]
-    public void FindLinkDefect_HostThatOnlyContainsShortener_ReturnsNone()
+    public void FindLinkDefect_HostThatOnlyContainsShortener_ReturnsNoDefect()
     {
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
 
-        Assert.Equal(LinkDefect.None, defect);
+        Assert.Null(defect);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class TestProfilePolicy
     {
         string longLink = LinkStart + new string(LinkFiller, ProfilePolicy.MaximumLinkLength);
 
-        LinkDefect defect = ProfilePolicy.FindLinkDefect(longLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(longLink);
 
         Assert.Equal(LinkDefect.TooLong, defect);
     }
