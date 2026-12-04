@@ -1,7 +1,9 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 using Gum.Mvvm;
 
@@ -18,6 +20,8 @@ public sealed class LeaderboardRowViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(ownNickname);
 
         Nickname = entry.Player.Nickname;
+        Avatar = entry.Avatar;
+        PhotoBytes = [];
         IsQualified = HasPosition(entry);
         IsTopThree = IsQualified && entry.Position <= LastHighlightedPosition;
         IsOwn = string.Equals(Nickname, ownNickname, StringComparison.Ordinal);
@@ -30,6 +34,8 @@ public sealed class LeaderboardRowViewModel : ViewModel
     private LeaderboardRowViewModel(string ownNickname)
     {
         Nickname = ownNickname;
+        Avatar = new PlayerAvatar(ProfilePolicy.FirstIconId, string.Empty);
+        PhotoBytes = [];
         IsOwn = true;
         PositionText = Strings.LeaderboardNoValue;
         EloText = Strings.LeaderboardNoValue;
@@ -37,6 +43,14 @@ public sealed class LeaderboardRowViewModel : ViewModel
     }
 
     public string Nickname { get; }
+
+    public PlayerAvatar Avatar { get; }
+
+    public byte[] PhotoBytes
+    {
+        get => Get<byte[]>();
+        private set => Set(value);
+    }
 
     public bool IsQualified { get; }
 
@@ -57,6 +71,13 @@ public sealed class LeaderboardRowViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(ownNickname);
 
         return new LeaderboardRowViewModel(ownNickname);
+    }
+
+    public void ShowPhoto(byte[] photo)
+    {
+        ArgumentNullException.ThrowIfNull(photo);
+
+        PhotoBytes = photo;
     }
 
     private static bool HasPosition(RankingEntry entry)

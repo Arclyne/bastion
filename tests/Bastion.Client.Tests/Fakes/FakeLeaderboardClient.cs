@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 
 namespace Bastion.Client.Tests.Fakes;
@@ -19,8 +21,9 @@ public sealed class FakeLeaderboardClient : ILeaderboardClient
         SearchTerms = [];
         FoundEntries = [];
         var player = new PlayerTag(string.Empty, string.Empty);
+        var avatar = new PlayerAvatar(ProfilePolicy.FirstIconId, string.Empty);
         var eloSummary = new EloSummary(ModeStatistic.DefaultEloRating, NoMatches);
-        var ownEntry = new RankingEntry(player, RankingEntry.NoPosition, eloSummary);
+        var ownEntry = new RankingEntry(player, avatar, RankingEntry.NoPosition, eloSummary);
         var paging = new RankingPaging(FirstPageIndex, OnePage);
         RankingEntry[] noEntries = [];
         ReturnedPage = new RankingPage(noEntries, paging, ownEntry);

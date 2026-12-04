@@ -139,6 +139,8 @@ public static class LeaderboardTranslator
         {
             Nickname = entry.Player.Nickname,
             FriendCode = entry.Player.FriendCode,
+            IconId = entry.Player.IconId,
+            PhotoId = entry.Player.PhotoId,
             Position = position,
             EloRating = entry.EloSummary.EloRating,
             MatchesPlayed = entry.EloSummary.MatchesPlayed,

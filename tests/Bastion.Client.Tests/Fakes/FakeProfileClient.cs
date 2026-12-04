@@ -50,8 +50,13 @@ public sealed class FakeProfileClient : IProfileClient
 
     public byte[] StoredPhoto { get; set; }
 
+    public int PhotoRequestCount { get; private set; }
+
+    public int EditableProfileRequestCount { get; private set; }
+
     public EditableProfile GetEditableProfile(string sessionToken)
     {
+        EditableProfileRequestCount++;
         if (LoadFailure is not null)
         {
             throw LoadFailure;
@@ -105,6 +110,7 @@ public sealed class FakeProfileClient : IProfileClient
 
     public byte[] GetPhoto(string sessionToken, string nickname)
     {
+        PhotoRequestCount++;
         ThrowPhotoFailure();
         return StoredPhoto;
     }
