@@ -343,12 +343,8 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     {
         FoundMatchParticipant? participant = _joinedMatch.FoundMatch.Participants.FirstOrDefault(
             candidate => candidate.TurnOrder == turnOrder);
-        if (participant is null)
-        {
-            return string.Empty;
-        }
-
-        return participant.Nickname;
+        string nickname = participant?.Nickname ?? string.Empty;
+        return nickname;
     }
 
     private void HandleDrawRejected(object? sender, DrawEventArgs e)
@@ -378,12 +374,8 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     {
         FoundMatchParticipant? rival = _joinedMatch.FoundMatch.Participants.FirstOrDefault(
             participant => participant.TurnOrder != _ownTurnOrder);
-        if (rival is null)
-        {
-            return string.Empty;
-        }
-
-        return rival.Nickname;
+        string nickname = rival?.Nickname ?? string.Empty;
+        return nickname;
     }
 
     private void HandleDrawOfferExpired(object? sender, DrawEventArgs e)

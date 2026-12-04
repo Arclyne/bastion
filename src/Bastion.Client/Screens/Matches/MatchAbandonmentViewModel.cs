@@ -188,12 +188,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     {
         FoundMatchParticipant? participant = _joinedMatch.FoundMatch.Participants.FirstOrDefault(
             candidate => candidate.TurnOrder == turnOrder);
-        if (participant is null)
-        {
-            return string.Empty;
-        }
-
-        return participant.Nickname;
+        string nickname = participant?.Nickname ?? string.Empty;
+        return nickname;
     }
 
     private void OnPlayerLeft(PlayerLeftEventArgs e)

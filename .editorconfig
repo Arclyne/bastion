@@ -161,6 +161,9 @@ resharper_trailing_comma_in_singleline_lists = false
 # 4.2.1 Guard clauses (ReSharper InvertIf, suggestion only)
 resharper_invert_if_highlighting = suggestion
 
+# 4.2.1 A guard clause stays an if with an early return; a return holds a variable, a literal or one simple call, not a ?:
+resharper_convert_if_statement_to_return_statement_highlighting = none
+
 # 4.3.2 switch expression when every branch only turns a value into another (IDE0066)
 csharp_style_prefer_switch_expression = true:warning
 dotnet_diagnostic.IDE0066.severity = warning
