@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
@@ -33,6 +32,7 @@ public sealed class TestRegistrationViewModel
     private const int AnyBirthDayOfMonth = 15;
     private const int OneRegistration = 1;
     private const int FirstStepNumber = 1;
+    private const int ReviewStepNumber = RegistrationViewModel.QuestionCount + 1;
     private const string ShortDatePattern = "d";
     private const string SpanishCultureName = "es-MX";
     private const string WeakPassword = "lowercase";
@@ -60,11 +60,11 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void Constructor_NewQuestionnaire_StartsOnLanguage()
+    public void Constructor_NewQuestionnaire_StartsOnBirthDate()
     {
         var viewModel = new RegistrationViewModel(_languages, _registrations, _timeProvider, _navigator);
 
-        Assert.Equal(RegistrationStep.Language, viewModel.CurrentStep);
+        Assert.Equal(RegistrationStep.BirthDate, viewModel.CurrentStep);
     }
 
     [Fact]
@@ -322,9 +322,9 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public async Task CreateAccount_SpanishSelected_SendsAccountLanguageCodes()
+    public async Task CreateAccount_SpanishChosenAtLogin_SendsAccountLanguageCodes()
     {
-        _viewModel.SelectedLanguage = LanguageCatalog.FindByCultureName(SpanishCultureName).GetValue();
+        _languages.ChangeLanguage(LanguageCatalog.FindByCultureName(SpanishCultureName).GetValue());
         AnswerAllQuestions();
         (string, string) expectedLanguages = (AccountPolicy.SpanishLanguageCode, AccountPolicy.SpanishLanguageCode);
 
@@ -728,6 +728,25 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
+    public async Task CreateAccount_PreferredLanguageRejected_ReturnsToTerms()
+    {
+        AnswerAllQuestions();
+        AnswerField[] rejectedFields = [AnswerField.PreferredLanguage];
+        var rejection = new RegistrationRejection
+        {
+            Problem = RegistrationProblem.InvalidData,
+            RejectedFields = rejectedFields,
+            NicknameSuggestions = _noSuggestions,
+            CurrentTermsVersion = CurrentTermsVersion,
+        };
+        RejectRegistration(rejection);
+
+        await _viewModel.CreateAccount();
+
+        Assert.Equal(RegistrationStep.Terms, _viewModel.CurrentStep);
+    }
+
+    [Fact]
     public async Task CreateAccount_FieldMissingFromEnum_ThrowsArgumentOutOfRangeException()
     {
         AnswerAllQuestions();
@@ -790,15 +809,24 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void SelectedLanguage_Changed_UnchecksTerms()
+    public void AccountLanguageNote_SpanishChosenAtLogin_NamesSpanish()
+    {
+        SupportedLanguage spanish = LanguageCatalog.FindByCultureName(SpanishCultureName).GetValue();
+        _languages.ChangeLanguage(spanish);
+
+        string note = _viewModel.AccountLanguageNote;
+
+        Assert.Contains(spanish.DisplayName, note, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void StepNumber_AllAnswered_GoesPastLastQuestion()
     {
         AnswerAllQuestions();
-        SupportedLanguage otherLanguage = _viewModel.Languages.First(
-            language => language != _viewModel.SelectedLanguage);
 
-        _viewModel.SelectedLanguage = otherLanguage;
+        int stepNumber = _viewModel.StepNumber;
 
-        Assert.False(_viewModel.HasAcceptedTerms);
+        Assert.Equal(ReviewStepNumber, stepNumber);
     }
 
     [Fact]
@@ -812,11 +840,11 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoBack_OnLanguage_StaysOnLanguage()
+    public void GoBack_OnBirthDate_StaysOnBirthDate()
     {
         _viewModel.GoBack();
 
-        Assert.Equal(RegistrationStep.Language, _viewModel.CurrentStep);
+        Assert.Equal(RegistrationStep.BirthDate, _viewModel.CurrentStep);
     }
 
     [Fact]
@@ -925,7 +953,6 @@ public sealed class TestRegistrationViewModel
 
     private void AnswerBirthDate(int birthYear)
     {
-        _viewModel.GoForward();
         _viewModel.BirthDayOfMonthText = ToText(AnyBirthDayOfMonth);
         _viewModel.BirthMonthText = ToText(AnyBirthMonth);
         _viewModel.BirthYearText = ToText(birthYear);

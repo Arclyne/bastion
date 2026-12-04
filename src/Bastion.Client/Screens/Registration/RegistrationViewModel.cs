@@ -16,7 +16,7 @@ public sealed class RegistrationViewModel : ViewModel
 {
     public const int QuestionCount = LastQuestionIndex + 1;
 
-    private const RegistrationStep FirstQuestion = RegistrationStep.Language;
+    private const RegistrationStep FirstQuestion = RegistrationStep.BirthDate;
     private const RegistrationStep LastQuestion = RegistrationStep.Terms;
     private const int LastQuestionIndex = (int)LastQuestion;
     private const RegistrationStep NoQuestion = (RegistrationStep)(-1);
@@ -38,7 +38,7 @@ public sealed class RegistrationViewModel : ViewModel
     private static readonly IReadOnlyDictionary<AnswerField, RegistrationStep> _questionsByField =
         new Dictionary<AnswerField, RegistrationStep>
         {
-            [AnswerField.PreferredLanguage] = RegistrationStep.Language,
+            [AnswerField.PreferredLanguage] = RegistrationStep.Terms,
             [AnswerField.BirthDate] = RegistrationStep.BirthDate,
             [AnswerField.Nickname] = RegistrationStep.Nickname,
             [AnswerField.Email] = RegistrationStep.Email,
@@ -70,7 +70,6 @@ public sealed class RegistrationViewModel : ViewModel
         _navigator = navigator;
         _answerChecksByQuestion = new Dictionary<RegistrationStep, Func<bool>>
         {
-            [RegistrationStep.Language] = IsLanguageValid,
             [RegistrationStep.BirthDate] = IsBirthDateValid,
             [RegistrationStep.Nickname] = IsNicknameValid,
             [RegistrationStep.Email] = IsEmailValid,
@@ -91,31 +90,13 @@ public sealed class RegistrationViewModel : ViewModel
         NoticeMessage = string.Empty;
         DialogTitleKey = string.Empty;
         DialogMessageKey = string.Empty;
-        Set(languages.CurrentLanguage, nameof(SelectedLanguage));
     }
 
-    public IReadOnlyList<SupportedLanguage> Languages => _languages.Languages;
-
-    public SupportedLanguage SelectedLanguage
-    {
-        get => Get<SupportedLanguage>();
-        set
-        {
-            if (value is null || !Set(value))
-            {
-                return;
-            }
-
-            _languages.ChangeLanguage(value);
-            ShowStepCaption();
-            ClearPassword();
-            HasAcceptedTerms = false;
-            ClearNotice();
-        }
-    }
-
-    [DependsOn(nameof(SelectedLanguage))]
-    public string SelectedLanguageName => SelectedLanguage.DisplayName;
+    public string AccountLanguageNote =>
+        string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.RegistrationReviewLanguageNote,
+            _languages.CurrentLanguage.DisplayName);
 
     public RegistrationStep CurrentStep
     {
@@ -127,7 +108,8 @@ public sealed class RegistrationViewModel : ViewModel
         }
     }
 
-    private int StepNumber
+    [DependsOn(nameof(CurrentStep))]
+    public int StepNumber
     {
         get
         {
@@ -142,9 +124,6 @@ public sealed class RegistrationViewModel : ViewModel
         get => Get<string>();
         private set => Set(value);
     }
-
-    [DependsOn(nameof(CurrentStep))]
-    public bool IsLanguageStep => CurrentStep == RegistrationStep.Language;
 
     [DependsOn(nameof(CurrentStep))]
     public bool IsBirthDateStep => CurrentStep == RegistrationStep.BirthDate;
@@ -533,11 +512,6 @@ public sealed class RegistrationViewModel : ViewModel
         StepCaption = stepCaption;
     }
 
-    private bool IsLanguageValid()
-    {
-        return Languages.Contains(SelectedLanguage);
-    }
-
     private bool IsBirthDateValid()
     {
         DateOnly today = GetLocalToday();
@@ -809,7 +783,7 @@ public sealed class RegistrationViewModel : ViewModel
 
     private AccountRegistration CollectAnswers()
     {
-        string languageCode = SelectedLanguage.AccountLanguageCode;
+        string languageCode = _languages.CurrentLanguage.AccountLanguageCode;
         string nickname = Nickname.Trim();
         string email = Email.Trim();
         DateOnly birthDate = ComposeBirthDate();

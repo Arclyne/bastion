@@ -12,20 +12,17 @@ namespace Bastion.Client.Screens.Registration;
 
 public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
 {
-    private const float CardMarginTop = 56;
-    private const float CardWidth = 520;
-    private const float CardPaddingX = 32;
-    private const float CardPaddingTop = 28;
-    private const float CardPaddingBottom = 26;
-    private const int HorizontalSideCount = 2;
-    private const float ContentWidth = CardWidth - (CardPaddingX * HorizontalSideCount);
-    private const float SectionSpacing = 16;
-    private const float HeaderSpacing = 4;
+    private const float HeaderY = 40;
+    private const float BodyY = 128;
+    private const float ContentWidth = EntranceMetrics.ColumnWidth;
+    private const float LogoSize = 40;
+    private const float HeaderSpacing = 12;
+    private const float HeaderTitleOffsetY = 6;
+    private const float ProgressSpacing = 14;
+    private const float StepDotsOffsetY = 3;
     private const float StepSpacing = 12;
     private const float FieldSpacing = 7;
     private const float FieldHeight = 50;
-    private const float LanguagePickerWidth = 220;
-    private const float LanguagePickerHeight = 40;
     private const float DayFieldWidth = 90;
     private const float MonthFieldWidth = 90;
     private const float YearFieldWidth = 130;
@@ -33,20 +30,14 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
     private const float SuggestionHeight = 38;
     private const float SuggestionSpacing = 8;
     private const float RuleSpacing = 4;
-    private const float TermsButtonHeight = 46;
-    private const float ReviewRowSpacing = 10;
-    private const float ReviewCaptionWidth = 150;
+    private const float ReviewRowSpacing = 14;
+    private const float ReviewTextSpacing = 2;
     private const float ChangeButtonWidth = 100;
     private const float ChangeButtonHeight = 36;
-    private const float ReviewColumnSpacing = 12;
-    private const int ReviewColumnGapCount = 2;
-
-    private const float ReviewValueWidth =
-        ContentWidth - ReviewCaptionWidth - ChangeButtonWidth - (ReviewColumnSpacing * ReviewColumnGapCount);
-
-    private const float NavigationSpacing = 12;
-    private const int NavigationButtonsPerRow = 2;
-    private const float NavigationButtonWidth = (ContentWidth - NavigationSpacing) / NavigationButtonsPerRow;
+    private const float ReviewValueWidth = ContentWidth - ChangeButtonWidth;
+    private const float NavigationHeight = 52;
+    private const float BackButtonWidth = 150;
+    private const float ForwardButtonWidth = 200;
     private const float NavigationButtonHeight = 50;
     private const float CancelButtonWidth = 110;
     private const float CancelButtonHeight = ScreenMetrics.MenuPillHeight;
@@ -55,25 +46,25 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
     private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly RegistrationViewModel _viewModel;
-    private readonly ILanguageService _languages;
     private readonly StackPanel _suggestionRowsStackPanel;
 
-    public RegistrationView(RegistrationViewModel viewModel, ILanguageService languages)
+    public RegistrationView(RegistrationViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        ArgumentNullException.ThrowIfNull(languages);
 
         _viewModel = viewModel;
-        _languages = languages;
         _suggestionRowsStackPanel = new StackPanel
         {
             Spacing = SuggestionSpacing,
         };
         BindingContext = viewModel;
-        Panel cardPanel = CreateCard();
+        StackPanel headerStackPanel = CreateHeader();
+        StackPanel bodyStackPanel = CreateBody();
         Button cancelButton = CreateCancelButton();
-        AddChild(cardPanel);
+        AddChild(headerStackPanel);
+        AddChild(bodyStackPanel);
         AddChild(cancelButton);
+        EntranceBackdrop.Apply(Visual);
         AddDiscardDialog();
         AddUnderAgeDialog();
         AddEmailInUseDialog();
@@ -81,6 +72,8 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         AddServerFailureDialog();
         viewModel.PropertyChanged += HandleViewModelPropertyChanged;
     }
+
+    public override bool ShowsEntranceScene => true;
 
     public void ReceiveEscapeKey()
     {
@@ -92,70 +85,73 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         _viewModel.AskToDiscardRegistration();
     }
 
-    private Panel CreateCard()
-    {
-        var cardPanel = new Panel
-        {
-            Width = CardWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = CardPaddingBottom,
-            HeightUnits = DimensionUnitType.RelativeToChildren,
-        };
-        cardPanel.Anchor(Gum.Wireframe.Anchor.Top);
-        cardPanel.Y = CardMarginTop;
-        StackPanel contentStackPanel = CreateCardContent();
-        cardPanel.AddChild(contentStackPanel);
-        CardSkin.Apply(cardPanel.Visual);
-        return cardPanel;
-    }
-
-    private StackPanel CreateCardContent()
-    {
-        var contentStackPanel = new StackPanel
-        {
-            X = CardPaddingX,
-            Y = CardPaddingTop,
-            Width = ContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Spacing = SectionSpacing,
-        };
-        StackPanel headerStackPanel = CreateHeader();
-        StackPanel stepsStackPanel = CreateSteps();
-        NoticeBox noticeBox = CreateNotice();
-        StackPanel navigationStackPanel = CreateNavigation();
-        contentStackPanel.AddChild(headerStackPanel);
-        contentStackPanel.AddChild(stepsStackPanel);
-        contentStackPanel.AddChild(noticeBox);
-        contentStackPanel.AddChild(navigationStackPanel);
-        return contentStackPanel;
-    }
-
     private static StackPanel CreateHeader()
     {
         var headerStackPanel = new StackPanel
         {
+            Orientation = Orientation.Horizontal,
             Spacing = HeaderSpacing,
+            X = EntranceMetrics.ColumnX,
+            Y = HeaderY,
         };
-        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.RegistrationTitle), TextStyleCatalog.Title);
+        Panel logoPanel = EntranceArt.CreateLogo(LogoSize);
+        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.RegistrationTitle), TextStyleCatalog.DialogTitle);
+        titleLabel.Y = HeaderTitleOffsetY;
+        headerStackPanel.AddChild(logoPanel);
+        headerStackPanel.AddChild(titleLabel);
+        return headerStackPanel;
+    }
+
+    private StackPanel CreateBody()
+    {
+        var bodyStackPanel = new StackPanel
+        {
+            X = EntranceMetrics.ColumnX,
+            Y = BodyY,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Spacing = EntranceMetrics.ColumnSpacing,
+        };
+        StackPanel progressStackPanel = CreateProgress();
+        StackPanel stepsStackPanel = CreateSteps();
+        NoticeBox noticeBox = CreateNotice();
+        Panel navigationPanel = CreateNavigation();
+        bodyStackPanel.AddChild(progressStackPanel);
+        bodyStackPanel.AddChild(stepsStackPanel);
+        bodyStackPanel.AddChild(noticeBox);
+        bodyStackPanel.AddChild(navigationPanel);
+        return bodyStackPanel;
+    }
+
+    private static StackPanel CreateProgress()
+    {
+        var stepDots = new StepDots(RegistrationViewModel.QuestionCount)
+        {
+            Y = StepDotsOffsetY,
+        };
+        stepDots.SetBinding(nameof(StepDots.CurrentStepNumber), nameof(RegistrationViewModel.StepNumber));
         Label stepLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(RegistrationViewModel.StepCaption),
-            TextStyleCatalog.Tagline);
-        headerStackPanel.AddChild(titleLabel);
-        headerStackPanel.AddChild(stepLabel);
-        return headerStackPanel;
+            TextStyleCatalog.StepKicker);
+        var progressStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ProgressSpacing,
+        };
+        progressStackPanel.AddChild(stepDots);
+        progressStackPanel.AddChild(stepLabel);
+        return progressStackPanel;
     }
 
     private StackPanel CreateSteps()
     {
         var stepsStackPanel = new StackPanel();
-        StackPanel languageStepStackPanel = CreateLanguageStep();
         StackPanel birthDateStepStackPanel = CreateBirthDateStep();
         StackPanel nicknameStepStackPanel = CreateNicknameStep();
         StackPanel emailStepStackPanel = CreateEmailStep();
         StackPanel passwordStepStackPanel = CreatePasswordStep();
         StackPanel termsStepStackPanel = CreateTermsStep();
         StackPanel reviewStepStackPanel = CreateReviewStep();
-        stepsStackPanel.AddChild(languageStepStackPanel);
         stepsStackPanel.AddChild(birthDateStepStackPanel);
         stepsStackPanel.AddChild(nicknameStepStackPanel);
         stepsStackPanel.AddChild(emailStepStackPanel);
@@ -163,20 +159,6 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         stepsStackPanel.AddChild(termsStepStackPanel);
         stepsStackPanel.AddChild(reviewStepStackPanel);
         return stepsStackPanel;
-    }
-
-    private StackPanel CreateLanguageStep()
-    {
-        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, LanguagePickerHeight);
-        languagePicker.SetBinding(nameof(LanguagePicker.Items), nameof(RegistrationViewModel.Languages));
-        languagePicker.SetBinding(
-            nameof(LanguagePicker.SelectedObject),
-            nameof(RegistrationViewModel.SelectedLanguage));
-        BindEnabledToIdle(languagePicker);
-        return CreateStep(
-            nameof(RegistrationViewModel.IsLanguageStep),
-            nameof(Strings.RegistrationLanguageQuestion),
-            languagePicker);
     }
 
     private static void BindEnabledToIdle(FrameworkElement control)
@@ -191,7 +173,7 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
             Spacing = StepSpacing,
         };
         stepStackPanel.SetBinding(nameof(IsVisible), visibilityProperty);
-        Label questionLabel = CreateWrappedLabel(questionKey, TextStyleCatalog.DialogTitle, ContentWidth);
+        Label questionLabel = CreateWrappedLabel(questionKey, TextStyleCatalog.EntranceQuestion, ContentWidth);
         stepStackPanel.AddChild(questionLabel);
         foreach (FrameworkElement part in parts)
         {
@@ -420,46 +402,39 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
             nameof(Strings.RegistrationTermsText),
             TextStyleCatalog.DialogMessage,
             ContentWidth);
-        ToggleButton acceptToggleButton = CreateAcceptTermsToggleButton();
+        CheckField acceptCheckField = CreateAcceptTermsCheckField();
         Label requiredLabel = CreateInvalidAnswerLabel(nameof(Strings.RegistrationTermsRequired));
         return CreateStep(
             nameof(RegistrationViewModel.IsTermsStep),
             nameof(Strings.RegistrationTermsQuestion),
             termsLabel,
-            acceptToggleButton,
+            acceptCheckField,
             requiredLabel);
     }
 
-    private static ToggleButton CreateAcceptTermsToggleButton()
+    private static CheckField CreateAcceptTermsCheckField()
     {
-        var acceptToggleButton = new ToggleButton
+        var acceptCheckField = new CheckField(ContentWidth)
         {
             Text = nameof(Strings.RegistrationTermsAccept),
-            Width = ContentWidth,
-            Height = TermsButtonHeight,
-            HeightUnits = DimensionUnitType.Absolute,
         };
-        acceptToggleButton.SetBinding(nameof(ToggleButton.IsChecked), nameof(RegistrationViewModel.HasAcceptedTerms));
-        ButtonSkin.CreateAndAttach(acceptToggleButton, ButtonLookCatalog.Secondary);
-        BindEnabledToIdle(acceptToggleButton);
-        return acceptToggleButton;
+        acceptCheckField.SetBinding(nameof(CheckField.IsChecked), nameof(RegistrationViewModel.HasAcceptedTerms));
+        acceptCheckField.SetBinding(nameof(CheckField.HasError), nameof(RegistrationViewModel.HasAnswerError));
+        BindEnabledToIdle(acceptCheckField);
+        return acceptCheckField;
     }
 
     private StackPanel CreateReviewStep()
     {
-        StackPanel languageRowStackPanel = CreateReviewRow(
-            nameof(Strings.RegistrationReviewLanguage),
-            nameof(RegistrationViewModel.SelectedLanguageName),
-            RegistrationStep.Language);
-        StackPanel birthDateRowStackPanel = CreateReviewRow(
+        Panel birthDateRowPanel = CreateReviewRow(
             nameof(Strings.RegistrationReviewBirthDate),
             nameof(RegistrationViewModel.ReviewedBirthDate),
             RegistrationStep.BirthDate);
-        StackPanel nicknameRowStackPanel = CreateReviewRow(
+        Panel nicknameRowPanel = CreateReviewRow(
             nameof(Strings.RegistrationReviewNickname),
             nameof(RegistrationViewModel.Nickname),
             RegistrationStep.Nickname);
-        StackPanel emailRowStackPanel = CreateReviewRow(
+        Panel emailRowPanel = CreateReviewRow(
             nameof(Strings.RegistrationReviewEmail),
             nameof(RegistrationViewModel.Email),
             RegistrationStep.Email);
@@ -467,39 +442,50 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         {
             Spacing = ReviewRowSpacing,
         };
-        rowsStackPanel.AddChild(languageRowStackPanel);
-        rowsStackPanel.AddChild(birthDateRowStackPanel);
-        rowsStackPanel.AddChild(nicknameRowStackPanel);
-        rowsStackPanel.AddChild(emailRowStackPanel);
+        rowsStackPanel.AddChild(birthDateRowPanel);
+        rowsStackPanel.AddChild(nicknameRowPanel);
+        rowsStackPanel.AddChild(emailRowPanel);
+        Label languageNoteLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(RegistrationViewModel.AccountLanguageNote),
+            TextStyleCatalog.Hint,
+            ContentWidth);
         return CreateStep(
             nameof(RegistrationViewModel.IsReviewStep),
             nameof(Strings.RegistrationReviewQuestion),
-            rowsStackPanel);
+            rowsStackPanel,
+            languageNoteLabel);
     }
 
-    private StackPanel CreateReviewRow(string captionKey, string answerProperty, RegistrationStep question)
+    private Panel CreateReviewRow(string captionKey, string answerProperty, RegistrationStep question)
     {
-        Label captionLabel = CreateWrappedLabel(captionKey, TextStyleCatalog.FieldLabel, ReviewCaptionWidth);
+        Label captionLabel = CreateWrappedLabel(captionKey, TextStyleCatalog.FieldLabel, ReviewValueWidth);
         Label answerLabel = ViewFactory.CreateBoundUntranslatedLabel(
             answerProperty,
             TextStyleCatalog.FieldText,
             ReviewValueWidth);
+        var textStackPanel = new StackPanel
+        {
+            Spacing = ReviewTextSpacing,
+        };
+        textStackPanel.AddChild(captionLabel);
+        textStackPanel.AddChild(answerLabel);
         Button changeButton = ViewFactory.CreateButton(
             nameof(Strings.RegistrationChangeButton),
             ChangeButtonWidth,
             ChangeButtonHeight);
-        ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Secondary);
+        ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Plain);
         BindEnabledToIdle(changeButton);
         changeButton.Click += (_, _) => _viewModel.ChangeAnswer(question);
-        var rowStackPanel = new StackPanel
+        changeButton.Anchor(Gum.Wireframe.Anchor.Right);
+        var rowPanel = new Panel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = ReviewColumnSpacing,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
         };
-        rowStackPanel.AddChild(captionLabel);
-        rowStackPanel.AddChild(answerLabel);
-        rowStackPanel.AddChild(changeButton);
-        return rowStackPanel;
+        rowPanel.AddChild(textStackPanel);
+        rowPanel.AddChild(changeButton);
+        return rowPanel;
     }
 
     private static NoticeBox CreateNotice()
@@ -512,36 +498,48 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         return noticeBox;
     }
 
-    private StackPanel CreateNavigation()
+    private Panel CreateNavigation()
     {
-        Button backButton = CreateNavigationButton(nameof(Strings.RegistrationBackButton), ButtonLookCatalog.Secondary);
+        Button backButton = CreateNavigationButton(
+            nameof(Strings.RegistrationBackButton),
+            ButtonLookCatalog.Secondary,
+            BackButtonWidth);
         backButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.CanGoBack));
         BindEnabledToIdle(backButton);
         backButton.Click += (_, _) => _viewModel.GoBack();
-        Button nextButton = CreateNavigationButton(nameof(Strings.RegistrationNextButton), ButtonLookCatalog.Primary);
+        backButton.Anchor(Gum.Wireframe.Anchor.Left);
+        Button nextButton = CreateNavigationButton(
+            nameof(Strings.RegistrationNextButton),
+            ButtonLookCatalog.Primary,
+            ForwardButtonWidth);
         nextButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.IsQuestionStep));
         BindEnabledToIdle(nextButton);
         nextButton.Click += (_, _) => _viewModel.GoForward();
+        nextButton.Anchor(Gum.Wireframe.Anchor.Right);
         Button createButton = CreateNavigationButton(
             nameof(Strings.RegistrationCreateButton),
-            ButtonLookCatalog.Primary);
+            ButtonLookCatalog.Primary,
+            ForwardButtonWidth);
         createButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.IsReviewStep));
         createButton.SetBinding(nameof(IsEnabled), nameof(RegistrationViewModel.CanCreateAccount));
         createButton.Click += HandleCreateClick;
-        var navigationStackPanel = new StackPanel
+        createButton.Anchor(Gum.Wireframe.Anchor.Right);
+        var navigationPanel = new Panel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = NavigationSpacing,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = NavigationHeight,
+            HeightUnits = DimensionUnitType.Absolute,
         };
-        navigationStackPanel.AddChild(backButton);
-        navigationStackPanel.AddChild(nextButton);
-        navigationStackPanel.AddChild(createButton);
-        return navigationStackPanel;
+        navigationPanel.AddChild(backButton);
+        navigationPanel.AddChild(nextButton);
+        navigationPanel.AddChild(createButton);
+        return navigationPanel;
     }
 
-    private static Button CreateNavigationButton(string textKey, ButtonLook buttonLook)
+    private static Button CreateNavigationButton(string textKey, ButtonLook buttonLook, float width)
     {
-        Button button = ViewFactory.CreateButton(textKey, NavigationButtonWidth, NavigationButtonHeight);
+        Button button = ViewFactory.CreateButton(textKey, width, NavigationButtonHeight);
         ButtonSkin.CreateAndAttach(button, buttonLook);
         return button;
     }

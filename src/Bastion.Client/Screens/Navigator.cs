@@ -81,6 +81,8 @@ public sealed class Navigator : INavigator, IDisposable
 
     public MatchViewModel? ShownMatch { get; private set; }
 
+    public bool IsEntranceSceneShown => _currentScreen?.ShowsEntranceScene == true;
+
     public void ShowLogin()
     {
         OpenLogin();
@@ -115,7 +117,7 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.Registrations,
             _timeProvider,
             this);
-        var registrationView = new RegistrationView(registrationViewModel, _languages);
+        var registrationView = new RegistrationView(registrationViewModel);
         ShowScreen(registrationView);
     }
 

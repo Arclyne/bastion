@@ -1401,12 +1401,6 @@ namespace Bastion.Client.Localization {
         /// <summary>
         ///   Looks up a localized string similar to Show.
         /// </summary>
-        internal static string LoginShowPasswordButton {
-            get {
-                return ResourceManager.GetString("LoginShowPasswordButton", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to Maze of walls.
         /// </summary>
@@ -3687,9 +3681,9 @@ namespace Bastion.Client.Localization {
             }
         }
 
-        internal static string RegistrationLanguageQuestion {
+        internal static string RegistrationReviewLanguageNote {
             get {
-                return ResourceManager.GetString("RegistrationLanguageQuestion", resourceCulture);
+                return ResourceManager.GetString("RegistrationReviewLanguageNote", resourceCulture);
             }
         }
 
@@ -3834,12 +3828,6 @@ namespace Bastion.Client.Localization {
         internal static string RegistrationReviewQuestion {
             get {
                 return ResourceManager.GetString("RegistrationReviewQuestion", resourceCulture);
-            }
-        }
-
-        internal static string RegistrationReviewLanguage {
-            get {
-                return ResourceManager.GetString("RegistrationReviewLanguage", resourceCulture);
             }
         }
 

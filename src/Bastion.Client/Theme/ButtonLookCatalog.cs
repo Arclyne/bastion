@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+
 namespace Bastion.Client.Theme;
 
 public static class ButtonLookCatalog
@@ -11,6 +13,7 @@ public static class ButtonLookCatalog
     private const float PillShadowBlur = 16;
     private const float HeroRadius = 18;
     private const float HeroEdge = 5;
+    private const float PlainRadius = 18;
 
     public static ButtonLook Primary { get; } = new()
     {
@@ -57,6 +60,15 @@ public static class ButtonLookCatalog
         ShadowBlur = PillShadowBlur,
         Radius = PillRadius,
         Text = TextStyleCatalog.SmallButton,
+    };
+
+    public static ButtonLook Plain { get; } = new()
+    {
+        Fill = Color.Transparent,
+        HoverFill = Palette.QuietHover,
+        ShadowColor = Color.Transparent,
+        Radius = PlainRadius,
+        Text = TextStyleCatalog.PlainButton,
     };
 
     public static ButtonLook Danger { get; } = Secondary with

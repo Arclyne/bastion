@@ -6,6 +6,18 @@ public static class TextStyleCatalog
 
     public static TextStyle Tagline { get; } = new(FontCatalog.Bold, fontSize: 14, Palette.Muted);
 
+    public static TextStyle EntranceTitle { get; } = new(FontCatalog.Display, fontSize: 46, Palette.Ink);
+
+    public static TextStyle EntranceTagline { get; } = new(FontCatalog.Bold, fontSize: 15, Palette.Muted);
+
+    public static TextStyle EntranceQuestion { get; } = new(FontCatalog.Display, fontSize: 32, Palette.Ink);
+
+    public static TextStyle StepKicker { get; } = new(FontCatalog.ExtraBold, fontSize: 13, Palette.Accent);
+
+    public static TextStyle CheckBoxText { get; } = new(FontCatalog.ExtraBold, fontSize: 15, Palette.Ink);
+
+    public static TextStyle PlainButton { get; } = new(FontCatalog.ExtraBold, fontSize: 14, Palette.Accent);
+
     public static TextStyle FieldLabel { get; } = new(FontCatalog.ExtraBold, fontSize: 13, Palette.Body);
 
     public static TextStyle FieldText { get; } = new(FontCatalog.Bold, fontSize: 16, Palette.Ink);

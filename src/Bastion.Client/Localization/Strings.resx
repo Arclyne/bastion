@@ -57,9 +57,6 @@
   <data name="LoginPasswordRequired" xml:space="preserve">
     <value>Enter your password.</value>
   </data>
-  <data name="LoginShowPasswordButton" xml:space="preserve">
-    <value>Show</value>
-  </data>
   <data name="LoginButton" xml:space="preserve">
     <value>Log in</value>
   </data>
@@ -1233,8 +1230,8 @@
   <data name="RegistrationReviewCaption" xml:space="preserve">
     <value>Review</value>
   </data>
-  <data name="RegistrationLanguageQuestion" xml:space="preserve">
-    <value>Which language do you want to play in?</value>
+  <data name="RegistrationReviewLanguageNote" xml:space="preserve">
+    <value>You'll play in {0}, the language you picked when you came in.</value>
   </data>
   <data name="RegistrationBirthDateQuestion" xml:space="preserve">
     <value>When were you born?</value>
@@ -1307,9 +1304,6 @@
   </data>
   <data name="RegistrationReviewQuestion" xml:space="preserve">
     <value>Check your answers</value>
-  </data>
-  <data name="RegistrationReviewLanguage" xml:space="preserve">
-    <value>Language</value>
   </data>
   <data name="RegistrationReviewBirthDate" xml:space="preserve">
     <value>Birth date</value>
