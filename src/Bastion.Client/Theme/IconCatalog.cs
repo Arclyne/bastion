@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using Bastion.Domain.Profiles;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -13,6 +16,9 @@ public static class IconCatalog
     private const string OpenEyeFileName = "eye.png";
     private const string ClosedEyeFileName = "eye_off.png";
     private const string IconsNotLoadedMessage = "The icons were not loaded.";
+    private const string SocialNetworkFileFormat = "social_{0}.png";
+
+    private static readonly Dictionary<SocialNetwork, Texture2D> _socialNetworks = [];
 
     private static Texture2D? _lostConnection;
     private static Texture2D? _rejoin;
@@ -30,6 +36,16 @@ public static class IconCatalog
     public static Texture2D HiddenPassword =>
         _hiddenPassword ?? throw new InvalidOperationException(IconsNotLoadedMessage);
 
+    public static Texture2D GetSocialNetwork(SocialNetwork network)
+    {
+        if (_socialNetworks.Count == 0)
+        {
+            throw new InvalidOperationException(IconsNotLoadedMessage);
+        }
+
+        return _socialNetworks[network];
+    }
+
     public static void Initialize(Game game)
     {
         ArgumentNullException.ThrowIfNull(game);
@@ -39,5 +55,13 @@ public static class IconCatalog
         _rejoin = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, RejoinFileName));
         _shownPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, OpenEyeFileName));
         _hiddenPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, ClosedEyeFileName));
+        foreach (SocialNetwork network in Enum.GetValues<SocialNetwork>())
+        {
+            string fileName = string.Format(
+                CultureInfo.InvariantCulture,
+                SocialNetworkFileFormat,
+                network.ToString().ToLowerInvariant());
+            _socialNetworks[network] = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, fileName));
+        }
     }
 }

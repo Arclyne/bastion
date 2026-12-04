@@ -37,12 +37,14 @@ public sealed class PlayerCardViewModel : ViewModel
         LoggedInSession session,
         IProfileClient profiles,
         ProfileEditViewModel profileEdit,
-        PlayerCardActionsViewModel actions)
+        PlayerCardActionsViewModel actions,
+        OpenLinkDialogViewModel linkDialog)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(profileEdit);
         ArgumentNullException.ThrowIfNull(actions);
+        ArgumentNullException.ThrowIfNull(linkDialog);
 
         _session = session;
         _profiles = profiles;
@@ -51,6 +53,7 @@ public sealed class PlayerCardViewModel : ViewModel
         _shownNickname = session.Nickname;
         Actions = actions;
         Actions.SessionEnded += HandleActionsSessionEnded;
+        LinkDialog = linkDialog;
         SharedMatchRows = CreateSharedMatchRows();
         ScoreText = string.Empty;
         ModeTiles =
@@ -87,6 +90,8 @@ public sealed class PlayerCardViewModel : ViewModel
     public IReadOnlyList<SharedMatchRowViewModel> SharedMatchRows { get; }
 
     public PlayerCardActionsViewModel Actions { get; }
+
+    public OpenLinkDialogViewModel LinkDialog { get; }
 
     public bool IsOwnCard
     {
@@ -227,6 +232,7 @@ public sealed class PlayerCardViewModel : ViewModel
 
     public void Close()
     {
+        LinkDialog.Close();
         IsOpen = false;
     }
 
@@ -349,6 +355,7 @@ public sealed class PlayerCardViewModel : ViewModel
 
     private void EndSession()
     {
+        LinkDialog.Close();
         IsOpen = false;
         SessionEnded?.Invoke(this, EventArgs.Empty);
     }

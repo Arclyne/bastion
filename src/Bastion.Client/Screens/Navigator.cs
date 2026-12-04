@@ -32,6 +32,7 @@ public sealed class Navigator : INavigator, IDisposable
     private readonly ServerConnection _connection;
     private readonly ILanguageService _languages;
     private readonly IClipboard _clipboard;
+    private readonly IWebBrowser _webBrowser;
     private readonly TimeProvider _timeProvider;
     private readonly IPhotoDropSource _photoDrops;
     private readonly IPhotoPreparer _photoPreparer;
@@ -48,6 +49,7 @@ public sealed class Navigator : INavigator, IDisposable
         ServerConnection connection,
         ILanguageService languages,
         IClipboard clipboard,
+        IWebBrowser webBrowser,
         TimeProvider timeProvider,
         IPhotoDropSource photoDrops,
         IPhotoPreparer photoPreparer,
@@ -57,6 +59,7 @@ public sealed class Navigator : INavigator, IDisposable
         ArgumentNullException.ThrowIfNull(connection);
         ArgumentNullException.ThrowIfNull(languages);
         ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(webBrowser);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
@@ -66,6 +69,7 @@ public sealed class Navigator : INavigator, IDisposable
         _connection = connection;
         _languages = languages;
         _clipboard = clipboard;
+        _webBrowser = webBrowser;
         _timeProvider = timeProvider;
         _photoDrops = photoDrops;
         _photoPreparer = photoPreparer;
@@ -207,7 +211,8 @@ public sealed class Navigator : INavigator, IDisposable
             session,
             _connection.Profiles,
             settingsViewModel.ProfileEdit,
-            playerCardActions);
+            playerCardActions,
+            new OpenLinkDialogViewModel(_webBrowser));
         playerCardViewModel.SessionEnded += HandleSessionExpired;
         var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
         matchHistoryViewModel.SessionExpired += HandleSessionExpired;

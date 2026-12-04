@@ -389,7 +389,8 @@ public sealed class ProfileEditViewModel : ViewModel
         return defect switch
         {
             LinkDefect.NotWebAddress => Strings.ProfileEditLinkNotWebAddress,
-            LinkDefect.Shortener => Strings.ProfileEditLinkShortener,
+            LinkDefect.UnlistedNetwork => Strings.ProfileEditLinkUnlistedNetwork,
+            LinkDefect.NotProfileLink => Strings.ProfileEditLinkNotProfileLink,
             LinkDefect.TooLong => Strings.ProfileEditLinkTooLong,
             _ => throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported link defect."),
         };

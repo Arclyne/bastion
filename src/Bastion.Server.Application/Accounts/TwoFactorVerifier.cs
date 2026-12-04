@@ -48,7 +48,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
 
         InvalidatePendingVerifications(account.AccountId);
         GeneratedToken verificationToken = _tokenGenerator.Generate();
-        DateTime expiresAt = now + VerificationPolicy.TwoFactorLifetime;
+        DateTime expiresAt = now + VerificationCodePolicy.TwoFactorValidity;
         var verificationCode = new VerificationCode(
             account.AccountId,
             VerificationPurpose.TwoFactor,

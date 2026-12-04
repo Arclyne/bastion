@@ -4405,15 +4405,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Link shorteners are not allowed: paste the full address..
-        /// </summary>
-        internal static string ProfileEditLinkShortener {
-            get {
-                return ResourceManager.GetString("ProfileEditLinkShortener", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to The address is too long..
         /// </summary>
         internal static string ProfileEditLinkTooLong {
@@ -5714,6 +5705,59 @@ namespace Bastion.Client.Localization {
         internal static string ReportFromProfile {
             get {
                 return ResourceManager.GetString("ReportFromProfile", resourceCulture);
+            }
+        }
+        /// <summary>
+        ///   Looks up a localized string similar to Only links from Facebook, Instagram, Kick, TikTok, Twitch, X and YouTube are allowed..
+        /// </summary>
+        internal static string ProfileEditLinkUnlistedNetwork {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkUnlistedNetwork", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open link outside the game?.
+        /// </summary>
+        internal static string PlayerCardOpenLinkTitle {
+            get {
+                return ResourceManager.GetString("PlayerCardOpenLinkTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to It will open in your web browser. Bastion does not review these links:.
+        /// </summary>
+        internal static string PlayerCardOpenLinkMessage {
+            get {
+                return ResourceManager.GetString("PlayerCardOpenLinkMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open.
+        /// </summary>
+        internal static string PlayerCardOpenLinkOpen {
+            get {
+                return ResourceManager.GetString("PlayerCardOpenLinkOpen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The browser could not be opened..
+        /// </summary>
+        internal static string PlayerCardOpenLinkFailed {
+            get {
+                return ResourceManager.GetString("PlayerCardOpenLinkFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel..
+        /// </summary>
+        internal static string ProfileEditLinkNotProfileLink {
+            get {
+                return ResourceManager.GetString("ProfileEditLinkNotProfileLink", resourceCulture);
             }
         }
     }
