@@ -148,15 +148,19 @@ public sealed class TestMatchChatService
     }
 
     [Fact]
-    public void SendMessage_SecondMessageWithinCooldown_NotifiesOnce()
+    public void SendMessage_MessageAfterFullBurst_NotifiesOnlyTheBurst()
     {
         AddParticipants();
-        _matchChatService.SendMessage(AuthorToken, _submission, _now);
+        for (int message = 0; message < ChatPolicy.MessageBurstSize; message++)
+        {
+            _matchChatService.SendMessage(AuthorToken, _submission, _now);
+        }
+
         Action sendAgain = () => _matchChatService.SendMessage(AuthorToken, _submission, _now);
 
         _ = Record.Exception(sendAgain);
 
-        Assert.Single(_matchChatNotifier.NotifiedMessages);
+        Assert.Equal(ChatPolicy.MessageBurstSize, _matchChatNotifier.NotifiedMessages.Count);
     }
 
     [Fact]

@@ -38,7 +38,7 @@ public sealed class LobbyChatService : ILobbyChatService
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
         string screenedText = _chatModerator.ScreenMessage(player.AccountId, text, now);
-        if (!_chatCooldown.TryStartCooldown(player.AccountId, now))
+        if (!_chatCooldown.TryAllowMessage(player.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

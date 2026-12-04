@@ -7,32 +7,35 @@ namespace Bastion.Server.Application.Chat;
 
 public sealed class ChatCooldown : IChatCooldown
 {
-    private readonly Lock _cooldownLock = new();
-    private readonly Dictionary<int, DateTime> _lastMessageTimesByAccountId = [];
+    private static readonly TimeSpan _refillInterval = TimeSpan.FromSeconds(ChatPolicy.MessageRefillSeconds);
+    private static readonly TimeSpan _burstAllowance = _refillInterval * (ChatPolicy.MessageBurstSize - 1);
 
-    public bool TryStartCooldown(int accountId, DateTime now)
+    private readonly Lock _cooldownLock = new();
+    private readonly Dictionary<int, DateTime> _fullBucketTimesByAccountId = [];
+
+    public bool TryAllowMessage(int accountId, DateTime now)
     {
         lock (_cooldownLock)
         {
-            if (IsCoolingDown(accountId, now))
+            DateTime fullBucketAt = FindFullBucketTime(accountId, now);
+            if (fullBucketAt - now > _burstAllowance)
             {
                 return false;
             }
 
-            _lastMessageTimesByAccountId[accountId] = now;
+            _fullBucketTimesByAccountId[accountId] = fullBucketAt + _refillInterval;
             return true;
         }
     }
 
-    private bool IsCoolingDown(int accountId, DateTime now)
+    private DateTime FindFullBucketTime(int accountId, DateTime now)
     {
-        bool hasSentMessage = _lastMessageTimesByAccountId.TryGetValue(accountId, out DateTime lastMessageAt);
-        if (!hasSentMessage)
+        bool hasSentMessage = _fullBucketTimesByAccountId.TryGetValue(accountId, out DateTime fullBucketAt);
+        if (!hasSentMessage || fullBucketAt < now)
         {
-            return false;
+            return now;
         }
 
-        DateTime cooldownEnd = lastMessageAt.AddSeconds(ChatPolicy.MessageCooldownSeconds);
-        return now < cooldownEnd;
+        return fullBucketAt;
     }
 }

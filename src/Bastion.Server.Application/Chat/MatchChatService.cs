@@ -57,7 +57,7 @@ public sealed class MatchChatService : IMatchChatService
         }
 
         string screenedText = _chatModerator.ScreenMessage(author.AccountId, submission.Text, now);
-        if (!_chatCooldown.TryStartCooldown(author.AccountId, now))
+        if (!_chatCooldown.TryAllowMessage(author.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

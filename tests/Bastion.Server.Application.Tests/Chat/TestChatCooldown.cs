@@ -10,48 +10,121 @@ public sealed class TestChatCooldown
     private const int AccountId = 4;
     private const int OtherAccountId = 5;
     private const long OneTick = 1;
+    private const int RejectedAttemptCount = 10;
 
     private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _cooldownEnd = _now.AddSeconds(ChatPolicy.MessageCooldownSeconds);
+    private static readonly DateTime _firstRefill = _now.AddSeconds(ChatPolicy.MessageRefillSeconds);
+    private static readonly DateTime _fullRefill = _now.AddSeconds(
+        ChatPolicy.MessageRefillSeconds * ChatPolicy.MessageBurstSize);
 
     private readonly ChatCooldown _cooldown = new();
 
     [Fact]
-    public void TryStartCooldown_FirstMessage_ReturnsTrue()
+    public void TryAllowMessage_FirstMessage_ReturnsTrue()
     {
-        bool isCooldownStarted = _cooldown.TryStartCooldown(AccountId, _now);
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
 
-        Assert.True(isCooldownStarted);
+        Assert.True(isAllowed);
     }
 
     [Fact]
-    public void TryStartCooldown_JustBeforeCooldownEnds_ReturnsFalse()
+    public void TryAllowMessage_LastMessageOfBurst_ReturnsTrue()
     {
-        _cooldown.TryStartCooldown(AccountId, _now);
-        DateTime justBeforeCooldownEnd = _cooldownEnd.AddTicks(-OneTick);
+        SendAllButOneOfBurst(AccountId, _now);
 
-        bool isCooldownStarted = _cooldown.TryStartCooldown(AccountId, justBeforeCooldownEnd);
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
 
-        Assert.False(isCooldownStarted);
+        Assert.True(isAllowed);
     }
 
     [Fact]
-    public void TryStartCooldown_AtCooldownEnd_ReturnsTrue()
+    public void TryAllowMessage_AfterFullBurst_ReturnsFalse()
     {
-        _cooldown.TryStartCooldown(AccountId, _now);
+        SendFullBurst(AccountId, _now);
 
-        bool isCooldownStarted = _cooldown.TryStartCooldown(AccountId, _cooldownEnd);
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
 
-        Assert.True(isCooldownStarted);
+        Assert.False(isAllowed);
     }
 
     [Fact]
-    public void TryStartCooldown_OtherAccountWithinCooldown_ReturnsTrue()
+    public void TryAllowMessage_AfterFullBurstJustBeforeRefill_ReturnsFalse()
     {
-        _cooldown.TryStartCooldown(AccountId, _now);
+        SendFullBurst(AccountId, _now);
+        DateTime justBeforeRefill = _firstRefill.AddTicks(-OneTick);
 
-        bool isCooldownStarted = _cooldown.TryStartCooldown(OtherAccountId, _now);
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, justBeforeRefill);
 
-        Assert.True(isCooldownStarted);
+        Assert.False(isAllowed);
+    }
+
+    [Fact]
+    public void TryAllowMessage_AfterFullBurstAtRefill_ReturnsTrue()
+    {
+        SendFullBurst(AccountId, _now);
+
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+
+        Assert.True(isAllowed);
+    }
+
+    [Fact]
+    public void TryAllowMessage_AfterRefillUsed_ReturnsFalse()
+    {
+        SendFullBurst(AccountId, _now);
+        _cooldown.TryAllowMessage(AccountId, _firstRefill);
+
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+
+        Assert.False(isAllowed);
+    }
+
+    [Fact]
+    public void TryAllowMessage_RejectedAttemptsBeforeRefill_DoNotDelayRefill()
+    {
+        SendFullBurst(AccountId, _now);
+        for (int attempt = 0; attempt < RejectedAttemptCount; attempt++)
+        {
+            _cooldown.TryAllowMessage(AccountId, _now);
+        }
+
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+
+        Assert.True(isAllowed);
+    }
+
+    [Fact]
+    public void TryAllowMessage_FullBurstAfterFullRefill_AllowsLastMessage()
+    {
+        SendFullBurst(AccountId, _now);
+        SendAllButOneOfBurst(AccountId, _fullRefill);
+
+        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _fullRefill);
+
+        Assert.True(isAllowed);
+    }
+
+    [Fact]
+    public void TryAllowMessage_OtherAccountAfterFullBurst_ReturnsTrue()
+    {
+        SendFullBurst(AccountId, _now);
+
+        bool isAllowed = _cooldown.TryAllowMessage(OtherAccountId, _now);
+
+        Assert.True(isAllowed);
+    }
+
+    private void SendFullBurst(int accountId, DateTime sentAt)
+    {
+        SendAllButOneOfBurst(accountId, sentAt);
+        _cooldown.TryAllowMessage(accountId, sentAt);
+    }
+
+    private void SendAllButOneOfBurst(int accountId, DateTime sentAt)
+    {
+        for (int message = 1; message < ChatPolicy.MessageBurstSize; message++)
+        {
+            _cooldown.TryAllowMessage(accountId, sentAt);
+        }
     }
 }

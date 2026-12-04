@@ -122,7 +122,7 @@ public sealed class PrivateChatService : IPrivateChatService
         }
 
         string screenedText = _chatModerator.ScreenMessage(author.AccountId, draft.Text, now);
-        if (!_chatCooldown.TryStartCooldown(author.AccountId, now))
+        if (!_chatCooldown.TryAllowMessage(author.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

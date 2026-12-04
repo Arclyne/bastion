@@ -28,19 +28,18 @@ public sealed class TestLobbyChatService
     private const long FirstMessageId = 1;
     private const string ShoutedBannedText = "you are a FOOL";
     private const string RepeatedText = "again";
-    private const string ApologyText = "sorry";
     private const string FirstText = "first";
     private const string SecondText = "second";
     private const char FillerCharacter = 'a';
     private const int SanctionDays = 1;
-    private const int SecondsWithinCooldown = 1;
-    private const int TwoBroadcastLines = 2;
+    private const int SecondsBeforeRefill = 1;
+    private const int BurstAndOneLines = ChatPolicy.MessageBurstSize + 1;
     private const string ManyPlayersTokenPrefix = "player-";
     private const string ManyPlayersNicknamePrefix = "player_";
 
     private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _muteEnd = _now.AddDays(SanctionDays);
-    private static readonly DateTime _withinCooldown = _now.AddSeconds(SecondsWithinCooldown);
+    private static readonly DateTime _beforeRefill = _now.AddSeconds(SecondsBeforeRefill);
     private static readonly ConnectedPlayer _player = new(AccountId, Nickname);
     private static readonly ConnectedPlayer _otherPlayer = new(OtherAccountId, OtherNickname);
 
@@ -220,10 +219,10 @@ public sealed class TestLobbyChatService
     }
 
     [Fact]
-    public void SendMessage_SecondMessageWithinCooldown_RejectsTooFast()
+    public void SendMessage_MessageAfterFullBurst_RejectsTooFast()
     {
-        AddPlayerWithSentMessage();
-        Action sendAgain = () => _lobbyChatService.SendMessage(Token, RepeatedText, _withinCooldown);
+        AddPlayerWithFullBurst();
+        Action sendAgain = () => _lobbyChatService.SendMessage(Token, RepeatedText, _beforeRefill);
 
         Exception? exception = Record.Exception(sendAgain);
 
@@ -232,37 +231,37 @@ public sealed class TestLobbyChatService
     }
 
     [Fact]
-    public void SendMessage_SecondMessageAfterCooldown_BroadcastsBoth()
+    public void SendMessage_MessageAtRefill_BroadcastsIt()
     {
-        AddPlayerWithSentMessage();
-        DateTime cooldownEnd = _now.AddSeconds(ChatPolicy.MessageCooldownSeconds);
+        AddPlayerWithFullBurst();
+        DateTime refillTime = _now.AddSeconds(ChatPolicy.MessageRefillSeconds);
 
-        _lobbyChatService.SendMessage(Token, RepeatedText, cooldownEnd);
+        _lobbyChatService.SendMessage(Token, RepeatedText, refillTime);
 
-        Assert.Equal(TwoBroadcastLines, _broadcaster.Lines.Count);
+        Assert.Equal(BurstAndOneLines, _broadcaster.Lines.Count);
     }
 
     [Fact]
-    public void SendMessage_AfterRejectedMessage_DoesNotStartCooldown()
+    public void SendMessage_AfterRejectedMessage_AllowsFullBurst()
     {
         AddPlayerWithBannedTerm();
         Action sendBanned = () => _lobbyChatService.SendMessage(Token, BannedTerm, _now);
         _ = Record.Exception(sendBanned);
 
-        _lobbyChatService.SendMessage(Token, ApologyText, _withinCooldown);
+        SendFullBurst(Token);
 
-        Assert.Single(_broadcaster.Lines);
+        Assert.Equal(ChatPolicy.MessageBurstSize, _broadcaster.Lines.Count);
     }
 
     [Fact]
-    public void SendMessage_OtherPlayerWithinCooldown_BroadcastsBoth()
+    public void SendMessage_OtherPlayerAfterFullBurst_BroadcastsIt()
     {
         AddBothPlayers();
-        _lobbyChatService.SendMessage(Token, CleanText, _now);
+        SendFullBurst(Token);
 
-        _lobbyChatService.SendMessage(OtherToken, CleanText, _withinCooldown);
+        _lobbyChatService.SendMessage(OtherToken, CleanText, _beforeRefill);
 
-        Assert.Equal(TwoBroadcastLines, _broadcaster.Lines.Count);
+        Assert.Equal(BurstAndOneLines, _broadcaster.Lines.Count);
     }
 
     [Fact]
@@ -380,6 +379,20 @@ public sealed class TestLobbyChatService
     {
         _sessionVerifier.Add(Token, _player);
         _lobbyChatService.SendMessage(Token, CleanText, _now);
+    }
+
+    private void AddPlayerWithFullBurst()
+    {
+        _sessionVerifier.Add(Token, _player);
+        SendFullBurst(Token);
+    }
+
+    private void SendFullBurst(string token)
+    {
+        for (int message = 0; message < ChatPolicy.MessageBurstSize; message++)
+        {
+            _lobbyChatService.SendMessage(token, CleanText, _now);
+        }
     }
 
     private void AddBothPlayers()
