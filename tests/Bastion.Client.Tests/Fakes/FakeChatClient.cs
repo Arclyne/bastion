@@ -8,7 +8,7 @@ public sealed class FakeChatClient : IChatClient
 {
     private const string LobbyChatNotSupported = "The tests that use this fake never load the lobby chat.";
 
-    public static DateTime ConfirmedSentAt { get; } = new DateTime(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
+    public static DateTime ConfirmedSentAt { get; } = new(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
 
     public Exception? LobbyChatSendFailure { get; set; }
 

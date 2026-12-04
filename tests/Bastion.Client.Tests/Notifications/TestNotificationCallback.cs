@@ -274,7 +274,7 @@ public sealed class TestNotificationCallback
     public void ReceiveNotification_MatchEndedStandingStillPlaying_RaisesStillPlaying()
     {
         _notificationCallback.MatchEnded += HandleMatchEnded;
-        MatchStanding[] standings = [new MatchStanding { TurnOrder = Match.SecondTurnOrder }];
+        MatchStanding[] standings = [new() { TurnOrder = Match.SecondTurnOrder }];
         var notification = new MatchEndedNotification
         {
             MatchId = AbandonedMatchId,

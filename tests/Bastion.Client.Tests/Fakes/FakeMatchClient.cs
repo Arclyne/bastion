@@ -10,7 +10,7 @@ public sealed class FakeMatchClient : IMatchClient
 
     public Exception? PreviewFailure { get; set; }
 
-    public PreviewedAbandonment Preview { get; set; } = new PreviewedAbandonment
+    public PreviewedAbandonment Preview { get; set; } = new()
     {
         IsRanked = false,
         InitialElo = null,

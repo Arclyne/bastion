@@ -12,7 +12,7 @@ public sealed class FakeConversationClient : IConversationClient
 
     private static readonly ChatMuteStatus _notMuted = new(IsMuted: false, EndsAt: null);
 
-    public static DateTime ConfirmedSentAt { get; } = new DateTime(2026, 11, 12, 10, 5, 0, DateTimeKind.Utc);
+    public static DateTime ConfirmedSentAt { get; } = new(2026, 11, 12, 10, 5, 0, DateTimeKind.Utc);
 
     public Exception? SendFailure { get; set; }
 

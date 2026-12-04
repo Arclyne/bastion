@@ -20,7 +20,7 @@ public static class PrivateRoomSampleFactory
     private const int GuestSeat = 1;
 
     public static PrivateRoomOptions ClassicOptions { get; } =
-        new PrivateRoomOptions(PrivateRoomGameMode.Classic, ClassicWalls, FiveMinutes);
+        new(PrivateRoomGameMode.Classic, ClassicWalls, FiveMinutes);
 
     public static PrivateRoom CreateHostAlone()
     {

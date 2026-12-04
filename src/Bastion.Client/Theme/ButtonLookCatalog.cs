@@ -12,7 +12,7 @@ public static class ButtonLookCatalog
     private const float HeroRadius = 18;
     private const float HeroEdge = 5;
 
-    public static ButtonLook Primary { get; } = new ButtonLook
+    public static ButtonLook Primary { get; } = new()
     {
         Fill = Palette.AccentLight,
         FillEnd = Palette.Accent,
@@ -32,7 +32,7 @@ public static class ButtonLookCatalog
         Text = TextStyleCatalog.HeroTitle,
     };
 
-    public static ButtonLook Secondary { get; } = new ButtonLook
+    public static ButtonLook Secondary { get; } = new()
     {
         Fill = Palette.White,
         HoverFill = Palette.SurfaceHover,
@@ -46,7 +46,7 @@ public static class ButtonLookCatalog
         Text = TextStyleCatalog.SecondaryButton,
     };
 
-    public static ButtonLook Pill { get; } = new ButtonLook
+    public static ButtonLook Pill { get; } = new()
     {
         Fill = Palette.Card,
         HoverFill = Palette.White,

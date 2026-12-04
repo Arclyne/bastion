@@ -31,9 +31,9 @@ public sealed class FakeProfileClient : IProfileClient
 
     public string HeldNickname { get; set; } = string.Empty;
 
-    public SemaphoreSlim HeldCallStarted { get; } = new SemaphoreSlim(0);
+    public SemaphoreSlim HeldCallStarted { get; } = new(0);
 
-    public SemaphoreSlim HeldCallRelease { get; } = new SemaphoreSlim(0);
+    public SemaphoreSlim HeldCallRelease { get; } = new(0);
 
     public EditableProfile StoredProfile { get; set; }
 

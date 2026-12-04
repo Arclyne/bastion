@@ -15,7 +15,7 @@ public sealed record SharedRecord
         RecentMatches = recentMatches;
     }
 
-    public static SharedRecord Empty { get; } = new SharedRecord(new HeadToHeadScore(0, 0, 0), []);
+    public static SharedRecord Empty { get; } = new(new HeadToHeadScore(0, 0, 0), []);
 
     public HeadToHeadScore Score { get; }
 
