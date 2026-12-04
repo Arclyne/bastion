@@ -82,19 +82,14 @@ public static class BoardSceneLayout
 
     public static Vector3 GetCameraPosition(byte ownTurnOrder)
     {
-        switch (ownTurnOrder)
+        return ownTurnOrder switch
         {
-            case Match.FirstTurnOrder:
-                return new Vector3(BoardCenter, CameraHeight, CameraDistance);
-            case Match.SecondTurnOrder:
-                return new Vector3(BoardCenter, CameraHeight, OppositeCameraDistance);
-            case Match.ThirdTurnOrder:
-                return new Vector3(OppositeCameraDistance, CameraHeight, BoardCenter);
-            case Match.FourthTurnOrder:
-                return new Vector3(CameraDistance, CameraHeight, BoardCenter);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(ownTurnOrder), ownTurnOrder, "Unsupported turn order.");
-        }
+            Match.FirstTurnOrder => new Vector3(BoardCenter, CameraHeight, CameraDistance),
+            Match.SecondTurnOrder => new Vector3(BoardCenter, CameraHeight, OppositeCameraDistance),
+            Match.ThirdTurnOrder => new Vector3(OppositeCameraDistance, CameraHeight, BoardCenter),
+            Match.FourthTurnOrder => new Vector3(CameraDistance, CameraHeight, BoardCenter),
+            _ => throw new ArgumentOutOfRangeException(nameof(ownTurnOrder), ownTurnOrder, "Unsupported turn order."),
+        };
     }
 
     public static string GetGoalMeshName(byte boardSize, byte turnOrder, int playerCount)

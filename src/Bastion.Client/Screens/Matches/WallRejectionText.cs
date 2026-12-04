@@ -11,20 +11,14 @@ public static class WallRejectionText
     {
         ArgumentNullException.ThrowIfNull(blockedNickname);
 
-        switch (reason)
+        return reason switch
         {
-            case WallRejectionReason.NoWallsLeft:
-                return Strings.MatchWallNoWallsLeft;
-            case WallRejectionReason.OutOfBoard:
-                return Strings.MatchWallOutOfBoard;
-            case WallRejectionReason.GrooveTaken:
-                return Strings.MatchWallGrooveTaken;
-            case WallRejectionReason.WouldBlockPlayer:
-                return DescribeBlockedPlayer(blockedNickname);
-            case WallRejectionReason.None:
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
-        }
+            WallRejectionReason.NoWallsLeft => Strings.MatchWallNoWallsLeft,
+            WallRejectionReason.OutOfBoard => Strings.MatchWallOutOfBoard,
+            WallRejectionReason.GrooveTaken => Strings.MatchWallGrooveTaken,
+            WallRejectionReason.WouldBlockPlayer => DescribeBlockedPlayer(blockedNickname),
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason."),
+        };
     }
 
     private static string DescribeBlockedPlayer(string blockedNickname)

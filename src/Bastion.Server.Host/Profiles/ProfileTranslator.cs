@@ -164,17 +164,13 @@ public static class ProfileTranslator
 
     private static HeadToHeadResult ToHeadToHeadResult(HeadToHeadOutcome outcome)
     {
-        switch (outcome)
+        return outcome switch
         {
-            case HeadToHeadOutcome.FirstPlayerWon:
-                return HeadToHeadResult.ViewerWon;
-            case HeadToHeadOutcome.SecondPlayerWon:
-                return HeadToHeadResult.ShownPlayerWon;
-            case HeadToHeadOutcome.Draw:
-                return HeadToHeadResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported head-to-head outcome.");
-        }
+            HeadToHeadOutcome.FirstPlayerWon => HeadToHeadResult.ViewerWon,
+            HeadToHeadOutcome.SecondPlayerWon => HeadToHeadResult.ShownPlayerWon,
+            HeadToHeadOutcome.Draw => HeadToHeadResult.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported head-to-head outcome."),
+        };
     }
 
     private static ProfileRejectionReason ToReason(ProfileRejection rejection)

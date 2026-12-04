@@ -108,35 +108,25 @@ public sealed class MatchmakingClient : IMatchmakingClient
 
     private static SearchGameMode ToSearchGameMode(RankedGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case RankedGameMode.Classic:
-                return SearchGameMode.Classic;
-            case RankedGameMode.FourPlayers:
-                return SearchGameMode.FourPlayers;
-            case RankedGameMode.Quick:
-                return SearchGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported ranked game mode.");
-        }
+            RankedGameMode.Classic => SearchGameMode.Classic,
+            RankedGameMode.FourPlayers => SearchGameMode.FourPlayers,
+            RankedGameMode.Quick => SearchGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported ranked game mode."),
+        };
     }
 
     private static SearchRejection ToRejection(SearchRejectionReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case SearchRejectionReason.NotificationsUnavailable:
-                return SearchRejection.NotificationsUnavailable;
-            case SearchRejectionReason.UnfinishedMatch:
-                return SearchRejection.UnfinishedMatch;
-            case SearchRejectionReason.InRoom:
-                return SearchRejection.InRoom;
-            case SearchRejectionReason.GuestAccount:
-                return SearchRejection.GuestAccount;
-            case SearchRejectionReason.InvalidOptions:
-                return SearchRejection.InvalidChoice;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search rejection reason.");
-        }
+            SearchRejectionReason.NotificationsUnavailable => SearchRejection.NotificationsUnavailable,
+            SearchRejectionReason.UnfinishedMatch => SearchRejection.UnfinishedMatch,
+            SearchRejectionReason.InRoom => SearchRejection.InRoom,
+            SearchRejectionReason.GuestAccount => SearchRejection.GuestAccount,
+            SearchRejectionReason.InvalidOptions => SearchRejection.InvalidChoice,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search rejection reason."),
+        };
     }
 }

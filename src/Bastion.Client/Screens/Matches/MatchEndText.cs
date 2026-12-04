@@ -25,38 +25,27 @@ public static class MatchEndText
             return DescribePlacement(ownStanding);
         }
 
-        switch (ownStanding.Result)
+        return ownStanding.Result switch
         {
-            case StandingResult.Won:
-                return Strings.MatchEndVictoryTitle;
-            case StandingResult.Lost:
-                return Strings.MatchEndDefeatTitle;
-            case StandingResult.Draw:
-                return Strings.MatchEndDrawTitle;
-            case StandingResult.StillPlaying:
-                return Strings.MatchOverTitle;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(ownStanding), ownStanding.Result, "Unsupported standing result.");
-        }
+            StandingResult.Won => Strings.MatchEndVictoryTitle,
+            StandingResult.Lost => Strings.MatchEndDefeatTitle,
+            StandingResult.Draw => Strings.MatchEndDrawTitle,
+            StandingResult.StillPlaying => Strings.MatchOverTitle,
+            _ => throw new ArgumentOutOfRangeException(nameof(ownStanding), ownStanding.Result, "Unsupported standing result."),
+        };
     }
 
     public static string DescribeOwnReason(EndedMatchReason endReason)
     {
-        switch (endReason)
+        return endReason switch
         {
-            case EndedMatchReason.Goal:
-                return Strings.MatchEndOwnGoal;
-            case EndedMatchReason.Timeout:
-                return Strings.MatchEndOwnTimeout;
-            case EndedMatchReason.Resignation:
-                return Strings.MatchEndOwnResignation;
-            case EndedMatchReason.Draw:
-                return Strings.MatchEndAgreedDraw;
-            case EndedMatchReason.Abandonment:
-                return Strings.MatchEndOwnAbandonment;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage);
-        }
+            EndedMatchReason.Goal => Strings.MatchEndOwnGoal,
+            EndedMatchReason.Timeout => Strings.MatchEndOwnTimeout,
+            EndedMatchReason.Resignation => Strings.MatchEndOwnResignation,
+            EndedMatchReason.Draw => Strings.MatchEndAgreedDraw,
+            EndedMatchReason.Abandonment => Strings.MatchEndOwnAbandonment,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage),
+        };
     }
 
     public static string DescribeRivalReason(EndedMatchReason endReason, string rivalNickname)
@@ -146,36 +135,26 @@ public static class MatchEndText
 
     private static string FindRivalReasonFormat(EndedMatchReason endReason)
     {
-        switch (endReason)
+        return endReason switch
         {
-            case EndedMatchReason.Goal:
-                return Strings.MatchEndRivalGoalFormat;
-            case EndedMatchReason.Timeout:
-                return Strings.MatchEndRivalTimeoutFormat;
-            case EndedMatchReason.Resignation:
-                return Strings.MatchEndRivalResignationFormat;
-            case EndedMatchReason.Draw:
-                return Strings.MatchEndAgreedDraw;
-            case EndedMatchReason.Abandonment:
-                return Strings.MatchEndRivalAbandonmentFormat;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage);
-        }
+            EndedMatchReason.Goal => Strings.MatchEndRivalGoalFormat,
+            EndedMatchReason.Timeout => Strings.MatchEndRivalTimeoutFormat,
+            EndedMatchReason.Resignation => Strings.MatchEndRivalResignationFormat,
+            EndedMatchReason.Draw => Strings.MatchEndAgreedDraw,
+            EndedMatchReason.Abandonment => Strings.MatchEndRivalAbandonmentFormat,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage),
+        };
     }
 
     private static string DescribeFinalResult(StandingResult result)
     {
-        switch (result)
+        return result switch
         {
-            case StandingResult.Won:
-                return Strings.MatchEndResultWon;
-            case StandingResult.Lost:
-                return Strings.MatchEndResultLost;
-            case StandingResult.Draw:
-                return Strings.MatchEndResultDraw;
-            case StandingResult.StillPlaying:
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported final result.");
-        }
+            StandingResult.Won => Strings.MatchEndResultWon,
+            StandingResult.Lost => Strings.MatchEndResultLost,
+            StandingResult.Draw => Strings.MatchEndResultDraw,
+            StandingResult.StillPlaying => throw new ArgumentOutOfRangeException(nameof(result), result, "A match still in play has no final result."),
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported final result."),
+        };
     }
 }

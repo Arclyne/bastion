@@ -21,32 +21,24 @@ public static class RankedModes
 
     public static PrivateRoomGameMode ToRoomMode(RankedGameMode mode)
     {
-        switch (mode)
+        return mode switch
         {
-            case RankedGameMode.Classic:
-                return PrivateRoomGameMode.Classic;
-            case RankedGameMode.FourPlayers:
-                return PrivateRoomGameMode.FourPlayers;
-            case RankedGameMode.Quick:
-                return PrivateRoomGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported ranked game mode.");
-        }
+            RankedGameMode.Classic => PrivateRoomGameMode.Classic,
+            RankedGameMode.FourPlayers => PrivateRoomGameMode.FourPlayers,
+            RankedGameMode.Quick => PrivateRoomGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported ranked game mode."),
+        };
     }
 
     public static RankedGameMode ToRankedMode(PrivateRoomGameMode mode)
     {
-        switch (mode)
+        return mode switch
         {
-            case PrivateRoomGameMode.Classic:
-                return RankedGameMode.Classic;
-            case PrivateRoomGameMode.FourPlayers:
-                return RankedGameMode.FourPlayers;
-            case PrivateRoomGameMode.Quick:
-                return RankedGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported room game mode.");
-        }
+            PrivateRoomGameMode.Classic => RankedGameMode.Classic,
+            PrivateRoomGameMode.FourPlayers => RankedGameMode.FourPlayers,
+            PrivateRoomGameMode.Quick => RankedGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(mode), mode, "Unsupported room game mode."),
+        };
     }
 
     public static string Describe(RankedSearchChoice choice)

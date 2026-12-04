@@ -83,34 +83,25 @@ public static class MatchmakingTranslator
 
     private static SearchRejectionReason ToRejectionReason(SearchRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case SearchRejection.NotificationsUnavailable:
-                return SearchRejectionReason.NotificationsUnavailable;
-            case SearchRejection.UnfinishedMatch:
-                return SearchRejectionReason.UnfinishedMatch;
-            case SearchRejection.InRoom:
-                return SearchRejectionReason.InRoom;
-            case SearchRejection.InvalidChoice:
-                return SearchRejectionReason.InvalidOptions;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection.");
-        }
+            SearchRejection.NotificationsUnavailable => SearchRejectionReason.NotificationsUnavailable,
+            SearchRejection.UnfinishedMatch => SearchRejectionReason.UnfinishedMatch,
+            SearchRejection.InRoom => SearchRejectionReason.InRoom,
+            SearchRejection.InvalidChoice => SearchRejectionReason.InvalidOptions,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection."),
+        };
     }
 
     private static GameModeCode ToGameModeCode(SearchGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case SearchGameMode.Classic:
-                return GameModeCode.Classic;
-            case SearchGameMode.FourPlayers:
-                return GameModeCode.FourPlayers;
-            case SearchGameMode.Quick:
-                return GameModeCode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported search game mode.");
-        }
+            SearchGameMode.Classic => GameModeCode.Classic,
+            SearchGameMode.FourPlayers => GameModeCode.FourPlayers,
+            SearchGameMode.Quick => GameModeCode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported search game mode."),
+        };
     }
 
     private static MatchFoundParticipant ToMatchFoundParticipant(CreatedMatchParticipant participant)
@@ -125,16 +116,12 @@ public static class MatchmakingTranslator
 
     private static SearchEndedReason ToSearchEndedReason(SearchEndReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case SearchEndReason.Cancelled:
-                return SearchEndedReason.Cancelled;
-            case SearchEndReason.PresenceExpired:
-                return SearchEndedReason.PresenceExpired;
-            case SearchEndReason.MatchCreationFailed:
-                return SearchEndedReason.MatchCreationFailed;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason.");
-        }
+            SearchEndReason.Cancelled => SearchEndedReason.Cancelled,
+            SearchEndReason.PresenceExpired => SearchEndedReason.PresenceExpired,
+            SearchEndReason.MatchCreationFailed => SearchEndedReason.MatchCreationFailed,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason."),
+        };
     }
 }

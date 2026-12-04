@@ -438,17 +438,13 @@ public sealed class NotificationCallback : INotificationCallback
 
     private static SearchEndReason ToReason(SearchEndedReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case SearchEndedReason.Cancelled:
-                return SearchEndReason.Cancelled;
-            case SearchEndedReason.PresenceExpired:
-                return SearchEndReason.PresenceExpired;
-            case SearchEndedReason.MatchCreationFailed:
-                return SearchEndReason.MatchCreationFailed;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason.");
-        }
+            SearchEndedReason.Cancelled => SearchEndReason.Cancelled,
+            SearchEndedReason.PresenceExpired => SearchEndReason.PresenceExpired,
+            SearchEndedReason.MatchCreationFailed => SearchEndReason.MatchCreationFailed,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason."),
+        };
     }
 
     private void OnSearchEnded(SearchEndedEventArgs e)
@@ -524,15 +520,12 @@ public sealed class NotificationCallback : INotificationCallback
 
     private static SanctionReach ToReach(SanctionAppliedScope scope)
     {
-        switch (scope)
+        return scope switch
         {
-            case SanctionAppliedScope.Chat:
-                return SanctionReach.Chat;
-            case SanctionAppliedScope.Account:
-                return SanctionReach.Account;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported sanction scope.");
-        }
+            SanctionAppliedScope.Chat => SanctionReach.Chat,
+            SanctionAppliedScope.Account => SanctionReach.Account,
+            _ => throw new ArgumentOutOfRangeException(nameof(scope), scope, "Unsupported sanction scope."),
+        };
     }
 
     private void OnSanctionApplied(SanctionAppliedEventArgs e)

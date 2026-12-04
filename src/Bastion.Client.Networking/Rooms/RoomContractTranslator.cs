@@ -93,15 +93,12 @@ public static class RoomContractTranslator
 
     public static RoomCloseReason ToCloseReason(RoomClosedReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case RoomClosedReason.HostLeft:
-                return RoomCloseReason.HostLeft;
-            case RoomClosedReason.Kicked:
-                return RoomCloseReason.Kicked;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported room closed reason.");
-        }
+            RoomClosedReason.HostLeft => RoomCloseReason.HostLeft,
+            RoomClosedReason.Kicked => RoomCloseReason.Kicked,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported room closed reason."),
+        };
     }
 
     public static RoomRejection ToRejection(RoomRejectionReason reason)
@@ -117,35 +114,27 @@ public static class RoomContractTranslator
 
     private static RoomGameMode ToRoomGameMode(PrivateRoomGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case PrivateRoomGameMode.Classic:
-                return RoomGameMode.Classic;
-            case PrivateRoomGameMode.FourPlayers:
-                return RoomGameMode.FourPlayers;
-            case PrivateRoomGameMode.Quick:
-                return RoomGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(gameMode),
-                    gameMode,
-                    "Unsupported private room game mode.");
-        }
+            PrivateRoomGameMode.Classic => RoomGameMode.Classic,
+            PrivateRoomGameMode.FourPlayers => RoomGameMode.FourPlayers,
+            PrivateRoomGameMode.Quick => RoomGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(gameMode),
+                                gameMode,
+                                "Unsupported private room game mode."),
+        };
     }
 
     private static PrivateRoomGameMode ToPrivateRoomGameMode(RoomGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case RoomGameMode.Classic:
-                return PrivateRoomGameMode.Classic;
-            case RoomGameMode.FourPlayers:
-                return PrivateRoomGameMode.FourPlayers;
-            case RoomGameMode.Quick:
-                return PrivateRoomGameMode.Quick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported room game mode.");
-        }
+            RoomGameMode.Classic => PrivateRoomGameMode.Classic,
+            RoomGameMode.FourPlayers => PrivateRoomGameMode.FourPlayers,
+            RoomGameMode.Quick => PrivateRoomGameMode.Quick,
+            _ => throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported room game mode."),
+        };
     }
 
     private static PrivateRoomInvitee ToInvitee(RoomInviteeState invitee)

@@ -109,36 +109,26 @@ public sealed class NoticeBox : Panel
 
     private static Color PickAccent(NoticeTone tone)
     {
-        switch (tone)
+        return tone switch
         {
-            case NoticeTone.Error:
-                return Palette.Error;
-            case NoticeTone.Warning:
-                return Palette.Warning;
-            case NoticeTone.Success:
-                return Palette.Success;
-            case NoticeTone.None:
-                return Palette.Border;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage);
-        }
+            NoticeTone.Error => Palette.Error,
+            NoticeTone.Warning => Palette.Warning,
+            NoticeTone.Success => Palette.Success,
+            NoticeTone.None => Palette.Border,
+            _ => throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage),
+        };
     }
 
     private static Color PickFill(NoticeTone tone)
     {
-        switch (tone)
+        return tone switch
         {
-            case NoticeTone.Error:
-                return Palette.ErrorSoft;
-            case NoticeTone.Warning:
-                return Palette.WarningSoft;
-            case NoticeTone.Success:
-                return Palette.SuccessSoft;
-            case NoticeTone.None:
-                return Palette.Card;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage);
-        }
+            NoticeTone.Error => Palette.ErrorSoft,
+            NoticeTone.Warning => Palette.WarningSoft,
+            NoticeTone.Success => Palette.SuccessSoft,
+            NoticeTone.None => Palette.Card,
+            _ => throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage),
+        };
     }
 
     private void ShowTitle(string title)

@@ -351,25 +351,16 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         string nickname,
         AccessAttempt attempt)
     {
-        Exception rejection;
-        switch (duplicate.Field)
+        Exception rejection = duplicate.Field switch
         {
-            case AccountUniqueField.Nickname:
-                rejection = RejectTakenNickname(nickname, attempt);
-                break;
-            case AccountUniqueField.Email:
-                rejection = Reject(_emailInUse, attempt);
-                break;
-            case AccountUniqueField.FriendCode:
-                rejection = new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, duplicate);
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(duplicate),
-                    duplicate.Field,
-                    "The duplicated account field is not supported.");
-        }
-
+            AccountUniqueField.Nickname => RejectTakenNickname(nickname, attempt),
+            AccountUniqueField.Email => Reject(_emailInUse, attempt),
+            AccountUniqueField.FriendCode => new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, duplicate),
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(duplicate),
+                                duplicate.Field,
+                                "The duplicated account field is not supported."),
+        };
         return rejection;
     }
 

@@ -25,17 +25,13 @@ public static class HistoryText
         ArgumentNullException.ThrowIfNull(outcome);
 
         bool isOnTime = outcome.EndReason == EndedMatchReason.Timeout;
-        switch (outcome.Result)
+        return outcome.Result switch
         {
-            case HistoryResult.Won:
-                return isOnTime ? Strings.MatchHistoryWonOnTime : Strings.MatchHistoryWon;
-            case HistoryResult.Lost:
-                return isOnTime ? Strings.MatchHistoryLostOnTime : Strings.MatchHistoryLost;
-            case HistoryResult.Draw:
-                return Strings.MatchHistoryDraw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Result, "Unsupported match result.");
-        }
+            HistoryResult.Won => isOnTime ? Strings.MatchHistoryWonOnTime : Strings.MatchHistoryWon,
+            HistoryResult.Lost => isOnTime ? Strings.MatchHistoryLostOnTime : Strings.MatchHistoryLost,
+            HistoryResult.Draw => Strings.MatchHistoryDraw,
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome.Result, "Unsupported match result."),
+        };
     }
 
     public static string DescribeRivals(IReadOnlyList<PlayerTag> rivals)
@@ -83,35 +79,25 @@ public static class HistoryText
 
     public static string DescribeMode(RankingGameMode gameMode)
     {
-        switch (gameMode)
+        return gameMode switch
         {
-            case RankingGameMode.Classic:
-                return Strings.PlayerCardModeClassic;
-            case RankingGameMode.FourPlayers:
-                return Strings.PlayerCardModeFourPlayers;
-            case RankingGameMode.Quick:
-                return Strings.PlayerCardModeQuick;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported game mode.");
-        }
+            RankingGameMode.Classic => Strings.PlayerCardModeClassic,
+            RankingGameMode.FourPlayers => Strings.PlayerCardModeFourPlayers,
+            RankingGameMode.Quick => Strings.PlayerCardModeQuick,
+            _ => throw new ArgumentOutOfRangeException(nameof(gameMode), gameMode, "Unsupported game mode."),
+        };
     }
 
     public static string DescribeEnd(EndedMatchReason endReason)
     {
-        switch (endReason)
+        return endReason switch
         {
-            case EndedMatchReason.Goal:
-                return Strings.MatchHistoryEndGoal;
-            case EndedMatchReason.Timeout:
-                return Strings.MatchHistoryEndTimeout;
-            case EndedMatchReason.Draw:
-                return Strings.MatchHistoryEndDraw;
-            case EndedMatchReason.Resignation:
-            case EndedMatchReason.Abandonment:
-                return Strings.MatchHistoryEndAbandonment;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason.");
-        }
+            EndedMatchReason.Goal => Strings.MatchHistoryEndGoal,
+            EndedMatchReason.Timeout => Strings.MatchHistoryEndTimeout,
+            EndedMatchReason.Draw => Strings.MatchHistoryEndDraw,
+            EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchHistoryEndAbandonment,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason."),
+        };
     }
 
     private static string DescribeDuration(TimeSpan duration)

@@ -54,66 +54,51 @@ public static class MatchContractTranslator
 
     public static PlacedWallOrientation ToPlacedOrientation(WallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case WallOrientation.Horizontal:
-                return PlacedWallOrientation.Horizontal;
-            case WallOrientation.Vertical:
-                return PlacedWallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            WallOrientation.Horizontal => PlacedWallOrientation.Horizontal,
+            WallOrientation.Vertical => PlacedWallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     private static WallOrientation ToContractOrientation(PlacedWallOrientation orientation)
     {
-        switch (orientation)
+        return orientation switch
         {
-            case PlacedWallOrientation.Horizontal:
-                return WallOrientation.Horizontal;
-            case PlacedWallOrientation.Vertical:
-                return WallOrientation.Vertical;
-            default:
-                throw new ArgumentOutOfRangeException(
-                    nameof(orientation),
-                    orientation,
-                    "Unsupported wall orientation.");
-        }
+            PlacedWallOrientation.Horizontal => WallOrientation.Horizontal,
+            PlacedWallOrientation.Vertical => WallOrientation.Vertical,
+            _ => throw new ArgumentOutOfRangeException(
+                                nameof(orientation),
+                                orientation,
+                                "Unsupported wall orientation."),
+        };
     }
 
     private static DrawOfferRefusal ToRefusal(DrawOfferRejectionReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case DrawOfferRejectionReason.NotTwoPlayers:
-                return DrawOfferRefusal.NotTwoPlayers;
-            case DrawOfferRejectionReason.AlreadyOffered:
-                return DrawOfferRefusal.AlreadyOffered;
-            case DrawOfferRejectionReason.TooSoon:
-                return DrawOfferRefusal.TooSoon;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported draw offer rejection.");
-        }
+            DrawOfferRejectionReason.NotTwoPlayers => DrawOfferRefusal.NotTwoPlayers,
+            DrawOfferRejectionReason.AlreadyOffered => DrawOfferRefusal.AlreadyOffered,
+            DrawOfferRejectionReason.TooSoon => DrawOfferRefusal.TooSoon,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported draw offer rejection."),
+        };
     }
 
     private static WallPlacementRejection ToRejection(WallRejectionReason reason)
     {
-        switch (reason)
+        return reason switch
         {
-            case WallRejectionReason.NoWallsLeft:
-                return WallPlacementRejection.NoWallsLeft;
-            case WallRejectionReason.OutOfBoard:
-                return WallPlacementRejection.OutOfBoard;
-            case WallRejectionReason.GrooveTaken:
-                return WallPlacementRejection.GrooveTaken;
-            case WallRejectionReason.WouldBlockPlayer:
-                return WallPlacementRejection.WouldBlockPlayer;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason.");
-        }
+            WallRejectionReason.NoWallsLeft => WallPlacementRejection.NoWallsLeft,
+            WallRejectionReason.OutOfBoard => WallPlacementRejection.OutOfBoard,
+            WallRejectionReason.GrooveTaken => WallPlacementRejection.GrooveTaken,
+            WallRejectionReason.WouldBlockPlayer => WallPlacementRejection.WouldBlockPlayer,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported wall rejection reason."),
+        };
     }
 
     public static PreviewedAbandonment ToPreviewedAbandonment(AbandonmentPreview preview)
@@ -132,21 +117,15 @@ public static class MatchContractTranslator
 
     public static EndedMatchReason ToEndedMatchReason(MatchEndReason endReason)
     {
-        switch (endReason)
+        return endReason switch
         {
-            case MatchEndReason.Goal:
-                return EndedMatchReason.Goal;
-            case MatchEndReason.Timeout:
-                return EndedMatchReason.Timeout;
-            case MatchEndReason.Resignation:
-                return EndedMatchReason.Resignation;
-            case MatchEndReason.Draw:
-                return EndedMatchReason.Draw;
-            case MatchEndReason.Abandonment:
-                return EndedMatchReason.Abandonment;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason.");
-        }
+            MatchEndReason.Goal => EndedMatchReason.Goal,
+            MatchEndReason.Timeout => EndedMatchReason.Timeout,
+            MatchEndReason.Resignation => EndedMatchReason.Resignation,
+            MatchEndReason.Draw => EndedMatchReason.Draw,
+            MatchEndReason.Abandonment => EndedMatchReason.Abandonment,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason."),
+        };
     }
 
     public static IReadOnlyList<PlayerStanding> ToPlayerStandings(MatchStanding[]? standings)
@@ -216,18 +195,13 @@ public static class MatchContractTranslator
 
     public static StandingResult ToStandingResult(ParticipationResult? result)
     {
-        switch (result)
+        return result switch
         {
-            case null:
-                return StandingResult.StillPlaying;
-            case ParticipationResult.Won:
-                return StandingResult.Won;
-            case ParticipationResult.Lost:
-                return StandingResult.Lost;
-            case ParticipationResult.Draw:
-                return StandingResult.Draw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result.");
-        }
+            null => StandingResult.StillPlaying,
+            ParticipationResult.Won => StandingResult.Won,
+            ParticipationResult.Lost => StandingResult.Lost,
+            ParticipationResult.Draw => StandingResult.Draw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported participation result."),
+        };
     }
 }

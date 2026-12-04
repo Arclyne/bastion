@@ -386,18 +386,13 @@ public sealed class ProfileEditViewModel : ViewModel
 
     private static string DescribeDefect(LinkDefect defect)
     {
-        switch (defect)
+        return defect switch
         {
-            case LinkDefect.NotWebAddress:
-                return Strings.ProfileEditLinkNotWebAddress;
-            case LinkDefect.Shortener:
-                return Strings.ProfileEditLinkShortener;
-            case LinkDefect.TooLong:
-                return Strings.ProfileEditLinkTooLong;
-            case LinkDefect.None:
-            default:
-                throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported link defect.");
-        }
+            LinkDefect.NotWebAddress => Strings.ProfileEditLinkNotWebAddress,
+            LinkDefect.Shortener => Strings.ProfileEditLinkShortener,
+            LinkDefect.TooLong => Strings.ProfileEditLinkTooLong,
+            _ => throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported link defect."),
+        };
     }
 
     private EditableProfile ReadChosenProfile()

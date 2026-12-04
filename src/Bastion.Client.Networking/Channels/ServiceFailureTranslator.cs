@@ -11,19 +11,13 @@ public static class ServiceFailureTranslator
     {
         ArgumentNullException.ThrowIfNull(cause);
 
-        switch (cause)
+        return cause switch
         {
-            case EndpointNotFoundException:
-                return new ServerUnreachableException(cause);
-            case FaultException<InvalidSessionFault>:
-                return new InvalidSessionException(cause);
-            case FaultException:
-                return new ServerErrorException(cause);
-            case CommunicationException:
-            case TimeoutException:
-                return new ConnectionLostException(cause);
-            default:
-                throw new ArgumentException($"Unsupported exception type. Type={cause.GetType().Name}", nameof(cause));
-        }
+            EndpointNotFoundException => new ServerUnreachableException(cause),
+            FaultException<InvalidSessionFault> => new InvalidSessionException(cause),
+            FaultException => new ServerErrorException(cause),
+            CommunicationException or TimeoutException => new ConnectionLostException(cause),
+            _ => throw new ArgumentException($"Unsupported exception type. Type={cause.GetType().Name}", nameof(cause)),
+        };
     }
 }

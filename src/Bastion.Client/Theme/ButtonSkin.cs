@@ -63,15 +63,12 @@ public sealed class ButtonSkin : InteractiveSkin
 
     private static TextRuntime FindText(ButtonBase button)
     {
-        switch (button.Visual)
+        return button.Visual switch
         {
-            case ButtonVisual buttonVisual:
-                return buttonVisual.TextInstance;
-            case ToggleButtonVisual toggleVisual:
-                return toggleVisual.TextInstance;
-            default:
-                throw new ArgumentException("The button does not use a default Gum visual.", nameof(button));
-        }
+            ButtonVisual buttonVisual => buttonVisual.TextInstance,
+            ToggleButtonVisual toggleVisual => toggleVisual.TextInstance,
+            _ => throw new ArgumentException("The button does not use a default Gum visual.", nameof(button)),
+        };
     }
 
     private bool IsSinking(InteractionStates flags)

@@ -130,16 +130,12 @@ public static class TwoFactorTranslator
 
     private static TwoFactorRejectionReason ToReason(AuthenticatorCodeRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case AuthenticatorCodeRejection.WrongCode:
-                return TwoFactorRejectionReason.WrongCode;
-            case AuthenticatorCodeRejection.AttemptsExhausted:
-                return TwoFactorRejectionReason.AttemptsExhausted;
-            case AuthenticatorCodeRejection.CodeAlreadyUsed:
-                return TwoFactorRejectionReason.CodeAlreadyUsed;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection.");
-        }
+            AuthenticatorCodeRejection.WrongCode => TwoFactorRejectionReason.WrongCode,
+            AuthenticatorCodeRejection.AttemptsExhausted => TwoFactorRejectionReason.AttemptsExhausted,
+            AuthenticatorCodeRejection.CodeAlreadyUsed => TwoFactorRejectionReason.CodeAlreadyUsed,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection."),
+        };
     }
 }

@@ -402,20 +402,14 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     private static string ToStatusKey(SearchRejection rejection)
     {
-        switch (rejection)
+        return rejection switch
         {
-            case SearchRejection.NotificationsUnavailable:
-                return nameof(Strings.MatchSearchNotificationsUnavailable);
-            case SearchRejection.UnfinishedMatch:
-                return nameof(Strings.MatchSearchUnfinishedMatch);
-            case SearchRejection.InRoom:
-                return nameof(Strings.MatchSearchInRoom);
-            case SearchRejection.GuestAccount:
-                return nameof(Strings.RegisteredAccountsOnly);
-            case SearchRejection.InvalidChoice:
-                return nameof(Strings.MatchSearchInvalidChoice);
-            default:
-                throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection.");
-        }
+            SearchRejection.NotificationsUnavailable => nameof(Strings.MatchSearchNotificationsUnavailable),
+            SearchRejection.UnfinishedMatch => nameof(Strings.MatchSearchUnfinishedMatch),
+            SearchRejection.InRoom => nameof(Strings.MatchSearchInRoom),
+            SearchRejection.GuestAccount => nameof(Strings.RegisteredAccountsOnly),
+            SearchRejection.InvalidChoice => nameof(Strings.MatchSearchInvalidChoice),
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported search rejection."),
+        };
     }
 }
