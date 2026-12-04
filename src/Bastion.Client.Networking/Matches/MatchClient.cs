@@ -183,39 +183,22 @@ public sealed class MatchClient : IMatchClient
 
     private static Exception ToServiceCallException(Exception cause)
     {
-        if (cause is FaultException<MatchNotJoinedFault>)
+        Exception translated = cause switch
         {
-            return new MatchNotJoinedException(cause);
-        }
+            FaultException<MatchNotJoinedFault> => new MatchNotJoinedException(cause),
+            FaultException<NotYourTurnFault> notYourTurn => ToNotYourTurnException(notYourTurn),
+            FaultException<IllegalMoveFault> => new IllegalMoveException(cause),
+            FaultException<IllegalWallFault> illegalWall => MatchContractTranslator.ToIllegalWallException(illegalWall),
+            FaultException<DrawOfferRejectedFault> rejectedOffer => MatchContractTranslator.ToDrawOfferRejectedException(rejectedOffer),
+            FaultException<DrawNotPendingFault> => new DrawNotPendingException(cause),
+            _ => ServiceFailureTranslator.ToServiceCallException(cause),
+        };
+        return translated;
+    }
 
-        if (cause is FaultException<NotYourTurnFault> notYourTurn)
-        {
-            return new NotYourTurnException(
-                notYourTurn.Detail.CurrentTurnOrder,
-                notYourTurn.Detail.NextMoveNumber,
-                cause);
-        }
-
-        if (cause is FaultException<IllegalMoveFault>)
-        {
-            return new IllegalMoveException(cause);
-        }
-
-        if (cause is FaultException<IllegalWallFault> illegalWall)
-        {
-            return MatchContractTranslator.ToIllegalWallException(illegalWall);
-        }
-
-        if (cause is FaultException<DrawOfferRejectedFault> rejectedOffer)
-        {
-            return MatchContractTranslator.ToDrawOfferRejectedException(rejectedOffer);
-        }
-
-        if (cause is FaultException<DrawNotPendingFault>)
-        {
-            return new DrawNotPendingException(cause);
-        }
-
-        return ServiceFailureTranslator.ToServiceCallException(cause);
+    private static NotYourTurnException ToNotYourTurnException(FaultException<NotYourTurnFault> fault)
+    {
+        NotYourTurnFault detail = fault.Detail;
+        return new NotYourTurnException(detail.CurrentTurnOrder, detail.NextMoveNumber, fault);
     }
 }

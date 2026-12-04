@@ -91,21 +91,28 @@ public sealed class RoomInvitationClient : IRoomInvitationClient
 
     private static Exception ToServiceCallException(Exception cause)
     {
-        if (cause is FaultException<RoomInvitationRejectedFault> invitationRejected)
+        Exception translated = cause switch
         {
-            RoomInvitationRejectedFault fault = invitationRejected.Detail;
-            InvitationRejection rejection = RoomInvitationContractTranslator.ToRejection(fault.Reason);
-            var remainingTime = TimeSpan.FromSeconds(fault.RemainingSeconds);
-            return new InvitationRejectedException(rejection, remainingTime, cause);
-        }
+            FaultException<RoomInvitationRejectedFault> invitationRejected => ToInvitationRejectedException(invitationRejected),
+            FaultException<RoomRejectedFault> roomRejected => ToRoomRejectedException(roomRejected),
+            _ => ServiceFailureTranslator.ToServiceCallException(cause),
+        };
+        return translated;
+    }
 
-        if (cause is FaultException<RoomRejectedFault> roomRejected)
-        {
-            RoomRejection rejection = RoomContractTranslator.ToRejection(roomRejected.Detail.Reason);
-            var retryDelay = TimeSpan.FromSeconds(roomRejected.Detail.RetryAfterSeconds);
-            return new RoomRejectedException(rejection, retryDelay, cause);
-        }
+    private static InvitationRejectedException ToInvitationRejectedException(
+        FaultException<RoomInvitationRejectedFault> fault)
+    {
+        RoomInvitationRejectedFault detail = fault.Detail;
+        InvitationRejection rejection = RoomInvitationContractTranslator.ToRejection(detail.Reason);
+        var remainingTime = TimeSpan.FromSeconds(detail.RemainingSeconds);
+        return new InvitationRejectedException(rejection, remainingTime, fault);
+    }
 
-        return ServiceFailureTranslator.ToServiceCallException(cause);
+    private static RoomRejectedException ToRoomRejectedException(FaultException<RoomRejectedFault> fault)
+    {
+        RoomRejection rejection = RoomContractTranslator.ToRejection(fault.Detail.Reason);
+        var retryDelay = TimeSpan.FromSeconds(fault.Detail.RetryAfterSeconds);
+        return new RoomRejectedException(rejection, retryDelay, fault);
     }
 }

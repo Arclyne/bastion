@@ -16,21 +16,13 @@ public static class LockoutPolicy
 
     public static TimeSpan GetLockDuration(int failedLoginCount)
     {
-        if (failedLoginCount >= ThirdLockThreshold)
+        TimeSpan lockDuration = failedLoginCount switch
         {
-            return TimeSpan.FromMinutes(ThirdLockMinutes);
-        }
-
-        if (failedLoginCount == SecondLockThreshold)
-        {
-            return TimeSpan.FromMinutes(SecondLockMinutes);
-        }
-
-        if (failedLoginCount == FirstLockThreshold)
-        {
-            return TimeSpan.FromMinutes(FirstLockMinutes);
-        }
-
-        return TimeSpan.Zero;
+            >= ThirdLockThreshold => TimeSpan.FromMinutes(ThirdLockMinutes),
+            SecondLockThreshold => TimeSpan.FromMinutes(SecondLockMinutes),
+            FirstLockThreshold => TimeSpan.FromMinutes(FirstLockMinutes),
+            _ => TimeSpan.Zero,
+        };
+        return lockDuration;
     }
 }

@@ -69,26 +69,35 @@ public sealed class RegistrationClient : IRegistrationClient
 
     private static Exception ToServiceCallException(Exception cause)
     {
-        if (cause is FaultException<RegistrationRejectedFault> rejected)
+        Exception translated = cause switch
         {
-            RegistrationRejection rejection = RegistrationContractTranslator.ToRejection(rejected.Detail);
-            return new RegistrationRejectedException(rejection, cause);
-        }
+            FaultException<RegistrationRejectedFault> rejected => ToRegistrationRejectedException(rejected),
+            FaultException<EmailVerificationRejectedFault> verificationRejected => ToEmailVerificationRejectedException(verificationRejected),
+            FaultException<EmailVerificationResendThrottledFault> throttled => ToResendThrottledException(throttled),
+            _ => ServiceFailureTranslator.ToServiceCallException(cause),
+        };
+        return translated;
+    }
 
-        if (cause is FaultException<EmailVerificationRejectedFault> verificationRejected)
-        {
-            var rejection = RegistrationContractTranslator.ToEmailVerificationRejection(
-                verificationRejected.Detail.Reason);
-            return new EmailVerificationRejectedException(rejection, cause);
-        }
+    private static RegistrationRejectedException ToRegistrationRejectedException(
+        FaultException<RegistrationRejectedFault> fault)
+    {
+        RegistrationRejection rejection = RegistrationContractTranslator.ToRejection(fault.Detail);
+        return new RegistrationRejectedException(rejection, fault);
+    }
 
-        if (cause is FaultException<EmailVerificationResendThrottledFault> throttled)
-        {
-            var retryDelay = TimeSpan.FromSeconds(throttled.Detail.RetryAfterSeconds);
-            return new EmailVerificationResendThrottledException(retryDelay, cause);
-        }
+    private static EmailVerificationRejectedException ToEmailVerificationRejectedException(
+        FaultException<EmailVerificationRejectedFault> fault)
+    {
+        var rejection = RegistrationContractTranslator.ToEmailVerificationRejection(fault.Detail.Reason);
+        return new EmailVerificationRejectedException(rejection, fault);
+    }
 
-        return ServiceFailureTranslator.ToServiceCallException(cause);
+    private static EmailVerificationResendThrottledException ToResendThrottledException(
+        FaultException<EmailVerificationResendThrottledFault> fault)
+    {
+        var retryDelay = TimeSpan.FromSeconds(fault.Detail.RetryAfterSeconds);
+        return new EmailVerificationResendThrottledException(retryDelay, fault);
     }
 
     private void Call(Action<IRegistrationService> operation)
