@@ -75,7 +75,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         if (account.IsLockedAt(attempt.OccurredAt))
         {
             RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         if (!IsCurrentPassword(account, currentPassword))
@@ -102,7 +102,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
         if (isAccountLocked)
         {
-            return LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            return AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         return new PasswordChangeRejectedException(PasswordChangeRejection.WrongPassword);

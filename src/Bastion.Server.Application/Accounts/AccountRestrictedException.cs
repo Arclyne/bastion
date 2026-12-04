@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Accounts;
 
 namespace Bastion.Server.Application.Accounts;
 
@@ -16,4 +17,12 @@ public sealed class AccountRestrictedException : Exception
     public AccountRestriction Restriction { get; }
 
     public int LockMinutes { get; }
+
+    public static AccountRestrictedException ForLockedAccount(Account account, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        int remainingLockMinutes = account.GetRemainingLockMinutes(now);
+        return new AccountRestrictedException(AccountRestriction.Locked, remainingLockMinutes);
+    }
 }

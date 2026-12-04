@@ -81,7 +81,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         {
             verificationCode.Invalidate();
             RecordFailure(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         byte[] storedSecret = account.GetTwoFactorSecret();
@@ -152,7 +152,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
         if (account.IsLockedAt(attempt.OccurredAt))
         {
-            throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.AttemptsExhausted);
