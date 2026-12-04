@@ -64,6 +64,7 @@ public sealed class BastionGame : Game
             _serverConnection,
             languages,
             clipboard,
+            new SystemWebBrowser(),
             TimeProvider.System,
             _photoDropSource,
             photoPreparer,

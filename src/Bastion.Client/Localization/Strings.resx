@@ -1581,9 +1581,6 @@
   <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
     <value>Type the full address, starting with https://.</value>
   </data>
-  <data name="ProfileEditLinkShortener" xml:space="preserve">
-    <value>Link shorteners are not allowed: paste the full address.</value>
-  </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
     <value>The address is too long.</value>
   </data>
@@ -2018,5 +2015,23 @@
   </data>
   <data name="ReportFromProfile" xml:space="preserve">
     <value>From their profile</value>
+  </data>
+  <data name="ProfileEditLinkUnlistedNetwork" xml:space="preserve">
+    <value>Only links from Facebook, Instagram, Kick, TikTok, Twitch, X and YouTube are allowed.</value>
+  </data>
+  <data name="PlayerCardOpenLinkTitle" xml:space="preserve">
+    <value>Open link outside the game?</value>
+  </data>
+  <data name="PlayerCardOpenLinkMessage" xml:space="preserve">
+    <value>It will open in your web browser. Bastion does not review these links:</value>
+  </data>
+  <data name="PlayerCardOpenLinkOpen" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
+    <value>The browser could not be opened.</value>
+  </data>
+  <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
+    <value>Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel.</value>
   </data>
 </root>

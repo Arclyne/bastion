@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace Bastion.Domain.Profiles;
 
@@ -13,22 +12,6 @@ public static class ProfilePolicy
     public const int RecentSharedMatchCount = 5;
 
     private const char HostLabelSeparator = '.';
-
-    private static readonly string[] _shortenerHosts =
-    [
-        "bit.ly",
-        "buff.ly",
-        "cutt.ly",
-        "goo.gl",
-        "is.gd",
-        "ow.ly",
-        "rb.gy",
-        "rebrand.ly",
-        "shorturl.at",
-        "t.co",
-        "tiny.cc",
-        "tinyurl.com",
-    ];
 
     public static bool IsPredefinedIcon(int iconId)
     {
@@ -45,45 +28,31 @@ public static class ProfilePolicy
         }
 
         bool isAbsoluteAddress = Uri.TryCreate(link, UriKind.Absolute, out Uri? address);
-        if (!isAbsoluteAddress || address is null || !IsWebAddress(address))
+        if (!isAbsoluteAddress || address is null || !IsSecureWebAddress(address))
         {
             return LinkDefect.NotWebAddress;
         }
 
-        if (IsShortener(address.Host))
+        if (!SocialNetworkCatalog.FindNetwork(address).IsFound)
         {
-            return LinkDefect.Shortener;
+            return LinkDefect.UnlistedNetwork;
+        }
+
+        if (!SocialNetworkCatalog.ReadProfileAddress(address).IsFound)
+        {
+            return LinkDefect.NotProfileLink;
         }
 
         return null;
     }
 
-    private static bool IsWebAddress(Uri address)
+    private static bool IsSecureWebAddress(Uri address)
     {
-        bool isWebScheme = address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp;
-        if (!isWebScheme)
+        if (address.Scheme != Uri.UriSchemeHttps)
         {
             return false;
         }
 
         return address.Host.Contains(HostLabelSeparator);
-    }
-
-    private static bool IsShortener(string host)
-    {
-        bool isShortener = _shortenerHosts
-            .Any(shortenerHost => IsSameOrSubdomain(host, shortenerHost));
-        return isShortener;
-    }
-
-    private static bool IsSameOrSubdomain(string host, string domain)
-    {
-        if (host.Equals(domain, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        string subdomainSuffix = HostLabelSeparator + domain;
-        return host.EndsWith(subdomainSuffix, StringComparison.OrdinalIgnoreCase);
     }
 }
