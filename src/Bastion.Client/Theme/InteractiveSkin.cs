@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Gum.DataTypes.Variables;
 using Gum.Forms.Controls;
 
@@ -32,15 +33,8 @@ public abstract class InteractiveSkin
 
     private static bool IsInteractionCategory(StateSaveCategory category)
     {
-        foreach (StateSave state in category.States)
-        {
-            if (state.Name.StartsWith(EnabledStatePrefix, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        bool hasEnabledState = category.States.Any(state => state.Name.StartsWith(EnabledStatePrefix, StringComparison.Ordinal));
+        return hasEnabledState;
     }
 
     private void ReplaceStates(StateSaveCategory category)
