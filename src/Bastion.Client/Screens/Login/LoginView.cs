@@ -24,8 +24,7 @@ public sealed class LoginView : ScreenView
     private const int SecondaryButtonsPerRow = 2;
     private const float SecondaryButtonWidth = (ContentWidth - SecondaryButtonSpacing) / SecondaryButtonsPerRow;
     private const float LanguagePickerWidth = 170;
-    private const float CornerPillHeight = ScreenMetrics.MenuPillHeight;
-    private const float ExitButtonWidth = 96;
+    private const float LanguagePickerHeight = ScreenMetrics.MenuPillHeight;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginView));
 
@@ -41,10 +40,10 @@ public sealed class LoginView : ScreenView
         _languages = languages;
         BindingContext = viewModel;
         StackPanel columnStackPanel = CreateColumn();
-        StackPanel cornerStackPanel = CreateCornerPills();
+        LanguagePicker languagePicker = CreateLanguagePicker();
         Label versionLabel = ViewFactory.CreateVersionLabel();
         AddChild(columnStackPanel);
-        AddChild(cornerStackPanel);
+        AddChild(languagePicker);
         AddChild(versionLabel);
         EntranceBackdrop.Apply(Visual);
         var serverFailureDialogView = new ServerFailureDialogView(viewModel);
@@ -112,29 +111,15 @@ public sealed class LoginView : ScreenView
         return brandPanel;
     }
 
-    private StackPanel CreateCornerPills()
-    {
-        var cornerStackPanel = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = EntranceMetrics.CornerPillSpacing,
-        };
-        cornerStackPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
-        cornerStackPanel.X = -ScreenMetrics.MarginX;
-        cornerStackPanel.Y = ScreenMetrics.MarginY;
-        LanguagePicker languagePicker = CreateLanguagePicker();
-        Button exitButton = CreateExitButton();
-        cornerStackPanel.AddChild(languagePicker);
-        cornerStackPanel.AddChild(exitButton);
-        return cornerStackPanel;
-    }
-
     private LanguagePicker CreateLanguagePicker()
     {
-        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, CornerPillHeight);
+        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, LanguagePickerHeight);
         languagePicker.SetBinding(nameof(LanguagePicker.Items), nameof(LoginViewModel.Languages));
         languagePicker.SetBinding(nameof(LanguagePicker.SelectedObject), nameof(LoginViewModel.SelectedLanguage));
         BindEnabledToIdle(languagePicker);
+        languagePicker.Anchor(Gum.Wireframe.Anchor.TopRight);
+        languagePicker.X = -ScreenMetrics.MarginX;
+        languagePicker.Y = ScreenMetrics.MarginY;
         return languagePicker;
     }
 
@@ -303,13 +288,6 @@ public sealed class LoginView : ScreenView
         Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.LoginTwoFactorHint), TextStyleCatalog.Hint);
         ViewFactory.SetFixedWidth(hintLabel, ContentWidth);
         return hintLabel;
-    }
-
-    private static Button CreateExitButton()
-    {
-        Button button = ViewFactory.CreateButton(nameof(Strings.CommonExitButton), ExitButtonWidth, CornerPillHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
-        return button;
     }
 
     private ChoiceDialogView CreateGuestNoticeDialog()
