@@ -34,14 +34,13 @@ public sealed class ButtonSkin : InteractiveSkin
         ShapeFactory.InsertBehindContent(button.Visual, _halo, _surface);
     }
 
-    public static ButtonSkin CreateAndAttach(ButtonBase button, ButtonLook buttonLook)
+    public static void CreateAndAttach(ButtonBase button, ButtonLook buttonLook)
     {
         ArgumentNullException.ThrowIfNull(button);
         ArgumentNullException.ThrowIfNull(buttonLook);
 
         var skin = new ButtonSkin(button, buttonLook);
         skin.Attach(button);
-        return skin;
     }
 
     public override void ShowState(InteractionStates flags)
