@@ -14,7 +14,7 @@ public sealed class TestModeStatistic
     private const int OneMatch = 1;
     private const int NoMatches = 0;
 
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 19, 20, 30, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 19, 20, 30, 0, DateTimeKind.Utc);
 
     [Fact]
     public void StartFor_NewAccount_StartsWithDefaultElo()

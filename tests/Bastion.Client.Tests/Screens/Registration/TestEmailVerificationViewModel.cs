@@ -30,8 +30,8 @@ public sealed class TestEmailVerificationViewModel
 
     private static readonly TimeSpan _fractionalRetryDelay = TimeSpan.FromSeconds(299.2);
 
-    private readonly FakeRegistrationClient _registrations = new FakeRegistrationClient();
-    private readonly FakeNavigator _navigator = new FakeNavigator();
+    private readonly FakeRegistrationClient _registrations = new();
+    private readonly FakeNavigator _navigator = new();
 
     [Theory]
     [InlineData("marta@example.com", "ma***@example.com")]

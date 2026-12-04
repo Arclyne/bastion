@@ -16,7 +16,7 @@ public sealed class TestReportClient
     private const int MatchId = 42;
     private const int RemainingWaitMinutes = 17;
 
-    private readonly FakeReportService _service = new FakeReportService();
+    private readonly FakeReportService _service = new();
     private readonly ReportClient _reportClient;
 
     public TestReportClient()

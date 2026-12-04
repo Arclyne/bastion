@@ -16,7 +16,7 @@ public sealed class TestGuestPolicy
     private const int MinutesInWindow = 60;
     private const int NoMinutesLeft = 0;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void CreateNickname_GuestNumber_JoinsPrefixAndNumber()

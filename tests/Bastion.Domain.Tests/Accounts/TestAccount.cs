@@ -33,11 +33,11 @@ public sealed class TestAccount
     private const byte NoIconId = 0;
     private const byte IconAfterLast = ProfilePolicy.LastIconId + 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _storedSecret = [7, 7, 7];
-    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
+    private static readonly DateOnly _birthDate = new(2010, 6, 15);
 
-    private static readonly TermsAcceptance _terms = new TermsAcceptance(
+    private static readonly TermsAcceptance _terms = new(
         TermsOfUse.CurrentVersion,
         AccountPolicy.SpanishLanguageCode);
 

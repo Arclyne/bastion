@@ -9,10 +9,10 @@ public sealed record BoardStep(int ColumnStep, int RowStep)
     private const int Backward = -1;
     private const int Still = 0;
 
-    private static readonly BoardStep _nextRow = new BoardStep(Still, Forward);
-    private static readonly BoardStep _previousRow = new BoardStep(Still, Backward);
-    private static readonly BoardStep _nextColumn = new BoardStep(Forward, Still);
-    private static readonly BoardStep _previousColumn = new BoardStep(Backward, Still);
+    private static readonly BoardStep _nextRow = new(Still, Forward);
+    private static readonly BoardStep _previousRow = new(Still, Backward);
+    private static readonly BoardStep _nextColumn = new(Forward, Still);
+    private static readonly BoardStep _previousColumn = new(Backward, Still);
 
     private static readonly BoardStep[] _orthogonalSteps =
     [

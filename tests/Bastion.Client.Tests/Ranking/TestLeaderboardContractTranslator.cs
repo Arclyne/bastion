@@ -25,12 +25,12 @@ public sealed class TestLeaderboardContractTranslator
     private const string SearchText = "mar";
     private const LeaderboardRejectionReason UnknownReason = (LeaderboardRejectionReason)99;
 
-    private static readonly RankingPaging _secondOfTwoPages = new RankingPaging(
+    private static readonly RankingPaging _secondOfTwoPages = new(
         SecondPage,
         TwoPages,
         QualifiedPlayerCount);
 
-    private static readonly EloSummary _eloSummary = new EloSummary(EloRating, MatchesPlayed);
+    private static readonly EloSummary _eloSummary = new(EloRating, MatchesPlayed);
 
     [Theory]
     [InlineData(RankingGameMode.Classic, LeaderboardGameMode.Classic)]

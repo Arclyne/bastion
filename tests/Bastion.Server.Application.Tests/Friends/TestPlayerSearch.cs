@@ -16,10 +16,10 @@ public sealed class TestPlayerSearch
     private const string ShortPrefix = "ma";
     private const string HyphenatedFriendCode = "ma-3r7t";
 
-    private static readonly PlayerIdentity _player = new PlayerIdentity(AccountId, Nickname, FriendCode);
+    private static readonly PlayerIdentity _player = new(AccountId, Nickname, FriendCode);
     private static readonly PlayerIdentity[] _expectedPlayers = [_player];
 
-    private readonly FakeAccountRepository _accountRepository = new FakeAccountRepository();
+    private readonly FakeAccountRepository _accountRepository = new();
 
     [Fact]
     public void FindByCodeOrNickname_ShortText_ReturnsEmptyList()

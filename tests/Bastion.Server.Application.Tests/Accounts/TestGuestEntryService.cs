@@ -26,19 +26,19 @@ public sealed class TestGuestEntryService
     private const int SecondsInsideTheWindow = 1;
     private const int OneTransaction = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _windowStart = _now - GuestPolicy.EntryWindow;
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private static readonly ClientConnection _otherConnection = new ClientConnection(
+    private static readonly ClientConnection _otherConnection = new(
         OtherIpAddress,
         "device-2",
         "0.1.0");
 
     private static readonly string[] _freeFriendCodes = ["ZT8M3A", "ZT8M3B", "ZT8M3C", "ZT8M3D", "ZT8M3E"];
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeFriendCodeGenerator _friendCodeGenerator = new FakeFriendCodeGenerator();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeFriendCodeGenerator _friendCodeGenerator = new();
     private readonly GuestEntryService _guestEntryService;
 
     public TestGuestEntryService()

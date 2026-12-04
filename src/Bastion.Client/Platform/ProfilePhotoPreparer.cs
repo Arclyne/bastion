@@ -15,7 +15,7 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ProfilePhotoPreparer));
 
-    private static readonly HashSet<string> _supportedExtensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    private static readonly HashSet<string> _supportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ProfilePhotoPolicy.FileExtension,
         JpegExtension,

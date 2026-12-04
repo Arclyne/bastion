@@ -28,11 +28,11 @@ public sealed class TestPlayedMatchService
     private const int ThreePages = 3;
     private const int OnePage = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 29, 22, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 29, 22, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly PlayedMatchService _playedMatchService;
     private readonly GameMode _classicMode = GameModeSampleFactory.CreateClassic();
     private readonly GameMode _quickMode = GameModeSampleFactory.CreateQuick();
@@ -172,8 +172,8 @@ public sealed class TestPlayedMatchService
         var format = new MatchFormat(gameMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(OwnAccountId, StartingElo),
-            new MatchEntrant(RivalAccountId, StartingElo),
+            new(OwnAccountId, StartingElo),
+            new(RivalAccountId, StartingElo),
         ];
         var match = Match.StartPrivate(format, entrants, _startedAt);
         Participation ownParticipation = match.GetParticipation(OwnAccountId);

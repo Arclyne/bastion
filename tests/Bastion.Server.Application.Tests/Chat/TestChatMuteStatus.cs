@@ -11,7 +11,7 @@ public sealed class TestChatMuteStatus
     private const int EarlierEndDays = 2;
     private const int LatestEndDays = 5;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _earlierEnd = _now.AddDays(EarlierEndDays);
 
     [Fact]

@@ -18,12 +18,12 @@ public sealed class TestSessionVerifier
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
 
-    private static readonly DateTime _issuedAt = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionTokenGenerator _tokenGenerator = new FakeSessionTokenGenerator();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionTokenGenerator _tokenGenerator = new();
     private readonly SessionVerifier _verifier;
 
     public TestSessionVerifier()

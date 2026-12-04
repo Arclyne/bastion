@@ -12,7 +12,7 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
     private const byte ClassicWallsPerPlayer = 10;
     private const byte ClockMinutes = 5;
 
-    private static readonly FoundMatchFormat _classicFormat = new FoundMatchFormat(
+    private static readonly FoundMatchFormat _classicFormat = new(
         ClassicBoardSize,
         ClassicWallsPerPlayer,
         ClockMinutes);

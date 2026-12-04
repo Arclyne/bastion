@@ -135,7 +135,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
 
         IEnumerable<char> keptCharacters = code.Where(char.IsLetterOrDigit);
         char[] letterCharacters = [.. keptCharacters];
-        string letters = new string(letterCharacters);
+        string letters = new(letterCharacters);
         string upperLetters = letters.ToUpper(CultureInfo.InvariantCulture);
         return upperLetters.Length > RoomPolicy.CodeLength ? upperLetters[..RoomPolicy.CodeLength] : upperLetters;
     }

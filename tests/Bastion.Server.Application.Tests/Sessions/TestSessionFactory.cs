@@ -13,9 +13,9 @@ public sealed class TestSessionFactory
     private const int AccountId = 42;
     private const string Nickname = "marta_muros";
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
-    private static readonly AccessAttempt _attempt = new AccessAttempt(Nickname, _connection, _now);
+    private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly AccessAttempt _attempt = new(Nickname, _connection, _now);
 
     private readonly GeneratedToken _token = new FakeSessionTokenGenerator().Generate();
 

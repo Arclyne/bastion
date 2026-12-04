@@ -17,15 +17,15 @@ public sealed class TestMatchmakingDispatcher
     private const string SecondNickname = "leo_peon";
     private const string RepositoryFailureMessage = "The database is not reachable.";
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _startedAt.Add(MatchmakingPolicy.PresenceCheckInterval);
 
     private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
-    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
+    private readonly MatchmakingPool _matchmakingPool = new();
+    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
     private readonly MatchmakingDispatcher _matchmakingDispatcher;
 
     public TestMatchmakingDispatcher()

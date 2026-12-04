@@ -16,10 +16,10 @@ public sealed class TestMatchRecoveryService
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _restartedAt = new DateTime(2026, 11, 19, 18, 30, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _restartedAt = new(2026, 11, 19, 18, 30, 0, DateTimeKind.Utc);
 
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
+    private readonly FakeMatchRepository _matchRepository = new();
     private readonly MatchRecoveryService _recoveryService;
 
     public TestMatchRecoveryService()
@@ -65,8 +65,8 @@ public sealed class TestMatchRecoveryService
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, StartingElo),
-            new MatchEntrant(SecondAccountId, StartingElo),
+            new(FirstAccountId, StartingElo),
+            new(SecondAccountId, StartingElo),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesInProgress.Add(match);

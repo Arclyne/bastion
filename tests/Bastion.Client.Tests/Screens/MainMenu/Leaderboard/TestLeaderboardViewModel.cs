@@ -42,12 +42,12 @@ public sealed class TestLeaderboardViewModel
     private const int ThreeRequests = 3;
     private const int OneExpiry = 1;
 
-    private static readonly RankingSelection _classicGlobalFirstPage = new RankingSelection(
+    private static readonly RankingSelection _classicGlobalFirstPage = new(
         RankingGameMode.Classic,
         RankingScope.Global,
         FirstPageIndex);
 
-    private static readonly RankingSelection _classicFriendsFirstPage = new RankingSelection(
+    private static readonly RankingSelection _classicFriendsFirstPage = new(
         RankingGameMode.Classic,
         RankingScope.Friends,
         FirstPageIndex);
@@ -55,7 +55,7 @@ public sealed class TestLeaderboardViewModel
     private static readonly string[] _ownRivalAndThirdNicknames = [OwnNickname, RivalNickname, ThirdNickname];
     private static readonly bool[] _expectedTopThreeFlags = [true, true, true, false];
 
-    private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
+    private readonly FakeLeaderboardClient _leaderboardClient = new();
     private readonly LeaderboardViewModel _viewModel;
     private int _sessionExpiryCount;
 

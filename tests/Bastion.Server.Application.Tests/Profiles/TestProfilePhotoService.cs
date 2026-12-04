@@ -22,10 +22,10 @@ public sealed class TestProfilePhotoService
     private const byte ChosenIconId = 19;
     private const int NoSaves = 0;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private static readonly SessionAttempt _attempt = new SessionAttempt(
+    private static readonly SessionAttempt _attempt = new(
         FakeSessionTokenGenerator.Token,
         _connection,
         _now);
@@ -33,9 +33,9 @@ public sealed class TestProfilePhotoService
     private static readonly string _previousFileName =
         ProfilePhotoPolicy.CreateFileName(new Guid("0123456789abcdef0123456789abcdef"));
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeProfilePhotoFolder _photoFolder = new FakeProfilePhotoFolder();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeProfilePhotoFolder _photoFolder = new();
     private readonly ProfilePhotoService _photoService;
 
     public TestProfilePhotoService()

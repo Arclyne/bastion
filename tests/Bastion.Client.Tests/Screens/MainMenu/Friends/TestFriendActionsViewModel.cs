@@ -17,10 +17,10 @@ public sealed class TestFriendActionsViewModel
     private const string FriendNickname = "pedro_peon";
     private const string FriendCode = "PDR7WX";
 
-    private static readonly DateTime _listedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly PlayerTag _friend = new PlayerTag(FriendNickname, FriendCode);
+    private static readonly DateTime _listedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly PlayerTag _friend = new(FriendNickname, FriendCode);
 
-    private readonly FakeFriendClient _friends = new FakeFriendClient();
+    private readonly FakeFriendClient _friends = new();
     private readonly FriendActionsViewModel _actions;
 
     public TestFriendActionsViewModel()

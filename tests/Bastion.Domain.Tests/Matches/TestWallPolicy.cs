@@ -16,27 +16,27 @@ public sealed class TestWallPolicy
     private const int TwoRightOfCenterIndex = 6;
     private const int LastIndex = 8;
 
-    private static readonly BoardCoordinates _firstStart = new BoardCoordinates(CenterIndex, FirstIndex);
-    private static readonly BoardCoordinates _secondStart = new BoardCoordinates(CenterIndex, LastIndex);
-    private static readonly BoardCoordinates _corner = new BoardCoordinates(FirstIndex, FirstIndex);
-    private static readonly BoardCoordinates _centerGroove = new BoardCoordinates(CenterIndex, FourthIndex);
+    private static readonly BoardCoordinates _firstStart = new(CenterIndex, FirstIndex);
+    private static readonly BoardCoordinates _secondStart = new(CenterIndex, LastIndex);
+    private static readonly BoardCoordinates _corner = new(FirstIndex, FirstIndex);
+    private static readonly BoardCoordinates _centerGroove = new(CenterIndex, FourthIndex);
 
-    private static readonly BoardCoordinates _rightOfCenterGroove = new BoardCoordinates(
+    private static readonly BoardCoordinates _rightOfCenterGroove = new(
         RightOfCenterIndex,
         FourthIndex);
 
-    private static readonly BoardCoordinates _twoRightOfCenterGroove = new BoardCoordinates(
+    private static readonly BoardCoordinates _twoRightOfCenterGroove = new(
         TwoRightOfCenterIndex,
         FourthIndex);
 
-    private static readonly BoardCoordinates _lowColumnGroove = new BoardCoordinates(ThirdIndex, ThirdIndex);
-    private static readonly BoardCoordinates _highColumnGroove = new BoardCoordinates(ThirdIndex, FourthIndex);
-    private static readonly BoardCoordinates _lastColumnGroove = new BoardCoordinates(LastIndex, FirstIndex);
-    private static readonly BoardCoordinates _secondColumnGroove = new BoardCoordinates(SecondIndex, FirstIndex);
+    private static readonly BoardCoordinates _lowColumnGroove = new(ThirdIndex, ThirdIndex);
+    private static readonly BoardCoordinates _highColumnGroove = new(ThirdIndex, FourthIndex);
+    private static readonly BoardCoordinates _lastColumnGroove = new(LastIndex, FirstIndex);
+    private static readonly BoardCoordinates _secondColumnGroove = new(SecondIndex, FirstIndex);
 
-    private static readonly Wall _centerHorizontal = new Wall(_centerGroove, WallOrientation.Horizontal);
+    private static readonly Wall _centerHorizontal = new(_centerGroove, WallOrientation.Horizontal);
 
-    private static readonly WallRejection _grooveTakenRejection = new WallRejection(
+    private static readonly WallRejection _grooveTakenRejection = new(
         WallRejectionReason.GrooveTaken,
         BlockedTurnOrder: null);
 

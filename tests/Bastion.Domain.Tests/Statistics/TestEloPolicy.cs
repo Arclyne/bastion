@@ -74,9 +74,9 @@ public sealed class TestEloPolicy
     {
         EloDuel[] duels =
         [
-            new EloDuel(FourPlayerStrongElo, ParticipationResult.Won),
-            new EloDuel(FourPlayerWeakElo, ParticipationResult.Won),
-            new EloDuel(FourPlayerEvenElo, ParticipationResult.Won),
+            new(FourPlayerStrongElo, ParticipationResult.Won),
+            new(FourPlayerWeakElo, ParticipationResult.Won),
+            new(FourPlayerEvenElo, ParticipationResult.Won),
         ];
 
         short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
@@ -89,9 +89,9 @@ public sealed class TestEloPolicy
     {
         EloDuel[] duels =
         [
-            new EloDuel(FourPlayerEvenElo, ParticipationResult.Lost),
-            new EloDuel(FourPlayerStrongElo, ParticipationResult.Lost),
-            new EloDuel(FourPlayerWeakElo, ParticipationResult.Lost),
+            new(FourPlayerEvenElo, ParticipationResult.Lost),
+            new(FourPlayerStrongElo, ParticipationResult.Lost),
+            new(FourPlayerWeakElo, ParticipationResult.Lost),
         ];
 
         short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);

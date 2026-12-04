@@ -15,7 +15,7 @@ public sealed class TestWaitingRoomInvitations
     private const int SecondSeatIndex = 1;
     private const int HalfLifetimeSeconds = 30;
 
-    private static readonly DateTime _sentAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _sentAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _afterLifetime = _sentAt + RoomPolicy.InvitationLifetime;
     private static readonly DateTime _beforeLifetime = _sentAt.AddSeconds(HalfLifetimeSeconds);
 

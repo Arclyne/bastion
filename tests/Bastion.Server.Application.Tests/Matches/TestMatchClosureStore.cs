@@ -10,11 +10,11 @@ public sealed class TestMatchClosureStore
 {
     private const int UnknownMatchId = 99;
 
-    private static readonly DateTime _nextAttemptAt = new DateTime(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
-    private static readonly DateTime _laterAttemptAt = new DateTime(2026, 11, 29, 18, 7, 3, DateTimeKind.Utc);
-    private static readonly DateTime _beforeNextAttempt = new DateTime(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _nextAttemptAt = new(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
+    private static readonly DateTime _laterAttemptAt = new(2026, 11, 29, 18, 7, 3, DateTimeKind.Utc);
+    private static readonly DateTime _beforeNextAttempt = new(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
 
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly MatchClosureStore _closureStore = new();
 
     [Fact]
     public void Find_KeptClosure_FindsIt()

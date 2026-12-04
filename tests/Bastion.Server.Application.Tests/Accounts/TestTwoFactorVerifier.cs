@@ -21,12 +21,12 @@ public sealed class TestTwoFactorVerifier
     private const int FailuresBeforeLock = 2;
     private const byte OneFailure = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expectedExpiry = _now.AddMinutes(VerificationMinutes);
     private static readonly DateTime _afterExpiry = _now.AddMinutes(MinutesAfterExpiry);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly TwoFactorVerifier _verifier;
 
     public TestTwoFactorVerifier()

@@ -15,10 +15,10 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
     private const string CodeWithConfusingLetter = "K7MTQO";
     private const string ShortCode = "K7M";
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(45);
 
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly JoinRoomDialogViewModel _dialog;
 
     public TestJoinRoomDialogViewModel()

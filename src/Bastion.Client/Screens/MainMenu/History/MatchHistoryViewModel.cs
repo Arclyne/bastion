@@ -20,7 +20,7 @@ public sealed class MatchHistoryViewModel : ViewModel
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchHistoryViewModel));
 
-    private static readonly MatchHistoryQuery _defaultQuery = new MatchHistoryQuery(
+    private static readonly MatchHistoryQuery _defaultQuery = new(
         HistoryModeFilter.Any,
         HistoryEndFilter.Any,
         FirstPageIndex);

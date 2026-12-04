@@ -32,11 +32,11 @@ public sealed class TestLoginViewModel
     private const int GuestRetryAfterMinutes = 12;
     private const string SpanishLanguageCode = "es-MX";
 
-    private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
-    private readonly FakeLanguageService _languages = new FakeLanguageService();
-    private readonly FakeAccountClient _accounts = new FakeAccountClient();
-    private readonly FakeNavigator _navigator = new FakeNavigator();
+    private readonly FakeLanguageService _languages = new();
+    private readonly FakeAccountClient _accounts = new();
+    private readonly FakeNavigator _navigator = new();
     private readonly LoginViewModel _viewModel;
 
     public TestLoginViewModel()

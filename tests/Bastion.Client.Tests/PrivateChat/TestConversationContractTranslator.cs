@@ -15,7 +15,7 @@ public sealed class TestConversationContractTranslator
     private const string MessageText = "hello";
     private const int UnreadCount = 2;
 
-    private static readonly DateTime _sentAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _sentAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void ToPreviews_Entry_KeepsUnreadCount()

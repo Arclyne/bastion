@@ -22,11 +22,11 @@ public sealed class TestFriendPresenceService
     private const int UnknownAccountId = 99;
     private const int OneSave = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly PlayerIdentity _identity = new PlayerIdentity(AccountId, Nickname, FriendCode);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly PlayerIdentity _identity = new(AccountId, Nickname, FriendCode);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeFriendNotifier _friendNotifier = new FakeFriendNotifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeFriendNotifier _friendNotifier = new();
     private readonly FriendPresenceService _friendPresenceService;
 
     public TestFriendPresenceService()

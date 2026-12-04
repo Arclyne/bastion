@@ -12,7 +12,7 @@ public sealed class TestMatchScreenText
     private const string ZeroClockText = "0:00";
     private const string OneMinuteFiveClockText = "1:05";
 
-    private static readonly TimeSpan _almostFiveMinutes = new TimeSpan(0, 0, 4, 59, 200);
+    private static readonly TimeSpan _almostFiveMinutes = new(0, 0, 4, 59, 200);
     private static readonly TimeSpan _sixtyFiveSeconds = TimeSpan.FromSeconds(65);
 
     [Fact]

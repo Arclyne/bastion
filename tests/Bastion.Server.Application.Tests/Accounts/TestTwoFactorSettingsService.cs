@@ -23,15 +23,15 @@ public sealed class TestTwoFactorSettingsService
     private const byte OneFailure = 1;
     private const int FailuresThatLock = 3;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
-    private static readonly SessionAttempt _sessionAttempt = new SessionAttempt(SessionToken, _connection, _now);
-    private static readonly SessionAttempt _unknownSessionAttempt = new SessionAttempt(UnknownSessionToken, _connection, _now);
-    private static readonly SessionAttempt _guestAttempt = new SessionAttempt(GuestToken, _connection, _now);
+    private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly SessionAttempt _sessionAttempt = new(SessionToken, _connection, _now);
+    private static readonly SessionAttempt _unknownSessionAttempt = new(UnknownSessionToken, _connection, _now);
+    private static readonly SessionAttempt _guestAttempt = new(GuestToken, _connection, _now);
     private static readonly byte[] _salt = [9];
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly TwoFactorSettingsService _twoFactorSettingsService;
 
     public TestTwoFactorSettingsService()

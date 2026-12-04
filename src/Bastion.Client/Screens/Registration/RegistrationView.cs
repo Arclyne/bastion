@@ -52,7 +52,7 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
     private const float CancelButtonHeight = ScreenMetrics.MenuPillHeight;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RegistrationView));
-    private static readonly InverseBooleanConverter _inverseBooleanConverter = new InverseBooleanConverter();
+    private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly RegistrationViewModel _viewModel;
     private readonly ILanguageService _languages;

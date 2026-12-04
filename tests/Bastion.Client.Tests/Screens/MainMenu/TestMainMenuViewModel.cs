@@ -29,12 +29,12 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const int OneRejoin = 1;
 
     private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly FakeNotificationClient _notificationClient = new FakeNotificationClient();
-    private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly FakeNotificationClient _notificationClient = new();
+    private readonly FakeLeaderboardClient _leaderboardClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly List<MainMenuViewModel> _guestViewModels = [];
     private readonly LeaderboardViewModel _leaderboard;

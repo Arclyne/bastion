@@ -13,12 +13,12 @@ public sealed class TestMatchHistoryClient
     private const string SessionToken = "session-token";
     private const int FirstPageIndex = 0;
 
-    private static readonly MatchHistoryQuery _firstPageQuery = new MatchHistoryQuery(
+    private static readonly MatchHistoryQuery _firstPageQuery = new(
         HistoryModeFilter.Any,
         HistoryEndFilter.Any,
         FirstPageIndex);
 
-    private readonly FakeMatchHistoryService _service = new FakeMatchHistoryService();
+    private readonly FakeMatchHistoryService _service = new();
     private readonly MatchHistoryClient _matchHistoryClient;
 
     public TestMatchHistoryClient()

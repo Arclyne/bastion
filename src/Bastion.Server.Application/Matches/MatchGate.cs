@@ -6,7 +6,7 @@ namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchGate : IMatchGate
 {
-    private readonly ConcurrentDictionary<int, object> _locksByMatchId = new ConcurrentDictionary<int, object>();
+    private readonly ConcurrentDictionary<int, object> _locksByMatchId = new();
     private readonly IMatchClosureStore _closureStore;
 
     public MatchGate(IMatchClosureStore closureStore)

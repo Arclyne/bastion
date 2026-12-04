@@ -44,9 +44,9 @@ public sealed class TestNotificationCallback
     private const int FirstSeatIndex = 0;
     private const int SecondSeatIndex = 1;
 
-    private static readonly DateTime _sentAt = new DateTime(2026, 11, 4, 18, 15, 0, DateTimeKind.Utc);
+    private static readonly DateTime _sentAt = new(2026, 11, 4, 18, 15, 0, DateTimeKind.Utc);
 
-    private readonly NotificationCallback _notificationCallback = new NotificationCallback();
+    private readonly NotificationCallback _notificationCallback = new();
     private ChatMessageReceivedEventArgs? _chatMessage;
     private MatchChatMessageReceivedEventArgs? _matchChatMessage;
     private ParticipationEndedEventArgs? _participationEnded;

@@ -43,13 +43,13 @@ public sealed class TestAccountRegistrationService
     private const byte NoFailedAttempts = 0;
     private const byte OneFailedAttempt = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expiresAt = _now.Add(VerificationCodePolicy.RegistrationValidity);
     private static readonly DateTime _resendAllowedAt = _now.Add(VerificationCodePolicy.ResendInterval);
-    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
-    private static readonly DateOnly _underAgeBirthDate = new DateOnly(2020, 1, 1);
-    private static readonly DateOnly _pastAgeLimitBirthDate = new DateOnly(1900, 1, 1);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateOnly _birthDate = new(2010, 6, 15);
+    private static readonly DateOnly _underAgeBirthDate = new(2020, 1, 1);
+    private static readonly DateOnly _pastAgeLimitBirthDate = new(1900, 1, 1);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _activeGameModeIds = [ClassicGameModeId, QuickGameModeId];
     private static readonly RegistrationField[] _birthDateField = [RegistrationField.BirthDate];
     private static readonly RegistrationField[] _emailField = [RegistrationField.Email];
@@ -58,9 +58,9 @@ public sealed class TestAccountRegistrationService
     private static readonly string[] _expectedSuggestions = [Nickname + "2", Nickname + "3", Nickname + "4"];
     private static readonly string[] _firstThreeSuggestions = [Nickname + "1", Nickname + "2", Nickname + "3"];
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeVerificationCodeGenerator _codeGenerator = new FakeVerificationCodeGenerator();
-    private readonly FakeVerificationEmailSender _emailSender = new FakeVerificationEmailSender();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeVerificationCodeGenerator _codeGenerator = new();
+    private readonly FakeVerificationEmailSender _emailSender = new();
     private readonly AccountRegistrationService _accountRegistrationService;
 
     public TestAccountRegistrationService()

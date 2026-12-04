@@ -10,7 +10,7 @@ public sealed class TestVerificationCode
     private const int VerificationMinutes = 5;
     private const int OneAttemptLeft = 1;
 
-    private static readonly DateTime _issuedAt = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _issuedAt = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expiresAt = _issuedAt.AddMinutes(VerificationMinutes);
 
     private static readonly DateTime _registrationExpiresAt =

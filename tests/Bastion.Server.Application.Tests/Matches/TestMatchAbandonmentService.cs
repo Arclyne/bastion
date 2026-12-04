@@ -32,19 +32,19 @@ public sealed class TestMatchAbandonmentService
     private const int ThreeActivePlayers = 3;
     private const short LeaverFinalElo = 984;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
-    private static readonly ConnectedPlayer _abandoningPlayer = new ConnectedPlayer(AbandoningAccountId, AbandoningNickname);
-    private static readonly ConnectedPlayer _rival = new ConnectedPlayer(RivalAccountId, RivalNickname);
-    private static readonly ConnectedPlayer _outsider = new ConnectedPlayer(OutsiderAccountId, OutsiderNickname);
-    private static readonly MatchEntrant _abandoningEntrant = new MatchEntrant(AbandoningAccountId, StartingElo);
-    private static readonly MatchEntrant _rivalEntrant = new MatchEntrant(RivalAccountId, StartingElo);
+    private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly ConnectedPlayer _abandoningPlayer = new(AbandoningAccountId, AbandoningNickname);
+    private static readonly ConnectedPlayer _rival = new(RivalAccountId, RivalNickname);
+    private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
+    private static readonly MatchEntrant _abandoningEntrant = new(AbandoningAccountId, StartingElo);
+    private static readonly MatchEntrant _rivalEntrant = new(RivalAccountId, StartingElo);
     private static readonly MatchEntrant[] _rankedEntrants = [_abandoningEntrant, _rivalEntrant];
 
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
     private readonly MatchAbandonmentService _abandonmentService;
 
     public TestMatchAbandonmentService()

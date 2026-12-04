@@ -19,14 +19,14 @@ public sealed class TestPrivateRoomViewModelCulture : IDisposable
     private const string SpanishGuestName = "Invitado#7";
     private const string SpanishCultureName = "es-MX";
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
-    private readonly FakeRoomClient _roomClient = new FakeRoomClient();
-    private readonly FakeRoomInvitationClient _invitationClient = new FakeRoomInvitationClient();
-    private readonly FakeClipboard _clipboard = new FakeClipboard();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeRoomClient _roomClient = new();
+    private readonly FakeRoomInvitationClient _invitationClient = new();
+    private readonly FakeClipboard _clipboard = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private PrivateRoomViewModel? _viewModel;
 
     public void Dispose()

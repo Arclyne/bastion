@@ -19,7 +19,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
 
-    private readonly FakeTwoFactorClient _twoFactor = new FakeTwoFactorClient();
+    private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly TwoFactorSettingsViewModel _viewModel;
 
     public TestTwoFactorSettingsViewModel()

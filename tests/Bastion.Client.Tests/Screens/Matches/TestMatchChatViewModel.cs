@@ -26,10 +26,10 @@ public sealed class TestMatchChatViewModel : IDisposable
     private const int SecondMessageNumber = 2;
     private const int NoMessagesSent = 0;
 
-    private static readonly DateTimeOffset _openedAt = new DateTimeOffset(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
-    private static readonly DateTime _rivalSentAt = new DateTime(2026, 11, 5, 18, 1, 30, DateTimeKind.Utc);
+    private static readonly DateTimeOffset _openedAt = new(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
+    private static readonly DateTime _rivalSentAt = new(2026, 11, 5, 18, 1, 30, DateTimeKind.Utc);
 
-    private readonly FakeChatClient _chatClient = new FakeChatClient();
+    private readonly FakeChatClient _chatClient = new();
     private readonly MatchChatViewModel _viewModel;
 
     public TestMatchChatViewModel()

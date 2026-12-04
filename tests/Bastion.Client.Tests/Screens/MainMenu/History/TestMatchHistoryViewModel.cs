@@ -21,7 +21,7 @@ public sealed class TestMatchHistoryViewModel
     private const int OnePage = 1;
     private const int TwoPages = 2;
 
-    private readonly FakeMatchHistoryClient _history = new FakeMatchHistoryClient();
+    private readonly FakeMatchHistoryClient _history = new();
     private readonly MatchHistoryViewModel _viewModel;
 
     public TestMatchHistoryViewModel()

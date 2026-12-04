@@ -8,7 +8,7 @@ public sealed class TestFailedCodeAttemptHistory
 {
     private const int SecondsAfterAttempts = 10;
 
-    private static readonly DateTime _firstAttemptAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _firstAttemptAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void IsLimitReached_AttemptsBelowLimit_ReturnsFalse()

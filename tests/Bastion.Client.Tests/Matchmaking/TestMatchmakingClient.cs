@@ -13,9 +13,9 @@ public sealed class TestMatchmakingClient
     private const byte TenMinutes = 10;
 
     private static readonly RankedSearchChoice _fourPlayersChoice =
-        new RankedSearchChoice(RankedGameMode.FourPlayers, TenMinutes);
+        new(RankedGameMode.FourPlayers, TenMinutes);
 
-    private readonly FakeMatchmakingService _service = new FakeMatchmakingService();
+    private readonly FakeMatchmakingService _service = new();
     private readonly MatchmakingClient _matchmakingClient;
 
     public TestMatchmakingClient()

@@ -32,7 +32,7 @@ public sealed class TestChatPolicy
     [Fact]
     public void IsValidMessage_MaximumLength_ReturnsTrue()
     {
-        string text = new string(FillerCharacter, ChatPolicy.MaximumMessageLength);
+        string text = new(FillerCharacter, ChatPolicy.MaximumMessageLength);
 
         bool isValidMessage = ChatPolicy.IsValidMessage(text);
 
@@ -43,7 +43,7 @@ public sealed class TestChatPolicy
     public void IsValidMessage_AboveMaximumLength_ReturnsFalse()
     {
         int tooLongLength = ChatPolicy.MaximumMessageLength + 1;
-        string text = new string(FillerCharacter, tooLongLength);
+        string text = new(FillerCharacter, tooLongLength);
 
         bool isValidMessage = ChatPolicy.IsValidMessage(text);
 

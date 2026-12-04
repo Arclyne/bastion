@@ -14,9 +14,9 @@ public sealed class TestMessage
     private const int FirstReadMinutes = 1;
     private const int SecondReadMinutes = 5;
 
-    private static readonly DateTime _sentAt = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly MatchChatSubmission _matchChatSubmission = new MatchChatSubmission(MatchId, MatchChatText);
-    private static readonly MessageRoute _route = new MessageRoute(AuthorId, RecipientId);
+    private static readonly DateTime _sentAt = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly MatchChatSubmission _matchChatSubmission = new(MatchId, MatchChatText);
+    private static readonly MessageRoute _route = new(AuthorId, RecipientId);
 
     [Fact]
     public void CreatePrivate_DifferentPlayers_UsesFriendsChannel()

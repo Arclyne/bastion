@@ -23,20 +23,20 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private const string ThirdFriendCode = "QST3NB";
     private const int InvitationSeconds = 60;
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
-    private static readonly PlayerTag _guestTag = new PlayerTag(
+    private static readonly PlayerTag _guestTag = new(
         PrivateRoomSampleFactory.GuestNickname,
         PrivateRoomSampleFactory.GuestFriendCode);
 
-    private static readonly PlayerTag _thirdTag = new PlayerTag(ThirdNickname, ThirdFriendCode);
+    private static readonly PlayerTag _thirdTag = new(ThirdNickname, ThirdFriendCode);
     private static readonly TimeSpan _invitationTime = TimeSpan.FromSeconds(InvitationSeconds);
     private static readonly TimeSpan _copiedTime = TimeSpan.FromSeconds(PrivateRoomViewModel.CopiedSeconds);
 
-    private readonly FakeRoomClient _roomClient = new FakeRoomClient();
-    private readonly FakeRoomInvitationClient _invitationClient = new FakeRoomInvitationClient();
-    private readonly FakeClipboard _clipboard = new FakeClipboard();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeRoomClient _roomClient = new();
+    private readonly FakeRoomInvitationClient _invitationClient = new();
+    private readonly FakeClipboard _clipboard = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private PrivateRoomViewModel? _viewModel;
 
     public void Dispose()

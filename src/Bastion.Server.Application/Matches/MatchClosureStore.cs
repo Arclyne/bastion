@@ -7,7 +7,7 @@ namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchClosureStore : IMatchClosureStore
 {
-    private readonly object _closuresLock = new object();
+    private readonly object _closuresLock = new();
     private readonly Dictionary<int, PendingMatchClosure> _closuresByMatchId = [];
 
     public void Keep(PendingMatchClosure pendingClosure)

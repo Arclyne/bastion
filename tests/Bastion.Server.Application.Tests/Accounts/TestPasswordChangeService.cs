@@ -27,22 +27,22 @@ public sealed class TestPasswordChangeService
     private const int TwoOtherSessions = 2;
     private const int SessionAgeHours = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private static readonly SessionAttempt _attempt = new SessionAttempt(
+    private static readonly SessionAttempt _attempt = new(
         FakeSessionTokenGenerator.Token,
         _connection,
         _now);
 
-    private static readonly PasswordChange _change = new PasswordChange(Password, NewPassword);
+    private static readonly PasswordChange _change = new(Password, NewPassword);
     private static readonly byte[] _salt = [9];
     private static readonly byte[] _otherTokenHash = [4, 5, 6];
     private static readonly byte[] _thirdTokenHash = [7];
     private static readonly byte[] _codeHash = [3];
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly PasswordChangeService _passwordChangeService;
 
     public TestPasswordChangeService()

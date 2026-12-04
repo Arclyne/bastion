@@ -13,7 +13,7 @@ public sealed class TestFriendContractTranslator
     private const string FriendCode = "MA3R7T";
     private const FriendshipRejectionReason UnknownReason = (FriendshipRejectionReason)99;
 
-    private static readonly DateTime _listedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _listedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void ToFriendListing_ConnectedEntry_MapsConnectedPresence()

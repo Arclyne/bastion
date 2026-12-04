@@ -9,7 +9,7 @@ public sealed class TestFriendship
     private const int SmallerAccountId = 3;
     private const int LargerAccountId = 4;
 
-    private static readonly DateTime _befriendedAt = new DateTime(2026, 8, 10, 19, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _befriendedAt = new(2026, 8, 10, 19, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void Constructor_LargerIdFirst_SetsSmallerAccountId()

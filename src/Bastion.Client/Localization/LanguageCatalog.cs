@@ -8,7 +8,7 @@ namespace Bastion.Client.Localization;
 
 public static class LanguageCatalog
 {
-    private static readonly SupportedLanguage _spanish = new SupportedLanguage(
+    private static readonly SupportedLanguage _spanish = new(
         "es-MX",
         AccountPolicy.SpanishLanguageCode,
         Strings.LanguageNameSpanish);

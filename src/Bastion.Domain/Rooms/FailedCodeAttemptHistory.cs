@@ -5,7 +5,7 @@ namespace Bastion.Domain.Rooms;
 
 public sealed class FailedCodeAttemptHistory
 {
-    private readonly Queue<DateTime> _attemptTimes = new Queue<DateTime>();
+    private readonly Queue<DateTime> _attemptTimes = new();
 
     public bool HasAttempts()
     {

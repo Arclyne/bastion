@@ -25,23 +25,23 @@ public sealed class TestMatchmakingPool
     private const int FifthAccountId = 5;
     private const string FifthNickname = "eva_muro";
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 2, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 2, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _windowWidenedAt = _startedAt.AddMinutes(2);
     private static readonly DateTime _presenceCheckAt = _startedAt.Add(MatchmakingPolicy.PresenceCheckInterval);
     private static readonly DateTime _responseDeadline = _presenceCheckAt.Add(MatchmakingPolicy.PresenceResponseWindow);
 
     private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
-    private static readonly SearchChoice _classicLongChoice = new SearchChoice(GameModeCode.Classic, TenMinutes);
+    private static readonly SearchChoice _classicLongChoice = new(GameModeCode.Classic, TenMinutes);
 
     private static readonly SearchChoice _quickChoice =
-        new SearchChoice(GameModeCode.Quick, MatchmakingPolicy.DefaultClockMinutes);
+        new(GameModeCode.Quick, MatchmakingPolicy.DefaultClockMinutes);
 
     private static readonly SearchChoice _fourPlayersChoice =
-        new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
+        new(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
 
-    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
+    private readonly MatchmakingPool _matchmakingPool = new();
 
     public TestMatchmakingPool()
     {

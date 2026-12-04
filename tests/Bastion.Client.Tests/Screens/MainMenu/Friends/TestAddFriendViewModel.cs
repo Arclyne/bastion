@@ -15,7 +15,7 @@ public sealed class TestAddFriendViewModel
     private const string OwnNickname = "marta_muros";
     private const string PreferredLanguage = "es-MX";
 
-    private readonly FakeFriendClient _friends = new FakeFriendClient();
+    private readonly FakeFriendClient _friends = new();
     private readonly AddFriendViewModel _addFriend;
 
     public TestAddFriendViewModel()

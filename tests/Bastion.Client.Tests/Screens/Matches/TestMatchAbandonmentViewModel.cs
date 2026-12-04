@@ -29,7 +29,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const byte SecondOfFourPlacement = 2;
     private const int NoPlayersLeft = 0;
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
+    private readonly FakeMatchClient _matchClient = new();
     private readonly MatchAbandonmentViewModel _viewModel;
     private int _returnToMenuRequestCount;
 

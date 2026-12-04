@@ -8,7 +8,7 @@ namespace Bastion.Server.Application.Matchmaking;
 
 public sealed class MatchmakingPool : IMatchmakingPool
 {
-    private readonly object _searchesLock = new object();
+    private readonly object _searchesLock = new();
     private readonly Dictionary<int, MatchSearch> _searches = [];
 
     public bool TryAdd(MatchSearch matchSearch)

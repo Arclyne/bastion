@@ -12,8 +12,8 @@ public sealed class TestAccessLog
     private const char FillerLetter = 'a';
     private const int ExtraCharacters = 46;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
     [Fact]
     public void Constructor_IdentifierWithinLimit_KeepsIdentifier()
@@ -29,7 +29,7 @@ public sealed class TestAccessLog
     public void Constructor_IdentifierOverLimit_KeepsMaximumLength()
     {
         int overLimitLength = AccountPolicy.MaximumLoginIdentifierLength + ExtraCharacters;
-        string longIdentifier = new string(FillerLetter, overLimitLength);
+        string longIdentifier = new(FillerLetter, overLimitLength);
         var attempt = new AccessAttempt(longIdentifier, _connection, _now);
 
         var accessLog = new AccessLog(AccessLogResult.RegistrationRejected, attempt, accountId: null);

@@ -12,8 +12,8 @@ public sealed class TestFriendCodeDraw
     private const string OwnerNickname = "olga_owner";
     private const string OwnerEmail = "olga@example.com";
 
-    private readonly FakeAccountRepository _accounts = new FakeAccountRepository();
-    private readonly FakeFriendCodeGenerator _generator = new FakeFriendCodeGenerator();
+    private readonly FakeAccountRepository _accounts = new();
+    private readonly FakeFriendCodeGenerator _generator = new();
 
     [Fact]
     public void DrawFreeCode_FreeCode_ReturnsIt()

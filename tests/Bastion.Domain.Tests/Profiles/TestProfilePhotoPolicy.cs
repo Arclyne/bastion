@@ -13,7 +13,7 @@ public sealed class TestProfilePhotoPolicy
     private const string NotGeneratedFileName = "../../etc/passwd.png";
     private const string JpegFileName = "0123456789abcdef0123456789abcdef.jpg";
 
-    private static readonly Guid _photoGuid = new Guid("0123456789abcdef0123456789abcdef");
+    private static readonly Guid _photoGuid = new("0123456789abcdef0123456789abcdef");
 
     [Fact]
     public void IsValidPhoto_SquarePngOfTheExpectedSize_ReturnsTrue()

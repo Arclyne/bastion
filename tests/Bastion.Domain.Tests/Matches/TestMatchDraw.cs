@@ -16,9 +16,9 @@ public sealed class TestMatchDraw
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _offeredAt = new DateTime(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
-    private static readonly DateTime _answeredAt = new DateTime(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _offeredAt = new(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
+    private static readonly DateTime _answeredAt = new(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
     private static readonly string[] _firstPlayerSquares = ["e2", "e3", "e4", "e5", "e6"];
     private static readonly string[] _secondPlayerSquares = ["d9", "c9", "b9", "a9"];
 
@@ -203,8 +203,8 @@ public sealed class TestMatchDraw
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, StartingElo),
-            new MatchEntrant(SecondAccountId, StartingElo),
+            new(FirstAccountId, StartingElo),
+            new(SecondAccountId, StartingElo),
         ];
         return Match.StartRanked(format, entrants, _startedAt);
     }
@@ -215,10 +215,10 @@ public sealed class TestMatchDraw
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, EloRating: null),
-            new MatchEntrant(SecondAccountId, EloRating: null),
-            new MatchEntrant(ThirdAccountId, EloRating: null),
-            new MatchEntrant(FourthAccountId, EloRating: null),
+            new(FirstAccountId, EloRating: null),
+            new(SecondAccountId, EloRating: null),
+            new(ThirdAccountId, EloRating: null),
+            new(FourthAccountId, EloRating: null),
         ];
         return Match.StartPrivate(format, entrants, _startedAt);
     }

@@ -22,9 +22,9 @@ public sealed class TestProfilePhotoViewModel
 
     private static readonly byte[] _savedPhoto = [0x89, 0x50, 0x4E, 0x47, 0x01];
 
-    private readonly FakeProfileClient _profiles = new FakeProfileClient();
-    private readonly FakePhotoDropSource _photoDrops = new FakePhotoDropSource();
-    private readonly FakePhotoPreparer _photoPreparer = new FakePhotoPreparer();
+    private readonly FakeProfileClient _profiles = new();
+    private readonly FakePhotoDropSource _photoDrops = new();
+    private readonly FakePhotoPreparer _photoPreparer = new();
     private readonly ProfilePhotoViewModel _photo;
 
     public TestProfilePhotoViewModel()

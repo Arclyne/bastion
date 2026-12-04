@@ -41,7 +41,7 @@ public sealed class RegistrationService : IRegistrationService
 
     private static readonly string[] _noSuggestions = [];
 
-    private static readonly RegistrationRejection _missingAnswersRejection = new RegistrationRejection(
+    private static readonly RegistrationRejection _missingAnswersRejection = new(
         RegistrationProblem.InvalidData,
         _allFields,
         _noSuggestions);

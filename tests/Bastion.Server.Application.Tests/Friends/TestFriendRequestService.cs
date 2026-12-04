@@ -28,15 +28,15 @@ public sealed class TestFriendRequestService
     private const string FillerNicknamePrefix = "amigo_";
     private const int DaysAgo = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _yesterday = _now.AddDays(-DaysAgo);
     private static readonly DateTime _expiredAt = _now.AddDays(-FriendshipPolicy.RequestLifetimeDays);
-    private static readonly PlayerIdentity _caller = new PlayerIdentity(AccountId, Nickname, FriendCode);
-    private static readonly PlayerIdentity _otherPlayer = new PlayerIdentity(OtherAccountId, OtherNickname, OtherFriendCode);
+    private static readonly PlayerIdentity _caller = new(AccountId, Nickname, FriendCode);
+    private static readonly PlayerIdentity _otherPlayer = new(OtherAccountId, OtherNickname, OtherFriendCode);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeFriendNotifier _friendNotifier = new FakeFriendNotifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeFriendNotifier _friendNotifier = new();
     private readonly FriendRequestService _friendRequestService;
 
     public TestFriendRequestService()

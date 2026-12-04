@@ -22,15 +22,15 @@ public sealed class TestFriendsPanelViewModel
     private const int NoLoads = 0;
     private const int OneLoad = 1;
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeNotificationClient _notifications = new FakeNotificationClient();
-    private readonly FakeClipboard _clipboard = new FakeClipboard();
-    private readonly FakeFriendClient _friends = new FakeFriendClient();
-    private readonly FakeConversationClient _conversations = new FakeConversationClient();
-    private readonly LoggedInSession _session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-    private readonly FakeChatClient _chat = new FakeChatClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeNotificationClient _notifications = new();
+    private readonly FakeClipboard _clipboard = new();
+    private readonly FakeFriendClient _friends = new();
+    private readonly FakeConversationClient _conversations = new();
+    private readonly LoggedInSession _session = new(SessionToken, OwnNickname, PreferredLanguage);
+    private readonly FakeChatClient _chat = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
 
     [Fact]
     public void Constructor_Created_SubscribesToNotifications()

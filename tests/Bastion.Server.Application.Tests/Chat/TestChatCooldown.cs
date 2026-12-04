@@ -11,10 +11,10 @@ public sealed class TestChatCooldown
     private const int OtherAccountId = 5;
     private const long OneTick = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _cooldownEnd = _now.AddSeconds(ChatPolicy.MessageCooldownSeconds);
 
-    private readonly ChatCooldown _cooldown = new ChatCooldown();
+    private readonly ChatCooldown _cooldown = new();
 
     [Fact]
     public void TryStartCooldown_FirstMessage_ReturnsTrue()

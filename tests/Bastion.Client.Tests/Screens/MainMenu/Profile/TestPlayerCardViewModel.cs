@@ -44,9 +44,9 @@ public sealed class TestPlayerCardViewModel
     private const int FirstRow = 0;
     private const int SecondRow = 1;
 
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeProfileClient _profiles = new FakeProfileClient();
+    private readonly FakeProfileClient _profiles = new();
     private readonly PlayerCardViewModel _viewModel;
 
     public TestPlayerCardViewModel()
@@ -338,8 +338,8 @@ public sealed class TestPlayerCardViewModel
         var quickMatches = new MatchTally(NoMatches, NoMatches, NoMatches);
         ModeRecord[] modeRecords =
         [
-            new ModeRecord(RankingGameMode.Classic, ClassicElo, classicMatches),
-            new ModeRecord(RankingGameMode.Quick, QuickElo, quickMatches),
+            new(RankingGameMode.Classic, ClassicElo, classicMatches),
+            new(RankingGameMode.Quick, QuickElo, quickMatches),
         ];
         var showcase = new ProfileShowcase([YouTubeLink, TwitchLink], modeRecords);
         _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);

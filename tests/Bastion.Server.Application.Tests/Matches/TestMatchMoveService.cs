@@ -43,14 +43,14 @@ public sealed class TestMatchMoveService
     private const int TwoStartedStatistics = 2;
     private const int BothPlayers = 2;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 12, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _now = new DateTime(2026, 11, 12, 18, 0, 20, DateTimeKind.Utc);
-    private static readonly DateTime _afterClockRanOut = new DateTime(2026, 11, 12, 18, 6, 0, DateTimeKind.Utc);
-    private static readonly ConnectedPlayer _firstPlayer = new ConnectedPlayer(FirstAccountId, FirstNickname);
-    private static readonly ConnectedPlayer _secondPlayer = new ConnectedPlayer(SecondAccountId, SecondNickname);
-    private static readonly ConnectedPlayer _outsider = new ConnectedPlayer(OutsiderAccountId, OutsiderNickname);
-    private static readonly MatchEntrant _firstEntrant = new MatchEntrant(FirstAccountId, StartingElo);
-    private static readonly MatchEntrant _secondEntrant = new MatchEntrant(SecondAccountId, StartingElo);
+    private static readonly DateTime _startedAt = new(2026, 11, 12, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 12, 18, 0, 20, DateTimeKind.Utc);
+    private static readonly DateTime _afterClockRanOut = new(2026, 11, 12, 18, 6, 0, DateTimeKind.Utc);
+    private static readonly ConnectedPlayer _firstPlayer = new(FirstAccountId, FirstNickname);
+    private static readonly ConnectedPlayer _secondPlayer = new(SecondAccountId, SecondNickname);
+    private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
+    private static readonly MatchEntrant _firstEntrant = new(FirstAccountId, StartingElo);
+    private static readonly MatchEntrant _secondEntrant = new(SecondAccountId, StartingElo);
     private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
 
     private static readonly string[] _quickMovesBeforeFirstPlayerGoal =
@@ -58,12 +58,12 @@ public sealed class TestMatchMoveService
         "d2", "c7", "d3", "c6", "d4", "c5", "d5", "c4", "d6", "c3",
     ];
 
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchMoveNotifier _matchMoveNotifier = new FakeMatchMoveNotifier();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
-    private readonly FakeMatchDrawNotifier _drawNotifier = new FakeMatchDrawNotifier();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchMoveNotifier _matchMoveNotifier = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
+    private readonly FakeMatchDrawNotifier _drawNotifier = new();
     private readonly MatchMoveService _matchMoveService;
 
     public TestMatchMoveService()

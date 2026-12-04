@@ -16,7 +16,7 @@ namespace Bastion.Server.Application.Accounts;
 public sealed class GuestEntryService : IGuestEntryService
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(GuestEntryService));
-    private static readonly object _entryLock = new object();
+    private static readonly object _entryLock = new();
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IFriendCodeGenerator _friendCodeGenerator;

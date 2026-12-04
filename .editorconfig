@@ -40,6 +40,11 @@ csharp_style_var_elsewhere = false:warning
 dotnet_diagnostic.IDE0007.severity = warning
 dotnet_diagnostic.IDE0008.severity = warning
 
+# 3.4.1 Target-typed new() when the type is already written on the left (IDE0090)
+csharp_style_implicit_object_creation_when_type_is_apparent = true:warning
+dotnet_diagnostic.IDE0090.severity = warning
+resharper_object_creation_when_type_evident = target_typed
+
 # 6.3 usings outside the namespace, System first, no blank lines between groups (IDE0065)
 csharp_using_directive_placement = outside_namespace:warning
 dotnet_sort_system_directives_first = true

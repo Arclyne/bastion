@@ -17,16 +17,16 @@ public sealed class TestPawnMovePolicy
     private const int BeforeLastIndex = 7;
     private const int LastIndex = 8;
 
-    private static readonly BoardCoordinates _corner = new BoardCoordinates(FirstIndex, FirstIndex);
-    private static readonly BoardCoordinates _center = new BoardCoordinates(CenterIndex, CenterIndex);
-    private static readonly BoardCoordinates _aheadOfCenter = new BoardCoordinates(CenterIndex, AheadIndex);
-    private static readonly BoardCoordinates _twoAheadOfCenter = new BoardCoordinates(CenterIndex, TwoAheadIndex);
-    private static readonly BoardCoordinates _leftOfAhead = new BoardCoordinates(LeftIndex, AheadIndex);
-    private static readonly BoardCoordinates _beforeLastRow = new BoardCoordinates(CenterIndex, BeforeLastIndex);
-    private static readonly BoardCoordinates _lastRow = new BoardCoordinates(CenterIndex, LastIndex);
-    private static readonly BoardCoordinates _leftOfLastRow = new BoardCoordinates(LeftIndex, LastIndex);
-    private static readonly BoardCoordinates _leftOfBeforeLastRow = new BoardCoordinates(LeftIndex, BeforeLastIndex);
-    private static readonly Wall _wallBehindRival = new Wall(_aheadOfCenter, WallOrientation.Horizontal);
+    private static readonly BoardCoordinates _corner = new(FirstIndex, FirstIndex);
+    private static readonly BoardCoordinates _center = new(CenterIndex, CenterIndex);
+    private static readonly BoardCoordinates _aheadOfCenter = new(CenterIndex, AheadIndex);
+    private static readonly BoardCoordinates _twoAheadOfCenter = new(CenterIndex, TwoAheadIndex);
+    private static readonly BoardCoordinates _leftOfAhead = new(LeftIndex, AheadIndex);
+    private static readonly BoardCoordinates _beforeLastRow = new(CenterIndex, BeforeLastIndex);
+    private static readonly BoardCoordinates _lastRow = new(CenterIndex, LastIndex);
+    private static readonly BoardCoordinates _leftOfLastRow = new(LeftIndex, LastIndex);
+    private static readonly BoardCoordinates _leftOfBeforeLastRow = new(LeftIndex, BeforeLastIndex);
+    private static readonly Wall _wallBehindRival = new(_aheadOfCenter, WallOrientation.Horizontal);
 
     [Fact]
     public void ListReachableSquares_PawnInOpenBoard_ReturnsFourNeighbors()

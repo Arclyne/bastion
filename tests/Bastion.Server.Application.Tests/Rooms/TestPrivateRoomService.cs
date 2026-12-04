@@ -39,22 +39,22 @@ public sealed class TestPrivateRoomService
     private const int FirstSeatIndex = 0;
     private const int SecondSeatIndex = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ConnectedPlayer _host = new ConnectedPlayer(HostAccountId, HostNickname);
-    private static readonly ConnectedPlayer _guest = new ConnectedPlayer(GuestAccountId, GuestNickname);
-    private static readonly ConnectedPlayer _third = new ConnectedPlayer(ThirdAccountId, ThirdNickname);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ConnectedPlayer _host = new(HostAccountId, HostNickname);
+    private static readonly ConnectedPlayer _guest = new(GuestAccountId, GuestNickname);
+    private static readonly ConnectedPlayer _third = new(ThirdAccountId, ThirdNickname);
 
     private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeRoomCodeGenerator _codeGenerator = new FakeRoomCodeGenerator();
-    private readonly FakeRoomRepository _roomRepository = new FakeRoomRepository();
-    private readonly FakeRoomNotifier _roomNotifier = new FakeRoomNotifier();
-    private readonly FakeTurnOrderShuffler _turnOrderShuffler = new FakeTurnOrderShuffler();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly MatchmakingPool _matchmakingPool = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeRoomCodeGenerator _codeGenerator = new();
+    private readonly FakeRoomRepository _roomRepository = new();
+    private readonly FakeRoomNotifier _roomNotifier = new();
+    private readonly FakeTurnOrderShuffler _turnOrderShuffler = new();
     private readonly RoomRegistry _roomRegistry;
     private readonly PrivateRoomService _privateRoomService;
 

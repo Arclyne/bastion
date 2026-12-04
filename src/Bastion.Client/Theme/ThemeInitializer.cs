@@ -13,7 +13,7 @@ public static class ThemeInitializer
     private const string FontsDirectory = "Fonts";
     private const int SingleFaceIndex = 0;
 
-    private static readonly Dictionary<string, string> _fontFileNamesByFamily = new Dictionary<string, string>
+    private static readonly Dictionary<string, string> _fontFileNamesByFamily = new()
     {
         [FontCatalog.SemiBold] = "Nunito-SemiBold.woff",
         [FontCatalog.Bold] = "Nunito-Bold.woff",
