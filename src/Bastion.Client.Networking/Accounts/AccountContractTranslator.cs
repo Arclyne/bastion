@@ -55,47 +55,19 @@ public static class AccountContractTranslator
     {
         ArgumentNullException.ThrowIfNull(cause);
 
-        if (cause is FaultException<InvalidCredentialsFault>)
+        Exception translated = cause switch
         {
-            return new InvalidCredentialsException(cause);
-        }
-
-        if (cause is FaultException<AccountRestrictedFault> restricted)
-        {
-            return ToRestrictedException(restricted);
-        }
-
-        if (cause is FaultException<TwoFactorRequiredFault> required)
-        {
-            return ToRequiredException(required);
-        }
-
-        if (cause is FaultException<TwoFactorRejectedFault> rejected)
-        {
-            return ToRejectedException(rejected);
-        }
-
-        if (cause is FaultException<LoginCodeRejectedFault> loginCodeRejected)
-        {
-            return ToLoginCodeRejectedException(loginCodeRejected);
-        }
-
-        if (cause is FaultException<InvalidVerificationFault>)
-        {
-            return new InvalidVerificationException(cause);
-        }
-
-        if (cause is FaultException<PasswordChangeRejectedFault> passwordChangeRejected)
-        {
-            return ToPasswordChangeRejectedException(passwordChangeRejected);
-        }
-
-        if (cause is FaultException<GuestEntryRejectedFault> guestEntryRejected)
-        {
-            return new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause);
-        }
-
-        return ServiceFailureTranslator.ToServiceCallException(cause);
+            FaultException<InvalidCredentialsFault> => new InvalidCredentialsException(cause),
+            FaultException<AccountRestrictedFault> restricted => ToRestrictedException(restricted),
+            FaultException<TwoFactorRequiredFault> required => ToRequiredException(required),
+            FaultException<TwoFactorRejectedFault> rejected => ToRejectedException(rejected),
+            FaultException<LoginCodeRejectedFault> loginCodeRejected => ToLoginCodeRejectedException(loginCodeRejected),
+            FaultException<InvalidVerificationFault> => new InvalidVerificationException(cause),
+            FaultException<PasswordChangeRejectedFault> passwordChangeRejected => ToPasswordChangeRejectedException(passwordChangeRejected),
+            FaultException<GuestEntryRejectedFault> guestEntryRejected => new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause),
+            _ => ServiceFailureTranslator.ToServiceCallException(cause),
+        };
+        return translated;
     }
 
     public static PendingVerification ToPendingVerification(IssuedVerification verification)
