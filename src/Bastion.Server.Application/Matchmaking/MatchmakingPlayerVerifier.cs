@@ -1,6 +1,5 @@
 using System;
 using Bastion.Domain.Matchmaking;
-using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;

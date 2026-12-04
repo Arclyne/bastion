@@ -88,18 +88,18 @@ public sealed class PlayedMatchRepository : IPlayedMatchRepository
 
     private static SharedMatch ToSharedMatch(SharedMatchRow row)
     {
-        if (row.EndReason is not MatchEndReason endReason
-            || row.EndedAt is not DateTime endedAt
-            || row.FirstResult is not ParticipationResult firstResult
-            || row.SecondResult is not ParticipationResult secondResult)
+        if (row.EndReason is null
+            || row.EndedAt is null
+            || row.FirstResult is null
+            || row.SecondResult is null)
         {
             throw new InvalidOperationException("A finished match has no end reason, end time or result.");
         }
 
-        var firstStanding = new HeadToHeadStanding(firstResult, row.FirstPlacement);
-        var secondStanding = new HeadToHeadStanding(secondResult, row.SecondPlacement);
+        var firstStanding = new HeadToHeadStanding(row.FirstResult.Value, row.FirstPlacement);
+        var secondStanding = new HeadToHeadStanding(row.SecondResult.Value, row.SecondPlacement);
         var standings = new SharedStandings(firstStanding, secondStanding);
-        return new SharedMatch(row.GameModeId, endReason, endedAt, standings);
+        return new SharedMatch(row.GameModeId, row.EndReason.Value, row.EndedAt.Value, standings);
     }
 
     private static PlayedMatch ToPlayedMatch(

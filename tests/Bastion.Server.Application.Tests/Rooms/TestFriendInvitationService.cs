@@ -5,7 +5,6 @@ using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;

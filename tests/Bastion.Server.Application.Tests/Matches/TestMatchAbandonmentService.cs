@@ -181,7 +181,7 @@ public sealed class TestMatchAbandonmentService
         _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
         Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
 
-        Record.Exception(abandon);
+        _ = Record.Exception(abandon);
 
         Assert.Empty(_matchEndNotifier.NotifiedMatchEnds);
     }

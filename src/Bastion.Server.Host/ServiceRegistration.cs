@@ -1,7 +1,6 @@
 using System;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
-using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;

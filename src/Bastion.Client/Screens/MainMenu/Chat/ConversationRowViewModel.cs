@@ -18,7 +18,6 @@ public sealed class ConversationRowViewModel : ViewModel
 
         _timeProvider = timeProvider;
         Partner = preview.Contact.Partner;
-        IsFriend = preview.Contact.IsFriend;
         PreviewText = string.Empty;
         TimeText = string.Empty;
         UnreadText = string.Empty;
@@ -26,8 +25,6 @@ public sealed class ConversationRowViewModel : ViewModel
     }
 
     public PlayerTag Partner { get; }
-
-    public bool IsFriend { get; }
 
     public int UnreadCount { get; private set; }
 

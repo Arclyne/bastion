@@ -17,7 +17,7 @@ public sealed class FakeMatchChatNotifier : IMatchChatNotifier
         IReadOnlyCollection<int> recipientAccountIds,
         PostedChatLine postedLine)
     {
-        var notifiedMessage = new NotifiedMatchChatMessage(matchId, recipientAccountIds, postedLine);
+        var notifiedMessage = new NotifiedMatchChatMessage(recipientAccountIds, postedLine);
         NotifiedMessages.Add(notifiedMessage);
     }
 }

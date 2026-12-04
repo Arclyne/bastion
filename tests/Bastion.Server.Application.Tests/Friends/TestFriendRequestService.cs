@@ -431,7 +431,7 @@ public sealed class TestFriendRequestService
         AddFriendsUpToLimit(AccountId);
         Action accept = () => _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
 
-        Record.Exception(accept);
+        _ = Record.Exception(accept);
 
         Lookup<FriendRequest> foundRequest = _unitOfWork.FriendRequestRepository.FindBetween(AccountId, OtherAccountId);
         Assert.True(foundRequest.IsFound);

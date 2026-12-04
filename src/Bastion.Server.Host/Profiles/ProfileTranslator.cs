@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Friends;
-using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Profiles;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Profiles;

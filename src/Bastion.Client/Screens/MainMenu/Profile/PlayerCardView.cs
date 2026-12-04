@@ -18,7 +18,6 @@ public sealed class PlayerCardView : DialogCard
     private const float AvatarSize = 76;
     private const float AvatarRingWidth = 4;
     private const float HeaderSpacing = 16;
-    private const float HeaderTextSpacing = 6;
     private const float CloseButtonSize = 40;
     private const float ChipHeight = 26;
     private const float ChipPaddingX = 13;

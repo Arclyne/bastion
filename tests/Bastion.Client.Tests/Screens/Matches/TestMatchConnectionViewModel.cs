@@ -280,7 +280,6 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         {
             MatchId = matchId,
             TurnOrder = Match.SecondTurnOrder,
-            OccurredAt = _startedAt.UtcDateTime,
         };
     }
 }

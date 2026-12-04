@@ -361,13 +361,13 @@ public class Match
         }
 
         Participation turnParticipation = GetTurnParticipation();
-        if (turnParticipation.RemainingClockMilliseconds is not int remainingMilliseconds)
+        if (turnParticipation.RemainingClockMilliseconds is null)
         {
             return false;
         }
 
         TimeSpan elapsedTime = now - TurnStartedAt;
-        return elapsedTime.TotalMilliseconds >= remainingMilliseconds;
+        return elapsedTime.TotalMilliseconds >= turnParticipation.RemainingClockMilliseconds.Value;
     }
 
     public void ExpireClock(DateTime now)

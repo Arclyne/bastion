@@ -4,7 +4,6 @@ using System.Linq;
 using Bastion.Contracts.Matches;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
-using Bastion.Server.Application.Matches;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
 using DomainMatchSnapshot = Bastion.Server.Application.Matches.MatchSnapshot;
@@ -86,12 +85,12 @@ public static class MatchSnapshotTranslator
 
     private static int MeasureTimeAway(Participation participation, DateTime takenAt)
     {
-        if (participation.IsConnected || participation.DisconnectedAt is not DateTime disconnectedAt)
+        if (participation.IsConnected || participation.DisconnectedAt is null)
         {
             return 0;
         }
 
-        TimeSpan timeAway = takenAt - disconnectedAt;
+        TimeSpan timeAway = takenAt - participation.DisconnectedAt.Value;
         double awayMilliseconds = Math.Max(timeAway.TotalMilliseconds, 0);
         int wholeMilliseconds = (int)awayMilliseconds;
         return wholeMilliseconds;

@@ -160,7 +160,7 @@ public sealed class TestProfileEditService
 
         Action saveProfile = () => _profileEditService.SaveProfile(_attempt, profile);
 
-        Record.Exception(saveProfile);
+        _ = Record.Exception(saveProfile);
 
         Assert.Equal(ProfilePolicy.FirstIconId, account.IconId);
     }

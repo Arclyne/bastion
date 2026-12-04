@@ -203,7 +203,7 @@ public sealed class TestMatchMoveService
         ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, TwoAheadSquare);
         Action movePawn = () => _matchMoveService.MovePawn(FirstToken, chosenMove, _now);
 
-        Record.Exception(movePawn);
+        _ = Record.Exception(movePawn);
 
         Assert.Empty(_matchRepository.MatchesSavedWithMove);
     }
@@ -391,7 +391,7 @@ public sealed class TestMatchMoveService
         ChosenWall wall = CreateWall(SecondMoveNumber, CenterGroove);
         Action placeWall = () => _matchMoveService.PlaceWall(SecondToken, wall, _now);
 
-        Record.Exception(placeWall);
+        _ = Record.Exception(placeWall);
 
         Assert.Single(_matchRepository.MatchesSavedWithMove);
     }
@@ -480,7 +480,7 @@ public sealed class TestMatchMoveService
         ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
 
         Action movePawn = () => _matchMoveService.MovePawn(FirstToken, chosenMove, _afterClockRanOut);
-        Record.Exception(movePawn);
+        _ = Record.Exception(movePawn);
 
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
         Assert.Empty(closure.Match.Moves);
@@ -493,7 +493,7 @@ public sealed class TestMatchMoveService
         ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
 
         Action movePawn = () => _matchMoveService.MovePawn(FirstToken, chosenMove, _afterClockRanOut);
-        Record.Exception(movePawn);
+        _ = Record.Exception(movePawn);
 
         NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
         Assert.Equal(MatchEndReason.Timeout, notified.Notice.EndReason);

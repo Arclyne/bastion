@@ -72,12 +72,12 @@ public class Message
             return AuthorId;
         }
 
-        if (RecipientId is not int recipientId)
+        if (RecipientId is null)
         {
             throw new InvalidOperationException("Only a private message has a partner.");
         }
 
-        return recipientId;
+        return RecipientId.Value;
     }
 
     public void MarkRead(DateTime readAt)

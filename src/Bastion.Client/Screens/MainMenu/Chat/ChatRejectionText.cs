@@ -40,12 +40,12 @@ public static class ChatRejectionText
             return string.Empty;
         }
 
-        if (muteStatus.EndsAt is not DateTime endsAt)
+        if (muteStatus.EndsAt is null)
         {
             return Strings.ChatMutedPermanently;
         }
 
-        string localEnd = ChatTimeText.FormatMoment(endsAt, timeProvider);
+        string localEnd = ChatTimeText.FormatMoment(muteStatus.EndsAt.Value, timeProvider);
         return string.Format(CultureInfo.CurrentCulture, Strings.ChatMutedUntilFormat, localEnd);
     }
 }

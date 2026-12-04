@@ -148,7 +148,7 @@ public sealed class TestGuestEntryService
         _unitOfWork.TransactionFailure = new InvalidOperationException();
         Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_connection, _now);
 
-        Record.Exception(enterAsGuest);
+        _ = Record.Exception(enterAsGuest);
 
         Assert.Null(_unitOfWork.AccountRepository.LastAddedAccount);
     }
@@ -159,7 +159,7 @@ public sealed class TestGuestEntryService
         _unitOfWork.TransactionFailure = new InvalidOperationException();
         Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_connection, _now);
 
-        Record.Exception(enterAsGuest);
+        _ = Record.Exception(enterAsGuest);
 
         Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
@@ -200,7 +200,7 @@ public sealed class TestGuestEntryService
         AddAccountWithDrawnFriendCode();
         Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_connection, _now);
 
-        Record.Exception(enterAsGuest);
+        _ = Record.Exception(enterAsGuest);
 
         Assert.Equal(GuestNumber, _unitOfWork.AccountRepository.NextGuestNumber);
     }
@@ -245,7 +245,7 @@ public sealed class TestGuestEntryService
         AddEntriesAtTheLimit(_connection);
         Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_connection, _now);
 
-        Record.Exception(enterAsGuest);
+        _ = Record.Exception(enterAsGuest);
 
         Assert.Equal(GuestNumber, _unitOfWork.AccountRepository.NextGuestNumber);
     }

@@ -36,7 +36,6 @@ public sealed class TestLeaderboardViewModel
     private const int SecondPageNumber = 2;
     private const int ThreePages = 3;
     private const int OnePage = 1;
-    private const int QualifiedPlayerCount = 25;
     private const int TwoMatchesPlayed = 2;
     private const int TwoRequests = 2;
     private const int ThreeRequests = 3;
@@ -650,13 +649,13 @@ public sealed class TestLeaderboardViewModel
         RankingEntry rivalEntry = RankingEntrySampleFactory.CreateQualified(RivalNickname, SecondPosition);
         RankingEntry thirdEntry = RankingEntrySampleFactory.CreateQualified(ThirdNickname, ThirdPosition);
         RankingEntry[] entries = [ownEntry, rivalEntry, thirdEntry];
-        var paging = new RankingPaging(FirstPageIndex, ThreePages, QualifiedPlayerCount);
+        var paging = new RankingPaging(FirstPageIndex, ThreePages);
         _leaderboardClient.ReturnedPage = new RankingPage(entries, paging, ownEntry);
     }
 
     private void GivePage(RankingEntry[] entries, RankingEntry ownEntry, int pageCount)
     {
-        var paging = new RankingPaging(FirstPageIndex, pageCount, QualifiedPlayerCount);
+        var paging = new RankingPaging(FirstPageIndex, pageCount);
         _leaderboardClient.ReturnedPage = new RankingPage(entries, paging, ownEntry);
     }
 
@@ -664,7 +663,7 @@ public sealed class TestLeaderboardViewModel
     {
         RankingEntry ownEntry = RankingEntrySampleFactory.CreateQualified(OwnNickname, FirstPosition);
         RankingEntry[] entries = [ownEntry];
-        var paging = new RankingPaging(pageIndex, pageCount, QualifiedPlayerCount);
+        var paging = new RankingPaging(pageIndex, pageCount);
         _leaderboardClient.ReturnedPage = new RankingPage(entries, paging, ownEntry);
     }
 

@@ -65,12 +65,12 @@ public class Move
 
     public Wall GetWall()
     {
-        if (MoveType != MoveType.Wall || Groove is null || Orientation is not WallOrientation orientation)
+        if (MoveType != MoveType.Wall || Groove is null || Orientation is null)
         {
             throw new InvalidOperationException("Only a wall move has a groove and an orientation.");
         }
 
         BoardCoordinates groove = BoardLayout.ParseSquare(Groove);
-        return new Wall(groove, orientation);
+        return new Wall(groove, Orientation.Value);
     }
 }

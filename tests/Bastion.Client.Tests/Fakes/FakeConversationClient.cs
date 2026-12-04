@@ -22,8 +22,6 @@ public sealed class FakeConversationClient : IConversationClient
 
     public string? LastSentFriendCode { get; private set; }
 
-    public string? LastSentText { get; private set; }
-
     public IReadOnlyList<ConversationPreview> ListConversations(string sessionToken)
     {
         ListCount++;
@@ -50,7 +48,6 @@ public sealed class FakeConversationClient : IConversationClient
         }
 
         LastSentFriendCode = friendCode;
-        LastSentText = text;
         return ConfirmedSentAt;
     }
 

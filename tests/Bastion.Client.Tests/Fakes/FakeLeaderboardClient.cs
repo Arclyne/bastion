@@ -11,7 +11,6 @@ public sealed class FakeLeaderboardClient : ILeaderboardClient
 {
     private const int FirstPageIndex = 0;
     private const int OnePage = 1;
-    private const int NoQualifiedPlayers = 0;
     private const int NoMatches = 0;
 
     public FakeLeaderboardClient()
@@ -22,7 +21,7 @@ public sealed class FakeLeaderboardClient : ILeaderboardClient
         var player = new PlayerTag(string.Empty, string.Empty);
         var eloSummary = new EloSummary(ModeStatistic.DefaultEloRating, NoMatches);
         var ownEntry = new RankingEntry(player, RankingEntry.NoPosition, eloSummary);
-        var paging = new RankingPaging(FirstPageIndex, OnePage, NoQualifiedPlayers);
+        var paging = new RankingPaging(FirstPageIndex, OnePage);
         RankingEntry[] noEntries = [];
         ReturnedPage = new RankingPage(noEntries, paging, ownEntry);
     }

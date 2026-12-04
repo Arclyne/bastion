@@ -228,7 +228,7 @@ public sealed class ProfileEditDialogView : DialogCard
 
     private Panel CreateIconTile(IconChoiceViewModel iconChoice)
     {
-        EventHandler selectIcon = (sender, e) => _viewModel.SelectIcon(iconChoice.IconId);
+        EventHandler selectIcon = (_, _) => _viewModel.SelectIcon(iconChoice.IconId);
         Button selectedButton = CreateIconButton(iconChoice, ButtonLookCatalog.Primary, selectIcon);
         selectedButton.SetBinding(nameof(IsVisible), nameof(IconChoiceViewModel.IsSelected));
         Button unselectedButton = CreateIconButton(iconChoice, ButtonLookCatalog.Secondary, selectIcon);
@@ -327,7 +327,7 @@ public sealed class ProfileEditDialogView : DialogCard
         };
         linkTextField.SetBinding(nameof(TextField.Text), nameof(LinkSlotViewModel.Text));
         linkTextField.SetBinding(nameof(TextField.HasError), nameof(LinkSlotViewModel.HasError));
-        EventHandler removeLink = (sender, e) => _viewModel.RemoveLink(slot.Position);
+        EventHandler removeLink = (_, _) => _viewModel.RemoveLink(slot.Position);
         Button removeButton = ViewFactory.CreateButton(
             nameof(Strings.ProfileEditRemoveLinkButton),
             RemoveButtonWidth,

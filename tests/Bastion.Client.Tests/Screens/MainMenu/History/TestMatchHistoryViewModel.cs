@@ -135,7 +135,7 @@ public sealed class TestMatchHistoryViewModel
     {
         _history.LoadFailure = new InvalidSessionException();
         bool isSessionExpired = false;
-        _viewModel.SessionExpired += (sender, e) => isSessionExpired = true;
+        _viewModel.SessionExpired += (_, _) => isSessionExpired = true;
 
         await _viewModel.Open();
 

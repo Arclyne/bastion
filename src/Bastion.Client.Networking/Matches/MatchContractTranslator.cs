@@ -184,12 +184,12 @@ public static class MatchContractTranslator
             FinalElo = standing.FinalElo,
             RemainingWalls = standing.RemainingWalls,
         };
-        if (standing.EndReason is not MatchEndReason notifiedReason)
+        if (standing.EndReason is null)
         {
             return playerStanding;
         }
 
-        EndedMatchReason endReason = ToEndedMatchReason(notifiedReason);
+        EndedMatchReason endReason = ToEndedMatchReason(standing.EndReason.Value);
         return playerStanding with { EndReason = endReason };
     }
 

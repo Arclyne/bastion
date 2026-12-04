@@ -213,7 +213,7 @@ public sealed class TestLobbyChatService
         AddPlayerWithBannedTerm();
         Action send = () => _lobbyChatService.SendMessage(Token, BannedTerm, _now);
 
-        Record.Exception(send);
+        _ = Record.Exception(send);
 
         Assert.Empty(_broadcaster.Lines);
     }
@@ -246,7 +246,7 @@ public sealed class TestLobbyChatService
     {
         AddPlayerWithBannedTerm();
         Action sendBanned = () => _lobbyChatService.SendMessage(Token, BannedTerm, _now);
-        Record.Exception(sendBanned);
+        _ = Record.Exception(sendBanned);
 
         _lobbyChatService.SendMessage(Token, ApologyText, _withinCooldown);
 

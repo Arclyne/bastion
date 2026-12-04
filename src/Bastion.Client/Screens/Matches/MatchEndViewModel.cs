@@ -211,18 +211,18 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
             return;
         }
 
-        if (ownStanding.InitialElo is not short initialElo)
+        if (ownStanding.InitialElo is null)
         {
             return;
         }
 
-        if (ownStanding.FinalElo is not short finalElo)
+        if (ownStanding.FinalElo is null)
         {
             return;
         }
 
-        int eloChange = finalElo - initialElo;
-        EloText = MatchEndText.FormatEloTransition(initialElo, finalElo);
+        int eloChange = ownStanding.FinalElo.Value - ownStanding.InitialElo.Value;
+        EloText = MatchEndText.FormatEloTransition(ownStanding.InitialElo.Value, ownStanding.FinalElo.Value);
         EloChangeText = MatchEndText.FormatEloChange(eloChange);
         IsEloGain = eloChange >= 0;
         HasElo = true;

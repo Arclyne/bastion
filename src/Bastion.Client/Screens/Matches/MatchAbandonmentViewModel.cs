@@ -246,20 +246,20 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
             return;
         }
 
-        if (preview.InitialElo is not short initialElo)
+        if (preview.InitialElo is null)
         {
             ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
             return;
         }
 
-        if (preview.FinalElo is not short finalElo)
+        if (preview.FinalElo is null)
         {
             ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
             return;
         }
 
-        string eloChangeText = AbandonmentText.FormatEloChange(initialElo, finalElo);
-        AbandonmentPreviewTone tone = finalElo < initialElo ? AbandonmentPreviewTone.Loss : AbandonmentPreviewTone.Information;
+        string eloChangeText = AbandonmentText.FormatEloChange(preview.InitialElo.Value, preview.FinalElo.Value);
+        AbandonmentPreviewTone tone = preview.FinalElo.Value < preview.InitialElo.Value ? AbandonmentPreviewTone.Loss : AbandonmentPreviewTone.Information;
         ShowPreviewNotice(eloChangeText, tone);
     }
 

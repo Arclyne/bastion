@@ -153,7 +153,7 @@ public sealed class MatchHistoryPanel : Panel
 
     private TabButton CreateModeTab(string textKey, string selectedProperty, HistoryModeFilter gameMode)
     {
-        EventHandler selectGameMode = (sender, e) => _ = RunSafely(_viewModel.SelectGameMode(gameMode));
+        EventHandler selectGameMode = (_, _) => _ = RunSafely(_viewModel.SelectGameMode(gameMode));
         Button button = CreateTabButton(textKey, ModeTabWidth, selectGameMode);
         return new TabButton(button, selectedProperty, TabSpacing);
     }
@@ -191,7 +191,7 @@ public sealed class MatchHistoryPanel : Panel
 
     private TabButton CreateEndTab(string textKey, string selectedProperty, HistoryEndFilter endReason)
     {
-        EventHandler selectEndReason = (sender, e) => _ = RunSafely(_viewModel.SelectEndReason(endReason));
+        EventHandler selectEndReason = (_, _) => _ = RunSafely(_viewModel.SelectEndReason(endReason));
         Button button = CreateTabButton(textKey, EndTabWidth, selectEndReason);
         return new TabButton(button, selectedProperty, TabSpacing);
     }

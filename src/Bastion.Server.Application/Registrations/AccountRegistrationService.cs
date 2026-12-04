@@ -401,12 +401,12 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private static string RequireEmail(Account account)
     {
-        if (account.Email is not string email)
+        if (account.Email is null)
         {
             throw new InvalidOperationException($"A registered account has an email. AccountId={account.AccountId}");
         }
 
-        return email;
+        return account.Email;
     }
 
     private Account FindPendingAccount(string identifier)

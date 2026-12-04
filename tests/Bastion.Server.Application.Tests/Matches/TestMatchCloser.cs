@@ -191,7 +191,7 @@ public sealed class TestMatchCloser
         _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
         Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
-        Record.Exception(close);
+        _ = Record.Exception(close);
 
         PendingMatchClosure keptClosure = _closureStore.Find(match.MatchId).GetValue();
         Assert.Equal(_firstRetryAt, keptClosure.NextAttemptAt);
@@ -204,7 +204,7 @@ public sealed class TestMatchCloser
         _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
         Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
-        Record.Exception(close);
+        _ = Record.Exception(close);
 
         PendingMatchClosure keptClosure = _closureStore.Find(match.MatchId).GetValue();
         Assert.Equal(LeaverAccountId, keptClosure.Ending.DecidingAccountId);

@@ -1,4 +1,3 @@
-using System;
 using Bastion.Client.Networking.Rooms;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
@@ -50,7 +49,6 @@ public static class PrivateRoomSampleFactory
         var invitee = new PrivateRoomInvitee
         {
             Nickname = GuestNickname,
-            RemainingTime = TimeSpan.FromSeconds(InviteeSecondsLeft),
         };
         return room with { Invitees = [invitee] };
     }

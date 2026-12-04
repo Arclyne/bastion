@@ -458,7 +458,6 @@ public sealed class NotificationCallback : INotificationCallback
         {
             MatchId = disconnected.MatchId,
             TurnOrder = disconnected.TurnOrder,
-            OccurredAt = disconnected.OccurredAt,
         };
         OpponentDisconnected?.Invoke(this, connection);
     }
@@ -469,7 +468,6 @@ public sealed class NotificationCallback : INotificationCallback
         {
             MatchId = reconnected.MatchId,
             TurnOrder = reconnected.TurnOrder,
-            OccurredAt = reconnected.OccurredAt,
         };
         OpponentReconnected?.Invoke(this, connection);
     }

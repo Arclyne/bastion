@@ -54,12 +54,12 @@ public class MatchSearch
 
     public bool HasPresenceExpired(DateTime now)
     {
-        if (_presenceRequestedAt is not DateTime requestedAt)
+        if (_presenceRequestedAt is null)
         {
             return false;
         }
 
-        TimeSpan waitingTime = now - requestedAt;
+        TimeSpan waitingTime = now - _presenceRequestedAt.Value;
         return waitingTime >= MatchmakingPolicy.PresenceResponseWindow;
     }
 

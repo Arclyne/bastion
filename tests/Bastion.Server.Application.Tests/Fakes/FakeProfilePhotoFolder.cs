@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Profiles;

@@ -143,7 +143,6 @@ public static class RoomContractTranslator
         return new PrivateRoomInvitee
         {
             Nickname = nickname,
-            RemainingTime = TimeSpan.FromSeconds(invitee.RemainingSeconds),
         };
     }
 

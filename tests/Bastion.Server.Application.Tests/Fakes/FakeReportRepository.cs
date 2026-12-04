@@ -33,14 +33,14 @@ public sealed class FakeReportRepository : IReportRepository
     {
         IEnumerable<Report> samePairReports = _reports.Where(
             report => report.ReporterId == submission.ReporterId && report.ReportedId == submission.ReportedId);
-        if (submission.MatchId is int matchId)
+        if (submission.MatchId is not null)
         {
-            return samePairReports.Any(report => report.MatchId == matchId);
+            return samePairReports.Any(report => report.MatchId == submission.MatchId.Value);
         }
 
-        if (submission.RoomId is int roomId)
+        if (submission.RoomId is not null)
         {
-            return samePairReports.Any(report => report.RoomId == roomId);
+            return samePairReports.Any(report => report.RoomId == submission.RoomId.Value);
         }
 
         return samePairReports.Any(

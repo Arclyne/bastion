@@ -125,17 +125,17 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public async Task ReturnToOngoingMatch()
     {
         FoundOngoingMatch foundMatch = await LookForOngoingMatch();
-        if (foundMatch.Match is not RejoinedMatch ongoingMatch)
+        if (foundMatch.Match is null)
         {
             return;
         }
 
-        string rivals = ListRivals(ongoingMatch.FoundMatch);
+        string rivals = ListRivals(foundMatch.Match.FoundMatch);
         ReturningDetailText = string.Format(CultureInfo.CurrentCulture, Strings.ReturningToMatchDetailFormat, rivals);
         IsReturningToMatch = true;
         try
         {
-            await RejoinUntilBack(ongoingMatch.FoundMatch.MatchId);
+            await RejoinUntilBack(foundMatch.Match.FoundMatch.MatchId);
         }
         finally
         {

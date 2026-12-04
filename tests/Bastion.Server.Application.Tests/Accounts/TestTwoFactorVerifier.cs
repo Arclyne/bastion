@@ -112,8 +112,8 @@ public sealed class TestTwoFactorVerifier
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
         Action verify = CreateVerify(_now, WrongCode);
-        Record.Exception(verify);
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
 
         Exception? exception = Record.Exception(verify);
 
@@ -127,10 +127,10 @@ public sealed class TestTwoFactorVerifier
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
         Action verify = CreateVerify(_now, WrongCode);
-        Record.Exception(verify);
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
 
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.TwoFactorFailed, accessLog.Result);
@@ -142,10 +142,10 @@ public sealed class TestTwoFactorVerifier
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
         Action verify = CreateVerify(_now, WrongCode);
-        Record.Exception(verify);
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
 
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
 
         Assert.Equal(OneFailure, account.FailedLoginCount);
     }
@@ -183,8 +183,8 @@ public sealed class TestTwoFactorVerifier
         RecordFailedLogins(account, FailuresBeforeLock);
         _verifier.Start(account, _now);
         Action verify = CreateVerify(_now, WrongCode);
-        Record.Exception(verify);
-        Record.Exception(verify);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
 
         Exception? exception = Record.Exception(verify);
 
