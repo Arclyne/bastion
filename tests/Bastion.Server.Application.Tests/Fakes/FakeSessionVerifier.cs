@@ -7,16 +7,9 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeSessionVerifier : ISessionVerifier
 {
-    private readonly Dictionary<string, ConnectedPlayer> _players;
-    private readonly Dictionary<string, PlayerIdentity> _identities;
-    private readonly HashSet<string> _guestTokens;
-
-    public FakeSessionVerifier()
-    {
-        _players = [];
-        _identities = [];
-        _guestTokens = [];
-    }
+    private readonly Dictionary<string, ConnectedPlayer> _players = [];
+    private readonly Dictionary<string, PlayerIdentity> _identities = [];
+    private readonly HashSet<string> _guestTokens = [];
 
     public void Add(string sessionToken, ConnectedPlayer player)
     {
