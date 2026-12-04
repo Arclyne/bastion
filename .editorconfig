@@ -125,9 +125,11 @@ dotnet_diagnostic.CA1714.severity = warning
 dotnet_diagnostic.CA1717.severity = warning
 dotnet_diagnostic.CA1008.severity = warning
 
-# 3.2.1 Blank line between members; 3.6.1 one attribute per line (ReSharper formatting)
+# 3.2.1 Blank line between members and around multiline fields; 3.6.1 one attribute per line (ReSharper formatting)
 resharper_blank_lines_around_method = 1
 resharper_blank_lines_around_property = 1
+resharper_blank_lines_around_field = 1
+resharper_blank_lines_around_single_line_field = 0
 resharper_place_attribute_on_same_line = false
 resharper_missing_blank_lines_highlighting = warning
 resharper_missing_linebreak_highlighting = warning

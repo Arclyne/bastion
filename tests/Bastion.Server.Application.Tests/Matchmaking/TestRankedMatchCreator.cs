@@ -29,6 +29,7 @@ public sealed class TestRankedMatchCreator
     private const int FourParticipants = 4;
 
     private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 

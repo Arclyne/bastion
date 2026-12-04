@@ -16,8 +16,10 @@ public sealed class RoomSettingsSheetView : DialogCard
     private const float StepperRadius = 12;
     private const float StepperBorderWidth = 1.8f;
     private const float WallsRowSpacing = 14;
+
     private const float WallsHintWidth =
         DialogMetrics.ContentWidth - (StepperSize * 2) - StepperValueWidth - (StepperSpacing * 2) - WallsRowSpacing;
+
     private const float NoticePadding = 10;
     private const float NoticeRadius = 12;
     private const int SideCount = 2;

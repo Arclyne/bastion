@@ -28,6 +28,7 @@ public sealed class RegistrationService : IRegistrationService
     private const string ServerFailureReason = "The server could not complete the registration.";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RegistrationService));
+
     private static readonly DomainRegistrationField[] _allFields =
     [
         DomainRegistrationField.PreferredLanguage,
@@ -37,7 +38,9 @@ public sealed class RegistrationService : IRegistrationService
         DomainRegistrationField.Password,
         DomainRegistrationField.TermsLanguage,
     ];
+
     private static readonly string[] _noSuggestions = [];
+
     private static readonly RegistrationRejection _missingAnswersRejection = new RegistrationRejection(
         RegistrationProblem.InvalidData,
         _allFields,

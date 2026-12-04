@@ -42,19 +42,23 @@ public sealed class TestMatchSearchViewModel : IDisposable
 
     private static readonly DateTimeOffset _searchStartedAt = new DateTimeOffset(2026, 11, 5, 18, 0, 0, TimeSpan.Zero);
     private static readonly FoundMatchParticipant _own = new FoundMatchParticipant(OwnNickname, OwnEloRating, OwnTurnOrder);
+
     private static readonly FoundMatchParticipant _rival = new FoundMatchParticipant(
         RivalNickname,
         RivalEloRating,
         RivalTurnOrder);
+
     private static readonly FoundMatchParticipant[] _foundMatchParticipants = [_own, _rival];
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
     private static readonly RankedSearchChoice _storedQuickChoice = new RankedSearchChoice(RankedGameMode.Quick, ThreeMinutes);
 
     private readonly FakeMatchmakingClient _matchmakingClient = new FakeMatchmakingClient();
+
     private readonly FakeSearchChoiceStore _searchChoices = new FakeSearchChoiceStore
     {
         StoredChoice = _storedQuickChoice,
     };
+
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_searchStartedAt);
     private readonly MatchSearchViewModel _viewModel;
     private int _matchFoundCount;

@@ -68,6 +68,7 @@ public sealed class TestMatch
     private static readonly BoardCoordinates _firstRowCenterGroove = BoardLayout.ParseSquare(FirstRowCenterGroove);
     private static readonly Wall _centerWall = new Wall(_centerGroove, WallOrientation.Horizontal);
     private static readonly Wall _wallAheadOfFirstPawn = new Wall(_firstRowCenterGroove, WallOrientation.Horizontal);
+
     private static readonly string[] _fourPlayerMovesBeforeFirstGoal =
     [
         "e2", "f9", "a4", "i4", "e3", "e9", "a5", "i5", "e4", "f9", "a4", "i4", "e5", "e9",

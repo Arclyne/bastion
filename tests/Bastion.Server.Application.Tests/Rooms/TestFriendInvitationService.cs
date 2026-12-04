@@ -44,10 +44,12 @@ public sealed class TestFriendInvitationService
     private static readonly DateTime _halfLifetime = _now.AddSeconds(HalfLifetimeSeconds);
     private static readonly PlayerIdentity _host = new PlayerIdentity(HostAccountId, HostNickname, HostFriendCode);
     private static readonly PlayerIdentity _friend = new PlayerIdentity(FriendAccountId, FriendNickname, FriendCode);
+
     private static readonly PlayerIdentity _otherFriend = new PlayerIdentity(
         OtherFriendAccountId,
         OtherFriendNickname,
         OtherFriendCode);
+
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 

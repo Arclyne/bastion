@@ -43,6 +43,7 @@ public sealed class TestPrivateRoomService
     private static readonly ConnectedPlayer _host = new ConnectedPlayer(HostAccountId, HostNickname);
     private static readonly ConnectedPlayer _guest = new ConnectedPlayer(GuestAccountId, GuestNickname);
     private static readonly ConnectedPlayer _third = new ConnectedPlayer(ThirdAccountId, ThirdNickname);
+
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 

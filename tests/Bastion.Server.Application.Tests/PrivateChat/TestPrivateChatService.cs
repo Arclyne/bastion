@@ -60,6 +60,7 @@ public sealed class TestPrivateChatService
     private static readonly MessageRoute _friendToCaller = new MessageRoute(FriendAccountId, AccountId);
     private static readonly MessageRoute _callerToFriend = new MessageRoute(AccountId, FriendAccountId);
     private static readonly MessageRoute _strangerToCaller = new MessageRoute(StrangerAccountId, AccountId);
+
     private static readonly PlayerIdentity _stranger = new PlayerIdentity(
         StrangerAccountId,
         StrangerNickname,

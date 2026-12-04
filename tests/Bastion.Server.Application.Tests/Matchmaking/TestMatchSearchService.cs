@@ -32,6 +32,7 @@ public sealed class TestMatchSearchService
     private static readonly DateTime _now = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _now.Add(MatchmakingPolicy.PresenceCheckInterval);
     private static readonly ConnectedPlayer _player = new ConnectedPlayer(AccountId, Nickname);
+
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 

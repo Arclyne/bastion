@@ -19,6 +19,7 @@ public sealed class TestLogoutService
 
     private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+
     private static readonly SessionAttempt _attempt = new SessionAttempt(
         FakeSessionTokenGenerator.Token,
         _connection,

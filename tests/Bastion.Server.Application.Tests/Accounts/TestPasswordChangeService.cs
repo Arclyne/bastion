@@ -29,10 +29,12 @@ public sealed class TestPasswordChangeService
 
     private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+
     private static readonly SessionAttempt _attempt = new SessionAttempt(
         FakeSessionTokenGenerator.Token,
         _connection,
         _now);
+
     private static readonly PasswordChange _change = new PasswordChange(Password, NewPassword);
     private static readonly byte[] _salt = [9];
     private static readonly byte[] _otherTokenHash = [4, 5, 6];

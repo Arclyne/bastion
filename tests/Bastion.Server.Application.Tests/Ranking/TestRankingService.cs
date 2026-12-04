@@ -49,24 +49,30 @@ public sealed class TestRankingService
     private static readonly GameMode _classic = GameModeSampleFactory.CreateClassic();
     private static readonly GameMode _quick = GameModeSampleFactory.CreateQuick();
     private static readonly PlayerIdentity _caller = new PlayerIdentity(AccountId, Nickname, FriendCode);
+
     private static readonly PlayerIdentity _otherPlayer = new PlayerIdentity(
         OtherAccountId,
         OtherNickname,
         OtherFriendCode);
+
     private static readonly RankingSelection _classicFirstPage = new RankingSelection(
         GameModeCode.Classic,
         RankingScope.Global,
         FirstPage);
+
     private static readonly RankingSelection _quickFirstPage = new RankingSelection(
         GameModeCode.Quick,
         RankingScope.Global,
         FirstPage);
+
     private static readonly RankingSearchTerm _classicSearchTerm = new RankingSearchTerm(
         GameModeCode.Classic,
         OtherNicknamePrefix);
+
     private static readonly RankingSearchTerm _quickSearchTerm = new RankingSearchTerm(
         GameModeCode.Quick,
         OtherNicknamePrefix);
+
     private static readonly EloSummary _startingEloSummary = new EloSummary(ModeStatistic.DefaultEloRating, NoMatches);
     private static readonly int[] _firstThreePositions = [1, 2, 3];
     private static readonly int[] _otherAndCallerAccountIds = [OtherAccountId, AccountId];

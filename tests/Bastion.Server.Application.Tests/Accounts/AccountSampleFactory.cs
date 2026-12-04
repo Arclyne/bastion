@@ -9,6 +9,7 @@ public static class AccountSampleFactory
 
     private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
     private static readonly DateTime _registeredAt = new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
+
     private static readonly TermsAcceptance _terms = new TermsAcceptance(
         TermsOfUse.CurrentVersion,
         AccountPolicy.SpanishLanguageCode);

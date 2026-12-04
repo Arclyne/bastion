@@ -24,6 +24,7 @@ public sealed class TestBoardLayout
     private static readonly BoardCoordinates _classicFirstRowCenter = new BoardCoordinates(
         ClassicCenterColumnIndex,
         FirstRowIndex);
+
     private static readonly BoardCoordinates _firstSquare = new BoardCoordinates(FirstColumnIndex, FirstRowIndex);
 
     [Fact]

@@ -19,6 +19,7 @@ public sealed class MatchHistoryViewModel : ViewModel
     private const int NoRows = 0;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchHistoryViewModel));
+
     private static readonly MatchHistoryQuery _defaultQuery = new MatchHistoryQuery(
         HistoryModeFilter.Any,
         HistoryEndFilter.Any,

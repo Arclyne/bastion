@@ -41,8 +41,10 @@ public sealed class ProfileEditDialogView : DialogCard
     private const float LinkFieldWidth = LinkColumnWidth - RemoveButtonWidth - LinkFieldSpacing;
     private const float LinkButtonHeight = 44;
     private const float ColumnSpacingY = 10;
+
     private const float FooterNoteWidth = ContentWidth - (DialogMetrics.ButtonWidth * ButtonsInFooter)
         - (DialogMetrics.ButtonSpacing * ButtonsInFooter);
+
     private const float FitToChildren = 0;
     private const int ButtonsInFooter = 2;
     private const int HorizontalSideCount = 2;

@@ -29,11 +29,15 @@ public sealed class TestMatchmakingPool
     private static readonly DateTime _windowWidenedAt = _startedAt.AddMinutes(2);
     private static readonly DateTime _presenceCheckAt = _startedAt.Add(MatchmakingPolicy.PresenceCheckInterval);
     private static readonly DateTime _responseDeadline = _presenceCheckAt.Add(MatchmakingPolicy.PresenceResponseWindow);
+
     private static readonly SearchChoice _classicChoice =
         new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+
     private static readonly SearchChoice _classicLongChoice = new SearchChoice(GameModeCode.Classic, TenMinutes);
+
     private static readonly SearchChoice _quickChoice =
         new SearchChoice(GameModeCode.Quick, MatchmakingPolicy.DefaultClockMinutes);
+
     private static readonly SearchChoice _fourPlayersChoice =
         new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
 

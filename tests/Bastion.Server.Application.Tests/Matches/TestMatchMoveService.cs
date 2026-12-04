@@ -52,6 +52,7 @@ public sealed class TestMatchMoveService
     private static readonly MatchEntrant _firstEntrant = new MatchEntrant(FirstAccountId, StartingElo);
     private static readonly MatchEntrant _secondEntrant = new MatchEntrant(SecondAccountId, StartingElo);
     private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
+
     private static readonly string[] _quickMovesBeforeFirstPlayerGoal =
     [
         "d2", "c7", "d3", "c6", "d4", "c5", "d5", "c4", "d6", "c3",

@@ -29,6 +29,7 @@ public sealed class TestLeaderboardContractTranslator
         SecondPage,
         TwoPages,
         QualifiedPlayerCount);
+
     private static readonly EloSummary _eloSummary = new EloSummary(EloRating, MatchesPlayed);
 
     [Theory]

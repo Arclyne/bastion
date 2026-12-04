@@ -29,12 +29,14 @@ public sealed class TestMatchViewModel : IDisposable
 
     private static readonly BoardCoordinates _rivalForward = new BoardCoordinates(ClassicCenterColumnIndex, SecondRowIndex);
     private static readonly BoardPawn _movedRivalPawn = new BoardPawn(_rivalForward, PawnSymbol.Blue);
+
     private static readonly PawnSymbol[] _symbolsWithoutFourthPlayer =
     [
         PawnSymbol.Blue,
         PawnSymbol.Red,
         PawnSymbol.Green,
     ];
+
     private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _untilThirtySecondsLeft = MatchClockPolicy.OpeningDelay + TimeSpan.FromSeconds(270);
     private static readonly TimeSpan _oneMinuteAfterOpening = MatchClockPolicy.OpeningDelay + TimeSpan.FromMinutes(1);

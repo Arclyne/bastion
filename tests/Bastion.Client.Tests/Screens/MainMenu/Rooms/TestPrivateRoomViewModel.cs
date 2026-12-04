@@ -24,6 +24,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private const int InvitationSeconds = 60;
 
     private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+
     private static readonly PlayerTag _guestTag = new PlayerTag(
         PrivateRoomSampleFactory.GuestNickname,
         PrivateRoomSampleFactory.GuestFriendCode);

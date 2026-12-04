@@ -14,10 +14,13 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
 {
     private const int DeliveryTimeoutMilliseconds = 10_000;
     private const string UnusableAddressMessage = "The verification email has an address the mail library cannot use.";
+
     private const string MissingAuthenticationMessage =
         "The mail server requires authentication, but no SMTP user name is configured.";
+
     private const string UnsupportedExtensionMessage =
         "The mail server does not support an extension that the mail settings require.";
+
     private const string HandOverFailureMessage = "The verification email could not be handed to the mail server.";
 
     private static readonly TimeSpan _deliveryDeadline = TimeSpan.FromMilliseconds(DeliveryTimeoutMilliseconds);

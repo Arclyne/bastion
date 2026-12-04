@@ -37,19 +37,25 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private static readonly BoardCoordinates _forward = new BoardCoordinates(CenterColumnIndex, SecondRowIndex);
     private static readonly BoardCoordinates _rightOfFirstStart = new BoardCoordinates(RightColumnIndex, FirstRowIndex);
     private static readonly BoardCoordinates _leftOfFirstStart = new BoardCoordinates(LeftColumnIndex, FirstRowIndex);
+
     private static readonly BoardCoordinates _secondForward = new BoardCoordinates(
         CenterColumnIndex,
         BeforeLastRowIndex);
+
     private static readonly BoardCoordinates _centerGrooveCoordinates = new BoardCoordinates(
         CenterColumnIndex,
         FourthRowIndex);
+
     private static readonly BoardCoordinates _twoSquaresForward = new BoardCoordinates(
         CenterColumnIndex,
         ThirdRowIndex);
+
     private static readonly Wall _centerWall = new Wall(_centerGrooveCoordinates, WallOrientation.Horizontal);
     private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
+
     private static readonly TimeSpan _moveNotificationWait = TimeSpan.FromSeconds(
         MatchPlayViewModel.MoveNotificationWaitSeconds);
+
     private static readonly TimeSpan _fiveMinutes = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan _fourMinutes = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan _fourAndAHalfMinutes = TimeSpan.FromSeconds(270);

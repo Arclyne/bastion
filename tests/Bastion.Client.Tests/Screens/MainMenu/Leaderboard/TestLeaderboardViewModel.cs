@@ -46,10 +46,12 @@ public sealed class TestLeaderboardViewModel
         RankingGameMode.Classic,
         RankingScope.Global,
         FirstPageIndex);
+
     private static readonly RankingSelection _classicFriendsFirstPage = new RankingSelection(
         RankingGameMode.Classic,
         RankingScope.Friends,
         FirstPageIndex);
+
     private static readonly string[] _ownRivalAndThirdNicknames = [OwnNickname, RivalNickname, ThirdNickname];
     private static readonly bool[] _expectedTopThreeFlags = [true, true, true, false];
 
