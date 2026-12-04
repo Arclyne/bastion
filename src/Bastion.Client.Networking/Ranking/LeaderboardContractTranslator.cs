@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Contracts.Leaderboards;
 
 namespace Bastion.Client.Networking.Ranking;
@@ -143,7 +144,9 @@ public static class LeaderboardContractTranslator
     {
         LeaderboardEntry leaderboardEntry = entry ?? throw new ServerErrorException(MissingEntryMessage);
         var player = FriendContractTranslator.ToPlayerTag(leaderboardEntry.Nickname, leaderboardEntry.FriendCode);
+        string photoId = leaderboardEntry.PhotoId ?? string.Empty;
+        var avatar = new PlayerAvatar(leaderboardEntry.IconId, photoId);
         var eloSummary = new EloSummary(leaderboardEntry.EloRating, leaderboardEntry.MatchesPlayed);
-        return new RankingEntry(player, leaderboardEntry.Position, eloSummary);
+        return new RankingEntry(player, avatar, leaderboardEntry.Position, eloSummary);
     }
 }

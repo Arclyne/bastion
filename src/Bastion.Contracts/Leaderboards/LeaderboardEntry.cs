@@ -14,6 +14,12 @@ public sealed class LeaderboardEntry
     public string? FriendCode { get; set; }
 
     [DataMember]
+    public byte IconId { get; set; }
+
+    [DataMember]
+    public string? PhotoId { get; set; }
+
+    [DataMember]
     public int Position { get; set; }
 
     [DataMember]
