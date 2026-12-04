@@ -21,16 +21,14 @@ public sealed class FriendListView : StackPanel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(FriendListView));
 
     private readonly FriendsPanelViewModel _friendsPanelViewModel;
-    private readonly StackPanel _connectedRowsStackPanel;
-    private readonly StackPanel _offlineRowsStackPanel;
+    private readonly StackPanel _connectedRowsStackPanel = new();
+    private readonly StackPanel _offlineRowsStackPanel = new();
 
     public FriendListView(FriendsPanelViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _friendsPanelViewModel = viewModel;
-        _connectedRowsStackPanel = new StackPanel();
-        _offlineRowsStackPanel = new StackPanel();
         Width = ListWidth;
         WidthUnits = DimensionUnitType.Absolute;
         Spacing = PanelMetrics.SectionSpacing;

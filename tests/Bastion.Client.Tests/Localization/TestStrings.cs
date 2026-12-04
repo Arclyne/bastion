@@ -23,14 +23,6 @@ public sealed class TestStrings
     private static readonly CultureInfo _neutralCulture = CultureInfo.GetCultureInfo(NeutralCultureName);
     private static readonly CultureInfo _spanishCulture = CultureInfo.GetCultureInfo(SpanishCultureName);
 
-    private static readonly string[] _neutralOnlyKeys =
-    [
-        nameof(Strings.AppName),
-        nameof(Strings.AppVersionFormat),
-        nameof(Strings.LanguageNameEnglish),
-        nameof(Strings.LanguageNameSpanish),
-    ];
-
     private static readonly string[] _brokenCharacterMarks = ["\uFFFD", "Ã", "Â", "â€"];
     private static readonly Regex _placeholderPattern = TextPattern.Create(@"\{\d+(?:[,:][^}]*)?\}");
 
@@ -38,9 +30,7 @@ public sealed class TestStrings
     public void GetResourceSet_SpanishCulture_TranslatesEveryKey()
     {
         Dictionary<string, string> neutralTextsByKey = ReadNeutralTexts();
-        IEnumerable<string> translatableKeys = neutralTextsByKey.Keys
-            .Except(_neutralOnlyKeys)
-            .Order(StringComparer.Ordinal);
+        IEnumerable<string> neutralKeys = neutralTextsByKey.Keys.Order(StringComparer.Ordinal);
 
         ResourceSet? spanishSet = Strings.ResourceManager.GetResourceSet(
             _spanishCulture,
@@ -49,7 +39,7 @@ public sealed class TestStrings
 
         Dictionary<string, string> spanishTextsByKey = ReadTexts(spanishSet);
         IEnumerable<string> sortedSpanishKeys = spanishTextsByKey.Keys.Order(StringComparer.Ordinal);
-        Assert.Equal(translatableKeys, sortedSpanishKeys);
+        Assert.Equal(neutralKeys, sortedSpanishKeys);
     }
 
     [Theory]

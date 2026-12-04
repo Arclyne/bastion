@@ -37,7 +37,7 @@ public sealed class Navigator : INavigator, IDisposable
     private readonly IPhotoPreparer _photoPreparer;
     private readonly ISearchChoiceStore _searchChoices;
     private readonly IScreenHost _screenHost;
-    private readonly List<IDisposable> _screenViewModels;
+    private readonly List<IDisposable> _screenViewModels = [];
     private readonly SynchronizationContext? _uiContext;
     private ScreenView? _currentScreen;
     private LoggedInSession? _loggedInSession;
@@ -71,7 +71,6 @@ public sealed class Navigator : INavigator, IDisposable
         _photoPreparer = photoPreparer;
         _searchChoices = searchChoices;
         _screenHost = screenHost;
-        _screenViewModels = [];
         _uiContext = SynchronizationContext.Current;
         _connection.Notifications.SanctionApplied += HandleSanctionApplied;
     }

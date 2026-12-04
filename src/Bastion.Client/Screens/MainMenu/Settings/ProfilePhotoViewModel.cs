@@ -21,8 +21,8 @@ public sealed class ProfilePhotoViewModel : ViewModel
     private readonly IProfileClient _profiles;
     private readonly IPhotoDropSource _photoDrops;
     private readonly IPhotoPreparer _photoPreparer;
-    private byte[] _savedPhoto;
-    private byte[] _pendingPhoto;
+    private byte[] _savedPhoto = [];
+    private byte[] _pendingPhoto = [];
     private bool _isListening;
 
     public ProfilePhotoViewModel(
@@ -40,8 +40,6 @@ public sealed class ProfilePhotoViewModel : ViewModel
         _profiles = profiles;
         _photoDrops = photoDrops;
         _photoPreparer = photoPreparer;
-        _savedPhoto = [];
-        _pendingPhoto = [];
         PhotoBytes = [];
         ErrorText = string.Empty;
     }

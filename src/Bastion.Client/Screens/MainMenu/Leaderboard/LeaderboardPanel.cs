@@ -61,7 +61,7 @@ public sealed class LeaderboardPanel : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PanelMetrics.SidePanelHeight;
         HeightUnits = DimensionUnitType.Absolute;
-        this.SetBinding(nameof(IsVisible), nameof(LeaderboardViewModel.IsOpen));
+        SetBinding(nameof(IsVisible), nameof(LeaderboardViewModel.IsOpen));
 
         var contentStackPanel = new StackPanel
         {

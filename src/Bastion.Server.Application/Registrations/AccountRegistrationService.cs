@@ -429,12 +429,12 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     private VerificationCode FindPendingCode(int accountId)
     {
         IReadOnlyList<VerificationCode> pendingCodes = ListPendingRegistrationCodes(accountId);
-        if (!pendingCodes.Any())
+        if (pendingCodes.Count == 0)
         {
             throw new VerificationRejectedException(VerificationRejection.Invalid);
         }
 
-        return pendingCodes.First();
+        return pendingCodes[0];
     }
 
     private IReadOnlyList<VerificationCode> ListPendingRegistrationCodes(int accountId)

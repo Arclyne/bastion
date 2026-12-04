@@ -5,14 +5,13 @@ namespace Bastion.Server.Application.PrivateChat;
 
 public sealed class PrivateChatRoom : IPrivateChatRoom
 {
-    private readonly ChatCooldown _cooldown;
+    private readonly ChatCooldown _cooldown = new();
     private readonly IPrivateMessageNotifier _notifier;
 
     public PrivateChatRoom(IPrivateMessageNotifier notifier)
     {
         ArgumentNullException.ThrowIfNull(notifier);
 
-        _cooldown = new ChatCooldown();
         _notifier = notifier;
     }
 

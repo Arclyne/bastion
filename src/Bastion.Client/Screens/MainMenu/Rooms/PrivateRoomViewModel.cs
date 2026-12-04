@@ -31,7 +31,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _copiedTimer;
     private PrivateRoom? _room;
-    private string _pendingKickNickname;
+    private string _pendingKickNickname = string.Empty;
     private PlayerTag? _challengedFriend;
 
     public PrivateRoomViewModel(
@@ -53,7 +53,6 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _clipboard = clipboard;
         _copiedTimer = timeProvider.CreateTimer(HandleCopiedTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
-        _pendingKickNickname = string.Empty;
         Sheet = new RoomSettingsSheetViewModel();
         JoinDialog = new JoinRoomDialogViewModel(timeProvider);
         Invitation = new RoomInvitationViewModel(session, invitations, timeProvider);
@@ -104,10 +103,10 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    public string HostNickname
+    private string HostNickname
     {
         get => Get<string>();
-        private set => Set(value);
+        set => Set(value);
     }
 
     public string ModeText

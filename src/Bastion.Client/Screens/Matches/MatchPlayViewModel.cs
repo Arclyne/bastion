@@ -18,7 +18,7 @@ namespace Bastion.Client.Screens.Matches;
 public sealed class MatchPlayViewModel : ViewModel, IDisposable
 {
     public const int MoveNotificationWaitSeconds = 5;
-    public const int ClockTickMilliseconds = 250;
+    private const int ClockTickMilliseconds = 250;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchPlayViewModel));
     private static readonly TimeSpan _moveNotificationWait = TimeSpan.FromSeconds(MoveNotificationWaitSeconds);
@@ -35,10 +35,10 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     private readonly Dictionary<byte, TimeSpan> _remainingClocksByTurnOrder;
     private readonly byte _boardSize;
     private readonly byte _ownTurnOrder;
-    private readonly List<Wall> _walls;
+    private readonly List<Wall> _walls = [];
     private readonly ITimer _moveNotificationTimer;
     private readonly ITimer _clockTimer;
-    private List<BoardCoordinates> _reachableSquares;
+    private List<BoardCoordinates> _reachableSquares = [];
     private bool _isWaitingForMoveNotification;
     private DateTimeOffset _turnStartedAt;
     private bool _areClocksStopped;
@@ -59,8 +59,6 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         _nicknamesByTurnOrder = new Dictionary<byte, string>(participants.Count);
         _remainingWallsByTurnOrder = new Dictionary<byte, byte>(participants.Count);
         _remainingClocksByTurnOrder = new Dictionary<byte, TimeSpan>(participants.Count);
-        _walls = [];
-        _reachableSquares = [];
         _boardSize = joinedMatch.GetBoardSize();
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         CurrentTurnOrder = Match.FirstTurnOrder;

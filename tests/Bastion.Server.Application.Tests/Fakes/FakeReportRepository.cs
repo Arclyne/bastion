@@ -8,14 +8,8 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeReportRepository : IReportRepository
 {
-    private readonly List<Report> _reports;
-    private readonly List<(int MatchId, int AccountId)> _participations;
-
-    public FakeReportRepository()
-    {
-        _reports = [];
-        _participations = [];
-    }
+    private readonly List<Report> _reports = [];
+    private readonly List<(int MatchId, int AccountId)> _participations = [];
 
     public IReadOnlyList<Report> Reports => _reports;
 

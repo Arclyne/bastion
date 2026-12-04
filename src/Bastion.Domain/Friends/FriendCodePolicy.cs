@@ -1,6 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
-using System.Text;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Bastion.Domain.Text;
 
@@ -25,17 +26,12 @@ public static class FriendCodePolicy
     {
         ArgumentNullException.ThrowIfNull(text);
 
-        var builder = new StringBuilder(text.Length);
-        foreach (char character in text)
-        {
-            if (character != Separator && !char.IsWhiteSpace(character))
-            {
-                char upperCharacter = char.ToUpper(character, CultureInfo.InvariantCulture);
-                builder.Append(upperCharacter);
-            }
-        }
-
-        return builder.ToString();
+        IEnumerable<char> codeCharacters = text
+            .Where(character => character != Separator && !char.IsWhiteSpace(character))
+            .Select(character => char.ToUpper(character, CultureInfo.InvariantCulture));
+        char[] normalizedCharacters = [.. codeCharacters];
+        string normalizedCode = new(normalizedCharacters);
+        return normalizedCode;
     }
 
     public static string Format(string code)

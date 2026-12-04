@@ -164,6 +164,10 @@ dotnet_diagnostic.IDE0305.severity = warning
 resharper_trailing_comma_in_multiline_lists = true
 resharper_trailing_comma_in_singleline_lists = false
 
+# Parentheses that group * and / inside + and - stay, as with the .NET default always_for_clarity; ReSharper still flags the ones that clarify nothing
+resharper_csharp_parentheses_non_obvious_operations = arithmetic
+resharper_csharp_parentheses_redundancy_style = remove_if_not_clarifies_precedence
+
 # 4.2.1 Guard clauses (ReSharper InvertIf, suggestion only)
 resharper_invert_if_highlighting = suggestion
 

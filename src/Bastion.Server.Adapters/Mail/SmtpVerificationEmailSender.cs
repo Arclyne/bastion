@@ -115,7 +115,7 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
         }
 
         client.Send(message, deadline.Token);
-        client.Disconnect(quit: true);
+        client.Disconnect(quit: true, deadline.Token);
     }
 
     private bool HasSmtpUserName()

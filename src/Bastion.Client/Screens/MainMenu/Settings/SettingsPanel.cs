@@ -60,7 +60,7 @@ public sealed class SettingsPanel : Panel
         HeightUnits = DimensionUnitType.Absolute;
         Anchor(Gum.Wireframe.Anchor.Top);
         Y = PanelY;
-        this.SetBinding(nameof(IsVisible), nameof(SettingsViewModel.IsOpen));
+        SetBinding(nameof(IsVisible), nameof(SettingsViewModel.IsOpen));
         StackPanel sectionColumnStackPanel = CreateSectionColumn();
         StackPanel contentStackPanel = CreateAccountSection();
         AddChild(sectionColumnStackPanel);

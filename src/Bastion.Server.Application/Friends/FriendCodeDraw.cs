@@ -5,7 +5,7 @@ namespace Bastion.Server.Application.Friends;
 
 public static class FriendCodeDraw
 {
-    public const int MaximumDraws = 10;
+    private const int MaximumDraws = 10;
     public const string TakenWhileSavingMessage = "Another account took the drawn friend code first.";
 
     public static string DrawFreeCode(IFriendCodeGenerator generator, IAccountRepository accounts)

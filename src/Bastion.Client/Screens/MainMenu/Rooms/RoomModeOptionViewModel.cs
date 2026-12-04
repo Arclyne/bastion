@@ -43,13 +43,6 @@ public sealed class RoomModeOptionViewModel : ViewModel
         private set => Set(value);
     }
 
-    [DependsOn(nameof(IsSelected))]
-    [DependsOn(nameof(IsAvailable))]
-    public bool IsIdle => IsAvailable && !IsSelected;
-
-    [DependsOn(nameof(IsAvailable))]
-    public bool IsCrowded => !IsAvailable;
-
     public void ShowMemberCount(int memberCount)
     {
         IsAvailable = memberCount <= PrivateRoomModes.GetSeatCount(Mode);

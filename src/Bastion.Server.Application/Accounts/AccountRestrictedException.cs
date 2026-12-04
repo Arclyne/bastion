@@ -6,12 +6,7 @@ public sealed class AccountRestrictedException : Exception
 {
     private const int NoLockMinutes = 0;
 
-    public AccountRestrictedException(AccountRestriction restriction)
-        : this(restriction, NoLockMinutes)
-    {
-    }
-
-    public AccountRestrictedException(AccountRestriction restriction, int lockMinutes)
+    public AccountRestrictedException(AccountRestriction restriction, int lockMinutes = NoLockMinutes)
         : base($"The account cannot log in. Restriction={restriction}")
     {
         Restriction = restriction;

@@ -35,7 +35,7 @@ public sealed class RoomInvitationToast : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PaddingY * SideCount;
         HeightUnits = DimensionUnitType.RelativeToChildren;
-        this.SetBinding(nameof(IsVisible), nameof(RoomInvitationViewModel.IsToastVisible));
+        SetBinding(nameof(IsVisible), nameof(RoomInvitationViewModel.IsToastVisible));
         StackPanel textStackPanel = CreateText();
         StackPanel actionsStackPanel = CreateActions();
         AddChild(textStackPanel);

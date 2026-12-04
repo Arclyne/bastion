@@ -33,7 +33,7 @@ public sealed class FriendActionsMenu : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PaddingBottom;
         HeightUnits = DimensionUnitType.RelativeToChildren;
-        this.SetBinding(nameof(IsVisible), nameof(FriendActionsViewModel.IsMenuOpen));
+        SetBinding(nameof(IsVisible), nameof(FriendActionsViewModel.IsMenuOpen));
         StackPanel contentStackPanel = CreateContent();
         AddChild(contentStackPanel);
         CardSkin.Apply(Visual);

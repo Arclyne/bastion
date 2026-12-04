@@ -710,7 +710,7 @@ public sealed class TestAccountRegistrationService
         IReadOnlyList<VerificationCode> pendingCodes = _unitOfWork.VerificationCodeRepository.ListPending(
             UnsavedAccountId,
             VerificationPurpose.Registration);
-        VerificationCode newCode = pendingCodes.First();
+        VerificationCode newCode = pendingCodes[0];
         Assert.Equal(_resendAllowedAt, newCode.IssuedAt);
     }
 

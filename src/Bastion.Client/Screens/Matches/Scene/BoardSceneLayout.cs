@@ -28,9 +28,9 @@ public static class BoardSceneLayout
 
     private static readonly Vector3 _surfaceCenter = new(BoardCenter, SurfaceHeight, BoardCenter);
 
-    public static Plane Surface { get; } = new Plane(_surfaceCenter, Vector3.Up);
+    public static Plane Surface { get; } = new(_surfaceCenter, Vector3.Up);
 
-    public static Vector3 OffBoardPoint { get; } = new Vector3(OffBoardDistance, SurfaceHeight, OffBoardDistance);
+    public static Vector3 OffBoardPoint { get; } = new(OffBoardDistance, SurfaceHeight, OffBoardDistance);
 
     public static Vector3 GetCellCenter(byte boardSize, BoardCoordinates coordinates)
     {

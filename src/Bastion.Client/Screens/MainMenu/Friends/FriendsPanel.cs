@@ -33,7 +33,7 @@ public sealed class FriendsPanel : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PanelMetrics.SidePanelHeight;
         HeightUnits = DimensionUnitType.Absolute;
-        this.SetBinding(nameof(IsVisible), nameof(FriendsPanelViewModel.IsOpen));
+        SetBinding(nameof(IsVisible), nameof(FriendsPanelViewModel.IsOpen));
 
         var contentStackPanel = new StackPanel
         {

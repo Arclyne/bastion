@@ -6,7 +6,7 @@ public class MatchSearch
 {
     private DateTime _lastConfirmedAt;
     private DateTime? _presenceRequestedAt;
-    private SearchStatus _status;
+    private SearchStatus _status = SearchStatus.Searching;
 
     public MatchSearch(int accountId, string nickname, short eloRating, SearchChoice choice, DateTime startedAt)
     {
@@ -19,7 +19,6 @@ public class MatchSearch
         Choice = choice;
         StartedAt = startedAt;
         _lastConfirmedAt = startedAt;
-        _status = SearchStatus.Searching;
     }
 
     public int AccountId { get; }

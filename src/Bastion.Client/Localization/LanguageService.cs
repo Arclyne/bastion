@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Resources;
 using Bastion.Domain.Common;
 using Gum.Localization;
@@ -56,11 +57,8 @@ public sealed class LanguageService : ILanguageService
 
     private void LoadTextDatabase()
     {
-        var headers = new List<string>();
-        foreach (SupportedLanguage language in Languages)
-        {
-            headers.Add(language.CultureName);
-        }
+        IEnumerable<string> cultureNames = Languages.Select(language => language.CultureName);
+        List<string> headers = [.. cultureNames];
 
         var entries = new Dictionary<string, string[]>();
         foreach (string key in ReadKeys())
@@ -73,22 +71,19 @@ public sealed class LanguageService : ILanguageService
 
     private static List<string> ReadKeys()
     {
-        var keys = new List<string>();
         ResourceSet? neutralSet = Strings.ResourceManager.GetResourceSet(
             CultureInfo.InvariantCulture,
             createIfNotExists: true,
             tryParents: true);
         if (neutralSet is null)
         {
-            return keys;
+            return [];
         }
 
-        foreach (DictionaryEntry entry in neutralSet)
-        {
-            string key = (string)entry.Key;
-            keys.Add(key);
-        }
-
+        IEnumerable<string> resourceKeys = neutralSet
+            .Cast<DictionaryEntry>()
+            .Select(entry => (string)entry.Key);
+        List<string> keys = [.. resourceKeys];
         return keys;
     }
 

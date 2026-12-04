@@ -8,16 +8,16 @@ namespace Bastion.Client.Tests.Screens.Matches;
 
 public static class MatchEndSampleFactory
 {
-    public const short OwnInitialElo = 1210;
-    public const short OwnWinFinalElo = 1222;
-    public const short OwnLossFinalElo = 1190;
-    public const short RivalInitialElo = 1000;
     public const int MoveCount = 37;
-    public const int PlayedSeconds = 768;
     public const byte OwnRemainingWalls = 3;
     public const int TwoActivePlayers = 2;
     public const byte SecondPlacement = 2;
 
+    private const short OwnInitialElo = 1210;
+    private const short OwnWinFinalElo = 1222;
+    private const short OwnLossFinalElo = 1190;
+    private const short RivalInitialElo = 1000;
+    private const int PlayedSeconds = 768;
     private const short RivalWinFinalElo = 1020;
     private const short RivalLossFinalElo = 988;
     private const byte RivalRemainingWalls = 4;
