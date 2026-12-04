@@ -14,6 +14,7 @@ public sealed class TestChatRateLimiter
 
     private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _firstRefill = _now.AddSeconds(ChatPolicy.MessageRefillSeconds);
+
     private static readonly DateTime _fullRefill = _now.AddSeconds(
         ChatPolicy.MessageRefillSeconds * ChatPolicy.MessageBurstSize);
 
