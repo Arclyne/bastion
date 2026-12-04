@@ -52,7 +52,7 @@ public sealed class FriendshipRepository : IFriendshipRepository
         int largerAccountId = Math.Max(firstAccountId, secondAccountId);
         FormattableString command =
             $"EXEC dbo.usp_Friendship_Delete @AccountAId = {smallerAccountId}, @AccountBId = {largerAccountId}";
-        DeletedRowCount deletedRowCount = DeleteProcedure.Run(_context.Database, command);
+        DeletedRowCount deletedRowCount = _context.RunDeleteProcedure(command);
         return deletedRowCount.DeletedRows > 0;
     }
 

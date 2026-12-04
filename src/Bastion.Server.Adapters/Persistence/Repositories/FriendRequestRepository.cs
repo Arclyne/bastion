@@ -72,7 +72,7 @@ public sealed class FriendRequestRepository : IFriendRequestRepository
         int recipientId = request.RecipientId;
         FormattableString command =
             $"EXEC dbo.usp_FriendRequest_Delete @RequesterId = {requesterId}, @RecipientId = {recipientId}";
-        DeleteProcedure.Run(_context.Database, command);
+        _context.RunDeleteProcedure(command);
         _context.Entry(request).State = EntityState.Detached;
     }
 
