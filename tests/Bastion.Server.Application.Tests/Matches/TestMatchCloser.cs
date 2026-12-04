@@ -423,8 +423,8 @@ public sealed class TestMatchCloser
     {
         return
         [
-            new(LeaverAccountId, StartingElo),
-            new(WinnerAccountId, StartingElo),
+            new MatchEntrant(LeaverAccountId, StartingElo),
+            new MatchEntrant(WinnerAccountId, StartingElo),
         ];
     }
 
