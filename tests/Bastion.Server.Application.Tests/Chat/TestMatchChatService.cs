@@ -123,7 +123,7 @@ public sealed class TestMatchChatService
         var submission = new MatchChatSubmission(MatchId, BannedMessageText);
         Action send = () => _matchChatService.SendMessage(AuthorToken, submission, _now);
 
-        Record.Exception(send);
+        _ = Record.Exception(send);
 
         Assert.Empty(_matchChatNotifier.NotifiedMessages);
     }
@@ -137,7 +137,7 @@ public sealed class TestMatchChatService
         _unitOfWork.SanctionRepository.AddSanction(sanction);
         Action send = () => _matchChatService.SendMessage(AuthorToken, _submission, _now);
 
-        Record.Exception(send);
+        _ = Record.Exception(send);
 
         Assert.Empty(_matchChatNotifier.NotifiedMessages);
     }
@@ -149,7 +149,7 @@ public sealed class TestMatchChatService
         _matchChatService.SendMessage(AuthorToken, _submission, _now);
         Action sendAgain = () => _matchChatService.SendMessage(AuthorToken, _submission, _now);
 
-        Record.Exception(sendAgain);
+        _ = Record.Exception(sendAgain);
 
         Assert.Single(_matchChatNotifier.NotifiedMessages);
     }
@@ -162,7 +162,7 @@ public sealed class TestMatchChatService
         _matchRepository.MatchChatMessageSaveFailure = new MatchRepositoryException(cause);
         Action send = () => _matchChatService.SendMessage(AuthorToken, _submission, _now);
 
-        Record.Exception(send);
+        _ = Record.Exception(send);
 
         Assert.Empty(_matchChatNotifier.NotifiedMessages);
     }

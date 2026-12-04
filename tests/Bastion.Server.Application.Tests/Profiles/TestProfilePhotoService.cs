@@ -114,7 +114,7 @@ public sealed class TestProfilePhotoService
         byte[] smallPhoto = PngSampleFactory.Create(SmallSide, SmallSide);
         Action upload = () => _photoService.UploadPhoto(_attempt, smallPhoto);
 
-        Record.Exception(upload);
+        _ = Record.Exception(upload);
 
         Assert.Equal(NoSaves, _unitOfWork.SaveCount);
     }
@@ -137,7 +137,7 @@ public sealed class TestProfilePhotoService
         _photoFolder.WriteFailure = new ProfilePhotoFolderException();
         Action upload = () => _photoService.UploadPhoto(_attempt, CreateValidPhoto());
 
-        Record.Exception(upload);
+        _ = Record.Exception(upload);
 
         Assert.Equal(_previousFileName, account.PhotoFileName);
     }

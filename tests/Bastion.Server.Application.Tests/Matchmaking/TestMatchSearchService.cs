@@ -139,7 +139,7 @@ public sealed class TestMatchSearchService
         var choice = new SearchChoice(GameModeCode.Classic, FourMinutes);
         Action start = () => _matchSearchService.StartSearch(Token, choice, _now);
 
-        Record.Exception(start);
+        _ = Record.Exception(start);
 
         Assert.False(_matchmakingPool.IsSearching(AccountId));
     }

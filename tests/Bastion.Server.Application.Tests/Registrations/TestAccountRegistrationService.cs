@@ -272,7 +272,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action register = () => _accountRegistrationService.Register(attempt, form);
 
-        Record.Exception(register);
+        _ = Record.Exception(register);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(string.Empty, accessLog.EnteredIdentifier);
@@ -395,7 +395,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action register = () => _accountRegistrationService.Register(attempt, form);
 
-        Record.Exception(register);
+        _ = Record.Exception(register);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.RegistrationRejected, accessLog.Result);
@@ -409,7 +409,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action register = () => _accountRegistrationService.Register(attempt, form);
 
-        Record.Exception(register);
+        _ = Record.Exception(register);
 
         Assert.Null(_unitOfWork.AccountRepository.LastAddedAccount);
     }
@@ -480,7 +480,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action register = () => _accountRegistrationService.Register(attempt, form);
 
-        Record.Exception(register);
+        _ = Record.Exception(register);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.RegistrationRejected, accessLog.Result);
@@ -494,7 +494,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action register = () => _accountRegistrationService.Register(attempt, form);
 
-        Record.Exception(register);
+        _ = Record.Exception(register);
 
         Assert.Null(_emailSender.LastEmail);
     }
@@ -565,7 +565,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, WrongCode);
 
-        Record.Exception(verifyEmail);
+        _ = Record.Exception(verifyEmail);
 
         Assert.Equal(OneFailedAttempt, code.Attempts);
     }
@@ -577,7 +577,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, MalformedCode);
 
-        Record.Exception(verifyEmail);
+        _ = Record.Exception(verifyEmail);
 
         Assert.Equal(NoFailedAttempts, code.Attempts);
     }
@@ -629,7 +629,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _expiresAt);
         Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, FakeVerificationCodeGenerator.Code);
 
-        Record.Exception(verifyEmail);
+        _ = Record.Exception(verifyEmail);
 
         Assert.Equal(VerificationStatus.Invalidated, code.Status);
     }
@@ -812,7 +812,7 @@ public sealed class TestAccountRegistrationService
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action resendVerificationCode = () => _accountRegistrationService.ResendVerificationCode(attempt);
 
-        Record.Exception(resendVerificationCode);
+        _ = Record.Exception(resendVerificationCode);
 
         Assert.Null(_emailSender.LastEmail);
     }

@@ -124,7 +124,7 @@ public sealed class TestMatchClosureRetryService
         match.Abandon(LeaverAccountId, _endedAt);
         _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
         Action close = () => _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
-        Record.Exception(close);
+        _ = Record.Exception(close);
         return match;
     }
 }

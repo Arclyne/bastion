@@ -262,7 +262,7 @@ public sealed class TestPrivateChatService
         PrivateMessageDraft draft = CreateDraftToFriend(BannedTerm);
         Action send = () => _privateChatService.SendPrivateMessage(Token, draft, _now);
 
-        Record.Exception(send);
+        _ = Record.Exception(send);
 
         Assert.Empty(_unitOfWork.MessageRepository.Messages);
     }

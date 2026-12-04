@@ -755,7 +755,7 @@ public sealed class TestPrivateRoomService
         _roomRepository.MatchSaveFailure = new RoomRepositoryException();
         Action start = () => _privateRoomService.StartMatch(HostToken, _now);
 
-        Record.Exception(start);
+        _ = Record.Exception(start);
 
         bool isGuestInRoom = _roomRegistry.IsInRoom(GuestAccountId);
         Assert.True(isGuestInRoom);
@@ -833,7 +833,7 @@ public sealed class TestPrivateRoomService
         Action joinWithWrongCode = () => _privateRoomService.JoinRoom(GuestToken, WrongCode, _now);
         for (int attemptIndex = 0; attemptIndex < RoomPolicy.MaximumFailedCodeAttempts; attemptIndex++)
         {
-            Record.Exception(joinWithWrongCode);
+            _ = Record.Exception(joinWithWrongCode);
         }
     }
 

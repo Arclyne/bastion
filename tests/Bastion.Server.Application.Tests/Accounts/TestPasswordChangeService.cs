@@ -151,7 +151,7 @@ public sealed class TestPasswordChangeService
         var change = new PasswordChange(WrongPassword, NewPassword);
         Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
 
-        Record.Exception(changePassword);
+        _ = Record.Exception(changePassword);
 
         Assert.Equal(OneFailure, account.FailedLoginCount);
     }
@@ -163,7 +163,7 @@ public sealed class TestPasswordChangeService
         var change = new PasswordChange(WrongPassword, NewPassword);
         Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
 
-        Record.Exception(changePassword);
+        _ = Record.Exception(changePassword);
 
         Assert.Equal(FakePasswordHasher.ComputeHash(Password), account.PasswordHash);
     }
@@ -191,7 +191,7 @@ public sealed class TestPasswordChangeService
         var change = new PasswordChange(WrongPassword, NewPassword);
         Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
 
-        Record.Exception(changePassword);
+        _ = Record.Exception(changePassword);
 
         Assert.Equal(SessionCloseReason.CredentialsChanged, currentSession.CloseReason);
     }
@@ -203,7 +203,7 @@ public sealed class TestPasswordChangeService
         RecordFailures(account, FailuresThatLock);
         Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
 
-        Record.Exception(changePassword);
+        _ = Record.Exception(changePassword);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.AccountLocked, accessLog.Result);

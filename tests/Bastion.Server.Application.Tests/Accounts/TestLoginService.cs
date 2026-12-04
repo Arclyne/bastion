@@ -57,7 +57,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(UnknownIdentifier);
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         Assert.Equal(OneSimulatedCheck, _passwordHasher.SimulatedCheckCount);
     }
@@ -68,7 +68,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(UnknownIdentifier);
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.AccountNotFound, accessLog.Result);
@@ -92,7 +92,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         Assert.Equal(OneFailure, account.FailedLoginCount);
     }
@@ -103,8 +103,8 @@ public sealed class TestLoginService
         AddActiveAccount(Nickname);
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
-        Record.Exception(logIn);
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         Exception? exception = Record.Exception(logIn);
 
@@ -135,7 +135,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         Assert.Equal(expectedLockEnd, account.LockedUntil);
     }
@@ -160,7 +160,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.AccountPending, accessLog.Result);
@@ -231,7 +231,7 @@ public sealed class TestLoginService
         Account account = AddActiveAccount(Nickname);
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logInWithWrongPassword = () => _loginService.LogIn(attempt, WrongPassword);
-        Record.Exception(logInWithWrongPassword);
+        _ = Record.Exception(logInWithWrongPassword);
 
         _loginService.LogIn(attempt, Password);
 
@@ -351,7 +351,7 @@ public sealed class TestLoginService
         StartVerification();
         Action completeLogIn = CreateCompleteLogIn(WrongCode);
 
-        Record.Exception(completeLogIn);
+        _ = Record.Exception(completeLogIn);
 
         Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
@@ -412,7 +412,7 @@ public sealed class TestLoginService
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
 
         Assert.Empty(_unitOfWork.ModerationLogRepository.Entries);
     }
@@ -479,7 +479,7 @@ public sealed class TestLoginService
     {
         AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, Password);
-        Record.Exception(logIn);
+        _ = Record.Exception(logIn);
     }
 
     private Action CreateCompleteLogIn(string code)

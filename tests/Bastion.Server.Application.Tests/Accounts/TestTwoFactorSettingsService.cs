@@ -137,7 +137,7 @@ public sealed class TestTwoFactorSettingsService
         VerificationAnswer answer = CreateAnswer(WrongCode);
         Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
 
-        Record.Exception(completeEnabling);
+        _ = Record.Exception(completeEnabling);
 
         Assert.False(account.IsTwoFactorEnabled);
     }
@@ -215,7 +215,7 @@ public sealed class TestTwoFactorSettingsService
         Account account = AddTwoFactorAccount();
         Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
 
-        Record.Exception(startDisabling);
+        _ = Record.Exception(startDisabling);
 
         Assert.Equal(OneFailure, account.FailedLoginCount);
     }
@@ -225,8 +225,8 @@ public sealed class TestTwoFactorSettingsService
     {
         AddTwoFactorAccount();
         Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
-        Record.Exception(startDisabling);
-        Record.Exception(startDisabling);
+        _ = Record.Exception(startDisabling);
+        _ = Record.Exception(startDisabling);
 
         Exception? exception = Record.Exception(startDisabling);
 
@@ -241,7 +241,7 @@ public sealed class TestTwoFactorSettingsService
         LockAccount(account);
         Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
 
-        Record.Exception(startDisabling);
+        _ = Record.Exception(startDisabling);
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.AccountLocked, accessLog.Result);
@@ -299,7 +299,7 @@ public sealed class TestTwoFactorSettingsService
         VerificationAnswer answer = CreateAnswer(WrongCode);
         Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
 
-        Record.Exception(completeDisabling);
+        _ = Record.Exception(completeDisabling);
 
         Assert.True(account.IsTwoFactorEnabled);
     }
