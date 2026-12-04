@@ -10,8 +10,8 @@ public static class IconCatalog
     private const string IconsDirectory = "Icons";
     private const string LostConnectionFileName = "lost_connection.png";
     private const string RejoinFileName = "rejoin.png";
-    private const string ShownPasswordFileName = "eye.png";
-    private const string HiddenPasswordFileName = "eye_off.png";
+    private const string OpenEyeFileName = "eye.png";
+    private const string ClosedEyeFileName = "eye_off.png";
     private const string IconsNotLoadedMessage = "The icons were not loaded.";
 
     private static Texture2D? _lostConnection;
@@ -37,7 +37,7 @@ public static class IconCatalog
         string iconsPath = Path.Combine(AppContext.BaseDirectory, game.Content.RootDirectory, IconsDirectory);
         _lostConnection = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, LostConnectionFileName));
         _rejoin = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, RejoinFileName));
-        _shownPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, ShownPasswordFileName));
-        _hiddenPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, HiddenPasswordFileName));
+        _shownPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, OpenEyeFileName));
+        _hiddenPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, ClosedEyeFileName));
     }
 }
