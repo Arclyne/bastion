@@ -77,6 +77,8 @@ public sealed class Navigator : INavigator, IDisposable
 
     public MatchViewModel? ShownMatch { get; private set; }
 
+    public bool IsEntranceSceneShown => _currentScreen?.ShowsEntranceScene == true;
+
     public void ShowLogin()
     {
         OpenLogin();

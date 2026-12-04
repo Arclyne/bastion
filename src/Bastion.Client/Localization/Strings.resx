@@ -57,9 +57,6 @@
   <data name="LoginPasswordRequired" xml:space="preserve">
     <value>Enter your password.</value>
   </data>
-  <data name="LoginShowPasswordButton" xml:space="preserve">
-    <value>Show</value>
-  </data>
   <data name="LoginButton" xml:space="preserve">
     <value>Log in</value>
   </data>

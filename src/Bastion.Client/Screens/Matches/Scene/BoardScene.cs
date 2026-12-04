@@ -4,16 +4,12 @@ using System.Linq;
 using Bastion.Client.Theme;
 using Bastion.Domain.Matches;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace Bastion.Client.Screens.Matches.Scene;
 
 public sealed class BoardScene : IDisposable
 {
-    private const string ClassicBoardAssetName = "Models/tablero_clasico_9x9";
-    private const string QuickBoardAssetName = "Models/tablero_clasico_7x7";
-    private const string PawnAssetName = "Models/peon_clasico";
     private const byte ClassicBoardSize = 9;
     private const byte QuickBoardSize = 7;
     private const float FieldOfViewDegrees = 40f;
@@ -41,15 +37,15 @@ public sealed class BoardScene : IDisposable
     private MatchViewModel? _preparedMatch;
     private int _preparedPawnCount;
 
-    public BoardScene(GraphicsDevice graphicsDevice, ContentManager content)
+    public BoardScene(GraphicsDevice graphicsDevice, SceneModelCatalog models)
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
-        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(models);
 
         _graphicsDevice = graphicsDevice;
-        _classicBoardModel = LoadSceneModel(content, ClassicBoardAssetName);
-        _quickBoardModel = LoadSceneModel(content, QuickBoardAssetName);
-        _pawnModel = LoadSceneModel(content, PawnAssetName);
+        _classicBoardModel = models.ClassicBoard;
+        _quickBoardModel = models.QuickBoard;
+        _pawnModel = models.Pawn;
         _highlightEffect = new BasicEffect(graphicsDevice)
         {
             VertexColorEnabled = true,
@@ -112,12 +108,6 @@ public sealed class BoardScene : IDisposable
         var farRight = new VertexPositionColor(farRightCorner, color);
         VertexPositionColor[] quadVertices = [nearLeft, farLeft, farRight, nearLeft, farRight, nearRight];
         return quadVertices;
-    }
-
-    private static SceneModel LoadSceneModel(ContentManager content, string assetName)
-    {
-        Model model = content.Load<Model>(assetName);
-        return new SceneModel(model);
     }
 
     private void PrepareGoalColors(MatchViewModel match)

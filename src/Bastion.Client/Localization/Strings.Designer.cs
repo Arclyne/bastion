@@ -1401,12 +1401,6 @@ namespace Bastion.Client.Localization {
         /// <summary>
         ///   Looks up a localized string similar to Show.
         /// </summary>
-        internal static string LoginShowPasswordButton {
-            get {
-                return ResourceManager.GetString("LoginShowPasswordButton", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to Maze of walls.
         /// </summary>

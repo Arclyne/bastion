@@ -73,6 +73,8 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         viewModel.PropertyChanged += HandleViewModelPropertyChanged;
     }
 
+    public override bool ShowsEntranceScene => true;
+
     public void ReceiveEscapeKey()
     {
         if (_viewModel.CloseOpenDialog())

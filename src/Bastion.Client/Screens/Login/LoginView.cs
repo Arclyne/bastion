@@ -15,9 +15,8 @@ public sealed class LoginView : ScreenView
     private const float BrandSpacing = 16;
     private const float BrandTextSpacing = 6;
     private const float BrandBottomGap = 10;
-    private const float RevealButtonWidth = 96;
     private const float RevealButtonSpacing = 8;
-    private const float PasswordInputWidth = ContentWidth - RevealButtonWidth - RevealButtonSpacing;
+    private const float PasswordInputWidth = ContentWidth - ScreenMetrics.FieldHeight - RevealButtonSpacing;
     private const float PrimaryButtonHeight = 52;
     private const float SecondaryButtonHeight = 48;
     private const float SecondaryButtonSpacing = 12;
@@ -206,16 +205,9 @@ public sealed class LoginView : ScreenView
         revealedInputTextField.SetBinding(nameof(IsVisible), nameof(LoginViewModel.IsPasswordRevealed));
         BindEnabledToIdle(revealedInputTextField);
 
-        var revealToggleButton = new ToggleButton
-        {
-            Text = nameof(Strings.LoginShowPasswordButton),
-            Width = RevealButtonWidth,
-            Height = ScreenMetrics.FieldHeight,
-            HeightUnits = DimensionUnitType.Absolute,
-        };
-        revealToggleButton.SetBinding(nameof(ToggleButton.IsChecked), nameof(LoginViewModel.IsPasswordRevealed));
-        ButtonSkin.CreateAndAttach(revealToggleButton, ButtonLookCatalog.Secondary);
-        BindEnabledToIdle(revealToggleButton);
+        var revealToggle = new RevealToggle(ScreenMetrics.FieldHeight);
+        revealToggle.SetBinding(nameof(RevealToggle.IsChecked), nameof(LoginViewModel.IsPasswordRevealed));
+        BindEnabledToIdle(revealToggle);
 
         var rowStackPanel = new StackPanel
         {
@@ -224,7 +216,7 @@ public sealed class LoginView : ScreenView
         };
         rowStackPanel.AddChild(maskedInputPasswordField);
         rowStackPanel.AddChild(revealedInputTextField);
-        rowStackPanel.AddChild(revealToggleButton);
+        rowStackPanel.AddChild(revealToggle);
         return rowStackPanel;
     }
 
@@ -289,6 +281,8 @@ public sealed class LoginView : ScreenView
         ViewFactory.SetFixedWidth(hintLabel, ContentWidth);
         return hintLabel;
     }
+
+    public override bool ShowsEntranceScene => true;
 
     private ChoiceDialogView CreateGuestNoticeDialog()
     {

@@ -35,6 +35,7 @@ public sealed class BastionGame : Game
     private readonly ServerConnection _serverConnection;
     private Navigator? _screenNavigator;
     private BoardScene? _boardScene;
+    private EntranceScene? _entranceScene;
     private WindowPhotoDropSource? _photoDropSource;
 
     public BastionGame()
@@ -79,7 +80,9 @@ public sealed class BastionGame : Game
 
     protected override void LoadContent()
     {
-        _boardScene = new BoardScene(GraphicsDevice, Content);
+        var sceneModels = new SceneModelCatalog(Content);
+        _boardScene = new BoardScene(GraphicsDevice, sceneModels);
+        _entranceScene = new EntranceScene(GraphicsDevice, sceneModels);
         base.LoadContent();
     }
 
@@ -103,6 +106,7 @@ public sealed class BastionGame : Game
 
         GraphicsDevice.Clear(Palette.Background);
         DrawShownMatchBoard();
+        DrawEntranceScene(gameTime);
         GumService.Default.Draw();
         base.Draw(gameTime);
     }
@@ -114,6 +118,7 @@ public sealed class BastionGame : Game
             Window.ClientSizeChanged -= HandleClientSizeChanged;
             _screenNavigator?.Dispose();
             _boardScene?.Dispose();
+            _entranceScene?.Dispose();
             _photoDropSource?.Dispose();
             _serverConnection.Dispose();
             _graphics.Dispose();
@@ -254,6 +259,16 @@ public sealed class BastionGame : Game
         }
 
         _ = RunSafely(shownMatch.MatchPlay.SelectSquare(square));
+    }
+
+    private void DrawEntranceScene(GameTime gameTime)
+    {
+        if (_entranceScene is null || _screenNavigator?.IsEntranceSceneShown != true)
+        {
+            return;
+        }
+
+        _entranceScene.Draw(gameTime);
     }
 
     private void DrawShownMatchBoard()
