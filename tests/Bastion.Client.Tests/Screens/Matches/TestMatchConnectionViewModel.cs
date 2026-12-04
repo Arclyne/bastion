@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
@@ -24,7 +23,6 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     private readonly FakeMatchClient _matchClient = new FakeMatchClient();
     private readonly FakeNotificationClient _notificationClient = new FakeNotificationClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
-    private readonly List<IDisposable> _viewModels = [];
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly MatchPlayViewModel _matchPlay;
     private readonly MatchConnectionViewModel _connection;
@@ -49,7 +47,6 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     {
         _connection.Dispose();
         _matchPlay.Dispose();
-        _viewModels.ForEach(viewModel => viewModel.Dispose());
     }
 
     [Fact]

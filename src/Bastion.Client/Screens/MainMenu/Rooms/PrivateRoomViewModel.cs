@@ -28,7 +28,6 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private readonly IRoomClient _rooms;
     private readonly IRoomInvitationClient _invitations;
     private readonly IClipboard _clipboard;
-    private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _copiedTimer;
     private PrivateRoom? _room;
@@ -52,7 +51,6 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _rooms = rooms;
         _invitations = invitations;
         _clipboard = clipboard;
-        _timeProvider = timeProvider;
         _copiedTimer = timeProvider.CreateTimer(HandleCopiedTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _pendingKickNickname = string.Empty;

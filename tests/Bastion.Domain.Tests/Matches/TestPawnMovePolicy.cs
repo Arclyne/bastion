@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Tests.GameModes;
