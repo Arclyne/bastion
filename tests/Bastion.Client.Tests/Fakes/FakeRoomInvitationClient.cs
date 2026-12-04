@@ -11,7 +11,6 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
     {
         InvitedFriendCodes = [];
         AcceptedHostNicknames = [];
-        DeclinedHostNicknames = [];
     }
 
     public event EventHandler<RoomInvitationReceivedEventArgs>? InvitationReceived;
@@ -27,8 +26,6 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
     public PrivateRoomOptions? InvitedOptions { get; private set; }
 
     public List<string> AcceptedHostNicknames { get; }
-
-    public List<string> DeclinedHostNicknames { get; }
 
     public PrivateRoom InviteFriend(string sessionToken, string friendCode, PrivateRoomOptions options)
     {
@@ -46,7 +43,6 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
     public void DeclineInvitation(string sessionToken, string hostNickname)
     {
         ThrowFailure();
-        DeclinedHostNicknames.Add(hostNickname);
     }
 
     public void RaiseInvitationReceived(string hostNickname, PrivateRoomOptions options, TimeSpan remainingTime)

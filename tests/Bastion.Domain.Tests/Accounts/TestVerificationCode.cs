@@ -77,7 +77,7 @@ public sealed class TestVerificationCode
     [Fact]
     public void Constructor_ExpiryBeforeIssue_ThrowsArgumentOutOfRangeException()
     {
-        Action createCode = () => new VerificationCode(
+        Func<VerificationCode> createCode = () => new VerificationCode(
             AccountId,
             VerificationPurpose.TwoFactor,
             _codeHash,

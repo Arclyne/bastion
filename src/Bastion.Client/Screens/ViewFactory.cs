@@ -285,7 +285,7 @@ public static class ViewFactory
         string text = string.Format(CultureInfo.CurrentCulture, Strings.AppVersionFormat, version);
 
         Label label = CreateUntranslatedLabel(text, TextStyleCatalog.Version);
-        label.Anchor(Gum.Wireframe.Anchor.BottomRight);
+        label.Anchor(Anchor.BottomRight);
         label.X = -ScreenMetrics.MarginX;
         label.Y = -VersionMarginY;
         return label;
