@@ -9,6 +9,7 @@ using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Screens.Matches;
@@ -43,7 +44,8 @@ public sealed class TestMainMenuViewModel : IDisposable
     public TestMainMenuViewModel()
     {
         var session = new LoggedInSession(SessionToken, JoinedMatchSampleFactory.OwnNickname, PreferredLanguage);
-        _leaderboard = new LeaderboardViewModel(session, _leaderboardClient);
+        var photos = new ProfilePhotoCache(session, new FakeProfileClient());
+        _leaderboard = new LeaderboardViewModel(session, _leaderboardClient, photos);
         _viewModel = CreateViewModel(session, _leaderboard);
     }
 
@@ -227,7 +229,8 @@ public sealed class TestMainMenuViewModel : IDisposable
         {
             IsGuest = true,
         };
-        var guestLeaderboard = new LeaderboardViewModel(guestSession, _leaderboardClient);
+        var guestPhotos = new ProfilePhotoCache(guestSession, new FakeProfileClient());
+        var guestLeaderboard = new LeaderboardViewModel(guestSession, _leaderboardClient, guestPhotos);
         MainMenuViewModel guestViewModel = CreateViewModel(guestSession, guestLeaderboard);
         _guestViewModels.Add(guestViewModel);
         return guestViewModel;

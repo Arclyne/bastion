@@ -203,7 +203,13 @@ public sealed class Navigator : INavigator, IDisposable
             _photoPreparer);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
-        var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard);
+        var profilePhotos = new ProfilePhotoCache(session, _connection.Profiles);
+        var ownAvatarViewModel = new OwnAvatarViewModel(
+            session,
+            _connection.Profiles,
+            profilePhotos,
+            settingsViewModel.ProfileEdit);
+        var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard, profilePhotos);
         leaderboardViewModel.SessionExpired += HandleSessionExpired;
         var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends);
         playerCardActions.ChallengeRequested += challengeFriend;
@@ -250,7 +256,8 @@ public sealed class Navigator : INavigator, IDisposable
             leaderboardViewModel,
             playerCardViewModel,
             matchHistoryViewModel,
-            reportDialogViewModel);
+            reportDialogViewModel,
+            ownAvatarViewModel);
         ShowScreen(
             mainMenuView,
             mainMenuViewModel,
@@ -260,6 +267,7 @@ public sealed class Navigator : INavigator, IDisposable
             settingsViewModel);
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadAll());
+        _ = RunSafely(ownAvatarViewModel.Load());
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
         return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel);
     }

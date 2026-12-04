@@ -6,10 +6,13 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Domain.Profiles;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Leaderboard;
@@ -40,6 +43,7 @@ public sealed class TestLeaderboardViewModel
     private const int TwoRequests = 2;
     private const int ThreeRequests = 3;
     private const int OneExpiry = 1;
+    private const int OnePhotoRequest = 1;
 
     private static readonly RankingSelection _classicGlobalFirstPage = new(
         RankingGameMode.Classic,
@@ -51,17 +55,22 @@ public sealed class TestLeaderboardViewModel
         RankingScope.Friends,
         FirstPageIndex);
 
+    private static readonly byte[] _photo = [0x89, 0x50, 0x4E, 0x47];
+    private static readonly PlayerAvatar _avatarWithPhoto = new(ProfilePolicy.FirstIconId, FakeProfileClient.DefaultPhotoId);
+
     private static readonly string[] _ownRivalAndThirdNicknames = [OwnNickname, RivalNickname, ThirdNickname];
     private static readonly bool[] _expectedTopThreeFlags = [true, true, true, false];
 
     private readonly FakeLeaderboardClient _leaderboardClient = new();
+    private readonly FakeProfileClient _profileClient = new();
     private readonly LeaderboardViewModel _viewModel;
     private int _sessionExpiryCount;
 
     public TestLeaderboardViewModel()
     {
         var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-        _viewModel = new LeaderboardViewModel(session, _leaderboardClient);
+        var photos = new ProfilePhotoCache(session, _profileClient);
+        _viewModel = new LeaderboardViewModel(session, _leaderboardClient, photos);
     }
 
     [Fact]
@@ -71,6 +80,40 @@ public sealed class TestLeaderboardViewModel
 
         RankingSelection requestedSelection = _leaderboardClient.Selections[0];
         Assert.Equal(_classicGlobalFirstPage, requestedSelection);
+    }
+
+    [Fact]
+    public async Task Open_RivalWithPhoto_ShowsThePhotoInTheRow()
+    {
+        GiveRivalWithPhoto();
+
+        await _viewModel.Open();
+
+        LeaderboardRowViewModel rivalRow = _viewModel.Rows.Single(row => row.Nickname == RivalNickname);
+        Assert.Equal(_photo, rivalRow.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task Open_OwnRowWithoutPhoto_KeepsTheIcon()
+    {
+        GiveRivalWithPhoto();
+
+        await _viewModel.Open();
+
+        Assert.Empty(_viewModel.OwnRow.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task Open_OwnPhotoInPageAndOwnRow_AsksForThePhotoOnce()
+    {
+        RankingEntry ownEntry = RankingEntrySampleFactory.CreateQualified(OwnNickname, _avatarWithPhoto, FirstPosition);
+        GivePage([ownEntry], ownEntry, OnePage);
+        _profileClient.StoredPhoto = _photo;
+
+        await _viewModel.Open();
+
+        Assert.Equal(OnePhotoRequest, _profileClient.PhotoRequestCount);
+        Assert.Equal(_photo, _viewModel.OwnRow.PhotoBytes);
     }
 
     [Fact]
@@ -629,6 +672,14 @@ public sealed class TestLeaderboardViewModel
         RankingEntry[] entries = [ownEntry, rivalEntry, thirdEntry];
         var paging = new RankingPaging(FirstPageIndex, ThreePages);
         _leaderboardClient.ReturnedPage = new RankingPage(entries, paging, ownEntry);
+    }
+
+    private void GiveRivalWithPhoto()
+    {
+        RankingEntry ownEntry = RankingEntrySampleFactory.CreateQualified(OwnNickname, FirstPosition);
+        RankingEntry rivalEntry = RankingEntrySampleFactory.CreateQualified(RivalNickname, _avatarWithPhoto, SecondPosition);
+        GivePage([ownEntry, rivalEntry], ownEntry, OnePage);
+        _profileClient.StoredPhoto = _photo;
     }
 
     private void GivePage(RankingEntry[] entries, RankingEntry ownEntry, int pageCount)
