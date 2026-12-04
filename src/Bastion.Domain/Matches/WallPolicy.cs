@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bastion.Domain.Matches;
 
@@ -96,16 +97,10 @@ public static class WallPolicy
 
     private static List<BoardCoordinates> ListOpenNeighbors(Board board, BoardCoordinates square)
     {
-        var openNeighbors = new List<BoardCoordinates>();
-        foreach (BoardStep step in BoardStep.OrthogonalSteps)
-        {
-            if (board.IsStepOpen(square, step))
-            {
-                BoardCoordinates neighbor = step.Advance(square);
-                openNeighbors.Add(neighbor);
-            }
-        }
-
-        return openNeighbors;
+        IEnumerable<BoardCoordinates> openNeighbors = BoardStep.OrthogonalSteps
+            .Where(step => board.IsStepOpen(square, step))
+            .Select(step => step.Advance(square));
+        List<BoardCoordinates> neighbors = [.. openNeighbors];
+        return neighbors;
     }
 }
