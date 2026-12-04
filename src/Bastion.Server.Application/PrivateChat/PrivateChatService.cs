@@ -17,26 +17,26 @@ public sealed class PrivateChatService : IPrivateChatService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IChatModerator _chatModerator;
-    private readonly IChatCooldown _chatCooldown;
+    private readonly IChatRateLimiter _chatRateLimiter;
     private readonly IPrivateMessageNotifier _messageNotifier;
 
     public PrivateChatService(
         ISessionVerifier sessionVerifier,
         IUnitOfWork unitOfWork,
         IChatModerator chatModerator,
-        IChatCooldown chatCooldown,
+        IChatRateLimiter chatRateLimiter,
         IPrivateMessageNotifier messageNotifier)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(chatModerator);
-        ArgumentNullException.ThrowIfNull(chatCooldown);
+        ArgumentNullException.ThrowIfNull(chatRateLimiter);
         ArgumentNullException.ThrowIfNull(messageNotifier);
 
         _sessionVerifier = sessionVerifier;
         _unitOfWork = unitOfWork;
         _chatModerator = chatModerator;
-        _chatCooldown = chatCooldown;
+        _chatRateLimiter = chatRateLimiter;
         _messageNotifier = messageNotifier;
     }
 
@@ -122,7 +122,7 @@ public sealed class PrivateChatService : IPrivateChatService
         }
 
         string screenedText = _chatModerator.ScreenMessage(author.AccountId, draft.Text, now);
-        if (!_chatCooldown.TryAllowMessage(author.AccountId, now))
+        if (!_chatRateLimiter.TryAllowMessage(author.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

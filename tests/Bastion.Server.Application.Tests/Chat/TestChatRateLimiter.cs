@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Bastion.Server.Application.Tests.Chat;
 
-public sealed class TestChatCooldown
+public sealed class TestChatRateLimiter
 {
     private const int AccountId = 4;
     private const int OtherAccountId = 5;
@@ -17,12 +17,12 @@ public sealed class TestChatCooldown
     private static readonly DateTime _fullRefill = _now.AddSeconds(
         ChatPolicy.MessageRefillSeconds * ChatPolicy.MessageBurstSize);
 
-    private readonly ChatCooldown _cooldown = new();
+    private readonly ChatRateLimiter _rateLimiter = new();
 
     [Fact]
     public void TryAllowMessage_FirstMessage_ReturnsTrue()
     {
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _now);
 
         Assert.True(isAllowed);
     }
@@ -32,7 +32,7 @@ public sealed class TestChatCooldown
     {
         SendAllButOneOfBurst(AccountId, _now);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _now);
 
         Assert.True(isAllowed);
     }
@@ -42,7 +42,7 @@ public sealed class TestChatCooldown
     {
         SendFullBurst(AccountId, _now);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _now);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _now);
 
         Assert.False(isAllowed);
     }
@@ -53,7 +53,7 @@ public sealed class TestChatCooldown
         SendFullBurst(AccountId, _now);
         DateTime justBeforeRefill = _firstRefill.AddTicks(-OneTick);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, justBeforeRefill);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, justBeforeRefill);
 
         Assert.False(isAllowed);
     }
@@ -63,7 +63,7 @@ public sealed class TestChatCooldown
     {
         SendFullBurst(AccountId, _now);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _firstRefill);
 
         Assert.True(isAllowed);
     }
@@ -72,9 +72,9 @@ public sealed class TestChatCooldown
     public void TryAllowMessage_AfterRefillUsed_ReturnsFalse()
     {
         SendFullBurst(AccountId, _now);
-        _cooldown.TryAllowMessage(AccountId, _firstRefill);
+        _rateLimiter.TryAllowMessage(AccountId, _firstRefill);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _firstRefill);
 
         Assert.False(isAllowed);
     }
@@ -85,10 +85,10 @@ public sealed class TestChatCooldown
         SendFullBurst(AccountId, _now);
         for (int attempt = 0; attempt < RejectedAttemptCount; attempt++)
         {
-            _cooldown.TryAllowMessage(AccountId, _now);
+            _rateLimiter.TryAllowMessage(AccountId, _now);
         }
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _firstRefill);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _firstRefill);
 
         Assert.True(isAllowed);
     }
@@ -99,7 +99,7 @@ public sealed class TestChatCooldown
         SendFullBurst(AccountId, _now);
         SendAllButOneOfBurst(AccountId, _fullRefill);
 
-        bool isAllowed = _cooldown.TryAllowMessage(AccountId, _fullRefill);
+        bool isAllowed = _rateLimiter.TryAllowMessage(AccountId, _fullRefill);
 
         Assert.True(isAllowed);
     }
@@ -109,7 +109,7 @@ public sealed class TestChatCooldown
     {
         SendFullBurst(AccountId, _now);
 
-        bool isAllowed = _cooldown.TryAllowMessage(OtherAccountId, _now);
+        bool isAllowed = _rateLimiter.TryAllowMessage(OtherAccountId, _now);
 
         Assert.True(isAllowed);
     }
@@ -117,14 +117,14 @@ public sealed class TestChatCooldown
     private void SendFullBurst(int accountId, DateTime sentAt)
     {
         SendAllButOneOfBurst(accountId, sentAt);
-        _cooldown.TryAllowMessage(accountId, sentAt);
+        _rateLimiter.TryAllowMessage(accountId, sentAt);
     }
 
     private void SendAllButOneOfBurst(int accountId, DateTime sentAt)
     {
         for (int message = 1; message < ChatPolicy.MessageBurstSize; message++)
         {
-            _cooldown.TryAllowMessage(accountId, sentAt);
+            _rateLimiter.TryAllowMessage(accountId, sentAt);
         }
     }
 }

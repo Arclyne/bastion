@@ -15,26 +15,26 @@ public sealed class MatchChatService : IMatchChatService
 
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IChatModerator _chatModerator;
-    private readonly IChatCooldown _chatCooldown;
+    private readonly IChatRateLimiter _chatRateLimiter;
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchChatNotifier _matchChatNotifier;
 
     public MatchChatService(
         ISessionVerifier sessionVerifier,
         IChatModerator chatModerator,
-        IChatCooldown chatCooldown,
+        IChatRateLimiter chatRateLimiter,
         IMatchRepository matchRepository,
         IMatchChatNotifier matchChatNotifier)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(chatModerator);
-        ArgumentNullException.ThrowIfNull(chatCooldown);
+        ArgumentNullException.ThrowIfNull(chatRateLimiter);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchChatNotifier);
 
         _sessionVerifier = sessionVerifier;
         _chatModerator = chatModerator;
-        _chatCooldown = chatCooldown;
+        _chatRateLimiter = chatRateLimiter;
         _matchRepository = matchRepository;
         _matchChatNotifier = matchChatNotifier;
     }
@@ -57,7 +57,7 @@ public sealed class MatchChatService : IMatchChatService
         }
 
         string screenedText = _chatModerator.ScreenMessage(author.AccountId, submission.Text, now);
-        if (!_chatCooldown.TryAllowMessage(author.AccountId, now))
+        if (!_chatRateLimiter.TryAllowMessage(author.AccountId, now))
         {
             throw new ChatMessageRejectedException(ChatRejection.TooFast);
         }

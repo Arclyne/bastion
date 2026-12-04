@@ -77,7 +77,7 @@ public static class ServiceRegistration
         services.AddSingleton<IPrivateMatchCreator, PrivateMatchCreator>();
         services.AddSingleton<IRankedMatchCreator, RankedMatchCreator>();
         services.AddSingleton<ILobbyChatRoom, LobbyChatRoom>();
-        services.AddSingleton<IChatCooldown, ChatCooldown>();
+        services.AddSingleton<IChatRateLimiter, ChatRateLimiter>();
         services.AddSingleton<IMatchmakingDispatcher, MatchmakingDispatcher>();
         services.AddSingleton<IMatchGate, MatchGate>();
         services.AddSingleton<IMatchClosureStore, MatchClosureStore>();

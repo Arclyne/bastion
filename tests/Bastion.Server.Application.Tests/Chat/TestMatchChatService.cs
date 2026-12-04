@@ -39,11 +39,11 @@ public sealed class TestMatchChatService
     {
         var sessionVerifier = new FakeSessionVerifier();
         var moderator = new ChatModerator(_unitOfWork);
-        var chatCooldown = new ChatCooldown();
+        var chatRateLimiter = new ChatRateLimiter();
         _matchChatService = new MatchChatService(
             sessionVerifier,
             moderator,
-            chatCooldown,
+            chatRateLimiter,
             _matchRepository,
             _matchChatNotifier);
         sessionVerifier.Add(AuthorToken, _author);
