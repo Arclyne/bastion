@@ -28,8 +28,8 @@ public sealed class TestAccessLog
     [Fact]
     public void Constructor_IdentifierOverLimit_KeepsMaximumLength()
     {
-        int overLimitLength = AccountPolicy.MaximumLoginIdentifierLength + ExtraCharacters;
-        string longIdentifier = new(FillerLetter, overLimitLength);
+        const int OverLimitLength = AccountPolicy.MaximumLoginIdentifierLength + ExtraCharacters;
+        string longIdentifier = new(FillerLetter, OverLimitLength);
         var attempt = new AccessAttempt(longIdentifier, _connection, _now);
 
         var accessLog = new AccessLog(AccessLogResult.RegistrationRejected, attempt, accountId: null);

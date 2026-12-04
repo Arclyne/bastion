@@ -89,8 +89,8 @@ public sealed class TestLobbyChatService
     public void SendMessage_TooLongText_RejectsInvalidMessage()
     {
         _sessionVerifier.Add(Token, _player);
-        int tooLongLength = ChatPolicy.MaximumMessageLength + 1;
-        string tooLongText = new(FillerCharacter, tooLongLength);
+        const int TooLongLength = ChatPolicy.MaximumMessageLength + 1;
+        string tooLongText = new(FillerCharacter, TooLongLength);
         Action send = () => _lobbyChatService.SendMessage(Token, tooLongText, _now);
 
         Exception? exception = Record.Exception(send);
@@ -322,8 +322,8 @@ public sealed class TestLobbyChatService
     public void OpenLobbyChat_ManyMessages_ReturnsOnlyRecentCount()
     {
         _sessionVerifier.Add(Token, _player);
-        int messageCount = ChatPolicy.MaximumRecentMessages + 1;
-        SendMessagesFromManyPlayers(messageCount);
+        const int MessageCount = ChatPolicy.MaximumRecentMessages + 1;
+        SendMessagesFromManyPlayers(MessageCount);
 
         LobbyChatHistory history = _lobbyChatService.OpenLobbyChat(Token, _now);
 

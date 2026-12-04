@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matchmaking;
 
@@ -8,7 +9,7 @@ namespace Bastion.Server.Application.Matchmaking;
 
 public sealed class MatchmakingPool : IMatchmakingPool
 {
-    private readonly object _searchesLock = new();
+    private readonly Lock _searchesLock = new();
     private readonly Dictionary<int, MatchSearch> _searches = [];
 
     public bool TryAdd(MatchSearch matchSearch)

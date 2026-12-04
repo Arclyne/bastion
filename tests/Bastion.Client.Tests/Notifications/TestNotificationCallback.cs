@@ -558,12 +558,10 @@ public sealed class TestNotificationCallback
         _roomClosed = e;
     }
 
-    private sealed class UnknownNotification : Notification
-    {
-    }
-
     private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
     {
         _sanctionApplied = e;
     }
+
+    private sealed class UnknownNotification : Notification;
 }

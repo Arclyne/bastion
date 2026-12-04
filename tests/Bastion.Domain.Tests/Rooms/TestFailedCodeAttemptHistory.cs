@@ -13,8 +13,8 @@ public sealed class TestFailedCodeAttemptHistory
     [Fact]
     public void IsLimitReached_AttemptsBelowLimit_ReturnsFalse()
     {
-        int attemptsBelowLimit = RoomPolicy.MaximumFailedCodeAttempts - 1;
-        FailedCodeAttemptHistory attemptHistory = RecordAttempts(attemptsBelowLimit);
+        const int AttemptsBelowLimit = RoomPolicy.MaximumFailedCodeAttempts - 1;
+        FailedCodeAttemptHistory attemptHistory = RecordAttempts(AttemptsBelowLimit);
 
         bool isLimitReached = attemptHistory.IsLimitReached(_firstAttemptAt);
 

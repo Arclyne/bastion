@@ -190,8 +190,8 @@ public sealed class TestVersusViewModel
     public void CountdownTick_OneSecond_ShowsOneSecondLess()
     {
         using VersusViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
-        int secondsLeft = VersusViewModel.CountdownSeconds - CountdownTickSeconds;
-        string expectedText = FormatCountdown(secondsLeft);
+        const int SecondsLeft = VersusViewModel.CountdownSeconds - CountdownTickSeconds;
+        string expectedText = FormatCountdown(SecondsLeft);
 
         AdvanceSeconds(CountdownTickSeconds);
 
@@ -212,9 +212,9 @@ public sealed class TestVersusViewModel
     public void CountdownTick_PastTheEnd_RaisesCountdownFinishedOnce()
     {
         using VersusViewModel viewModel = CreateViewModelListeningForFinish();
-        int secondsPastTheEnd = VersusViewModel.CountdownSeconds + CountdownTickSeconds;
+        const int SecondsPastTheEnd = VersusViewModel.CountdownSeconds + CountdownTickSeconds;
 
-        AdvanceSeconds(secondsPastTheEnd);
+        AdvanceSeconds(SecondsPastTheEnd);
 
         Assert.Equal(OneCountdownFinished, _countdownFinishedCount);
     }

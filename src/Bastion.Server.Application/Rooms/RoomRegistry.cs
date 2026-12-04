@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 
@@ -10,7 +11,7 @@ public sealed class RoomRegistry : IRoomRegistry
 {
     private const int NoInvitations = 0;
 
-    private readonly object _roomsLock;
+    private readonly Lock _roomsLock;
     private readonly Dictionary<string, WaitingRoom> _roomsByCode;
     private readonly Dictionary<int, WaitingRoom> _roomsByAccountId;
     private readonly Dictionary<int, FailedCodeAttemptHistory> _attemptHistoriesByAccountId;
@@ -20,7 +21,7 @@ public sealed class RoomRegistry : IRoomRegistry
     {
         ArgumentNullException.ThrowIfNull(codeGenerator);
 
-        _roomsLock = new object();
+        _roomsLock = new Lock();
         _roomsByCode = [];
         _roomsByAccountId = [];
         _attemptHistoriesByAccountId = [];

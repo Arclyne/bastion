@@ -83,8 +83,8 @@ public sealed class TestMatchCloser
 
         _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
 
-        int expectedElo = WinnerFinalElo + EloWonMeanwhile;
-        Assert.Equal(expectedElo, stored.EloRating);
+        const int ExpectedElo = WinnerFinalElo + EloWonMeanwhile;
+        Assert.Equal(ExpectedElo, stored.EloRating);
     }
 
     [Fact]

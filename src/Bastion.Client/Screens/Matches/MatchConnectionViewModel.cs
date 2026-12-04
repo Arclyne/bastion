@@ -24,6 +24,8 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     public const int EndingCountdownSeconds = 10;
 
     private const int RivalTickSeconds = 1;
+    private const int NoMissedMoves = 0;
+    private const int OneMissedMove = 1;
     private const double FullPercent = 100;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchConnectionViewModel));
@@ -369,17 +371,17 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private static string DescribeReturn(int missedMoveCount)
     {
-        if (missedMoveCount == 0)
+        string returnText = missedMoveCount switch
         {
-            return Strings.MatchBackNoMoves;
-        }
-
-        if (missedMoveCount == 1)
-        {
-            return Strings.MatchBackOneMove;
-        }
-
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchBackMovesFormat, missedMoveCount);
+            NoMissedMoves => Strings.MatchBackNoMoves,
+            OneMissedMove => Strings.MatchBackOneMove,
+            > OneMissedMove => string.Format(CultureInfo.CurrentCulture, Strings.MatchBackMovesFormat, missedMoveCount),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(missedMoveCount),
+                missedMoveCount,
+                "A missed move count cannot be negative."),
+        };
+        return returnText;
     }
 
     private void ShowToast(string text, ConnectionToastTone tone, int seconds)

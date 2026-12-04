@@ -19,6 +19,9 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 {
     public const int ToastSeconds = 3;
 
+    private const int NoMovesLeft = 0;
+    private const int OneMoveLeft = 1;
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchDrawViewModel));
 
     private readonly JoinedMatch _joinedMatch;
@@ -99,7 +102,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     [DependsOn(nameof(MovesLeft))]
     [DependsOn(nameof(IsSending))]
     [DependsOn(nameof(IsMatchOver))]
-    public bool CanOfferDraw => IsAvailable && !IsOwnOfferPending && MovesLeft == 0 && !IsSending && !IsMatchOver;
+    public bool CanOfferDraw => IsAvailable && !IsOwnOfferPending && MovesLeft == NoMovesLeft && !IsSending && !IsMatchOver;
 
     [DependsOn(nameof(IsOwnOfferPending))]
     [DependsOn(nameof(MovesLeft))]
@@ -204,17 +207,13 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             return Strings.DrawOfferedButton;
         }
 
-        if (MovesLeft == 1)
+        string buttonText = MovesLeft switch
         {
-            return Strings.DrawOfferInOneMove;
-        }
-
-        if (MovesLeft > 1)
-        {
-            return string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferInMovesFormat, MovesLeft);
-        }
-
-        return Strings.DrawOfferButton;
+            <= NoMovesLeft => Strings.DrawOfferButton,
+            OneMoveLeft => Strings.DrawOfferInOneMove,
+            > OneMoveLeft => string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferInMovesFormat, MovesLeft),
+        };
+        return buttonText;
     }
 
     private void OfferDrawInJoinedMatch()
@@ -414,7 +413,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void CountMove(string moverNickname)
     {
-        if (string.Equals(moverNickname, _ownNickname, StringComparison.Ordinal) && MovesLeft > 0)
+        if (string.Equals(moverNickname, _ownNickname, StringComparison.Ordinal) && MovesLeft > NoMovesLeft)
         {
             MovesLeft--;
         }

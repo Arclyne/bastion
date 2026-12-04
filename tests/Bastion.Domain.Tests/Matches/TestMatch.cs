@@ -177,12 +177,12 @@ public sealed class TestMatch
     public void StartRanked_ClassicMode_GivesTheModeWalls()
     {
         MatchFormat format = CreateClassicFormat();
-        byte expectedWalls = GameModeSampleFactory.ClassicWallsPerPlayer;
+        const byte ExpectedWalls = GameModeSampleFactory.ClassicWallsPerPlayer;
 
         var match = Match.StartRanked(format, _entrants, _startedAt);
 
         Participation first = match.GetParticipation(FirstAccountId);
-        Assert.Equal(expectedWalls, first.RemainingWalls);
+        Assert.Equal(ExpectedWalls, first.RemainingWalls);
     }
 
     [Fact]
@@ -484,12 +484,12 @@ public sealed class TestMatch
         Match match = StartClassicMatch();
         PawnMove forwardMove = CreateFirstPlayerForwardMove();
         DateTime playedAt = _turnOpensAt.AddMilliseconds(ThirtySecondsInMilliseconds);
-        int expectedClock = FiveMinutesInMilliseconds - ThirtySecondsInMilliseconds;
+        const int ExpectedClock = FiveMinutesInMilliseconds - ThirtySecondsInMilliseconds;
 
         match.MovePawn(forwardMove, GameModeSampleFactory.ClassicBoardSize, playedAt);
 
         Participation first = match.GetParticipation(FirstAccountId);
-        Assert.Equal(expectedClock, first.RemainingClockMilliseconds);
+        Assert.Equal(ExpectedClock, first.RemainingClockMilliseconds);
     }
 
     [Fact]

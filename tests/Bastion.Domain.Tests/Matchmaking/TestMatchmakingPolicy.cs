@@ -23,7 +23,7 @@ public sealed class TestMatchmakingPolicy
     {
         int eloWindow = MatchmakingPolicy.GetEloWindow(MatchmakingPolicy.EloWindowGrowthInterval);
 
-        int widenedWindow = MatchmakingPolicy.InitialEloWindow + MatchmakingPolicy.EloWindowGrowth;
-        Assert.Equal(widenedWindow, eloWindow);
+        const int WidenedWindow = MatchmakingPolicy.InitialEloWindow + MatchmakingPolicy.EloWindowGrowth;
+        Assert.Equal(WidenedWindow, eloWindow);
     }
 }

@@ -170,7 +170,7 @@ public static class Program
 
     private static void RequireSmtpPort(int smtpPort)
     {
-        if (smtpPort <= IPEndPoint.MinPort || smtpPort > IPEndPoint.MaxPort)
+        if (smtpPort is <= IPEndPoint.MinPort or > IPEndPoint.MaxPort)
         {
             throw new InvalidOperationException(
                 $"The SMTP port is not valid. Key={MailSettings.SectionName}:{nameof(MailSettings.SmtpPort)}; "
