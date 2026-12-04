@@ -308,7 +308,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private Account CreatePendingAccount(RegistrationForm form, string email, DateTime now)
     {
-        string friendCode = FriendCodeDraw.DrawFreeCode(_friendCodeGenerator, _unitOfWork.Accounts);
+        string friendCode = PlayerDirectory.DrawFreeFriendCode(_unitOfWork.Accounts, _friendCodeGenerator);
         NewPlayerAccount registration = ToNewPlayerAccount(form, email, friendCode);
         var account = new Account(registration, now);
         HashedPassword hashedPassword = _passwordHasher.HashNewPassword(form.Password);
@@ -355,7 +355,9 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         {
             AccountUniqueField.Nickname => RejectTakenNickname(nickname, attempt),
             AccountUniqueField.Email => Reject(_emailInUse, attempt),
-            AccountUniqueField.FriendCode => new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, duplicate),
+            AccountUniqueField.FriendCode => new FriendCodeUnavailableException(
+                                PlayerDirectory.FriendCodeTakenWhileSavingMessage,
+                                duplicate),
             _ => throw new ArgumentOutOfRangeException(
                                 nameof(duplicate),
                                 duplicate.Field,

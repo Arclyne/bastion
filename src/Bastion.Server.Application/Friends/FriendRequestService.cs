@@ -37,7 +37,7 @@ public sealed class FriendRequestService : IFriendRequestService
         ArgumentNullException.ThrowIfNull(text);
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
-        IReadOnlyList<PlayerIdentity> foundPlayers = PlayerSearch.FindByCodeOrNickname(_unitOfWork.Accounts, text);
+        IReadOnlyList<PlayerIdentity> foundPlayers = PlayerDirectory.FindByCodeOrNickname(_unitOfWork.Accounts, text);
         if (foundPlayers.Count == 0)
         {
             return [];
@@ -146,7 +146,7 @@ public sealed class FriendRequestService : IFriendRequestService
 
     private PlayerIdentity FindPlayerByCode(string friendCode)
     {
-        Lookup<PlayerIdentity> foundPlayer = FriendCodeLookup.FindPlayer(_unitOfWork.Accounts, friendCode);
+        Lookup<PlayerIdentity> foundPlayer = PlayerDirectory.FindByFriendCode(_unitOfWork.Accounts, friendCode);
         if (!foundPlayer.IsFound)
         {
             throw new FriendshipRejectedException(FriendshipRejection.PlayerNotFound);
