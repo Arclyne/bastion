@@ -29,6 +29,7 @@ public sealed class RegistrationViewModel : ViewModel
     private const int MonthDigitCount = 2;
     private const int YearDigitCount = 4;
     private const string ShortDatePattern = "d";
+
     private const PasswordShortfalls PersonalDataShortfalls =
         PasswordShortfalls.ContainsNickname | PasswordShortfalls.ContainsEmail;
 

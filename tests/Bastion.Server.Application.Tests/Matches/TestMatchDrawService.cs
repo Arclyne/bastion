@@ -22,17 +22,17 @@ public sealed class TestMatchDrawService
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _offeredAt = new DateTime(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
-    private static readonly DateTime _answeredAt = new DateTime(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
-    private static readonly DrawResponse _acceptance = new DrawResponse(MatchId, IsAccepted: true);
-    private static readonly DrawResponse _rejection = new DrawResponse(MatchId, IsAccepted: false);
+    private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _offeredAt = new(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
+    private static readonly DateTime _answeredAt = new(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
+    private static readonly DrawResponse _acceptance = new(MatchId, IsAccepted: true);
+    private static readonly DrawResponse _rejection = new(MatchId, IsAccepted: false);
 
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
-    private readonly FakeMatchDrawNotifier _drawNotifier = new FakeMatchDrawNotifier();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
+    private readonly FakeMatchDrawNotifier _drawNotifier = new();
     private readonly MatchDrawService _drawService;
 
     public TestMatchDrawService()
@@ -181,8 +181,8 @@ public sealed class TestMatchDrawService
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, StartingElo),
-            new MatchEntrant(SecondAccountId, StartingElo),
+            new(FirstAccountId, StartingElo),
+            new(SecondAccountId, StartingElo),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;

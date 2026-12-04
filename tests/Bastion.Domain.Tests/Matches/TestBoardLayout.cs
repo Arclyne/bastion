@@ -21,10 +21,11 @@ public sealed class TestBoardLayout
     private const string RowZeroSquare = "e0";
     private const int ClassicLastRowIndex = 8;
 
-    private static readonly BoardCoordinates _classicFirstRowCenter = new BoardCoordinates(
+    private static readonly BoardCoordinates _classicFirstRowCenter = new(
         ClassicCenterColumnIndex,
         FirstRowIndex);
-    private static readonly BoardCoordinates _firstSquare = new BoardCoordinates(FirstColumnIndex, FirstRowIndex);
+
+    private static readonly BoardCoordinates _firstSquare = new(FirstColumnIndex, FirstRowIndex);
 
     [Fact]
     public void GetStartingCoordinates_FirstTurnOrderOnClassicBoard_ReturnsCenterOfFirstRow()

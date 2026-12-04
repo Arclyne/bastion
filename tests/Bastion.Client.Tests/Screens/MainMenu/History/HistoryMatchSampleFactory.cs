@@ -14,8 +14,8 @@ public static class HistoryMatchSampleFactory
     private const string RivalFriendCode = "MRT4KQ";
     private const short NoEloChange = 0;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 28, 18, 12, 34, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 12, 34, DateTimeKind.Utc);
 
     public static HistoryMatch CreateRanked(HistoryResult result, EndedMatchReason endReason, short eloChange)
     {

@@ -19,13 +19,13 @@ public sealed class TestMatchClockService
     private const byte ClockMinutes = 5;
     private const string IncidentId = "incident";
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _beforeClockRanOut = new DateTime(2026, 11, 19, 18, 4, 0, DateTimeKind.Utc);
-    private static readonly DateTime _afterClockRanOut = new DateTime(2026, 11, 19, 18, 6, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _beforeClockRanOut = new(2026, 11, 19, 18, 4, 0, DateTimeKind.Utc);
+    private static readonly DateTime _afterClockRanOut = new(2026, 11, 19, 18, 6, 0, DateTimeKind.Utc);
 
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
     private readonly MatchClockService _matchClockService;
 
     public TestMatchClockService()
@@ -165,8 +165,8 @@ public sealed class TestMatchClockService
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, StartingElo),
-            new MatchEntrant(SecondAccountId, StartingElo),
+            new(FirstAccountId, StartingElo),
+            new(SecondAccountId, StartingElo),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;

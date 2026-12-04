@@ -26,7 +26,7 @@ public static class BoardSceneLayout
     private const float WallCenterHeight = SurfaceHeight + (WallHeight * WallMesh.HalfSide);
     private const float OffBoardDistance = 1000f;
 
-    private static readonly Vector3 _surfaceCenter = new Vector3(BoardCenter, SurfaceHeight, BoardCenter);
+    private static readonly Vector3 _surfaceCenter = new(BoardCenter, SurfaceHeight, BoardCenter);
 
     public static Plane Surface { get; } = new Plane(_surfaceCenter, Vector3.Up);
 

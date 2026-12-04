@@ -26,10 +26,10 @@ public sealed class TestMatchEndViewModel : IDisposable
     private const string SpanishGuestRivalName = "Invitado#7";
     private const string SpanishCultureName = "es-MX";
 
-    private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<IDisposable> _createdViewModels = [];
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;

@@ -57,7 +57,7 @@ public sealed class TestSocialLink
     [Fact]
     public void Constructor_UrlLongerThanMaximum_ThrowsArgumentOutOfRangeException()
     {
-        string longUrl = new string(UrlFiller, ProfilePolicy.MaximumLinkLength + 1);
+        string longUrl = new(UrlFiller, ProfilePolicy.MaximumLinkLength + 1);
 
         Func<SocialLink> createLink = () => new SocialLink(AccountId, SecondPosition, longUrl);
 

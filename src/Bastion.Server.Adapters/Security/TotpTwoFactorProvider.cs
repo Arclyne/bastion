@@ -20,6 +20,7 @@ public sealed class TotpTwoFactorProvider : ITwoFactorProvider
     private const int PositiveMask = 0x7FFFFFFF;
 
     private static readonly int _codeModulus = (int)Math.Pow(DecimalBase, AuthenticatorCodePolicy.CodeLength);
+
     private static readonly string _codeFormat = string.Create(
         CultureInfo.InvariantCulture,
         $"D{AuthenticatorCodePolicy.CodeLength}");

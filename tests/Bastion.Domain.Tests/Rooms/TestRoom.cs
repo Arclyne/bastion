@@ -12,9 +12,9 @@ public sealed class TestRoom
     private const byte ChangedWalls = 4;
     private const int MatchId = 41;
 
-    private static readonly DateTime _openedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _openedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _changedAt = _openedAt.AddMinutes(2);
-    private static readonly RoomOpening _opening = new RoomOpening(ValidCode, HostAccountId, _openedAt);
+    private static readonly RoomOpening _opening = new(ValidCode, HostAccountId, _openedAt);
 
     [Fact]
     public void Open_InvalidCode_ThrowsArgumentException()

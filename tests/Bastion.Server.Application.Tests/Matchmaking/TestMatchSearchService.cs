@@ -29,16 +29,17 @@ public sealed class TestMatchSearchService
     private const string RivalNickname = "leo_peon";
     private const short StrongEloRating = 1300;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _presenceCheckAt = _now.Add(MatchmakingPolicy.PresenceCheckInterval);
-    private static readonly ConnectedPlayer _player = new ConnectedPlayer(AccountId, Nickname);
-    private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+    private static readonly ConnectedPlayer _player = new(AccountId, Nickname);
 
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
+    private static readonly SearchChoice _classicChoice =
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly MatchmakingPool _matchmakingPool = new();
+    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
     private readonly RoomRegistry _roomRegistry;
     private readonly MatchSearchService _matchSearchService;
 

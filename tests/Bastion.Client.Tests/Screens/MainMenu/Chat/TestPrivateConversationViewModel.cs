@@ -24,10 +24,10 @@ public sealed class TestPrivateConversationViewModel
     private const string MessageText = "¿Jugamos una partida rápida?";
     private const string RejectionCause = "The server turned the message down.";
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
-    private static readonly DateTime _mutedUntil = new DateTime(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTimeOffset _now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTime _mutedUntil = new(2026, 11, 12, 11, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeConversationClient _conversationClient = new FakeConversationClient();
+    private readonly FakeConversationClient _conversationClient = new();
     private readonly PrivateConversationViewModel _viewModel;
     private PrivateMessage? _sentMessage;
 

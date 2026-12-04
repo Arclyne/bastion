@@ -39,26 +39,28 @@ public sealed class TestFriendInvitationService
     private const int HalfLifetimeSeconds = 30;
     private const int SecondMemberPosition = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _afterLifetime = _now + RoomPolicy.InvitationLifetime;
     private static readonly DateTime _halfLifetime = _now.AddSeconds(HalfLifetimeSeconds);
-    private static readonly PlayerIdentity _host = new PlayerIdentity(HostAccountId, HostNickname, HostFriendCode);
-    private static readonly PlayerIdentity _friend = new PlayerIdentity(FriendAccountId, FriendNickname, FriendCode);
-    private static readonly PlayerIdentity _otherFriend = new PlayerIdentity(
+    private static readonly PlayerIdentity _host = new(HostAccountId, HostNickname, HostFriendCode);
+    private static readonly PlayerIdentity _friend = new(FriendAccountId, FriendNickname, FriendCode);
+
+    private static readonly PlayerIdentity _otherFriend = new(
         OtherFriendAccountId,
         OtherFriendNickname,
         OtherFriendCode);
-    private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
-    private readonly MatchmakingPool _matchmakingPool = new MatchmakingPool();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeRoomCodeGenerator _codeGenerator = new FakeRoomCodeGenerator();
-    private readonly FakeRoomRepository _roomRepository = new FakeRoomRepository();
-    private readonly FakeRoomNotifier _roomNotifier = new FakeRoomNotifier();
+    private static readonly SearchChoice _classicChoice =
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly MatchmakingPool _matchmakingPool = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeRoomCodeGenerator _codeGenerator = new();
+    private readonly FakeRoomRepository _roomRepository = new();
+    private readonly FakeRoomNotifier _roomNotifier = new();
     private readonly RoomRegistry _roomRegistry;
     private readonly RoomKeeper _roomKeeper;
     private readonly PrivateRoomService _privateRoomService;

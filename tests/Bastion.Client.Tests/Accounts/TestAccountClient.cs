@@ -17,7 +17,7 @@ public sealed class TestAccountClient
     private const string Password = "Secret#2026";
     private const int RetryAfterMinutes = 42;
 
-    private readonly FakeAccountService _service = new FakeAccountService();
+    private readonly FakeAccountService _service = new();
     private readonly AccountClient _accountClient;
 
     public TestAccountClient()

@@ -52,22 +52,23 @@ public sealed class TestPrivateChatService
     private const int TwoMinutes = 2;
     private const int ThreeMinutes = 3;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _oneMinuteAgo = _now.AddMinutes(-OneMinute);
     private static readonly DateTime _twoMinutesAgo = _now.AddMinutes(-TwoMinutes);
-    private static readonly PlayerIdentity _caller = new PlayerIdentity(AccountId, Nickname, FriendCode);
-    private static readonly PlayerIdentity _friend = new PlayerIdentity(FriendAccountId, FriendNickname, FriendFriendCode);
-    private static readonly MessageRoute _friendToCaller = new MessageRoute(FriendAccountId, AccountId);
-    private static readonly MessageRoute _callerToFriend = new MessageRoute(AccountId, FriendAccountId);
-    private static readonly MessageRoute _strangerToCaller = new MessageRoute(StrangerAccountId, AccountId);
-    private static readonly PlayerIdentity _stranger = new PlayerIdentity(
+    private static readonly PlayerIdentity _caller = new(AccountId, Nickname, FriendCode);
+    private static readonly PlayerIdentity _friend = new(FriendAccountId, FriendNickname, FriendFriendCode);
+    private static readonly MessageRoute _friendToCaller = new(FriendAccountId, AccountId);
+    private static readonly MessageRoute _callerToFriend = new(AccountId, FriendAccountId);
+    private static readonly MessageRoute _strangerToCaller = new(StrangerAccountId, AccountId);
+
+    private static readonly PlayerIdentity _stranger = new(
         StrangerAccountId,
         StrangerNickname,
         StrangerFriendCode);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakePrivateMessageNotifier _notifier = new FakePrivateMessageNotifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakePrivateMessageNotifier _notifier = new();
     private readonly PrivateChatService _privateChatService;
 
     public TestPrivateChatService()

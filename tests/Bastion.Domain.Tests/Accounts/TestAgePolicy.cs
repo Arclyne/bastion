@@ -6,12 +6,12 @@ namespace Bastion.Domain.Tests.Accounts;
 
 public sealed class TestAgePolicy
 {
-    private static readonly DateOnly _birthDate = new DateOnly(2018, 11, 23);
-    private static readonly DateOnly _eighthBirthday = new DateOnly(2026, 11, 23);
-    private static readonly DateOnly _dayBeforeEighthBirthday = new DateOnly(2026, 11, 22);
-    private static readonly DateOnly _today = new DateOnly(2026, 11, 27);
-    private static readonly DateOnly _birthDateTurning120Today = new DateOnly(1906, 11, 27);
-    private static readonly DateOnly _birthDateTurning120Tomorrow = new DateOnly(1906, 11, 28);
+    private static readonly DateOnly _birthDate = new(2018, 11, 23);
+    private static readonly DateOnly _eighthBirthday = new(2026, 11, 23);
+    private static readonly DateOnly _dayBeforeEighthBirthday = new(2026, 11, 22);
+    private static readonly DateOnly _today = new(2026, 11, 27);
+    private static readonly DateOnly _birthDateTurning120Today = new(1906, 11, 27);
+    private static readonly DateOnly _birthDateTurning120Tomorrow = new(1906, 11, 28);
 
     [Fact]
     public void IsOldEnough_EighthBirthday_ReturnsTrue()

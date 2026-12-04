@@ -11,10 +11,10 @@ public static class Palette
     private const byte ReachableSquareAlpha = 0xC8;
     private const byte HeroIconFillAlpha = 0x29;
 
-    private static readonly Color _pawnBlue = new Color(0x2F, 0x6F, 0xB8);
-    private static readonly Color _pawnRed = new Color(0xC2, 0x3B, 0x2E);
-    private static readonly Color _pawnGreen = new Color(0x2E, 0x8B, 0x57);
-    private static readonly Color _pawnYellow = new Color(0xD9, 0xA4, 0x1C);
+    private static readonly Color _pawnBlue = new(0x2F, 0x6F, 0xB8);
+    private static readonly Color _pawnRed = new(0xC2, 0x3B, 0x2E);
+    private static readonly Color _pawnGreen = new(0x2E, 0x8B, 0x57);
+    private static readonly Color _pawnYellow = new(0xD9, 0xA4, 0x1C);
 
     public static Color Background { get; } = new Color(0xF6, 0xF1, 0xE6);
 

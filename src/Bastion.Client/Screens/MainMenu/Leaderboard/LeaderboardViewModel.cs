@@ -20,7 +20,8 @@ public sealed class LeaderboardViewModel : ViewModel
     private const int FirstPageIndex = 0;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LeaderboardViewModel));
-    private static readonly RankingSelection _defaultSelection = new RankingSelection(
+
+    private static readonly RankingSelection _defaultSelection = new(
         RankingGameMode.Classic,
         RankingScope.Global,
         FirstPageIndex);

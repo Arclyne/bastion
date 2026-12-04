@@ -17,6 +17,7 @@ public class Match
 
     private const int LastStandingPlayerCount = 1;
     private const int NotFoundIndex = -1;
+    private const string PlacementsTakenMessage = "Every placement of the match is taken.";
 
     private readonly List<Participation> _participations;
     private readonly List<Move> _moves;
@@ -684,7 +685,7 @@ public class Match
             }
         }
 
-        throw new InvalidOperationException("Every placement of the match is taken.");
+        throw new InvalidOperationException(PlacementsTakenMessage);
     }
 
     private byte FindWorstFreePlacement()
@@ -699,7 +700,7 @@ public class Match
             }
         }
 
-        throw new InvalidOperationException("Every placement of the match is taken.");
+        throw new InvalidOperationException(PlacementsTakenMessage);
     }
 
     private bool IsPlacementTaken(byte placement)

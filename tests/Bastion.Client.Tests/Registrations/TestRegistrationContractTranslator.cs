@@ -18,11 +18,13 @@ public sealed class TestRegistrationContractTranslator
     private const string FirstSuggestion = "marta_muros1";
     private const string SecondSuggestion = "marta_muros2";
 
-    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
-    private static readonly DateTime _birthDateAtMidnight = new DateTime(2010, 6, 15);
+    private static readonly DateOnly _birthDate = new(2010, 6, 15);
+    private static readonly DateTime _birthDateAtMidnight = new(2010, 6, 15);
     private static readonly string[] _suggestions = [FirstSuggestion, SecondSuggestion];
+
     private static readonly RegistrationField[] _contractFields =
         [RegistrationField.Email, RegistrationField.BirthDate];
+
     private static readonly AnswerField[] _answerFields = [AnswerField.Email, AnswerField.BirthDate];
 
     [Fact]

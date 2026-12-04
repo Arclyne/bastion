@@ -7,9 +7,10 @@ public static class AccountSampleFactory
 {
     private const string FriendCode = "MRT4KQ";
 
-    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
-    private static readonly DateTime _registeredAt = new DateTime(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly TermsAcceptance _terms = new TermsAcceptance(
+    private static readonly DateOnly _birthDate = new(2010, 6, 15);
+    private static readonly DateTime _registeredAt = new(2026, 10, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private static readonly TermsAcceptance _terms = new(
         TermsOfUse.CurrentVersion,
         AccountPolicy.SpanishLanguageCode);
 

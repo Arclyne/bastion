@@ -12,6 +12,7 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 public sealed class RoomSettingsSheetViewModel : ViewModel
 {
     public const byte DefaultClockMinutes = 5;
+    private const string UnsupportedPurposeMessage = "Unsupported room sheet purpose.";
 
     private static readonly byte[] _clockMinuteOptions = [3, 5, 10];
 
@@ -223,7 +224,7 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
             case RoomSheetPurpose.Challenge:
                 return nameof(Strings.RoomChallengeTitle);
             default:
-                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported room sheet purpose.");
+                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage);
         }
     }
 
@@ -238,7 +239,7 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
             case RoomSheetPurpose.Challenge:
                 return nameof(Strings.RoomChallengeSend);
             default:
-                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, "Unsupported room sheet purpose.");
+                throw new ArgumentOutOfRangeException(nameof(purpose), purpose, UnsupportedPurposeMessage);
         }
     }
 

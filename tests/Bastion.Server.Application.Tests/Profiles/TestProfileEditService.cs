@@ -30,15 +30,16 @@ public sealed class TestProfileEditService
     private const int SecondPosition = 2;
     private const int OneTransaction = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
-    private static readonly SessionAttempt _attempt = new SessionAttempt(
+    private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+
+    private static readonly SessionAttempt _attempt = new(
         FakeSessionTokenGenerator.Token,
         _connection,
         _now);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly ProfileEditService _profileEditService;
 
     public TestProfileEditService()

@@ -19,10 +19,10 @@ public sealed class TestLobbyChatViewModel : IDisposable
     private const string MessageText = "¿Alguien para una partida?";
     private const string RejectionCause = "The server turned the message down.";
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
-    private static readonly DateTime _mutedUntil = new DateTime(2026, 11, 5, 19, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTimeOffset _now = new(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
+    private static readonly DateTime _mutedUntil = new(2026, 11, 5, 19, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeChatClient _chatClient = new FakeChatClient();
+    private readonly FakeChatClient _chatClient = new();
     private readonly LobbyChatViewModel _viewModel;
 
     public TestLobbyChatViewModel()

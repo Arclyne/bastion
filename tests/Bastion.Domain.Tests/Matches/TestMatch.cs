@@ -52,22 +52,23 @@ public sealed class TestMatch
     private const short FirstPlaceFinalElo = 1516;
     private const short LastPlaceFinalElo = 1484;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
-    private static readonly DateTime _goalReachedAt = new DateTime(2026, 11, 5, 18, 1, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _goalReachedAt = new(2026, 11, 5, 18, 1, 0, DateTimeKind.Utc);
     private static readonly DateTime _turnOpensAt = _startedAt + MatchClockPolicy.OpeningDelay;
     private static readonly DateTime _clockRunsOutAt = _turnOpensAt.AddMilliseconds(FiveMinutesInMilliseconds);
-    private static readonly DateTime _disconnectedAt = new DateTime(2026, 11, 5, 18, 1, 0, DateTimeKind.Utc);
+    private static readonly DateTime _disconnectedAt = new(2026, 11, 5, 18, 1, 0, DateTimeKind.Utc);
     private static readonly DateTime _halfMinuteAway = _disconnectedAt.AddSeconds(30);
     private static readonly DateTime _fullDelayAway = _disconnectedAt + MatchConnectionPolicy.ReturnDelay;
-    private static readonly DateTime _restartedAt = new DateTime(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
-    private static readonly MatchEntrant _firstEntrant = new MatchEntrant(FirstAccountId, FirstEloRating);
-    private static readonly MatchEntrant _secondEntrant = new MatchEntrant(SecondAccountId, SecondEloRating);
+    private static readonly DateTime _restartedAt = new(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
+    private static readonly MatchEntrant _firstEntrant = new(FirstAccountId, FirstEloRating);
+    private static readonly MatchEntrant _secondEntrant = new(SecondAccountId, SecondEloRating);
     private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
     private static readonly BoardCoordinates _centerGroove = BoardLayout.ParseSquare(CenterGrooveSquare);
     private static readonly BoardCoordinates _firstRowCenterGroove = BoardLayout.ParseSquare(FirstRowCenterGroove);
-    private static readonly Wall _centerWall = new Wall(_centerGroove, WallOrientation.Horizontal);
-    private static readonly Wall _wallAheadOfFirstPawn = new Wall(_firstRowCenterGroove, WallOrientation.Horizontal);
+    private static readonly Wall _centerWall = new(_centerGroove, WallOrientation.Horizontal);
+    private static readonly Wall _wallAheadOfFirstPawn = new(_firstRowCenterGroove, WallOrientation.Horizontal);
+
     private static readonly string[] _fourPlayerMovesBeforeFirstGoal =
     [
         "e2", "f9", "a4", "i4", "e3", "e9", "a5", "i5", "e4", "f9", "a4", "i4", "e5", "e9",
@@ -1397,10 +1398,10 @@ public sealed class TestMatch
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(FirstAccountId, EvenFourPlayerElo),
-            new MatchEntrant(SecondAccountId, StrongFourPlayerElo),
-            new MatchEntrant(ThirdAccountId, WeakFourPlayerElo),
-            new MatchEntrant(FourthAccountId, EvenFourPlayerElo),
+            new(FirstAccountId, EvenFourPlayerElo),
+            new(SecondAccountId, StrongFourPlayerElo),
+            new(ThirdAccountId, WeakFourPlayerElo),
+            new(FourthAccountId, EvenFourPlayerElo),
         ];
         return Match.StartRanked(format, entrants, _startedAt);
     }

@@ -18,8 +18,8 @@ public sealed class TestLobbyChatRoom
     private const string NewerText = "new";
     private const long NextIdStep = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly ConnectedPlayer _sender = new ConnectedPlayer(AccountId, Nickname);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly ConnectedPlayer _sender = new(AccountId, Nickname);
 
     private readonly LobbyChatRoom _chatRoom;
 

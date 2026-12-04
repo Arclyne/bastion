@@ -26,7 +26,7 @@ public sealed class TestReportDialogViewModel
     private const int MatchId = 42;
     private const int RemainingWaitMinutes = 37;
 
-    private readonly FakeReportClient _reportClient = new FakeReportClient();
+    private readonly FakeReportClient _reportClient = new();
 
     [Fact]
     public void OpenFromRoom_GuestSession_StaysClosed()

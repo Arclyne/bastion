@@ -24,7 +24,7 @@ public sealed class TestPasswordChangeViewModel
     private const int NoCalls = 0;
     private const int NoReport = -1;
 
-    private readonly FakeAccountSettingsClient _accountSettings = new FakeAccountSettingsClient();
+    private readonly FakeAccountSettingsClient _accountSettings = new();
     private readonly PasswordChangeViewModel _viewModel;
 
     public TestPasswordChangeViewModel()

@@ -40,8 +40,10 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
     private const float ChangeButtonHeight = 36;
     private const float ReviewColumnSpacing = 12;
     private const int ReviewColumnGapCount = 2;
+
     private const float ReviewValueWidth =
         ContentWidth - ReviewCaptionWidth - ChangeButtonWidth - (ReviewColumnSpacing * ReviewColumnGapCount);
+
     private const float NavigationSpacing = 12;
     private const int NavigationButtonsPerRow = 2;
     private const float NavigationButtonWidth = (ContentWidth - NavigationSpacing) / NavigationButtonsPerRow;
@@ -50,7 +52,7 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
     private const float CancelButtonHeight = ScreenMetrics.MenuPillHeight;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RegistrationView));
-    private static readonly InverseBooleanConverter _inverseBooleanConverter = new InverseBooleanConverter();
+    private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly RegistrationViewModel _viewModel;
     private readonly ILanguageService _languages;

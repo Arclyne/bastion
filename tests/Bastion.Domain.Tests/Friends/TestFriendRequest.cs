@@ -9,7 +9,7 @@ public sealed class TestFriendRequest
     private const int RequesterId = 3;
     private const int RecipientId = 4;
 
-    private static readonly DateTime _requestedAt = new DateTime(2026, 11, 1, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _requestedAt = new(2026, 11, 1, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void IsExpiredAt_ThirtyDaysLater_ReturnsTrue()

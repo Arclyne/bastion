@@ -10,7 +10,7 @@ public sealed class FakeConversationClient : IConversationClient
 {
     private const string CallNotSupported = "These tests only list private conversations to fail and never mark them.";
 
-    private static readonly ChatMuteStatus _notMuted = new ChatMuteStatus(IsMuted: false, EndsAt: null);
+    private static readonly ChatMuteStatus _notMuted = new(IsMuted: false, EndsAt: null);
 
     public static DateTime ConfirmedSentAt { get; } = new DateTime(2026, 11, 12, 10, 5, 0, DateTimeKind.Utc);
 

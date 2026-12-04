@@ -15,9 +15,9 @@ public sealed class TestFriendRequestsViewModel
     private const string OwnNickname = "marta_muros";
     private const string PreferredLanguage = "es-MX";
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeFriendClient _friends = new FakeFriendClient();
+    private readonly FakeFriendClient _friends = new();
     private readonly FriendRequestsViewModel _requests;
 
     public TestFriendRequestsViewModel()

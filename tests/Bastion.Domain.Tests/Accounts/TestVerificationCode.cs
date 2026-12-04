@@ -10,10 +10,12 @@ public sealed class TestVerificationCode
     private const int VerificationMinutes = 5;
     private const int OneAttemptLeft = 1;
 
-    private static readonly DateTime _issuedAt = new DateTime(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _issuedAt = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expiresAt = _issuedAt.AddMinutes(VerificationMinutes);
+
     private static readonly DateTime _registrationExpiresAt =
         _issuedAt.Add(VerificationCodePolicy.RegistrationValidity);
+
     private static readonly byte[] _codeHash = [1, 2, 3];
     private static readonly byte[] _otherCodeHash = [3, 2, 1];
 

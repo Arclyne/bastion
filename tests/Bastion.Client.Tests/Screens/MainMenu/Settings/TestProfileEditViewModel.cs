@@ -34,9 +34,9 @@ public sealed class TestProfileEditViewModel
     private const int OneCall = 1;
     private const string PhotoFilePath = "/Users/luis/Fotos/perfil.jpg";
 
-    private readonly FakeProfileClient _profiles = new FakeProfileClient();
-    private readonly FakePhotoDropSource _photoDrops = new FakePhotoDropSource();
-    private readonly FakePhotoPreparer _photoPreparer = new FakePhotoPreparer();
+    private readonly FakeProfileClient _profiles = new();
+    private readonly FakePhotoDropSource _photoDrops = new();
+    private readonly FakePhotoPreparer _photoPreparer = new();
     private readonly ProfileEditViewModel _viewModel;
 
     public TestProfileEditViewModel()

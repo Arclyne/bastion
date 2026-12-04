@@ -26,13 +26,13 @@ public sealed class TestMatchChatService
     private const string RepositoryFailureMessage = "The database is not reachable.";
     private const int SanctionDays = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 20, 0, 0, DateTimeKind.Utc);
-    private static readonly ConnectedPlayer _author = new ConnectedPlayer(AuthorAccountId, AuthorNickname);
-    private static readonly MatchChatSubmission _submission = new MatchChatSubmission(MatchId, MessageText);
+    private static readonly DateTime _now = new(2026, 11, 5, 20, 0, 0, DateTimeKind.Utc);
+    private static readonly ConnectedPlayer _author = new(AuthorAccountId, AuthorNickname);
+    private static readonly MatchChatSubmission _submission = new(MatchId, MessageText);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchChatNotifier _matchChatNotifier = new FakeMatchChatNotifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchChatNotifier _matchChatNotifier = new();
     private readonly MatchChatService _matchChatService;
 
     public TestMatchChatService()

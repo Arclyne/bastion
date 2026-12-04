@@ -43,15 +43,15 @@ public sealed class TestRegistrationViewModel
     private const AnswerField FieldMissingFromEnum = (AnswerField)99;
     private const RegistrationStep StepBeforeFirstQuestion = (RegistrationStep)(-1);
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 23, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 23, 18, 0, 0, TimeSpan.Zero);
     private static readonly AnswerField[] _noRejectedFields = [];
     private static readonly string[] _noSuggestions = [];
     private static readonly string[] _suggestedNicknames = [SuggestedNickname];
 
-    private readonly FakeRegistrationClient _registrations = new FakeRegistrationClient();
-    private readonly FakeNavigator _navigator = new FakeNavigator();
-    private readonly FakeLanguageService _languages = new FakeLanguageService();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeRegistrationClient _registrations = new();
+    private readonly FakeNavigator _navigator = new();
+    private readonly FakeLanguageService _languages = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly RegistrationViewModel _viewModel;
 
     public TestRegistrationViewModel()

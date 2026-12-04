@@ -23,13 +23,13 @@ public sealed class TestFriendListService
     private const string StoredFriendCode = "AB2CD9";
     private const string HyphenatedStoredFriendCode = "ab-2cd9";
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _lastSeenAt = new DateTime(2026, 11, 5, 16, 0, 0, DateTimeKind.Utc);
-    private static readonly PlayerIdentity _caller = new PlayerIdentity(AccountId, Nickname, FriendCode);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _lastSeenAt = new(2026, 11, 5, 16, 0, 0, DateTimeKind.Utc);
+    private static readonly PlayerIdentity _caller = new(AccountId, Nickname, FriendCode);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakePlayerPresence _playerPresence = new FakePlayerPresence();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakePlayerPresence _playerPresence = new();
     private readonly FriendListService _friendListService;
 
     public TestFriendListService()

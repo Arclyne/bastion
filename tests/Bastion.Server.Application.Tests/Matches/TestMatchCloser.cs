@@ -27,13 +27,13 @@ public sealed class TestMatchCloser
     private const short LeaverFourPlayerFinalElo = 984;
     private const short EloWonMeanwhile = 50;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 19, 18, 7, 0, DateTimeKind.Utc);
-    private static readonly DateTime _firstRetryAt = new DateTime(2026, 11, 19, 18, 7, 1, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 19, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _firstRetryAt = new(2026, 11, 19, 18, 7, 1, DateTimeKind.Utc);
 
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
     private readonly MatchCloser _matchCloser;
 
     public TestMatchCloser()
@@ -151,8 +151,8 @@ public sealed class TestMatchCloser
         MatchFormat format = CreateClassicFormat();
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(LeaverAccountId, EloRating: null),
-            new MatchEntrant(WinnerAccountId, EloRating: null),
+            new(LeaverAccountId, EloRating: null),
+            new(WinnerAccountId, EloRating: null),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         match.Abandon(LeaverAccountId, _endedAt);
@@ -423,8 +423,8 @@ public sealed class TestMatchCloser
     {
         return
         [
-            new MatchEntrant(LeaverAccountId, StartingElo),
-            new MatchEntrant(WinnerAccountId, StartingElo),
+            new(LeaverAccountId, StartingElo),
+            new(WinnerAccountId, StartingElo),
         ];
     }
 
@@ -443,10 +443,10 @@ public sealed class TestMatchCloser
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(LeaverAccountId, StartingElo),
-            new MatchEntrant(WinnerAccountId, StartingElo),
-            new MatchEntrant(ThirdAccountId, StartingElo),
-            new MatchEntrant(FourthAccountId, StartingElo),
+            new(LeaverAccountId, StartingElo),
+            new(WinnerAccountId, StartingElo),
+            new(ThirdAccountId, StartingElo),
+            new(FourthAccountId, StartingElo),
         ];
         return Match.StartRanked(format, entrants, _startedAt);
     }
@@ -457,10 +457,10 @@ public sealed class TestMatchCloser
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(LeaverAccountId, EloRating: null),
-            new MatchEntrant(WinnerAccountId, EloRating: null),
-            new MatchEntrant(ThirdAccountId, EloRating: null),
-            new MatchEntrant(FourthAccountId, EloRating: null),
+            new(LeaverAccountId, EloRating: null),
+            new(WinnerAccountId, EloRating: null),
+            new(ThirdAccountId, EloRating: null),
+            new(FourthAccountId, EloRating: null),
         ];
         return Match.StartPrivate(format, entrants, _startedAt);
     }

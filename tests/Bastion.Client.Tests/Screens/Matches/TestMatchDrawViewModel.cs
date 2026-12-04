@@ -16,11 +16,11 @@ public sealed class TestMatchDrawViewModel : IDisposable
     private const int OtherMatchId = 40;
     private const int ThreeMovesLeft = 3;
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly FakeNotificationClient _notificationClient = new FakeNotificationClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly FakeNotificationClient _notificationClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly List<IDisposable> _viewModels = [];
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly MatchPlayViewModel _matchPlay;

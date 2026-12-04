@@ -13,7 +13,7 @@ public sealed class PasswordChangeDialogView : DialogCard
     private const float RuleSpacing = 4;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PasswordChangeDialogView));
-    private static readonly InverseBooleanConverter _inverseBooleanConverter = new InverseBooleanConverter();
+    private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly PasswordChangeViewModel _viewModel;
 

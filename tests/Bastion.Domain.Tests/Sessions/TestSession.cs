@@ -9,8 +9,8 @@ public sealed class TestSession
     private const int AccountId = 1;
     private const int HoursAfterIssue = 1;
 
-    private static readonly DateTime _issuedAt = new DateTime(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _tokenHash = [1, 2, 3];
 
     [Fact]

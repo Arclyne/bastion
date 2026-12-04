@@ -28,13 +28,14 @@ public sealed class TestRankedMatchCreator
     private const byte TenMinutes = 10;
     private const int FourParticipants = 4;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly SearchChoice _classicChoice =
-        new SearchChoice(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+    private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeTurnOrderShuffler _turnOrderShuffler = new FakeTurnOrderShuffler();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new FakeMatchmakingNotifier();
+    private static readonly SearchChoice _classicChoice =
+        new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeTurnOrderShuffler _turnOrderShuffler = new();
+    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
     private readonly RankedMatchCreator _rankedMatchCreator;
     private readonly MatchPairing _pairing;
 
@@ -136,8 +137,8 @@ public sealed class TestRankedMatchCreator
         var quickChoice = new SearchChoice(GameModeCode.Quick, TenMinutes);
         MatchSearch[] players =
         [
-            new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
-            new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
+            new(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
+            new(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, quickChoice, _startedAt),
         ];
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(quickChoice, players), _startedAt);
@@ -153,10 +154,10 @@ public sealed class TestRankedMatchCreator
         var fourPlayersChoice = new SearchChoice(GameModeCode.FourPlayers, MatchmakingPolicy.DefaultClockMinutes);
         MatchSearch[] players =
         [
-            new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
-            new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
-            new MatchSearch(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
-            new MatchSearch(FourthAccountId, FourthNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
+            new(FourthAccountId, FourthNickname, ModeStatistic.DefaultEloRating, fourPlayersChoice, _startedAt),
         ];
 
         _rankedMatchCreator.CreateMatch(new MatchPairing(fourPlayersChoice, players), _startedAt);

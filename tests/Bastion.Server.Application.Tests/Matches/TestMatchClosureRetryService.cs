@@ -17,14 +17,14 @@ public sealed class TestMatchClosureRetryService
     private const byte ClockMinutes = 5;
     private const int TwoFailedAttempts = 2;
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
-    private static readonly DateTime _firstRetryAt = new DateTime(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
-    private static readonly DateTime _secondRetryAt = new DateTime(2026, 11, 29, 18, 7, 3, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _firstRetryAt = new(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
+    private static readonly DateTime _secondRetryAt = new(2026, 11, 29, 18, 7, 3, DateTimeKind.Utc);
 
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
-    private readonly FakeMatchEndNotifier _matchEndNotifier = new FakeMatchEndNotifier();
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly FakeMatchRepository _matchRepository = new();
+    private readonly FakeMatchEndNotifier _matchEndNotifier = new();
+    private readonly MatchClosureStore _closureStore = new();
     private readonly MatchCloser _matchCloser;
     private readonly MatchClosureRetryService _retryService;
 
@@ -117,8 +117,8 @@ public sealed class TestMatchClosureRetryService
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(LeaverAccountId, StartingElo),
-            new MatchEntrant(WinnerAccountId, StartingElo),
+            new(LeaverAccountId, StartingElo),
+            new(WinnerAccountId, StartingElo),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         match.Abandon(LeaverAccountId, _endedAt);

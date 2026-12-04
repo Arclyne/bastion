@@ -19,7 +19,7 @@ public static class ViewFactory
     private const float LoadFailureSpacing = 10;
     private const float VersionMarginY = 16;
 
-    private static readonly PlayerNameConverter _playerNameConverter = new PlayerNameConverter();
+    private static readonly PlayerNameConverter _playerNameConverter = new();
 
     public static Label CreateLabel(string textKey, TextStyle style)
     {

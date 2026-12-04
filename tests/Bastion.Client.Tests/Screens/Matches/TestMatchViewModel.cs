@@ -27,20 +27,22 @@ public sealed class TestMatchViewModel : IDisposable
     private const int SecondPlayerIndex = 1;
     private const int FourthPlayerIndex = 3;
 
-    private static readonly BoardCoordinates _rivalForward = new BoardCoordinates(ClassicCenterColumnIndex, SecondRowIndex);
-    private static readonly BoardPawn _movedRivalPawn = new BoardPawn(_rivalForward, PawnSymbol.Blue);
+    private static readonly BoardCoordinates _rivalForward = new(ClassicCenterColumnIndex, SecondRowIndex);
+    private static readonly BoardPawn _movedRivalPawn = new(_rivalForward, PawnSymbol.Blue);
+
     private static readonly PawnSymbol[] _symbolsWithoutFourthPlayer =
     [
         PawnSymbol.Blue,
         PawnSymbol.Red,
         PawnSymbol.Green,
     ];
-    private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
+
+    private static readonly DateTimeOffset _startedAt = new(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _untilThirtySecondsLeft = MatchClockPolicy.OpeningDelay + TimeSpan.FromSeconds(270);
     private static readonly TimeSpan _oneMinuteAfterOpening = MatchClockPolicy.OpeningDelay + TimeSpan.FromMinutes(1);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<IDisposable> _createdViewModels = [];
 
     public void Dispose()

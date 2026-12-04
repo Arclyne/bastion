@@ -24,15 +24,18 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     private static readonly int _resendIntervalSeconds = (int)VerificationCodePolicy.ResendInterval.TotalSeconds;
     private static readonly RegistrationField[] _noRejectedFields = [];
     private static readonly string[] _noSuggestions = [];
-    private static readonly RegistrationRejection _nicknameNotAllowed = new RegistrationRejection(
+
+    private static readonly RegistrationRejection _nicknameNotAllowed = new(
         RegistrationProblem.NicknameNotAllowed,
         _noRejectedFields,
         _noSuggestions);
-    private static readonly RegistrationRejection _emailInUse = new RegistrationRejection(
+
+    private static readonly RegistrationRejection _emailInUse = new(
         RegistrationProblem.EmailInUse,
         _noRejectedFields,
         _noSuggestions);
-    private static readonly RegistrationRejection _outdatedTerms = new RegistrationRejection(
+
+    private static readonly RegistrationRejection _outdatedTerms = new(
         RegistrationProblem.OutdatedTerms,
         _noRejectedFields,
         _noSuggestions);

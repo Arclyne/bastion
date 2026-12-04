@@ -48,10 +48,10 @@ public sealed class TestProfileQueryService
     private const int ExpectedShownPlayerWins = 2;
     private const int ExpectedDraws = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly ProfileQueryService _profileQueryService;
 
     public TestProfileQueryService()

@@ -9,9 +9,9 @@ public sealed class TestMatchGate
     private const int MatchId = 31;
     private const int Result = 7;
 
-    private static readonly DateTime _nextAttemptAt = new DateTime(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
+    private static readonly DateTime _nextAttemptAt = new(2026, 11, 29, 18, 7, 1, DateTimeKind.Utc);
 
-    private readonly MatchClosureStore _closureStore = new MatchClosureStore();
+    private readonly MatchClosureStore _closureStore = new();
     private readonly MatchGate _matchGate;
 
     public TestMatchGate()

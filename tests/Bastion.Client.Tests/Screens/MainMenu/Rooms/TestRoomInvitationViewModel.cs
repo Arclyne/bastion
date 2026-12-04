@@ -19,13 +19,13 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     private const int InvitationSeconds = 60;
     private const int TenSeconds = 10;
 
-    private static readonly DateTimeOffset _now = new DateTimeOffset(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _invitationTime = TimeSpan.FromSeconds(InvitationSeconds);
     private static readonly TimeSpan _tenSeconds = TimeSpan.FromSeconds(TenSeconds);
     private static readonly TimeSpan _goneNoticeTime = TimeSpan.FromSeconds(RoomInvitationViewModel.GoneNoticeSeconds);
 
-    private readonly FakeRoomInvitationClient _invitationClient = new FakeRoomInvitationClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
+    private readonly FakeRoomInvitationClient _invitationClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly RoomInvitationViewModel _invitation;
 
     public TestRoomInvitationViewModel()

@@ -22,9 +22,9 @@ public sealed class TestPlayerCardActionsViewModel
     private const string ShownFriendCode = "PDR7WX";
     private const byte IconId = 1;
 
-    private static readonly PlayerTag _shownPlayer = new PlayerTag(ShownNickname, ShownFriendCode);
+    private static readonly PlayerTag _shownPlayer = new(ShownNickname, ShownFriendCode);
 
-    private readonly FakeFriendClient _friends = new FakeFriendClient();
+    private readonly FakeFriendClient _friends = new();
     private readonly PlayerCardActionsViewModel _actions;
 
     public TestPlayerCardActionsViewModel()

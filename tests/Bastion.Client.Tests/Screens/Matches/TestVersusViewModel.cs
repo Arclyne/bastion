@@ -17,10 +17,10 @@ public sealed class TestVersusViewModel
     private const int NoCountdownFinished = 0;
     private const int NoActiveTimers = 0;
 
-    private static readonly DateTimeOffset _shownAt = new DateTimeOffset(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset _shownAt = new(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
 
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_shownAt);
+    private readonly ManualTimeProvider _timeProvider = new(_shownAt);
     private int _countdownFinishedCount;
 
     [Fact]

@@ -9,7 +9,7 @@ public sealed class TestSanction
     private const int AccountId = 5;
     private const int DaysFromNow = 1;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void IsInEffectAt_EndsLater_ReturnsTrue()

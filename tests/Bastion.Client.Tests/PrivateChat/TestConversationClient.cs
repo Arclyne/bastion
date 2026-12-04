@@ -15,7 +15,7 @@ public sealed class TestConversationClient
     private const string PartnerFriendCode = "MA3R7T";
     private const string MessageText = "hello";
 
-    private readonly FakeConversationService _service = new FakeConversationService();
+    private readonly FakeConversationService _service = new();
     private readonly ConversationClient _conversationClient;
 
     public TestConversationClient()

@@ -38,15 +38,15 @@ public sealed class TestLobbyChatService
     private const string ManyPlayersTokenPrefix = "player-";
     private const string ManyPlayersNicknamePrefix = "player_";
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _muteEnd = _now.AddDays(SanctionDays);
     private static readonly DateTime _withinCooldown = _now.AddSeconds(SecondsWithinCooldown);
-    private static readonly ConnectedPlayer _player = new ConnectedPlayer(AccountId, Nickname);
-    private static readonly ConnectedPlayer _otherPlayer = new ConnectedPlayer(OtherAccountId, OtherNickname);
+    private static readonly ConnectedPlayer _player = new(AccountId, Nickname);
+    private static readonly ConnectedPlayer _otherPlayer = new(OtherAccountId, OtherNickname);
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeChatBroadcaster _broadcaster = new FakeChatBroadcaster();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeChatBroadcaster _broadcaster = new();
     private readonly LobbyChatService _lobbyChatService;
 
     public TestLobbyChatService()
@@ -90,7 +90,7 @@ public sealed class TestLobbyChatService
     {
         _sessionVerifier.Add(Token, _player);
         int tooLongLength = ChatPolicy.MaximumMessageLength + 1;
-        string tooLongText = new string(FillerCharacter, tooLongLength);
+        string tooLongText = new(FillerCharacter, tooLongLength);
         Action send = () => _lobbyChatService.SendMessage(Token, tooLongText, _now);
 
         Exception? exception = Record.Exception(send);

@@ -10,8 +10,8 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
     private const string ManualEntryKey = "MZXW6YTBOI";
     private const string VerificationToken = "verification-token";
 
-    private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
-    private static readonly PendingVerification _pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
+    private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly PendingVerification _pendingVerification = new(VerificationToken, _expiresAt);
 
     public bool IsEnabled { get; set; }
 

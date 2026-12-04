@@ -21,7 +21,7 @@ public sealed class ReportDialogViewModel : ViewModel
     private readonly LoggedInSession _session;
     private readonly IReportClient _reports;
     private string _reportedNickname = string.Empty;
-    private ReportEvidence _evidence = new ReportEvidence(MatchId: null, IsFromRoom: false);
+    private ReportEvidence _evidence = new(MatchId: null, IsFromRoom: false);
 
     public ReportDialogViewModel(LoggedInSession session, IReportClient reports)
     {
@@ -32,23 +32,23 @@ public sealed class ReportDialogViewModel : ViewModel
         _reports = reports;
         Reasons =
         [
-            new ReportReasonOptionViewModel(
+            new(
                 ReportedConduct.OffensiveLanguage,
                 Strings.ReportReasonOffensiveLanguage,
                 Strings.ReportReasonOffensiveLanguageHint),
-            new ReportReasonOptionViewModel(
+            new(
                 ReportedConduct.Harassment,
                 Strings.ReportReasonHarassment,
                 Strings.ReportReasonHarassmentHint),
-            new ReportReasonOptionViewModel(
+            new(
                 ReportedConduct.InappropriateName,
                 Strings.ReportReasonInappropriateName,
                 Strings.ReportReasonInappropriateNameHint),
-            new ReportReasonOptionViewModel(
+            new(
                 ReportedConduct.Cheating,
                 Strings.ReportReasonCheating,
                 Strings.ReportReasonCheatingHint),
-            new ReportReasonOptionViewModel(
+            new(
                 ReportedConduct.UnsportsmanlikeConduct,
                 Strings.ReportReasonUnsportsmanlikeConduct,
                 Strings.ReportReasonUnsportsmanlikeConductHint),

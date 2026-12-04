@@ -12,7 +12,7 @@ public sealed class TestChatContractTranslator
     private const string Text = "hello";
     private const int ConnectedPlayerCount = 4;
 
-    private static readonly DateTime _sentAt = new DateTime(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _sentAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void ToTranscript_OwnMessage_KeepsOwnFlag()

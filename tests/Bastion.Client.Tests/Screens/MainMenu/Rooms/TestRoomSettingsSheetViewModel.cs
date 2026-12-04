@@ -14,7 +14,7 @@ public sealed class TestRoomSettingsSheetViewModel
     private const int ClassicPosition = 0;
     private const int FourPlayersPosition = 1;
 
-    private readonly RoomSettingsSheetViewModel _sheet = new RoomSettingsSheetViewModel();
+    private readonly RoomSettingsSheetViewModel _sheet = new();
 
     [Fact]
     public void OpenToCreate_FirstTime_ProposesTheClassicWalls()

@@ -17,8 +17,10 @@ public sealed class MatchView : ScreenView, IEscapeKeyReceiver
     private const float DrawButtonWidth = 260;
     private const float BottomButtonSpacing = 10;
     private const float AbandonStatusGap = 8;
+
     private const float AbandonStatusOffsetY = -(ScreenMetrics.MarginY + ScreenMetrics.MenuPillHeight
         + AbandonStatusGap);
+
     private const float PlayerLeftNoticeWidth = 420;
     private const float MoveNoticeWidth = 360;
     private const float MoveNoticeHeight = 28;

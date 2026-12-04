@@ -15,8 +15,8 @@ public static class PendingMatchClosureSampleFactory
     private const byte ClockMinutes = 5;
     private const string IncidentId = "incident";
 
-    private static readonly DateTime _startedAt = new DateTime(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _endedAt = new DateTime(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _startedAt = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAt = new(2026, 11, 29, 18, 7, 0, DateTimeKind.Utc);
 
     public static PendingMatchClosure CreateAbandoned(DateTime nextAttemptAt)
     {
@@ -24,8 +24,8 @@ public static class PendingMatchClosureSampleFactory
         var format = new MatchFormat(classicMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
-            new MatchEntrant(LeaverAccountId, StartingElo),
-            new MatchEntrant(WinnerAccountId, StartingElo),
+            new(LeaverAccountId, StartingElo),
+            new(WinnerAccountId, StartingElo),
         ];
         var match = Match.StartRanked(format, entrants, _startedAt);
         match.Abandon(LeaverAccountId, _endedAt);

@@ -18,6 +18,7 @@ public sealed class NoticeBox : Panel
     private const float TitleSpacing = 2;
     private const byte BorderAlpha = 0x33;
     private const int HorizontalSideCount = 2;
+    private const string UnsupportedToneMessage = "Unsupported notice tone.";
 
     private readonly RectangleRuntime _surface;
     private readonly Label _titleLabel;
@@ -119,7 +120,7 @@ public sealed class NoticeBox : Panel
             case NoticeTone.None:
                 return Palette.Border;
             default:
-                throw new ArgumentOutOfRangeException(nameof(tone), tone, "Unsupported notice tone.");
+                throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage);
         }
     }
 
@@ -136,7 +137,7 @@ public sealed class NoticeBox : Panel
             case NoticeTone.None:
                 return Palette.Card;
             default:
-                throw new ArgumentOutOfRangeException(nameof(tone), tone, "Unsupported notice tone.");
+                throw new ArgumentOutOfRangeException(nameof(tone), tone, UnsupportedToneMessage);
         }
     }
 

@@ -22,6 +22,7 @@ public sealed class TestStrings
 
     private static readonly CultureInfo _neutralCulture = CultureInfo.GetCultureInfo(NeutralCultureName);
     private static readonly CultureInfo _spanishCulture = CultureInfo.GetCultureInfo(SpanishCultureName);
+
     private static readonly string[] _neutralOnlyKeys =
     [
         nameof(Strings.AppName),
@@ -29,6 +30,7 @@ public sealed class TestStrings
         nameof(Strings.LanguageNameEnglish),
         nameof(Strings.LanguageNameSpanish),
     ];
+
     private static readonly string[] _brokenCharacterMarks = ["\uFFFD", "Ã", "Â", "â€"];
     private static readonly Regex _placeholderPattern = TextPattern.Create(@"\{\d+(?:[,:][^}]*)?\}");
 

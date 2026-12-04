@@ -18,10 +18,10 @@ public sealed class TestLoginCodeViewModel
     private const int NoAttemptsLeft = 0;
     private const int OneLoginShown = 1;
 
-    private static readonly DateTime _expiresAt = new DateTime(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
-    private readonly FakeAccountClient _accounts = new FakeAccountClient();
-    private readonly FakeNavigator _navigator = new FakeNavigator();
+    private readonly FakeAccountClient _accounts = new();
+    private readonly FakeNavigator _navigator = new();
     private readonly LoginCodeViewModel _viewModel;
 
     public TestLoginCodeViewModel()

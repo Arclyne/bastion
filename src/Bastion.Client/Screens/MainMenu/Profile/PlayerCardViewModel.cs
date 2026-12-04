@@ -55,9 +55,9 @@ public sealed class PlayerCardViewModel : ViewModel
         ScoreText = string.Empty;
         ModeTiles =
         [
-            new ModeTileViewModel(RankingGameMode.Classic, nameof(Strings.PlayerCardModeClassic)),
-            new ModeTileViewModel(RankingGameMode.FourPlayers, nameof(Strings.PlayerCardModeFourPlayers)),
-            new ModeTileViewModel(RankingGameMode.Quick, nameof(Strings.PlayerCardModeQuick)),
+            new(RankingGameMode.Classic, nameof(Strings.PlayerCardModeClassic)),
+            new(RankingGameMode.FourPlayers, nameof(Strings.PlayerCardModeFourPlayers)),
+            new(RankingGameMode.Quick, nameof(Strings.PlayerCardModeQuick)),
         ];
         LinkChips = CreateLinkChips();
         Nickname = session.Nickname;

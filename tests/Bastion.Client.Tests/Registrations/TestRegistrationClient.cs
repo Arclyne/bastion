@@ -20,10 +20,10 @@ public sealed class TestRegistrationClient
     private const string EnteredCode = "482913";
     private const int RetryAfterSeconds = 180;
 
-    private static readonly DateOnly _birthDate = new DateOnly(2010, 6, 15);
+    private static readonly DateOnly _birthDate = new(2010, 6, 15);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(RetryAfterSeconds);
 
-    private readonly FakeRegistrationService _service = new FakeRegistrationService();
+    private readonly FakeRegistrationService _service = new();
     private readonly RegistrationClient _registrationClient;
 
     public TestRegistrationClient()

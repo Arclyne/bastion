@@ -38,12 +38,12 @@ public sealed class TestPlayerReportService
     private const string Description = "Me insultó en el chat.";
     private const ReportReason UndefinedReason = (ReportReason)99;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new ClientConnection("10.0.0.7", "device-1", "0.1.0");
+    private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly RoomRegistry _roomRegistry = new RoomRegistry(new FakeRoomCodeGenerator());
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly RoomRegistry _roomRegistry = new(new FakeRoomCodeGenerator());
     private readonly PlayerReportService _reportService;
     private readonly Account _reported;
 
@@ -108,7 +108,7 @@ public sealed class TestPlayerReportService
     [Fact]
     public void ReportPlayer_TooLongDescription_RejectsInvalidDescription()
     {
-        string longDescription = new string('a', ReportPolicy.MaximumDescriptionLength + 1);
+        string longDescription = new('a', ReportPolicy.MaximumDescriptionLength + 1);
         PlayerReport report = CreateReport() with { Description = longDescription };
 
         ReportRejection rejection = RecordRejection(ReporterToken, report);

@@ -32,24 +32,30 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private const short ServerNextMoveNumber = 2;
     private const int TwoMissedMoves = 2;
 
-    private static readonly BoardCoordinates _firstStart = new BoardCoordinates(CenterColumnIndex, FirstRowIndex);
-    private static readonly BoardCoordinates _secondStart = new BoardCoordinates(CenterColumnIndex, LastRowIndex);
-    private static readonly BoardCoordinates _forward = new BoardCoordinates(CenterColumnIndex, SecondRowIndex);
-    private static readonly BoardCoordinates _rightOfFirstStart = new BoardCoordinates(RightColumnIndex, FirstRowIndex);
-    private static readonly BoardCoordinates _leftOfFirstStart = new BoardCoordinates(LeftColumnIndex, FirstRowIndex);
-    private static readonly BoardCoordinates _secondForward = new BoardCoordinates(
+    private static readonly BoardCoordinates _firstStart = new(CenterColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _secondStart = new(CenterColumnIndex, LastRowIndex);
+    private static readonly BoardCoordinates _forward = new(CenterColumnIndex, SecondRowIndex);
+    private static readonly BoardCoordinates _rightOfFirstStart = new(RightColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _leftOfFirstStart = new(LeftColumnIndex, FirstRowIndex);
+
+    private static readonly BoardCoordinates _secondForward = new(
         CenterColumnIndex,
         BeforeLastRowIndex);
-    private static readonly BoardCoordinates _centerGrooveCoordinates = new BoardCoordinates(
+
+    private static readonly BoardCoordinates _centerGrooveCoordinates = new(
         CenterColumnIndex,
         FourthRowIndex);
-    private static readonly BoardCoordinates _twoSquaresForward = new BoardCoordinates(
+
+    private static readonly BoardCoordinates _twoSquaresForward = new(
         CenterColumnIndex,
         ThirdRowIndex);
-    private static readonly Wall _centerWall = new Wall(_centerGrooveCoordinates, WallOrientation.Horizontal);
-    private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
+
+    private static readonly Wall _centerWall = new(_centerGrooveCoordinates, WallOrientation.Horizontal);
+    private static readonly DateTimeOffset _startedAt = new(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
+
     private static readonly TimeSpan _moveNotificationWait = TimeSpan.FromSeconds(
         MatchPlayViewModel.MoveNotificationWaitSeconds);
+
     private static readonly TimeSpan _fiveMinutes = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan _fourMinutes = TimeSpan.FromMinutes(4);
     private static readonly TimeSpan _fourAndAHalfMinutes = TimeSpan.FromSeconds(270);
@@ -58,8 +64,8 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private static readonly TimeSpan _tenMinutes = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan _partOfOpening = TimeSpan.FromSeconds(2);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<MatchPlayViewModel> _viewModels = [];
 
     public void Dispose()

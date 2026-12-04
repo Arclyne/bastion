@@ -19,7 +19,7 @@ public sealed class TestRoomSeatViewModel : IDisposable
 
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
-    private readonly RoomSeatViewModel _seat = new RoomSeatViewModel(GuestSeatIndex);
+    private readonly RoomSeatViewModel _seat = new(GuestSeatIndex);
 
     public void Dispose()
     {

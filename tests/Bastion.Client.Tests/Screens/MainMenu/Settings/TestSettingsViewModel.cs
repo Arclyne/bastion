@@ -19,9 +19,9 @@ public sealed class TestSettingsViewModel : IDisposable
     private const int OneCall = 1;
     private const int NoCalls = 0;
 
-    private readonly FakeAccountSettingsClient _accountSettings = new FakeAccountSettingsClient();
-    private readonly FakeTwoFactorClient _twoFactor = new FakeTwoFactorClient();
-    private readonly FakeProfileClient _profiles = new FakeProfileClient();
+    private readonly FakeAccountSettingsClient _accountSettings = new();
+    private readonly FakeTwoFactorClient _twoFactor = new();
+    private readonly FakeProfileClient _profiles = new();
     private readonly SettingsViewModel _viewModel;
 
     public TestSettingsViewModel()

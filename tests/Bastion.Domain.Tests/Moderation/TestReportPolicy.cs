@@ -13,12 +13,12 @@ public sealed class TestReportPolicy
     private const int ThirdReporterId = 3;
     private const int ExpectedWaitMinutes = 60;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public void IsValidDescription_MaximumLength_ReturnsTrue()
     {
-        string description = new string('a', ReportPolicy.MaximumDescriptionLength);
+        string description = new('a', ReportPolicy.MaximumDescriptionLength);
 
         bool isValid = ReportPolicy.IsValidDescription(description);
 
@@ -28,7 +28,7 @@ public sealed class TestReportPolicy
     [Fact]
     public void IsValidDescription_OverMaximumLength_ReturnsFalse()
     {
-        string description = new string('a', ReportPolicy.MaximumDescriptionLength + 1);
+        string description = new('a', ReportPolicy.MaximumDescriptionLength + 1);
 
         bool isValid = ReportPolicy.IsValidDescription(description);
 

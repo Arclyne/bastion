@@ -20,14 +20,14 @@ public sealed class TestWallPlacementViewModel : IDisposable
     private const string CenterGroove = "e4";
     private const int SingleWall = 1;
 
-    private static readonly BoardCoordinates _centerGroove = new BoardCoordinates(CenterColumnIndex, FourthRowIndex);
-    private static readonly BoardCoordinates _lastColumnGroove = new BoardCoordinates(LastColumnIndex, FirstRowIndex);
-    private static readonly Wall _centerHorizontalWall = new Wall(_centerGroove, WallOrientation.Horizontal);
-    private static readonly Wall _centerVerticalWall = new Wall(_centerGroove, WallOrientation.Vertical);
-    private static readonly DateTimeOffset _startedAt = new DateTimeOffset(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
+    private static readonly BoardCoordinates _centerGroove = new(CenterColumnIndex, FourthRowIndex);
+    private static readonly BoardCoordinates _lastColumnGroove = new(LastColumnIndex, FirstRowIndex);
+    private static readonly Wall _centerHorizontalWall = new(_centerGroove, WallOrientation.Horizontal);
+    private static readonly Wall _centerVerticalWall = new(_centerGroove, WallOrientation.Vertical);
+    private static readonly DateTimeOffset _startedAt = new(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeMatchClient _matchClient = new FakeMatchClient();
-    private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_startedAt);
+    private readonly FakeMatchClient _matchClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<IDisposable> _viewModels = [];
 
     public void Dispose()

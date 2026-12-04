@@ -44,36 +44,42 @@ public sealed class TestRankingService
     private const int ThirdPosition = 3;
     private const int NoSaves = 0;
 
-    private static readonly DateTime _now = new DateTime(2026, 11, 27, 20, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 27, 20, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _matchEndedAt = _now.AddDays(-DaysAgo);
     private static readonly GameMode _classic = GameModeSampleFactory.CreateClassic();
     private static readonly GameMode _quick = GameModeSampleFactory.CreateQuick();
-    private static readonly PlayerIdentity _caller = new PlayerIdentity(AccountId, Nickname, FriendCode);
-    private static readonly PlayerIdentity _otherPlayer = new PlayerIdentity(
+    private static readonly PlayerIdentity _caller = new(AccountId, Nickname, FriendCode);
+
+    private static readonly PlayerIdentity _otherPlayer = new(
         OtherAccountId,
         OtherNickname,
         OtherFriendCode);
-    private static readonly RankingSelection _classicFirstPage = new RankingSelection(
+
+    private static readonly RankingSelection _classicFirstPage = new(
         GameModeCode.Classic,
         RankingScope.Global,
         FirstPage);
-    private static readonly RankingSelection _quickFirstPage = new RankingSelection(
+
+    private static readonly RankingSelection _quickFirstPage = new(
         GameModeCode.Quick,
         RankingScope.Global,
         FirstPage);
-    private static readonly RankingSearchTerm _classicSearchTerm = new RankingSearchTerm(
+
+    private static readonly RankingSearchTerm _classicSearchTerm = new(
         GameModeCode.Classic,
         OtherNicknamePrefix);
-    private static readonly RankingSearchTerm _quickSearchTerm = new RankingSearchTerm(
+
+    private static readonly RankingSearchTerm _quickSearchTerm = new(
         GameModeCode.Quick,
         OtherNicknamePrefix);
-    private static readonly EloSummary _startingEloSummary = new EloSummary(ModeStatistic.DefaultEloRating, NoMatches);
+
+    private static readonly EloSummary _startingEloSummary = new(ModeStatistic.DefaultEloRating, NoMatches);
     private static readonly int[] _firstThreePositions = [1, 2, 3];
     private static readonly int[] _otherAndCallerAccountIds = [OtherAccountId, AccountId];
 
-    private readonly FakeUnitOfWork _unitOfWork = new FakeUnitOfWork();
-    private readonly FakeSessionVerifier _sessionVerifier = new FakeSessionVerifier();
-    private readonly FakeMatchRepository _matchRepository = new FakeMatchRepository();
+    private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeMatchRepository _matchRepository = new();
     private readonly RankingService _rankingService;
 
     public TestRankingService()
