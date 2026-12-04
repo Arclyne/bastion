@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu;
 
-public sealed class TestTwoFactorSettingsViewModel
+public sealed class TestTwoFactorSettingsViewModel : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string Nickname = "marta_muros";
@@ -26,6 +26,11 @@ public sealed class TestTwoFactorSettingsViewModel
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
         _viewModel = new TwoFactorSettingsViewModel(session, _twoFactor);
+    }
+
+    public void Dispose()
+    {
+        _viewModel.Dispose();
     }
 
     [Fact]

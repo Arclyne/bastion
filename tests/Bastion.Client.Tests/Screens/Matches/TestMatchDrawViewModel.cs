@@ -39,12 +39,12 @@ public sealed class TestMatchDrawViewModel : IDisposable
             _matchClient,
             _timeProvider);
         _draw = InlineUiContext.CreateViewModel(createDraw);
-        _viewModels.Add(_draw);
-        _viewModels.Add(_matchPlay);
     }
 
     public void Dispose()
     {
+        _draw.Dispose();
+        _matchPlay.Dispose();
         _viewModels.ForEach(viewModel => viewModel.Dispose());
     }
 

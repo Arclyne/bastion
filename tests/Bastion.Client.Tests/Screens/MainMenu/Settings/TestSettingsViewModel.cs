@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
@@ -8,7 +9,7 @@ using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
 
-public sealed class TestSettingsViewModel
+public sealed class TestSettingsViewModel : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string Nickname = "marta_muros";
@@ -33,6 +34,11 @@ public sealed class TestSettingsViewModel
             _profiles,
             new FakePhotoDropSource(),
             new FakePhotoPreparer());
+    }
+
+    public void Dispose()
+    {
+        _viewModel.Dispose();
     }
 
     [Fact]

@@ -36,7 +36,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private readonly FakeLeaderboardClient _leaderboardClient = new FakeLeaderboardClient();
     private readonly ManualTimeProvider _timeProvider = new ManualTimeProvider(_now);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
-    private readonly List<MainMenuViewModel> _createdViewModels = [];
+    private readonly List<MainMenuViewModel> _guestViewModels = [];
     private readonly LeaderboardViewModel _leaderboard;
     private readonly MainMenuViewModel _viewModel;
 
@@ -49,7 +49,8 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     public void Dispose()
     {
-        foreach (MainMenuViewModel viewModel in _createdViewModels)
+        _viewModel.Dispose();
+        foreach (MainMenuViewModel viewModel in _guestViewModels)
         {
             viewModel.Dispose();
         }
@@ -226,7 +227,10 @@ public sealed class TestMainMenuViewModel : IDisposable
         {
             IsGuest = true,
         };
-        return CreateViewModel(guestSession, new LeaderboardViewModel(guestSession, _leaderboardClient));
+        var guestLeaderboard = new LeaderboardViewModel(guestSession, _leaderboardClient);
+        MainMenuViewModel guestViewModel = CreateViewModel(guestSession, guestLeaderboard);
+        _guestViewModels.Add(guestViewModel);
+        return guestViewModel;
     }
 
     private MainMenuViewModel CreateViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
@@ -239,9 +243,7 @@ public sealed class TestMainMenuViewModel : IDisposable
             leaderboard,
             matchHistory,
             _timeProvider);
-        MainMenuViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
-        _createdViewModels.Add(viewModel);
-        return viewModel;
+        return InlineUiContext.CreateViewModel(createViewModel);
     }
 
     private async Task WaitUntilConnected()

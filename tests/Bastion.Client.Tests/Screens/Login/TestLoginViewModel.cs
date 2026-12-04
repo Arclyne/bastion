@@ -41,8 +41,10 @@ public sealed class TestLoginViewModel
 
     public TestLoginViewModel()
     {
-        _viewModel = new LoginViewModel(_languages, _accounts, _navigator);
-        _viewModel.Password = AnyPassword;
+        _viewModel = new LoginViewModel(_languages, _accounts, _navigator)
+        {
+            Password = AnyPassword,
+        };
     }
 
     [Fact]
