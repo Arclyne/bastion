@@ -28,6 +28,6 @@ jobs:
         uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
         with:
           pr-mode: ${{ github.event_name == 'pull_request' }}
-          args: --baseline,qodana.sarif.json
+          args: --baseline qodana.sarif.json
         env:
           QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
