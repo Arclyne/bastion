@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
@@ -79,6 +80,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly PlayerCardViewModel _playerCard;
     private readonly MatchHistoryViewModel _matchHistory;
     private readonly ReportDialogViewModel _reportDialog;
+    private readonly OwnAvatarViewModel _ownAvatar;
+    private readonly AvatarView _ownAvatarView;
     private readonly Panel _identityChipPanel;
     private readonly StackPanel _menuOptionsStackPanel;
 
@@ -91,7 +94,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         LeaderboardViewModel leaderboardViewModel,
         PlayerCardViewModel playerCardViewModel,
         MatchHistoryViewModel matchHistoryViewModel,
-        ReportDialogViewModel reportDialogViewModel)
+        ReportDialogViewModel reportDialogViewModel,
+        OwnAvatarViewModel ownAvatarViewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         ArgumentNullException.ThrowIfNull(friendsPanelViewModel);
@@ -102,6 +106,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         ArgumentNullException.ThrowIfNull(playerCardViewModel);
         ArgumentNullException.ThrowIfNull(matchHistoryViewModel);
         ArgumentNullException.ThrowIfNull(reportDialogViewModel);
+        ArgumentNullException.ThrowIfNull(ownAvatarViewModel);
 
         _friendsPanelViewModel = friendsPanelViewModel;
         _matchSearchViewModel = matchSearchViewModel;
@@ -111,8 +116,10 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _playerCard = playerCardViewModel;
         _matchHistory = matchHistoryViewModel;
         _reportDialog = reportDialogViewModel;
+        _ownAvatar = ownAvatarViewModel;
         BindingContext = viewModel;
-        _identityChipPanel = CreateIdentityChip();
+        _ownAvatarView = CreateOwnAvatar();
+        _identityChipPanel = CreateIdentityChip(_ownAvatarView);
         _menuOptionsStackPanel = CreateMenuOptions();
         AddSharedControls();
         if (viewModel.IsGuest)
@@ -181,16 +188,39 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _matchHistory.Close();
     }
 
-    private static Panel CreateIdentityChip()
+    private AvatarView CreateOwnAvatar()
+    {
+        var ownAvatarView = new AvatarView(AvatarSize, Palette.IdentityAccent, AvatarRingWidth)
+        {
+            IconId = _ownAvatar.IconId,
+            Photo = _ownAvatar.PhotoBytes,
+        };
+        _ownAvatar.PropertyChanged += HandleOwnAvatarPropertyChanged;
+        return ownAvatarView;
+    }
+
+    private void HandleOwnAvatarPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(OwnAvatarViewModel.IconId))
+        {
+            _ownAvatarView.IconId = _ownAvatar.IconId;
+        }
+
+        if (e.PropertyName == nameof(OwnAvatarViewModel.PhotoBytes))
+        {
+            _ownAvatarView.Photo = _ownAvatar.PhotoBytes;
+        }
+    }
+
+    private static Panel CreateIdentityChip(AvatarView ownAvatarView)
     {
         var contentStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = ChipSpacing,
         };
-        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.IdentityAccent, AvatarRingWidth);
         StackPanel identityTextStackPanel = CreateIdentityText();
-        contentStackPanel.AddChild(avatarPanel);
+        contentStackPanel.AddChild(ownAvatarView);
         contentStackPanel.AddChild(identityTextStackPanel);
         contentStackPanel.Anchor(Gum.Wireframe.Anchor.Left);
         contentStackPanel.X = ChipPaddingLeft;

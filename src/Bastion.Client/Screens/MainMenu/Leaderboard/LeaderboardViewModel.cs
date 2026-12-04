@@ -28,16 +28,19 @@ public sealed class LeaderboardViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly ILeaderboardClient _leaderboard;
+    private readonly ProfilePhotoCache _photos;
     private RankingSelection _shownSelection;
     private RankingSelection _requestedSelection;
 
-    public LeaderboardViewModel(LoggedInSession session, ILeaderboardClient leaderboard)
+    public LeaderboardViewModel(LoggedInSession session, ILeaderboardClient leaderboard, ProfilePhotoCache photos)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(leaderboard);
+        ArgumentNullException.ThrowIfNull(photos);
 
         _session = session;
         _leaderboard = leaderboard;
+        _photos = photos;
         _shownSelection = _defaultSelection;
         _requestedSelection = _defaultSelection;
         Rows = [];
@@ -300,6 +303,7 @@ public sealed class LeaderboardViewModel : ViewModel
         HasLoadFailed = false;
         IsConnectionLost = false;
         HasPage = true;
+        await ShowPhotos([.. Rows, OwnRow]);
     }
 
     private void ShowSelection(RankingSelection selection, RankingPaging paging)
@@ -326,6 +330,15 @@ public sealed class LeaderboardViewModel : ViewModel
         {
             var row = new LeaderboardRowViewModel(entry, _session.Nickname);
             targetRows.Add(row);
+        }
+    }
+
+    private async Task ShowPhotos(IReadOnlyList<LeaderboardRowViewModel> rows)
+    {
+        foreach (LeaderboardRowViewModel row in rows)
+        {
+            byte[] photo = await _photos.ReadPhoto(row.Nickname, row.Avatar);
+            row.ShowPhoto(photo);
         }
     }
 
@@ -404,6 +417,7 @@ public sealed class LeaderboardViewModel : ViewModel
         NoSearchResultsText = DescribeMissingPlayers(searchTerm.Text);
         HasSearchFailed = false;
         IsSearchShown = true;
+        await ShowPhotos([.. SearchResults]);
     }
 
     private string DescribeMissingPlayers(string searchText)
