@@ -99,9 +99,9 @@ public sealed class ButtonSkin : InteractiveSkin
     private void ApplyGradient(Color? fillEnd, bool isDisabled)
     {
         _surface.UseGradient = fillEnd is not null && !isDisabled;
-        if (fillEnd is Color end)
+        if (fillEnd is not null)
         {
-            _surface.Color2 = end;
+            _surface.Color2 = fillEnd.Value;
         }
     }
 }

@@ -374,9 +374,9 @@ public sealed class ProfileEditViewModel : ViewModel
         foreach (LinkSlotViewModel slot in ListShownSlots())
         {
             LinkDefect? defect = ProfilePolicy.FindLinkDefect(slot.Text);
-            if (defect is LinkDefect foundDefect)
+            if (defect is not null)
             {
-                slot.ErrorText = DescribeDefect(foundDefect);
+                slot.ErrorText = DescribeDefect(defect.Value);
                 areLinksValid = false;
             }
         }

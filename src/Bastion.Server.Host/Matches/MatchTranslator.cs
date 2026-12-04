@@ -289,14 +289,14 @@ public static class MatchTranslator
             FinalElo = standing.FinalElo,
             RemainingWalls = standing.RemainingWalls,
         };
-        if (standing.Result is DomainParticipationResult result)
+        if (standing.Result is not null)
         {
-            matchStanding.Result = ToContractResult(result);
+            matchStanding.Result = ToContractResult(standing.Result.Value);
         }
 
-        if (standing.EndReason is DomainMatchEndReason endReason)
+        if (standing.EndReason is not null)
         {
-            matchStanding.EndReason = ToContractEndReason(endReason);
+            matchStanding.EndReason = ToContractEndReason(standing.EndReason.Value);
         }
 
         return matchStanding;
