@@ -56,7 +56,6 @@ public static class ServiceRegistration
         services.AddScoped<IMatchClockService, MatchClockService>();
         services.AddScoped<IMatchClosureRetryService, MatchClosureRetryService>();
         services.AddScoped<IMatchConnectionService, MatchConnectionService>();
-        services.AddScoped<IMatchRecoveryService, MatchRecoveryService>();
         services.AddScoped<IMatchDrawService, MatchDrawService>();
         services.AddScoped<IChatModerator, ChatModerator>();
         services.AddScoped<IMatchSearchService, MatchSearchService>();

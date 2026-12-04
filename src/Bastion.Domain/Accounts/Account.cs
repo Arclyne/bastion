@@ -80,6 +80,8 @@ public class Account
 
     public bool HasPhoto => PhotoFileName is not null;
 
+    public string PhotoId => PhotoFileName is null ? string.Empty : ProfilePhotoPolicy.ToPhotoId(PhotoFileName);
+
     public DateTime? LastSeenAt { get; private set; }
 
     public DateOnly? BirthDate { get; private set; }

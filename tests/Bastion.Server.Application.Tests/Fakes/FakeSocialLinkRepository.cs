@@ -9,12 +9,13 @@ public sealed class FakeSocialLinkRepository : ISocialLinkRepository
 {
     private readonly List<SocialLink> _links = [];
 
-    public IReadOnlyList<SocialLink> ListByAccount(int accountId)
+    public IReadOnlyList<string> ListUrlsByAccount(int accountId)
     {
-        IEnumerable<SocialLink> accountLinks = _links
+        IEnumerable<string> accountUrls = _links
             .Where(link => link.AccountId == accountId)
-            .OrderBy(link => link.Position);
-        return [.. accountLinks];
+            .OrderBy(link => link.Position)
+            .Select(link => link.Url);
+        return [.. accountUrls];
     }
 
     public void Add(SocialLink link)

@@ -226,6 +226,43 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_ValidCredentials_KeepsOnlyTheTokenHash()
+    {
+        AddActiveAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        byte[] expectedHash = new FakeSessionTokenGenerator().Hash(FakeSessionTokenGenerator.Token);
+
+        _loginService.LogIn(attempt, Password);
+
+        Session session = _unitOfWork.SessionRepository.Sessions[0];
+        Assert.Equal(expectedHash, session.TokenHash);
+    }
+
+    [Fact]
+    public void LogIn_ValidCredentials_StartsTheSessionAtTheAttemptTime()
+    {
+        AddActiveAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        _loginService.LogIn(attempt, Password);
+
+        Session session = _unitOfWork.SessionRepository.Sessions[0];
+        Assert.Equal(_now, session.StartedAt);
+    }
+
+    [Fact]
+    public void LogIn_ValidCredentials_RecordsTheAddressOfTheConnection()
+    {
+        AddActiveAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        _loginService.LogIn(attempt, Password);
+
+        Session session = _unitOfWork.SessionRepository.Sessions[0];
+        Assert.Equal(_connection.IpAddress, session.IpAddress);
+    }
+
+    [Fact]
     public void LogIn_ValidCredentialsAfterAFailure_ResetsFailedLoginCount()
     {
         Account account = AddActiveAccount(Nickname);

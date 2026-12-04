@@ -52,8 +52,9 @@ public sealed class MatchConnectionWatcher : IHostedService
         try
         {
             using IServiceScope scope = _scopeFactory.CreateScope();
-            IMatchRecoveryService recoveryService = scope.ServiceProvider.GetRequiredService<IMatchRecoveryService>();
-            recoveryService.RecoverMatchesAfterRestart(GetUtcNow());
+            IMatchConnectionService connectionService =
+                scope.ServiceProvider.GetRequiredService<IMatchConnectionService>();
+            connectionService.RecoverMatchesAfterRestart(GetUtcNow());
         }
         catch (MatchRepositoryException ex)
         {

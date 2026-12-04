@@ -43,7 +43,7 @@ public sealed class ProfileQueryService : IProfileQueryService
         bool isGuest = shownAccount.AccountType == AccountType.Guest;
         var owner = new ProfileOwner(shownAccount.Nickname, shownAccount.IconId, isGuest)
         {
-            PhotoId = ProfilePhotoReader.ReadPhotoId(shownAccount),
+            PhotoId = shownAccount.PhotoId,
             FriendCode = shownAccount.FriendCode,
         };
         ProfileShowcase showcase = ReadShowcase(shownAccount.AccountId, isGuest);
@@ -109,7 +109,7 @@ public sealed class ProfileQueryService : IProfileQueryService
             return new ProfileShowcase([], []);
         }
 
-        IReadOnlyList<string> links = ProfileLinkReader.ListAddresses(_unitOfWork.SocialLinks, accountId);
+        IReadOnlyList<string> links = _unitOfWork.SocialLinks.ListUrlsByAccount(accountId);
         IReadOnlyList<ModeRecord> modeRecords = ListModeRecords(accountId);
         return new ProfileShowcase(links, modeRecords);
     }

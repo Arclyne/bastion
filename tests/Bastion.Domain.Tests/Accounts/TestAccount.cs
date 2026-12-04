@@ -36,6 +36,7 @@ public sealed class TestAccount
     private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _storedSecret = [7, 7, 7];
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
+    private static readonly Guid _photoGuid = new("0123456789abcdef0123456789abcdef");
 
     private static readonly TermsAcceptance _terms = new(
         TermsOfUse.CurrentVersion,
@@ -438,6 +439,24 @@ public sealed class TestAccount
         account.RevertVerificationSent(_now);
 
         Assert.Equal(_now, account.LastVerificationSentAt);
+    }
+
+    [Fact]
+    public void PhotoId_NoPhoto_IsEmpty()
+    {
+        Account account = CreateActiveAccount();
+
+        Assert.Equal(string.Empty, account.PhotoId);
+    }
+
+    [Fact]
+    public void PhotoId_ChangedPhoto_IsTheIdOfItsFile()
+    {
+        Account account = CreateActiveAccount();
+        string fileName = ProfilePhotoPolicy.CreateFileName(_photoGuid);
+        account.ChangePhoto(fileName);
+
+        Assert.Equal(ProfilePhotoPolicy.ToPhotoId(fileName), account.PhotoId);
     }
 
     private static Account CreateTwoFactorAccount()

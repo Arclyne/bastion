@@ -77,7 +77,7 @@ public sealed class TestFriendInvitationService
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, new FakeTurnOrderShuffler());
         _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
-        _privateRoomService = new PrivateRoomService(playerVerifier, settingsValidator, _roomKeeper);
+        _privateRoomService = new PrivateRoomService(_sessionVerifier, playerVerifier, settingsValidator, _roomKeeper);
         _invitationService = new FriendInvitationService(
             _unitOfWork, _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper);
         _codeGenerator.Codes.Enqueue(RoomCode);

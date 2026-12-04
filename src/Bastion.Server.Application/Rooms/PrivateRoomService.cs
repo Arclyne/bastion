@@ -8,19 +8,23 @@ namespace Bastion.Server.Application.Rooms;
 /// <inheritdoc/>
 public sealed class PrivateRoomService : IPrivateRoomService
 {
+    private readonly ISessionVerifier _sessionVerifier;
     private readonly IRoomPlayerVerifier _playerVerifier;
     private readonly IRoomSettingsValidator _settingsValidator;
     private readonly IRoomKeeper _roomKeeper;
 
     public PrivateRoomService(
+        ISessionVerifier sessionVerifier,
         IRoomPlayerVerifier playerVerifier,
         IRoomSettingsValidator settingsValidator,
         IRoomKeeper roomKeeper)
     {
+        ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(settingsValidator);
         ArgumentNullException.ThrowIfNull(roomKeeper);
 
+        _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _settingsValidator = settingsValidator;
         _roomKeeper = roomKeeper;
@@ -53,7 +57,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         return _roomKeeper.SetReady(player.AccountId, isReady);
     }
 
@@ -63,7 +67,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(requestedSettings);
 
-        ConnectedPlayer host = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer host = _sessionVerifier.Verify(sessionToken, now);
         RoomSettings settings = _settingsValidator.Validate(requestedSettings);
         return _roomKeeper.ChangeSettings(host.AccountId, settings, now);
     }
@@ -74,7 +78,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(nickname);
 
-        ConnectedPlayer host = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer host = _sessionVerifier.Verify(sessionToken, now);
         return _roomKeeper.Kick(host.AccountId, nickname);
     }
 
@@ -83,7 +87,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer host = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer host = _sessionVerifier.Verify(sessionToken, now);
         return _roomKeeper.StartMatch(host.AccountId, now);
     }
 
@@ -91,7 +95,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         _roomKeeper.Leave(player.AccountId, now);
     }
 
@@ -100,7 +104,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _playerVerifier.VerifySession(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         return _roomKeeper.FindRoomOf(player.AccountId);
     }
 }

@@ -19,13 +19,13 @@ public sealed class SocialLinkRepository : ISocialLinkRepository
         _context = context;
     }
 
-    public IReadOnlyList<SocialLink> ListByAccount(int accountId)
+    public IReadOnlyList<string> ListUrlsByAccount(int accountId)
     {
-        IQueryable<SocialLink> accountLinks = _context.SocialLinks
-            .AsNoTracking()
+        IQueryable<string> accountUrls = _context.SocialLinks
             .Where(link => link.AccountId == accountId)
-            .OrderBy(link => link.Position);
-        return [.. accountLinks];
+            .OrderBy(link => link.Position)
+            .Select(link => link.Url);
+        return [.. accountUrls];
     }
 
     public void Add(SocialLink link)

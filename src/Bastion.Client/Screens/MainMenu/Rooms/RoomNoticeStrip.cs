@@ -20,9 +20,10 @@ public sealed class RoomNoticeStrip : Panel
     private const int SideCount = 2;
     private const float TextWidth = StripWidth - (PaddingX * SideCount) - CloseSize - CloseGap;
 
-    public RoomNoticeStrip(Color fill, NoticeBinding binding, EventHandler handleClose)
+    public RoomNoticeStrip(Color fill, string textProperty, string visibilityProperty, EventHandler handleClose)
     {
-        ArgumentNullException.ThrowIfNull(binding);
+        ArgumentNullException.ThrowIfNull(textProperty);
+        ArgumentNullException.ThrowIfNull(visibilityProperty);
         ArgumentNullException.ThrowIfNull(handleClose);
 
         Width = StripWidth;
@@ -31,11 +32,11 @@ public sealed class RoomNoticeStrip : Panel
         HeightUnits = DimensionUnitType.RelativeToChildren;
         Anchor(Gum.Wireframe.Anchor.Top);
         Y = StripY;
-        SetBinding(nameof(IsVisible), binding.VisibilityProperty);
+        SetBinding(nameof(IsVisible), visibilityProperty);
         RectangleRuntime background = ShapeFactory.CreateRounded(fill, StripRadius);
         ShapeFactory.InsertBehindContent(Visual, background);
         Label messageLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            binding.TextProperty,
+            textProperty,
             TextStyleCatalog.NoticeMessage,
             TextWidth);
         messageLabel.X = PaddingX;
