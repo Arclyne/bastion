@@ -60,7 +60,7 @@ public sealed class OpenLinkDialogViewModel : ViewModel
     {
         try
         {
-            _webBrowser.Open(Address);
+            _webBrowser.Open(new Uri(Address, UriKind.Absolute));
             IsOpen = false;
         }
         catch (Win32Exception ex)

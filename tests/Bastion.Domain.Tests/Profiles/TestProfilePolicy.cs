@@ -1,3 +1,4 @@
+using System;
 using Bastion.Domain.Profiles;
 using Xunit;
 
@@ -8,7 +9,6 @@ public sealed class TestProfilePolicy
     private const int NoIcon = 0;
     private const int IconAfterLast = ProfilePolicy.LastIconId + 1;
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
-    private const string PlainHttpLink = "http://www.twitch.tv/luisquo";
     private const string LinkWithoutScheme = "twitch.tv/luisquo";
     private const string FtpLink = "ftp://files.example.com/luisquo";
     private const string LocalLink = "https://localhost/luisquo";
@@ -18,6 +18,9 @@ public sealed class TestProfilePolicy
     private const string LookAlikeLink = "https://twitch.tv.example.com/luisquo";
     private const string LinkStart = "https://example.com/";
     private const char LinkFiller = 'a';
+    private const string TwitchAddressWithoutScheme = "www.twitch.tv/luisquo";
+
+    private static readonly string _plainHttpLink = Uri.UriSchemeHttp + Uri.SchemeDelimiter + TwitchAddressWithoutScheme;
 
     [Fact]
     public void IsPredefinedIcon_FirstIcon_ReturnsTrue()
@@ -60,11 +63,11 @@ public sealed class TestProfilePolicy
     }
 
     [Fact]
-    public void FindLinkDefect_FullHttpAddress_ReturnsNoDefect()
+    public void FindLinkDefect_PlainHttpAddress_ReturnsNotWebAddress()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(PlainHttpLink);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(_plainHttpLink);
 
-        Assert.Null(defect);
+        Assert.Equal(LinkDefect.NotWebAddress, defect);
     }
 
     [Fact]

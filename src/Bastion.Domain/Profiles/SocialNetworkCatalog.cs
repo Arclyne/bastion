@@ -146,7 +146,7 @@ public static class SocialNetworkCatalog
 
     private static bool IsBareName(string name)
     {
-        bool hasNameLength = name.Length > 0 && name.Length <= MaximumNameLength;
+        bool hasNameLength = name.Length is > 0 and <= MaximumNameLength;
         if (!hasNameLength || _reservedPathWords.Contains(name, StringComparer.OrdinalIgnoreCase))
         {
             return false;

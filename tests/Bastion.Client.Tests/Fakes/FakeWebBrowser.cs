@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using Bastion.Client.Screens;
 
@@ -14,13 +15,13 @@ public sealed class FakeWebBrowser : IWebBrowser
 
     public string OpenedAddress { get; private set; }
 
-    public void Open(string address)
+    public void Open(Uri address)
     {
         if (FailsToOpen)
         {
             throw new Win32Exception("No web browser is installed.");
         }
 
-        OpenedAddress = address;
+        OpenedAddress = address.AbsoluteUri;
     }
 }

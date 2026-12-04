@@ -28,7 +28,7 @@ public static class ProfilePolicy
         }
 
         bool isAbsoluteAddress = Uri.TryCreate(link, UriKind.Absolute, out Uri? address);
-        if (!isAbsoluteAddress || address is null || !IsWebAddress(address))
+        if (!isAbsoluteAddress || address is null || !IsSecureWebAddress(address))
         {
             return LinkDefect.NotWebAddress;
         }
@@ -46,10 +46,9 @@ public static class ProfilePolicy
         return null;
     }
 
-    private static bool IsWebAddress(Uri address)
+    private static bool IsSecureWebAddress(Uri address)
     {
-        bool isWebScheme = address.Scheme == Uri.UriSchemeHttps || address.Scheme == Uri.UriSchemeHttp;
-        if (!isWebScheme)
+        if (address.Scheme != Uri.UriSchemeHttps)
         {
             return false;
         }
