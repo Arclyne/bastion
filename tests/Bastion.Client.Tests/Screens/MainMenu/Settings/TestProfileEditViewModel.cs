@@ -5,7 +5,6 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
-using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Profiles;

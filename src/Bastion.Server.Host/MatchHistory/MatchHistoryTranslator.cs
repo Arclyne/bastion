@@ -10,7 +10,6 @@ using Bastion.Server.Host.Matches;
 using CoreWCF;
 using DomainMatchEndReason = Bastion.Domain.Matches.MatchEndReason;
 using DomainMatchType = Bastion.Domain.Matches.MatchType;
-using DomainParticipationResult = Bastion.Domain.Matches.ParticipationResult;
 
 namespace Bastion.Server.Host.MatchHistory;
 

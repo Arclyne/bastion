@@ -51,6 +51,9 @@ dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 dotnet_diagnostic.IDE0065.severity = warning
 
+# Unused usings are reported at build time; IDE0005 only runs when GenerateDocumentationFile is true
+dotnet_diagnostic.IDE0005.severity = warning
+
 # 6.4 File-scoped namespaces
 csharp_style_namespace_declarations = file_scoped:warning
 
