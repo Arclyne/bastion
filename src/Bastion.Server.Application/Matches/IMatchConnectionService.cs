@@ -5,7 +5,8 @@ using Bastion.Server.Application.Sessions;
 namespace Bastion.Server.Application.Matches;
 
 /// <summary>
-/// Follows the connection of the players of a match: marks who drops and brings a player back to the match.
+/// Follows the connection of the players of a match: marks who drops, brings a player back to the match and picks up
+/// the matches after a restart of the game server.
 /// </summary>
 public interface IMatchConnectionService
 {
@@ -45,4 +46,12 @@ public interface IMatchConnectionService
     /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
     /// </exception>
     MatchSnapshot RejoinMatch(string sessionToken, int matchId, DateTime now);
+
+    /// <summary>
+    /// Picks up the matches that were in progress when the game server stopped: marks every player as disconnected
+    /// from the restart and starts the current turn at the restart, so the time the server was down comes off no clock.
+    /// </summary>
+    /// <param name="restartedAt">The UTC time the server started.</param>
+    /// <exception cref="MatchRepositoryException">The matches could not be read or saved.</exception>
+    void RecoverMatchesAfterRestart(DateTime restartedAt);
 }

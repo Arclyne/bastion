@@ -32,6 +32,7 @@ public sealed class TestMatchConnectionService
     private static readonly DateTime _halfMinuteLater = _disconnectedAt.AddSeconds(30);
     private static readonly DateTime _fullDelayLater = _disconnectedAt + MatchConnectionPolicy.ReturnDelay;
     private static readonly DateTime _afterClockRanOut = new(2026, 11, 19, 18, 6, 0, DateTimeKind.Utc);
+    private static readonly DateTime _restartedAt = new(2026, 11, 19, 18, 30, 0, DateTimeKind.Utc);
     private static readonly ConnectedPlayer _firstPlayer = new(FirstAccountId, FirstNickname);
     private static readonly ConnectedPlayer _secondPlayer = new(SecondAccountId, SecondNickname);
     private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
@@ -210,6 +211,38 @@ public sealed class TestMatchConnectionService
         Assert.Throws<MatchNotJoinedException>(rejoinMatch);
     }
 
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchInProgress_SavesIt()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+
+        Assert.Single(_matchRepository.RecoveredMatches);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchInProgress_StartsTheTurnAtTheRestart()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+
+        Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
+        Assert.Equal(_restartedAt, recoveredMatch.TurnStartedAt);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_HalfAnHourDown_LeavesTheClockRunning()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+
+        Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
+        Assert.False(recoveredMatch.HasClockRunOut(_restartedAt));
+    }
+
     private Match AddMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
@@ -224,5 +257,11 @@ public sealed class TestMatchConnectionService
         _matchRepository.UnfinishedMatchIdsByAccountId[FirstAccountId] = MatchId;
         _matchRepository.UnfinishedMatchIdsByAccountId[SecondAccountId] = MatchId;
         return match;
+    }
+
+    private void AddMatchInProgress()
+    {
+        Match match = AddMatch();
+        _matchRepository.MatchesInProgress.Add(match);
     }
 }

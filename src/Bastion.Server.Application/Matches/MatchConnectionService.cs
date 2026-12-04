@@ -112,6 +112,19 @@ public sealed class MatchConnectionService : IMatchConnectionService
         return TakeSnapshot(match, player.AccountId, now);
     }
 
+    /// <inheritdoc/>
+    public void RecoverMatchesAfterRestart(DateTime restartedAt)
+    {
+        IReadOnlyList<Match> matches = _matchRepository.FindMatchesInProgress();
+        foreach (Match match in matches)
+        {
+            match.RecoverAfterRestart(restartedAt);
+        }
+
+        _matchRepository.SaveRecoveredMatches(matches);
+        _logger.Info($"The matches in progress were picked up after the restart. MatchCount={matches.Count}");
+    }
+
     private void DisconnectFromMatch(int accountId, int matchId, DateTime now)
     {
         Lookup<Match> foundMatch = _matchRepository.FindMatch(matchId);

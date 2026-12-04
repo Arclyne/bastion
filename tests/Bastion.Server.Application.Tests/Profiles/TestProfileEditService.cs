@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Profiles;
 using Bastion.Domain.Sessions;
@@ -211,9 +210,6 @@ public sealed class TestProfileEditService
 
     private IReadOnlyList<string> ListSavedLinks(Account account)
     {
-        IReadOnlyList<SocialLink> savedLinks = _unitOfWork.SocialLinkRepository.ListByAccount(account.AccountId);
-        IEnumerable<string> linkAddresses = savedLinks
-            .Select(link => link.Url);
-        return [.. linkAddresses];
+        return _unitOfWork.SocialLinkRepository.ListUrlsByAccount(account.AccountId);
     }
 }

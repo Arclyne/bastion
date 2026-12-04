@@ -551,25 +551,18 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private void AddRegisteredPills()
     {
-        var requestsBinding = new BadgeBinding(
-            nameof(FriendRequestsViewModel.PendingCountText),
-            nameof(FriendRequestsViewModel.HasPending));
-        var unreadBinding = new BadgeBinding(nameof(ChatTabViewModel.UnreadText), nameof(ChatTabViewModel.HasUnread));
         Button settingsButton = CreateSettingsButton();
         Button friendsButton = CreateFriendsButton();
         Button chatButton = CreateChatButton();
         Button leaderboardButton = CreateLeaderboardButton();
-        Panel requestsBadgePanel = CreateCountBadge(
-            _friendsPanelViewModel.Requests,
-            requestsBinding,
-            FriendsPillRightOffset);
-        Panel unreadBadgePanel = CreateCountBadge(_friendsPanelViewModel.Chat, unreadBinding, ChatPillRightOffset);
+        CountBadge requestsBadge = CreateRequestsBadge();
+        CountBadge unreadBadge = CreateUnreadBadge();
         AddChild(settingsButton);
         AddChild(friendsButton);
         AddChild(chatButton);
         AddChild(leaderboardButton);
-        AddChild(requestsBadgePanel);
-        AddChild(unreadBadgePanel);
+        AddChild(requestsBadge);
+        AddChild(unreadBadge);
     }
 
     private Button CreateSettingsButton()
@@ -651,18 +644,34 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         }
     }
 
-    private static Panel CreateCountBadge(object bindingContext, BadgeBinding binding, float pillRightOffset)
+    private CountBadge CreateRequestsBadge()
     {
-        var countBadge = new CountBadge(binding.TextProperty)
+        var requestsBadge = new CountBadge(
+            nameof(FriendRequestsViewModel.PendingCountText),
+            nameof(FriendRequestsViewModel.HasPending))
         {
-            BindingContext = bindingContext,
+            BindingContext = _friendsPanelViewModel.Requests,
         };
+        PlaceOnPill(requestsBadge, FriendsPillRightOffset);
+        return requestsBadge;
+    }
+
+    private static void PlaceOnPill(CountBadge countBadge, float pillRightOffset)
+    {
         countBadge.Anchor(Gum.Wireframe.Anchor.TopRight);
         float badgeX = -pillRightOffset + BadgeOverlap;
         countBadge.X = badgeX;
         countBadge.Y = PillRowY - BadgeOverlap;
-        countBadge.SetBinding(nameof(IsVisible), binding.VisibilityProperty);
-        return countBadge;
+    }
+
+    private CountBadge CreateUnreadBadge()
+    {
+        var unreadBadge = new CountBadge(nameof(ChatTabViewModel.UnreadText), nameof(ChatTabViewModel.HasUnread))
+        {
+            BindingContext = _friendsPanelViewModel.Chat,
+        };
+        PlaceOnPill(unreadBadge, ChatPillRightOffset);
+        return unreadBadge;
     }
 
     private void AddRegisteredPanels()
@@ -864,10 +873,11 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private RoomNoticeStrip CreateRoomNotice()
     {
-        var binding = new NoticeBinding(
+        return new RoomNoticeStrip(
+            Palette.InfoSoft,
             nameof(PrivateRoomViewModel.NoticeText),
-            nameof(PrivateRoomViewModel.HasNotice));
-        return new RoomNoticeStrip(Palette.InfoSoft, binding, HandleRoomNoticeClose)
+            nameof(PrivateRoomViewModel.HasNotice),
+            HandleRoomNoticeClose)
         {
             BindingContext = _privateRoom,
         };
@@ -880,10 +890,11 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private RoomNoticeStrip CreateSettingsNotice()
     {
-        var binding = new NoticeBinding(
+        return new RoomNoticeStrip(
+            Palette.WarningSoft,
             nameof(PrivateRoomViewModel.SettingsNoticeText),
-            nameof(PrivateRoomViewModel.HasSettingsNotice));
-        return new RoomNoticeStrip(Palette.WarningSoft, binding, HandleSettingsNoticeClose)
+            nameof(PrivateRoomViewModel.HasSettingsNotice),
+            HandleSettingsNoticeClose)
         {
             BindingContext = _privateRoom,
         };

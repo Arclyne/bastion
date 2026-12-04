@@ -8,7 +8,6 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Security;
-using Bastion.Server.Application.Sessions;
 using log4net;
 
 namespace Bastion.Server.Application.Accounts;
@@ -112,7 +111,7 @@ public sealed class GuestEntryService : IGuestEntryService
     {
         _unitOfWork.Accounts.Add(guest);
         _unitOfWork.SaveChanges();
-        Session session = SessionFactory.Create(guest.AccountId, token, attempt);
+        var session = new Session(guest.AccountId, token.TokenHash, attempt.OccurredAt, attempt.Connection);
         _unitOfWork.Sessions.Add(session);
         var accessLog = new AccessLog(AccessLogResult.GuestCreated, attempt, guest.AccountId);
         _unitOfWork.AccessLogs.Add(accessLog);

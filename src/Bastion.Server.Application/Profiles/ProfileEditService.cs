@@ -65,10 +65,10 @@ public sealed class ProfileEditService : IProfileEditService
 
     private EditableProfile ReadProfile(Account account)
     {
-        IReadOnlyList<string> links = ProfileLinkReader.ListAddresses(_unitOfWork.SocialLinks, account.AccountId);
+        IReadOnlyList<string> links = _unitOfWork.SocialLinks.ListUrlsByAccount(account.AccountId);
         return new EditableProfile(account.IconId, links)
         {
-            PhotoId = ProfilePhotoReader.ReadPhotoId(account),
+            PhotoId = account.PhotoId,
         };
     }
 

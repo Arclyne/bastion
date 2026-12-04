@@ -30,13 +30,6 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
         _roomRegistry = roomRegistry;
     }
 
-    public ConnectedPlayer VerifySession(string sessionToken, DateTime now)
-    {
-        ArgumentNullException.ThrowIfNull(sessionToken);
-
-        return _sessionVerifier.Verify(sessionToken, now);
-    }
-
     public ConnectedPlayer VerifyPlayerCanSearch(string sessionToken, SearchChoice choice, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

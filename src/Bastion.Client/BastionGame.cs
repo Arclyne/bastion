@@ -16,6 +16,7 @@ using Gum.Forms.Input;
 using Gum.Wireframe;
 using log4net;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Bastion.Client;
 
@@ -25,9 +26,6 @@ public sealed class BastionGame : Game
     private const int InitialWindowHeight = 720;
     private const int MinimumWindowWidth = 1024;
     private const int MinimumWindowHeight = 600;
-    private const float ReferenceUiHeight = 768f;
-    private const float MinimumUiScale = 0.8f;
-    private const float MaximumUiScale = 1.5f;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(BastionGame));
 
@@ -74,7 +72,7 @@ public sealed class BastionGame : Game
             screenHost);
         _screenNavigator.ShowLogin();
         Window.ClientSizeChanged += HandleClientSizeChanged;
-        ApplyUiScale();
+        FitUiToWindow();
         base.Initialize();
     }
 
@@ -130,7 +128,7 @@ public sealed class BastionGame : Game
     private void HandleClientSizeChanged(object? sender, EventArgs e)
     {
         KeepMinimumWindowSize();
-        ApplyUiScale();
+        FitUiToWindow();
     }
 
     private void KeepMinimumWindowSize()
@@ -148,15 +146,11 @@ public sealed class BastionGame : Game
         _graphics.ApplyChanges();
     }
 
-    private void ApplyUiScale()
+    private void FitUiToWindow()
     {
-        int windowWidth = GraphicsDevice.Viewport.Width;
-        int windowHeight = GraphicsDevice.Viewport.Height;
-        float uiScale = Math.Clamp(windowHeight / ReferenceUiHeight, MinimumUiScale, MaximumUiScale);
-
-        GumService.Default.Renderer.Camera.Zoom = uiScale;
-        GumService.Default.CanvasWidth = windowWidth / uiScale;
-        GumService.Default.CanvasHeight = windowHeight / uiScale;
+        Viewport viewport = GraphicsDevice.Viewport;
+        GumService.Default.CanvasWidth = viewport.Width;
+        GumService.Default.CanvasHeight = viewport.Height;
         GumService.Default.Root.UpdateLayout();
     }
 

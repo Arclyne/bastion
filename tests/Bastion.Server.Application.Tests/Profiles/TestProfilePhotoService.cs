@@ -70,7 +70,7 @@ public sealed class TestProfilePhotoService
 
         string photoId = _photoService.UploadPhoto(_attempt, CreateValidPhoto());
 
-        Assert.Equal(ProfilePhotoReader.ReadPhotoId(account), photoId);
+        Assert.Equal(account.PhotoId, photoId);
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public sealed class TestProfilePhotoService
 
         string photoId = _photoService.UploadPhoto(_attempt, CreateValidPhoto());
 
-        Assert.Equal(photoId, ProfilePhotoReader.ReadPhotoId(account));
+        Assert.Equal(photoId, account.PhotoId);
     }
 
     [Fact]
