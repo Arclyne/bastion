@@ -44,7 +44,7 @@ public sealed class MatchHistoryPanel : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PanelMetrics.SidePanelHeight;
         HeightUnits = DimensionUnitType.Absolute;
-        this.SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.IsOpen));
+        SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.IsOpen));
 
         var contentStackPanel = new StackPanel
         {
