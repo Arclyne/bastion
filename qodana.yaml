@@ -18,3 +18,11 @@ exclude:
   - name: All
     paths:
       - database
+  # The Windows application manifest mixes Microsoft schemas (asm.v3, compatibility.v1, WindowsSettings) that the XML validator has not registered.
+  - name: XmlHighlighting
+    paths:
+      - src/Bastion.Client/app.manifest
+  # The tests build throwaway self-signed certificates in memory; production code under src stays checked.
+  - name: CsharpUsingCryptographyClassECDSA
+    paths:
+      - tests
