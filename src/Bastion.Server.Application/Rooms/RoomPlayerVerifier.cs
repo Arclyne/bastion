@@ -33,18 +33,11 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         _roomRegistry = roomRegistry;
     }
 
-    public ConnectedPlayer VerifySession(string sessionToken, DateTime now)
-    {
-        ArgumentNullException.ThrowIfNull(sessionToken);
-
-        return _sessionVerifier.Verify(sessionToken, now);
-    }
-
     public ConnectedPlayer VerifyPlayerCanEnterRoom(string sessionToken, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = VerifySession(sessionToken, now);
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         VerifyAccountCanEnterRoom(player.AccountId);
         return player;
     }

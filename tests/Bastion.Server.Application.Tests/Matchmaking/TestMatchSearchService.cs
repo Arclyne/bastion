@@ -52,6 +52,7 @@ public sealed class TestMatchSearchService
             _matchmakingNotifier,
             _roomRegistry);
         _matchSearchService = new MatchSearchService(
+            _sessionVerifier,
             playerVerifier,
             _matchmakingPool,
             _matchmakingNotifier,
