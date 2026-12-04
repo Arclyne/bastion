@@ -7,7 +7,6 @@ public sealed class FakeAccountSettingsClient : IAccountSettingsClient
 {
     public FakeAccountSettingsClient()
     {
-        LastCurrentPassword = string.Empty;
         LastNewPassword = string.Empty;
     }
 
@@ -16,8 +15,6 @@ public sealed class FakeAccountSettingsClient : IAccountSettingsClient
     public Exception? ChangeFailure { get; set; }
 
     public Exception? LogoutFailure { get; set; }
-
-    public string LastCurrentPassword { get; private set; }
 
     public string LastNewPassword { get; private set; }
 
@@ -28,7 +25,6 @@ public sealed class FakeAccountSettingsClient : IAccountSettingsClient
     public int ChangePassword(string sessionToken, string currentPassword, string newPassword)
     {
         ChangeCount++;
-        LastCurrentPassword = currentPassword;
         LastNewPassword = newPassword;
         if (ChangeFailure is not null)
         {

@@ -10,17 +10,12 @@ public sealed class FakeRegistrationService : IRegistrationService
 
     public Exception? Failure { get; set; }
 
-    public RegistrationForm? LastForm { get; private set; }
-
     public ClientDevice? LastDevice { get; private set; }
-
-    public string? LastIdentifier { get; private set; }
 
     public string? LastCode { get; private set; }
 
     public VerificationCodeDelivery Register(RegistrationForm? form, ClientDevice? device)
     {
-        LastForm = form;
         LastDevice = device;
         ThrowFailure();
         return Delivery;
@@ -28,7 +23,6 @@ public sealed class FakeRegistrationService : IRegistrationService
 
     public void VerifyEmail(string? identifier, string? code, ClientDevice? device)
     {
-        LastIdentifier = identifier;
         LastCode = code;
         LastDevice = device;
         ThrowFailure();
@@ -36,7 +30,6 @@ public sealed class FakeRegistrationService : IRegistrationService
 
     public VerificationCodeDelivery ResendVerificationCode(string? identifier, ClientDevice? device)
     {
-        LastIdentifier = identifier;
         LastDevice = device;
         ThrowFailure();
         return Delivery;

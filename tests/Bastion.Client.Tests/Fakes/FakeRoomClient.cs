@@ -27,8 +27,6 @@ public sealed class FakeRoomClient : IRoomClient
 
     public PrivateRoomOptions? CreatedOptions { get; private set; }
 
-    public PrivateRoomOptions? ChangedOptions { get; private set; }
-
     public string JoinedCode { get; private set; } = string.Empty;
 
     public List<string> KickedNicknames { get; }
@@ -56,7 +54,6 @@ public sealed class FakeRoomClient : IRoomClient
 
     public PrivateRoom ChangeOptions(string sessionToken, PrivateRoomOptions options)
     {
-        ChangedOptions = options;
         return AnswerRoom();
     }
 

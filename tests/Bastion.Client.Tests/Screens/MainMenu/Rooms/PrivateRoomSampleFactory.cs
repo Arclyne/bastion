@@ -50,7 +50,6 @@ public static class PrivateRoomSampleFactory
         var invitee = new PrivateRoomInvitee
         {
             Nickname = GuestNickname,
-            RemainingTime = TimeSpan.FromSeconds(InviteeSecondsLeft),
         };
         return room with { Invitees = [invitee] };
     }

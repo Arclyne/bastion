@@ -22,8 +22,6 @@ public sealed class FakeFriendClient : IFriendClient
 
     public string SentFriendCode { get; private set; } = string.Empty;
 
-    public string AcceptedFriendCode { get; private set; } = string.Empty;
-
     public int ListCount { get; private set; }
 
     public int RequestsCount { get; private set; }
@@ -73,7 +71,6 @@ public sealed class FakeFriendClient : IFriendClient
 
     public void AcceptFriendRequest(string sessionToken, string requesterFriendCode)
     {
-        AcceptedFriendCode = requesterFriendCode;
     }
 
     public void RejectFriendRequest(string sessionToken, string requesterFriendCode)

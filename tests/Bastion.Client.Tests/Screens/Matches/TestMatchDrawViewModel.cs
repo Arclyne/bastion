@@ -19,7 +19,6 @@ public sealed class TestMatchDrawViewModel : IDisposable
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
     private readonly FakeMatchClient _matchClient = new();
-    private readonly FakeNotificationClient _notificationClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly List<IDisposable> _viewModels = [];
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
