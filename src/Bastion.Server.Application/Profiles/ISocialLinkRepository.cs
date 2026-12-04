@@ -5,7 +5,7 @@ namespace Bastion.Server.Application.Profiles;
 
 public interface ISocialLinkRepository
 {
-    IReadOnlyList<SocialLink> ListByAccount(int accountId);
+    IReadOnlyList<string> ListUrlsByAccount(int accountId);
 
     void Add(SocialLink link);
 

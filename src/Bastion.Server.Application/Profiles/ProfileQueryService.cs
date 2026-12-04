@@ -109,7 +109,7 @@ public sealed class ProfileQueryService : IProfileQueryService
             return new ProfileShowcase([], []);
         }
 
-        IReadOnlyList<string> links = ProfileLinkReader.ListAddresses(_unitOfWork.SocialLinks, accountId);
+        IReadOnlyList<string> links = _unitOfWork.SocialLinks.ListUrlsByAccount(accountId);
         IReadOnlyList<ModeRecord> modeRecords = ListModeRecords(accountId);
         return new ProfileShowcase(links, modeRecords);
     }
