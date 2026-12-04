@@ -38,7 +38,7 @@ public sealed class SocialLinkRepository : ISocialLinkRepository
     public void RemoveAll(int accountId)
     {
         FormattableString command = $"EXEC dbo.usp_SocialLink_DeleteByAccount @AccountId = {accountId}";
-        DeleteProcedure.Run(_context.Database, command);
+        _context.RunDeleteProcedure(command);
         IEnumerable<EntityEntry<SocialLink>> trackedLinks = _context.ChangeTracker
             .Entries<SocialLink>()
             .Where(entry => entry.Entity.AccountId == accountId);

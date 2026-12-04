@@ -155,7 +155,7 @@ public sealed class PrivateChatService : IPrivateChatService
 
     private PlayerIdentity FindPartner(int accountId, string friendCode)
     {
-        Lookup<PlayerIdentity> foundPartner = FriendCodeLookup.FindPlayer(_unitOfWork.Accounts, friendCode);
+        Lookup<PlayerIdentity> foundPartner = PlayerDirectory.FindByFriendCode(_unitOfWork.Accounts, friendCode);
         if (!foundPartner.IsFound || foundPartner.GetValue().AccountId == accountId)
         {
             throw new ChatMessageRejectedException(ChatRejection.PlayerNotFound);

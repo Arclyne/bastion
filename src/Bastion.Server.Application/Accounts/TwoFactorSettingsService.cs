@@ -146,7 +146,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         if (account.IsLockedAt(attempt.OccurredAt))
         {
             RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
@@ -161,7 +161,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
         if (account.IsLockedAt(attempt.OccurredAt))
         {
-            return LockRestrictionFactory.Create(account, attempt.OccurredAt);
+            return AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
         return new TwoFactorRejectedException(TwoFactorRejection.WrongPassword);

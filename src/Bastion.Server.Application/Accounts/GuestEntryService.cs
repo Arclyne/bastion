@@ -88,7 +88,7 @@ public sealed class GuestEntryService : IGuestEntryService
 
     private Account CreateGuest(DateTime now)
     {
-        string friendCode = FriendCodeDraw.DrawFreeCode(_friendCodeGenerator, _unitOfWork.Accounts);
+        string friendCode = PlayerDirectory.DrawFreeFriendCode(_unitOfWork.Accounts, _friendCodeGenerator);
         int guestNumber = _unitOfWork.Accounts.TakeNextGuestNumber();
         var guest = Account.CreateGuest(guestNumber, friendCode, now);
         return guest;
@@ -103,7 +103,7 @@ public sealed class GuestEntryService : IGuestEntryService
         }
         catch (DuplicateAccountFieldException ex) when (ex.Field == AccountUniqueField.FriendCode)
         {
-            throw new FriendCodeUnavailableException(FriendCodeDraw.TakenWhileSavingMessage, ex);
+            throw new FriendCodeUnavailableException(PlayerDirectory.FriendCodeTakenWhileSavingMessage, ex);
         }
     }
 

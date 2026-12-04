@@ -58,7 +58,7 @@ public sealed class RankingService : IRankingService
 
         _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         GameMode gameMode = FindActiveGameMode(searchTerm.GameModeCode);
-        IReadOnlyList<PlayerIdentity> foundPlayers = PlayerSearch.FindByCodeOrNickname(
+        IReadOnlyList<PlayerIdentity> foundPlayers = PlayerDirectory.FindByCodeOrNickname(
             _unitOfWork.Accounts,
             searchTerm.Text);
         if (foundPlayers.Count == 0)

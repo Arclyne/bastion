@@ -14,6 +14,7 @@ public static class LeaderboardTranslator
     private const GameModeCode NoGameModeCode = (GameModeCode)(-1);
     private const RankingScope NoRankingScope = (RankingScope)(-1);
     private const LeaderboardRejectionReason NoRejectionReason = (LeaderboardRejectionReason)(-1);
+    private const LeaderboardGameMode NoLeaderboardGameMode = (LeaderboardGameMode)(-1);
 
     private static readonly IReadOnlyDictionary<LeaderboardGameMode, GameModeCode> _gameModeCodesByLeaderboardMode =
         new Dictionary<LeaderboardGameMode, GameModeCode>
@@ -21,6 +22,14 @@ public static class LeaderboardTranslator
             [LeaderboardGameMode.Classic] = GameModeCode.Classic,
             [LeaderboardGameMode.FourPlayers] = GameModeCode.FourPlayers,
             [LeaderboardGameMode.Quick] = GameModeCode.Quick,
+        };
+
+    private static readonly IReadOnlyDictionary<GameModeCode, LeaderboardGameMode> _leaderboardModesByCode =
+        new Dictionary<GameModeCode, LeaderboardGameMode>
+        {
+            [GameModeCode.Classic] = LeaderboardGameMode.Classic,
+            [GameModeCode.FourPlayers] = LeaderboardGameMode.FourPlayers,
+            [GameModeCode.Quick] = LeaderboardGameMode.Quick,
         };
 
     private static readonly IReadOnlyDictionary<LeaderboardScope, RankingScope> _rankingScopesByLeaderboardScope =
@@ -53,6 +62,11 @@ public static class LeaderboardTranslator
         GameModeCode gameModeCode = Translate(_gameModeCodesByLeaderboardMode, searchTerm.GameMode, NoGameModeCode);
         string text = searchTerm.Text ?? string.Empty;
         return new RankingSearchTerm(gameModeCode, text);
+    }
+
+    public static LeaderboardGameMode ToLeaderboardGameMode(GameModeCode code)
+    {
+        return Translate(_leaderboardModesByCode, code, NoLeaderboardGameMode);
     }
 
     public static LeaderboardPage ToLeaderboardPage(RankingPage page)

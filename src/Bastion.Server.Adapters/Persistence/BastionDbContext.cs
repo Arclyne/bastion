@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Chat;
@@ -54,6 +55,17 @@ public sealed class BastionDbContext : DbContext
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
 
     public DbSet<SocialLink> SocialLinks => Set<SocialLink>();
+
+    public DeletedRowCount RunDeleteProcedure(FormattableString command)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        IQueryable<DeletedRowCount> results = Database.SqlQuery<DeletedRowCount>(command);
+        DeletedRowCount deletedRowCount = results
+            .AsEnumerable()
+            .Single();
+        return deletedRowCount;
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

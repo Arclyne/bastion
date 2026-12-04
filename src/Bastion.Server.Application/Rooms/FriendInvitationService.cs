@@ -82,7 +82,7 @@ public sealed class FriendInvitationService : IFriendInvitationService
 
     private PlayerIdentity FindFriend(int accountId, string friendCode)
     {
-        Lookup<PlayerIdentity> foundPlayer = FriendCodeLookup.FindPlayer(_unitOfWork.Accounts, friendCode);
+        Lookup<PlayerIdentity> foundPlayer = PlayerDirectory.FindByFriendCode(_unitOfWork.Accounts, friendCode);
         if (!foundPlayer.IsFound)
         {
             throw new RoomInvitationRejectedException(RoomInvitationRejection.NotFriends);
