@@ -6,12 +6,9 @@ public sealed class AuthenticatorCodeRejectedException : Exception
 {
     private const int NoAttemptsLeft = 0;
 
-    public AuthenticatorCodeRejectedException(AuthenticatorCodeRejection rejection)
-        : this(rejection, NoAttemptsLeft)
-    {
-    }
-
-    public AuthenticatorCodeRejectedException(AuthenticatorCodeRejection rejection, int remainingAttempts)
+    public AuthenticatorCodeRejectedException(
+        AuthenticatorCodeRejection rejection,
+        int remainingAttempts = NoAttemptsLeft)
         : base($"The authenticator code was not accepted. Rejection={rejection}")
     {
         Rejection = rejection;
