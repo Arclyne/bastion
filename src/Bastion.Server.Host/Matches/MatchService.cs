@@ -3,6 +3,11 @@ using System.Data.Common;
 using Bastion.Contracts.Matches;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Abandonment;
+using Bastion.Server.Application.Matches.Closure;
+using Bastion.Server.Application.Matches.Connection;
+using Bastion.Server.Application.Matches.Draws;
+using Bastion.Server.Application.Matches.Moves;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
@@ -10,7 +15,7 @@ using log4net;
 using Microsoft.Extensions.DependencyInjection;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using DomainAbandonmentPreview = Bastion.Domain.Matches.AbandonmentPreview;
-using DomainMatchSnapshot = Bastion.Server.Application.Matches.MatchSnapshot;
+using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;
 
 namespace Bastion.Server.Host.Matches;
 

@@ -6,6 +6,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.GameModes;
 
 namespace Bastion.Server.Application.Tests.Fakes;

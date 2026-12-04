@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Domain.Common;
-using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Closure;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Matches;
