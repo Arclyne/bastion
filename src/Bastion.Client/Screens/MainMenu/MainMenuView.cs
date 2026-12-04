@@ -147,6 +147,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
             return;
         }
 
+        if (_playerCard.LinkDialog.IsOpen)
+        {
+            _playerCard.LinkDialog.Close();
+            return;
+        }
+
         if (_playerCard.IsOpen)
         {
             _playerCard.Close();
@@ -740,12 +746,14 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         var presenceDialogView = new PresenceDialogView(_matchSearchViewModel);
         var searchChoiceSheetView = new SearchChoiceSheetView(_matchSearchViewModel);
         var playerCardView = new PlayerCardView(_playerCard, _reportDialog, HandleHistoryClick);
+        var openLinkDialogView = new OpenLinkDialogView(_playerCard.LinkDialog);
         friendActions.ProfileRequested += HandleProfileRequested;
         friendActions.FriendRemoved += HandleFriendRemoved;
         _leaderboard.ProfileRequested += HandleProfileRequested;
         _playerCard.Actions.RemovalRequested += HandleCardRemovalRequested;
         AddDialog(searchChoiceSheetView, _matchSearchViewModel.Sheet, nameof(SearchChoiceSheetViewModel.IsOpen));
         AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
+        AddDialog(openLinkDialogView, _playerCard.LinkDialog, nameof(OpenLinkDialogViewModel.IsOpen));
         AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         AddSettingsDialogs();

@@ -19,9 +19,9 @@ public sealed class TestProfileEditViewModel
     private const string PreferredLanguage = "es-MX";
     private const string YouTubeLink = "https://www.youtube.com/@luisquo";
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
-    private const string DiscordLink = "https://discord.gg/bastion-luis";
+    private const string InstagramLink = "https://www.instagram.com/luisquo";
     private const string XLink = "https://x.com/luisquo";
-    private const string ShortenedLink = "https://bit.ly/3xYzQ";
+    private const string UnlistedLink = "https://luisquo.example.com";
     private const byte StoredIconId = 7;
     private const byte ChosenIconId = 19;
     private const int FirstSlot = 0;
@@ -151,7 +151,7 @@ public sealed class TestProfileEditViewModel
     [Fact]
     public async Task AddLink_FourLinks_KeepsFour()
     {
-        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink, TwitchLink, DiscordLink, XLink]);
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink, TwitchLink, InstagramLink, XLink]);
         await _viewModel.Open();
 
         _viewModel.AddLink();
@@ -171,23 +171,23 @@ public sealed class TestProfileEditViewModel
     }
 
     [Fact]
-    public async Task Save_Shortener_MarksTheLink()
+    public async Task Save_UnlistedNetwork_MarksTheLink()
     {
         await _viewModel.Open();
         _viewModel.AddLink();
-        _viewModel.LinkSlots[FirstSlot].Text = ShortenedLink;
+        _viewModel.LinkSlots[FirstSlot].Text = UnlistedLink;
 
         await _viewModel.Save();
 
-        Assert.Equal(Strings.ProfileEditLinkShortener, _viewModel.LinkSlots[FirstSlot].ErrorText);
+        Assert.Equal(Strings.ProfileEditLinkUnlistedNetwork, _viewModel.LinkSlots[FirstSlot].ErrorText);
     }
 
     [Fact]
-    public async Task Save_Shortener_DoesNotCallTheServer()
+    public async Task Save_UnlistedNetwork_DoesNotCallTheServer()
     {
         await _viewModel.Open();
         _viewModel.AddLink();
-        _viewModel.LinkSlots[FirstSlot].Text = ShortenedLink;
+        _viewModel.LinkSlots[FirstSlot].Text = UnlistedLink;
 
         await _viewModel.Save();
 

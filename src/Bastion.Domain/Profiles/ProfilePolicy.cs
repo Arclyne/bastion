@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace Bastion.Domain.Profiles;
 
@@ -13,22 +12,6 @@ public static class ProfilePolicy
     public const int RecentSharedMatchCount = 5;
 
     private const char HostLabelSeparator = '.';
-
-    private static readonly string[] _shortenerHosts =
-    [
-        "bit.ly",
-        "buff.ly",
-        "cutt.ly",
-        "goo.gl",
-        "is.gd",
-        "ow.ly",
-        "rb.gy",
-        "rebrand.ly",
-        "shorturl.at",
-        "t.co",
-        "tiny.cc",
-        "tinyurl.com",
-    ];
 
     public static bool IsPredefinedIcon(int iconId)
     {
@@ -50,9 +33,14 @@ public static class ProfilePolicy
             return LinkDefect.NotWebAddress;
         }
 
-        if (IsShortener(address.Host))
+        if (!SocialNetworkCatalog.FindNetwork(address).IsFound)
         {
-            return LinkDefect.Shortener;
+            return LinkDefect.UnlistedNetwork;
+        }
+
+        if (!SocialNetworkCatalog.ReadProfileAddress(address).IsFound)
+        {
+            return LinkDefect.NotProfileLink;
         }
 
         return null;
@@ -67,23 +55,5 @@ public static class ProfilePolicy
         }
 
         return address.Host.Contains(HostLabelSeparator);
-    }
-
-    private static bool IsShortener(string host)
-    {
-        bool isShortener = _shortenerHosts
-            .Any(shortenerHost => IsSameOrSubdomain(host, shortenerHost));
-        return isShortener;
-    }
-
-    private static bool IsSameOrSubdomain(string host, string domain)
-    {
-        if (host.Equals(domain, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        string subdomainSuffix = HostLabelSeparator + domain;
-        return host.EndsWith(subdomainSuffix, StringComparison.OrdinalIgnoreCase);
     }
 }

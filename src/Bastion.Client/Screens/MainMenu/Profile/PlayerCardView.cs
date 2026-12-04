@@ -24,6 +24,8 @@ public sealed class PlayerCardView : DialogCard
     private const float ChipRadius = 13;
     private const float ChipBorderWidth = 1.8f;
     private const float ChipSpacing = 6;
+    private const float ChipIconSize = 16;
+    private const float ChipIconSpacing = 6;
     private const float TileSpacing = 10;
     private const int TilesPerRow = 3;
     private const int TileGapsPerRow = TilesPerRow - OneTile;
@@ -165,7 +167,7 @@ public sealed class PlayerCardView : DialogCard
         return chipsStackPanel;
     }
 
-    private static Panel CreateLinkChip(LinkChipViewModel linkChip)
+    private Panel CreateLinkChip(LinkChipViewModel linkChip)
     {
         var chipPanel = new Panel
         {
@@ -180,13 +182,36 @@ public sealed class PlayerCardView : DialogCard
         background.StrokeColor = Palette.BorderStrong;
         background.StrokeWidth = ChipBorderWidth;
         ShapeFactory.InsertBehindContent(chipPanel.Visual, background);
+        var contentStackPanel = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = ChipIconSpacing,
+        };
+        var iconView = new SocialNetworkIconView(ChipIconSize);
+        iconView.SetBinding(nameof(SocialNetworkIconView.Network), nameof(LinkChipViewModel.Network));
+        iconView.SetBinding(nameof(IsVisible), nameof(LinkChipViewModel.CanOpen));
+        ViewFactory.CenterVertically(iconView);
         Label textLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(LinkChipViewModel.Text),
             TextStyleCatalog.ChatAuthor);
         ViewFactory.CenterVertically(textLabel);
-        textLabel.X = ChipPaddingX;
-        chipPanel.AddChild(textLabel);
+        contentStackPanel.AddChild(iconView);
+        contentStackPanel.AddChild(textLabel);
+        ViewFactory.CenterVertically(contentStackPanel);
+        contentStackPanel.X = ChipPaddingX;
+        chipPanel.AddChild(contentStackPanel);
+        Button openButton = CreateLinkChipCover(linkChip);
+        chipPanel.AddChild(openButton);
         return chipPanel;
+    }
+
+    private Button CreateLinkChipCover(LinkChipViewModel linkChip)
+    {
+        Button coverButton = ViewFactory.CreateUntranslatedButton(string.Empty, ChipHeight, ChipHeight);
+        ShapeFactory.HideDefaultParts(coverButton);
+        coverButton.Dock(Gum.Wireframe.Dock.Fill);
+        coverButton.Click += (_, _) => _viewModel.LinkDialog.Ask(linkChip);
+        return coverButton;
     }
 
     private static NoticeBox CreateNotice()

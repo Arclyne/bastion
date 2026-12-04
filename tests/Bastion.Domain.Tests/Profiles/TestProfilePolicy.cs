@@ -8,14 +8,14 @@ public sealed class TestProfilePolicy
     private const int NoIcon = 0;
     private const int IconAfterLast = ProfilePolicy.LastIconId + 1;
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
-    private const string PlainHttpLink = "http://luisquo.example.com";
+    private const string PlainHttpLink = "http://www.twitch.tv/luisquo";
     private const string LinkWithoutScheme = "twitch.tv/luisquo";
     private const string FtpLink = "ftp://files.example.com/luisquo";
     private const string LocalLink = "https://localhost/luisquo";
+    private const string UnlistedLink = "https://luisquo.example.com";
     private const string ShortenedLink = "https://bit.ly/3xYzQ";
-    private const string ShortenedLinkInCapitals = "https://BIT.LY/3xYzQ";
-    private const string ShortenerSubdomainLink = "https://www.tinyurl.com/luisquo";
-    private const string LookAlikeLink = "https://notbit.ly.example.com/luisquo";
+    private const string ListedLinkInCapitals = "https://WWW.TWITCH.TV/luisquo";
+    private const string LookAlikeLink = "https://twitch.tv.example.com/luisquo";
     private const string LinkStart = "https://example.com/";
     private const char LinkFiller = 'a';
 
@@ -92,35 +92,35 @@ public sealed class TestProfilePolicy
     }
 
     [Fact]
-    public void FindLinkDefect_Shortener_ReturnsShortener()
+    public void FindLinkDefect_UnlistedNetwork_ReturnsUnlistedNetwork()
+    {
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(UnlistedLink);
+
+        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+    }
+
+    [Fact]
+    public void FindLinkDefect_Shortener_ReturnsUnlistedNetwork()
     {
         LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenedLink);
 
-        Assert.Equal(LinkDefect.Shortener, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
     }
 
     [Fact]
-    public void FindLinkDefect_ShortenerInCapitals_ReturnsShortener()
+    public void FindLinkDefect_ListedNetworkInCapitals_ReturnsNoDefect()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenedLinkInCapitals);
+        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ListedLinkInCapitals);
 
-        Assert.Equal(LinkDefect.Shortener, defect);
+        Assert.Null(defect);
     }
 
     [Fact]
-    public void FindLinkDefect_ShortenerSubdomain_ReturnsShortener()
-    {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenerSubdomainLink);
-
-        Assert.Equal(LinkDefect.Shortener, defect);
-    }
-
-    [Fact]
-    public void FindLinkDefect_HostThatOnlyContainsShortener_ReturnsNoDefect()
+    public void FindLinkDefect_HostThatOnlyContainsListedNetwork_ReturnsUnlistedNetwork()
     {
         LinkDefect? defect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
 
-        Assert.Null(defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
     }
 
     [Fact]

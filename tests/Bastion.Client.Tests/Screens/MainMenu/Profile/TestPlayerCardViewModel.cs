@@ -12,6 +12,7 @@ using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Domain.Profiles;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
@@ -23,7 +24,12 @@ public sealed class TestPlayerCardViewModel
     private const string PreferredLanguage = "es-MX";
     private const string YouTubeLink = "https://www.youtube.com/@luisquo";
     private const string TwitchLink = "https://twitch.tv/luisquo";
-    private const string YouTubeHost = "youtube.com";
+    private const string YouTubeHandle = "@luisquo";
+    private const string YouTubeProfileAddress = "https://youtube.com/@luisquo";
+    private const string UnlistedLink = "https://www.luisquo.example.com/canal";
+    private const string UnlistedHost = "luisquo.example.com";
+    private const string LongNameLink = "https://www.twitch.tv/el_canal_con_un_nombre_larguisimo";
+    private const string CutLongName = "el_canal_con_un_nombr...";
     private const byte ChosenIconId = 19;
     private const short ClassicElo = 1016;
     private const short QuickElo = 1000;
@@ -46,6 +52,7 @@ public sealed class TestPlayerCardViewModel
     private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeProfileClient _profiles = new();
+    private readonly FakeWebBrowser _webBrowser = new();
     private readonly PlayerCardViewModel _viewModel;
 
     public TestPlayerCardViewModel()
@@ -57,7 +64,8 @@ public sealed class TestPlayerCardViewModel
             new FakePhotoDropSource(),
             new FakePhotoPreparer());
         var actions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
-        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions);
+        var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
+        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions, linkDialog);
     }
 
     [Fact]
@@ -127,13 +135,135 @@ public sealed class TestPlayerCardViewModel
     }
 
     [Fact]
-    public async Task Open_SavedLinks_ShowsTheHostWithoutWww()
+    public async Task Open_ListedLink_ShowsTheAccountName()
     {
         GiveRegisteredProfile();
 
         await _viewModel.Open();
 
-        Assert.Equal(YouTubeHost, _viewModel.LinkChips[FirstChip].Text);
+        Assert.Equal(YouTubeHandle, _viewModel.LinkChips[FirstChip].Text);
+    }
+
+    [Fact]
+    public async Task Open_ListedLink_ShowsTheNetwork()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.Equal(SocialNetwork.YouTube, _viewModel.LinkChips[FirstChip].Network);
+    }
+
+    [Fact]
+    public async Task Open_LongAccountName_CutsItToTheChip()
+    {
+        GiveProfileWithLink(LongNameLink);
+
+        await _viewModel.Open();
+
+        Assert.Equal(CutLongName, _viewModel.LinkChips[FirstChip].Text);
+    }
+
+    [Fact]
+    public async Task Open_UnlistedLink_ShowsTheHostWithoutWww()
+    {
+        GiveProfileWithLink(UnlistedLink);
+
+        await _viewModel.Open();
+
+        Assert.Equal(UnlistedHost, _viewModel.LinkChips[FirstChip].Text);
+    }
+
+    [Fact]
+    public async Task Open_UnlistedLink_CannotBeOpened()
+    {
+        GiveProfileWithLink(UnlistedLink);
+
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.LinkChips[FirstChip].CanOpen);
+    }
+
+    [Fact]
+    public async Task AskToOpenLink_ListedLink_ShowsTheProfileAddress()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        Assert.Equal(YouTubeProfileAddress, _viewModel.LinkDialog.Address);
+    }
+
+    [Fact]
+    public async Task AskToOpenLink_ListedLink_DoesNotOpenTheBrowserYet()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        Assert.Empty(_webBrowser.OpenedAddress);
+    }
+
+    [Fact]
+    public async Task AskToOpenLink_UnlistedLink_DoesNotOpenTheDialog()
+    {
+        GiveProfileWithLink(UnlistedLink);
+        await _viewModel.Open();
+
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        Assert.False(_viewModel.LinkDialog.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmLink_Confirmed_OpensTheAddressInTheBrowser()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        _viewModel.LinkDialog.Confirm();
+
+        Assert.Equal(YouTubeProfileAddress, _webBrowser.OpenedAddress);
+    }
+
+    [Fact]
+    public async Task ConfirmLink_Confirmed_ClosesTheDialog()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        _viewModel.LinkDialog.Confirm();
+
+        Assert.False(_viewModel.LinkDialog.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmLink_BrowserFails_SaysItCouldNotOpen()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+        _webBrowser.FailsToOpen = true;
+
+        _viewModel.LinkDialog.Confirm();
+
+        Assert.Equal(Strings.PlayerCardOpenLinkFailed, _viewModel.LinkDialog.ErrorText);
+    }
+
+    [Fact]
+    public async Task Close_LinkDialogOpen_ClosesTheDialog()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        _viewModel.Close();
+
+        Assert.False(_viewModel.LinkDialog.IsOpen);
     }
 
     [Fact]
@@ -332,6 +462,16 @@ public sealed class TestPlayerCardViewModel
 
     private void GiveRegisteredProfile()
     {
+        GiveProfileWithLinks([YouTubeLink, TwitchLink]);
+    }
+
+    private void GiveProfileWithLink(string link)
+    {
+        GiveProfileWithLinks([link]);
+    }
+
+    private void GiveProfileWithLinks(string[] links)
+    {
         var owner = new ProfileOwner(Nickname, ChosenIconId, isGuest: false);
         var classicMatches = new MatchTally(PlayedMatches, WonMatches);
         var quickMatches = new MatchTally(NoMatches, NoMatches);
@@ -340,7 +480,7 @@ public sealed class TestPlayerCardViewModel
             new(RankingGameMode.Classic, ClassicElo, classicMatches),
             new(RankingGameMode.Quick, QuickElo, quickMatches),
         ];
-        var showcase = new ProfileShowcase([YouTubeLink, TwitchLink], modeRecords);
+        var showcase = new ProfileShowcase(links, modeRecords);
         _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);
     }
 }

@@ -4,5 +4,6 @@ public enum LinkDefect
 {
     NotWebAddress,
     TooLong,
-    Shortener,
+    UnlistedNetwork,
+    NotProfileLink,
 }

@@ -20,10 +20,10 @@ public sealed class TestProfileEditService
     private const string FriendCode = "LUQ8T2";
     private const string YouTubeLink = "https://www.youtube.com/@luisquo";
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
-    private const string DiscordLink = "https://discord.gg/bastion-luis";
+    private const string InstagramLink = "https://www.instagram.com/luisquo";
     private const string XLink = "https://x.com/luisquo";
     private const string KickLink = "https://kick.com/luisquo";
-    private const string ShortenedLink = "https://bit.ly/3xYzQ";
+    private const string UnlistedLink = "https://luisquo.example.com";
     private const byte ChosenIconId = 19;
     private const byte UnknownIconId = 40;
     private const byte FirstPosition = 1;
@@ -75,7 +75,7 @@ public sealed class TestProfileEditService
     public void SaveProfile_PreviousLinks_ReplacesThem()
     {
         Account account = AddActiveAccount();
-        var previousLink = new SocialLink(account.AccountId, FirstPosition, DiscordLink);
+        var previousLink = new SocialLink(account.AccountId, FirstPosition, InstagramLink);
         _unitOfWork.SocialLinkRepository.Add(previousLink);
         var profile = new EditableProfile(ChosenIconId, [TwitchLink]);
 
@@ -127,7 +127,7 @@ public sealed class TestProfileEditService
     public void SaveProfile_FiveLinks_RejectsTooManyLinks()
     {
         AddActiveAccount();
-        var profile = new EditableProfile(ChosenIconId, [YouTubeLink, TwitchLink, DiscordLink, XLink, KickLink]);
+        var profile = new EditableProfile(ChosenIconId, [YouTubeLink, TwitchLink, InstagramLink, XLink, KickLink]);
 
         Action saveProfile = () => _profileEditService.SaveProfile(_attempt, profile);
 
@@ -138,10 +138,10 @@ public sealed class TestProfileEditService
     }
 
     [Fact]
-    public void SaveProfile_ShortenerInSecondPlace_NamesTheSecondLink()
+    public void SaveProfile_UnlistedNetworkInSecondPlace_NamesTheSecondLink()
     {
         AddActiveAccount();
-        var profile = new EditableProfile(ChosenIconId, [TwitchLink, ShortenedLink]);
+        var profile = new EditableProfile(ChosenIconId, [TwitchLink, UnlistedLink]);
 
         Action saveProfile = () => _profileEditService.SaveProfile(_attempt, profile);
 
@@ -156,7 +156,7 @@ public sealed class TestProfileEditService
     public void SaveProfile_RejectedLink_KeepsTheIcon()
     {
         Account account = AddActiveAccount();
-        var profile = new EditableProfile(ChosenIconId, [ShortenedLink]);
+        var profile = new EditableProfile(ChosenIconId, [UnlistedLink]);
 
         Action saveProfile = () => _profileEditService.SaveProfile(_attempt, profile);
 
