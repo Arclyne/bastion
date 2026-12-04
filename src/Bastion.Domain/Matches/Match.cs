@@ -220,7 +220,7 @@ public class Match
         }
     }
 
-    public DrawOfferRejection FindDrawOfferRejection(int accountId)
+    public DrawOfferRejection? FindDrawOfferRejection(int accountId)
     {
         if (!IsPlayedBy(accountId))
         {
@@ -243,13 +243,13 @@ public class Match
             return new DrawOfferRejection(DrawOfferRejectionReason.TooSoon, movesLeft);
         }
 
-        return DrawOfferRejection.None;
+        return null;
     }
 
     public DrawOfferOutcome OfferDraw(int accountId, DateTime offeredAt)
     {
-        DrawOfferRejection rejection = FindDrawOfferRejection(accountId);
-        if (rejection.Reason != DrawOfferRejectionReason.None)
+        DrawOfferRejection? rejection = FindDrawOfferRejection(accountId);
+        if (rejection is not null)
         {
             throw new InvalidOperationException($"The draw cannot be offered. Reason={rejection.Reason}");
         }
