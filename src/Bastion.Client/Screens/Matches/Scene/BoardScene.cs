@@ -301,12 +301,12 @@ public sealed class BoardScene : IDisposable
         SceneCamera camera = CreateCamera(match.OwnTurnOrder);
         Ray cursorRay = CreateCursorRay(cursorPosition, camera);
         float? surfaceDistance = cursorRay.Intersects(BoardSceneLayout.Surface);
-        if (surfaceDistance is not float distance)
+        if (surfaceDistance is null)
         {
             return BoardSceneLayout.OffBoardPoint;
         }
 
-        Vector3 surfaceOffset = cursorRay.Direction * distance;
+        Vector3 surfaceOffset = cursorRay.Direction * surfaceDistance.Value;
         return cursorRay.Position + surfaceOffset;
     }
 

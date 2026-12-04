@@ -94,9 +94,9 @@ public static class MatchEndText
             return string.Empty;
         }
 
-        if (standing.Placement is byte placement)
+        if (standing.Placement is not null)
         {
-            return placement.ToString(CultureInfo.CurrentCulture);
+            return standing.Placement.Value.ToString(CultureInfo.CurrentCulture);
         }
 
         return NoPlacement;
@@ -125,12 +125,12 @@ public static class MatchEndText
 
     private static string DescribePlacement(PlayerStanding ownStanding)
     {
-        if (ownStanding.Placement is not byte placement)
+        if (ownStanding.Placement is null)
         {
             return Strings.MatchOverTitle;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndPlacementFormat, placement);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndPlacementFormat, ownStanding.Placement.Value);
     }
 
     private static string FindRivalReasonFormat(EndedMatchReason endReason)

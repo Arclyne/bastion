@@ -32,14 +32,14 @@ public sealed class ReportRepository : IReportRepository
         IQueryable<Report> samePairReports = _context.Reports
             .Where(report => report.ReporterId == submission.ReporterId)
             .Where(report => report.ReportedId == submission.ReportedId);
-        if (submission.MatchId is int matchId)
+        if (submission.MatchId is not null)
         {
-            return samePairReports.Any(report => report.MatchId == matchId);
+            return samePairReports.Any(report => report.MatchId == submission.MatchId.Value);
         }
 
-        if (submission.RoomId is int roomId)
+        if (submission.RoomId is not null)
         {
-            return samePairReports.Any(report => report.RoomId == roomId);
+            return samePairReports.Any(report => report.RoomId == submission.RoomId.Value);
         }
 
         return samePairReports

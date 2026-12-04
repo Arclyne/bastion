@@ -200,7 +200,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public string DescribeWallRejection(WallRejectionReason reason, byte? blockedTurnOrder)
     {
-        string blockedNickname = blockedTurnOrder is byte turnOrder ? FindNickname(turnOrder) : string.Empty;
+        string blockedNickname = blockedTurnOrder is not null ? FindNickname(blockedTurnOrder.Value) : string.Empty;
         return WallRejectionText.Describe(reason, blockedNickname);
     }
 
@@ -432,12 +432,12 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void SettleClock(byte turnOrder, int? remainingClockMilliseconds)
     {
-        if (remainingClockMilliseconds is not int remainingMilliseconds)
+        if (remainingClockMilliseconds is null)
         {
             return;
         }
 
-        _remainingClocksByTurnOrder[turnOrder] = TimeSpan.FromMilliseconds(remainingMilliseconds);
+        _remainingClocksByTurnOrder[turnOrder] = TimeSpan.FromMilliseconds(remainingClockMilliseconds.Value);
     }
 
     private void EndMatch(string winnerNickname)

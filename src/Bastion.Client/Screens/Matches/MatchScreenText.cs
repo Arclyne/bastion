@@ -14,12 +14,12 @@ public static class MatchScreenText
 
     public static string FormatElo(short? eloRating)
     {
-        if (eloRating is not short elo)
+        if (eloRating is null)
         {
             return string.Empty;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEloFormat, elo);
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEloFormat, eloRating.Value);
     }
 
     public static string FormatClock(byte clockMinutes)

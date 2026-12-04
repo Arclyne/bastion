@@ -107,10 +107,10 @@ public sealed class PlayerReportService : IPlayerReportService
             Reason = report.Reason,
             Description = trimmedDescription.Length > 0 ? trimmedDescription : null,
         };
-        if (report.MatchId is int matchId)
+        if (report.MatchId is not null)
         {
-            RequireSharedMatch(matchId, reporterId, reportedId);
-            return submission with { MatchId = matchId };
+            RequireSharedMatch(report.MatchId.Value, reporterId, reportedId);
+            return submission with { MatchId = report.MatchId.Value };
         }
 
         if (report.IsFromRoom)

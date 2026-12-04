@@ -37,11 +37,11 @@ public static class HeadToHeadPolicy
 
     private static HeadToHeadOutcome DecideByPlacement(byte? firstPlacement, byte? secondPlacement)
     {
-        if (firstPlacement is not byte firstPlace || secondPlacement is not byte secondPlace)
+        if (firstPlacement is null || secondPlacement is null)
         {
             throw new InvalidOperationException("Every player of a finished match of more than two has a placement.");
         }
 
-        return firstPlace < secondPlace ? HeadToHeadOutcome.FirstPlayerWon : HeadToHeadOutcome.SecondPlayerWon;
+        return firstPlacement.Value < secondPlacement.Value ? HeadToHeadOutcome.FirstPlayerWon : HeadToHeadOutcome.SecondPlayerWon;
     }
 }

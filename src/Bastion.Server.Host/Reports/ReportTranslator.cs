@@ -37,7 +37,7 @@ public static class ReportTranslator
 
     public static PlayerReport RequireReport(PlayerReportForm? form)
     {
-        if (form?.ReportedNickname is not string reportedNickname)
+        if (form?.ReportedNickname is null)
         {
             var missingTarget = new ReportRejectedException(ReportRejection.InvalidTarget);
             throw ToFault(missingTarget);
@@ -46,7 +46,7 @@ public static class ReportTranslator
         ReportReason reason = _reasonsByContractReason.GetValueOrDefault(form.Reason, UnknownReason);
         return new PlayerReport
         {
-            ReportedNickname = reportedNickname,
+            ReportedNickname = form.ReportedNickname,
             Reason = reason,
             Description = form.Description ?? string.Empty,
             MatchId = form.MatchId,

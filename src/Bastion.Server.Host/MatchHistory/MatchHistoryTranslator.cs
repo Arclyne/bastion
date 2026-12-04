@@ -93,9 +93,9 @@ public static class MatchHistoryTranslator
     private static MatchHistoryEntry ToMatchHistoryEntry(PlayedMatchEntry entry)
     {
         PlayedMatch playedMatch = entry.PlayedMatch;
-        if (playedMatch.OwnParticipation.Result is not DomainParticipationResult result
-            || playedMatch.Match.EndReason is not DomainMatchEndReason endReason
-            || playedMatch.Match.EndedAt is not DateTime endedAt)
+        if (playedMatch.OwnParticipation.Result is null
+            || playedMatch.Match.EndReason is null
+            || playedMatch.Match.EndedAt is null)
         {
             throw new InvalidOperationException("A finished match has no result, end reason or end time.");
         }
@@ -105,12 +105,12 @@ public static class MatchHistoryTranslator
         {
             GameMode = GameModeTranslator.ToLeaderboardGameMode(entry.GameModeCode),
             IsRanked = playedMatch.Match.MatchType == DomainMatchType.Ranked,
-            Result = MatchTranslator.ToContractResult(result),
+            Result = MatchTranslator.ToContractResult(playedMatch.OwnParticipation.Result.Value),
             Placement = playedMatch.OwnParticipation.Placement ?? MatchHistoryEntry.NoPlacement,
-            EndReason = MatchTranslator.ToContractEndReason(endReason),
+            EndReason = MatchTranslator.ToContractEndReason(playedMatch.Match.EndReason.Value),
             EloChange = CalculateEloChange(playedMatch),
             StartedAt = playedMatch.Match.StartedAt,
-            EndedAt = endedAt,
+            EndedAt = playedMatch.Match.EndedAt.Value,
             Rivals = rivals,
         };
     }
@@ -119,12 +119,12 @@ public static class MatchHistoryTranslator
     {
         short? initialElo = playedMatch.OwnParticipation.InitialElo;
         short? finalElo = playedMatch.OwnParticipation.FinalElo;
-        if (initialElo is not short initialRating || finalElo is not short finalRating)
+        if (initialElo is null || finalElo is null)
         {
             return NoEloChange;
         }
 
-        int ratingDifference = finalRating - initialRating;
+        int ratingDifference = finalElo.Value - initialElo.Value;
         short eloChange = (short)ratingDifference;
         return eloChange;
     }

@@ -29,20 +29,20 @@ public static class AbandonmentText
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(preview);
 
-        if (preview.Placement is not byte placement)
+        if (preview.Placement is null)
         {
             return DescribeDuelConsequence(joinedMatch);
         }
 
         if (preview.ActivePlayerCount == NoActivePlayers)
         {
-            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmGroupEndFormat, placement);
+            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmGroupEndFormat, preview.Placement.Value);
         }
 
         return string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupFormat,
-            placement,
+            preview.Placement.Value,
             preview.ActivePlayerCount);
     }
 

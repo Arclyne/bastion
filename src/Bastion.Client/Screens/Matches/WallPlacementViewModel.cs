@@ -146,12 +146,12 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
 
     public async Task Confirm()
     {
-        if (PendingWall is not Wall wall)
+        if (PendingWall is null)
         {
             return;
         }
 
-        await _matchPlayViewModel.PlaceWall(wall);
+        await _matchPlayViewModel.PlaceWall(PendingWall);
         if (!_matchPlayViewModel.HasNotice)
         {
             return;

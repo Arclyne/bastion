@@ -191,12 +191,12 @@ public class Account
 
     public int GetRemainingResendSeconds(DateTime now)
     {
-        if (LastVerificationSentAt is not DateTime lastSentAt)
+        if (LastVerificationSentAt is null)
         {
             return 0;
         }
 
-        DateTime nextResendAt = lastSentAt + VerificationCodePolicy.ResendInterval;
+        DateTime nextResendAt = LastVerificationSentAt.Value + VerificationCodePolicy.ResendInterval;
         TimeSpan remainingWait = nextResendAt - now;
         double roundedUpSeconds = Math.Ceiling(remainingWait.TotalSeconds);
         int remainingSeconds = (int)roundedUpSeconds;
@@ -300,12 +300,12 @@ public class Account
 
     public bool IsTimeStepUsed(long timeStep)
     {
-        if (LastTwoFactorTimeStep is not long lastTimeStep)
+        if (LastTwoFactorTimeStep is null)
         {
             return false;
         }
 
-        return timeStep <= lastTimeStep;
+        return timeStep <= LastTwoFactorTimeStep.Value;
     }
 
     public void RecordTwoFactorStep(long timeStep)
@@ -327,9 +327,9 @@ public class Account
 
     private DateTime GetLockEnd(DateTime now)
     {
-        if (LockedUntil is DateTime lockedUntil && lockedUntil > now)
+        if (LockedUntil is not null && LockedUntil.Value > now)
         {
-            return lockedUntil;
+            return LockedUntil.Value;
         }
 
         return now;
@@ -337,12 +337,12 @@ public class Account
 
     private bool HasResetPeriodPassed(DateTime now)
     {
-        if (LastFailedLoginAt is not DateTime lastFailure)
+        if (LastFailedLoginAt is null)
         {
             return false;
         }
 
-        TimeSpan timeSinceLastFailure = now - lastFailure;
+        TimeSpan timeSinceLastFailure = now - LastFailedLoginAt.Value;
         return timeSinceLastFailure >= LockoutPolicy.FailedLoginCountResetPeriod;
     }
 }

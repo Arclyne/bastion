@@ -247,11 +247,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     public async Task ConfirmCode()
     {
-        if (IsBusy || _pendingVerification is not PendingVerification pendingVerification)
+        if (IsBusy || _pendingVerification is null)
         {
             return;
         }
 
+        PendingVerification pendingVerification = _pendingVerification;
         string code = AuthenticatorCode.Trim();
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !AuthenticatorCodePolicy.IsWellFormedCode(code);
@@ -483,12 +484,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void AbandonPendingChange()
     {
-        if (_pendingVerification is not PendingVerification pendingVerification)
+        if (_pendingVerification is null)
         {
             return;
         }
 
-        Action abandonment = CreateAbandonment(pendingVerification);
+        Action abandonment = CreateAbandonment(_pendingVerification);
         _ = Task.Run(() => OneWayCall.RunQuietly(abandonment, nameof(AbandonPendingChange)));
     }
 

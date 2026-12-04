@@ -86,12 +86,12 @@ public static class MatchSnapshotTranslator
 
     private static int MeasureTimeAway(Participation participation, DateTime takenAt)
     {
-        if (participation.IsConnected || participation.DisconnectedAt is not DateTime disconnectedAt)
+        if (participation.IsConnected || participation.DisconnectedAt is null)
         {
             return 0;
         }
 
-        TimeSpan timeAway = takenAt - disconnectedAt;
+        TimeSpan timeAway = takenAt - participation.DisconnectedAt.Value;
         double awayMilliseconds = Math.Max(timeAway.TotalMilliseconds, 0);
         int wholeMilliseconds = (int)awayMilliseconds;
         return wholeMilliseconds;

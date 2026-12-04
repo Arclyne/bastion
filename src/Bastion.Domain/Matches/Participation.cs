@@ -82,12 +82,12 @@ public class Participation
 
     public bool HasStayedAway(DateTime now)
     {
-        if (IsConnected || HasEnded() || DisconnectedAt is not DateTime disconnectedAt)
+        if (IsConnected || HasEnded() || DisconnectedAt is null)
         {
             return false;
         }
 
-        TimeSpan timeAway = now - disconnectedAt;
+        TimeSpan timeAway = now - DisconnectedAt.Value;
         return timeAway >= MatchConnectionPolicy.ReturnDelay;
     }
 
@@ -146,12 +146,12 @@ public class Participation
     {
         ArgumentOutOfRangeException.ThrowIfNegative(spentMilliseconds);
 
-        if (RemainingClockMilliseconds is not int remainingMilliseconds)
+        if (RemainingClockMilliseconds is null)
         {
             return;
         }
 
-        int leftMilliseconds = remainingMilliseconds - spentMilliseconds;
+        int leftMilliseconds = RemainingClockMilliseconds.Value - spentMilliseconds;
         RemainingClockMilliseconds = Math.Max(leftMilliseconds, 0);
     }
 

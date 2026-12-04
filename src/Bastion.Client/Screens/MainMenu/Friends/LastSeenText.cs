@@ -12,12 +12,12 @@ public static class LastSeenText
 
     public static string DescribeLastSeen(DateTime? lastSeenAt, DateTime listedAt)
     {
-        if (lastSeenAt is not DateTime lastSeen)
+        if (lastSeenAt is null)
         {
             return Strings.FriendsStatusOffline;
         }
 
-        TimeSpan elapsed = listedAt - lastSeen;
+        TimeSpan elapsed = listedAt - lastSeenAt.Value;
         if (elapsed.TotalMinutes < JustNowMinutes)
         {
             return Strings.FriendsLastSeenJustNow;

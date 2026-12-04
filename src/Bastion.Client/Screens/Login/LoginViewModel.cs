@@ -271,13 +271,13 @@ public sealed class LoginViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(sanction);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        if (sanction.EndsAt is not DateTime endsAt)
+        if (sanction.EndsAt is null)
         {
             ShowNotice(NoticeTone.Error, Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
             return;
         }
 
-        string localEnd = ChatTimeText.FormatMoment(endsAt, timeProvider);
+        string localEnd = ChatTimeText.FormatMoment(sanction.EndsAt.Value, timeProvider);
         string message = FormatWithCurrentCulture(Strings.SanctionSuspendedUntilFormat, localEnd);
         ShowNotice(NoticeTone.Error, Strings.SanctionSuspendedTitle, message);
     }

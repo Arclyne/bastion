@@ -152,9 +152,9 @@ public static class RegistrationTranslator
     private static DateOnly ToBirthDate(DateTime? birthDate)
     {
         DateOnly convertedBirthDate = _unusableBirthDate;
-        if (birthDate is DateTime givenBirthDate && IsCalendarDate(givenBirthDate))
+        if (birthDate is not null && IsCalendarDate(birthDate.Value))
         {
-            convertedBirthDate = DateOnly.FromDateTime(givenBirthDate);
+            convertedBirthDate = DateOnly.FromDateTime(birthDate.Value);
         }
 
         return convertedBirthDate;
