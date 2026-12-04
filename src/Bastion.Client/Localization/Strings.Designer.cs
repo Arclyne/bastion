@@ -1066,15 +1066,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Find a match.
-        /// </summary>
-        internal static string LeaderboardFindMatch {
-            get {
-                return ResourceManager.GetString("LeaderboardFindMatch", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Four.
         /// </summary>
         internal static string LeaderboardFourPlayersTab {

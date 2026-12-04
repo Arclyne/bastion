@@ -717,7 +717,6 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     {
         var leaderboardPanel = new LeaderboardPanel(
             _leaderboard,
-            _matchSearchViewModel,
             HandleLeaderboardAddFriendClick);
         leaderboardPanel.Anchor(Gum.Wireframe.Anchor.TopRight);
         leaderboardPanel.X = -ScreenMetrics.MarginX;
