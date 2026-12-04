@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Bastion.Domain.Matches;
 
@@ -51,17 +52,11 @@ public static class PawnMovePolicy
         var firstSide = new BoardStep(step.RowStep, step.ColumnStep);
         BoardStep secondSide = firstSide.GetOpposite();
         BoardStep[] sides = [firstSide, secondSide];
-        var diagonalLandings = new List<BoardCoordinates>();
-        foreach (BoardStep side in sides)
-        {
-            if (CanStepFrom(board, jumpedPawn, side))
-            {
-                BoardCoordinates landing = side.Advance(jumpedPawn);
-                diagonalLandings.Add(landing);
-            }
-        }
-
-        return diagonalLandings;
+        IEnumerable<BoardCoordinates> diagonalLandings = sides
+            .Where(side => CanStepFrom(board, jumpedPawn, side))
+            .Select(side => side.Advance(jumpedPawn));
+        List<BoardCoordinates> landings = [.. diagonalLandings];
+        return landings;
     }
 
     private static bool CanStepFrom(Board board, BoardCoordinates from, BoardStep step)

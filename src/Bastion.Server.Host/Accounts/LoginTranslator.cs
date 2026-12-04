@@ -1,5 +1,6 @@
 using System;
-using System.Text;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Contracts.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
@@ -91,16 +92,12 @@ public static class LoginTranslator
     private static string CleanClientText(string? receivedText, int maximumLength)
     {
         string text = receivedText ?? string.Empty;
-        var cleanText = new StringBuilder(maximumLength);
-        foreach (char character in text)
-        {
-            if (!char.IsControl(character) && cleanText.Length < maximumLength)
-            {
-                cleanText.Append(character);
-            }
-        }
-
-        return cleanText.ToString();
+        IEnumerable<char> keptCharacters = text
+            .Where(character => !char.IsControl(character))
+            .Take(maximumLength);
+        char[] cleanCharacters = [.. keptCharacters];
+        string cleanText = new(cleanCharacters);
+        return cleanText;
     }
 
     private static RestrictionReason ToReason(AccountRestriction restriction)
