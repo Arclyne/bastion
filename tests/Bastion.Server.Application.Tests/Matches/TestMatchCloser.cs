@@ -5,6 +5,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
 using Xunit;

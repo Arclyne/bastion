@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using Bastion.Domain.Common;
+using Bastion.Server.Application.Matches.Closure;
 
 namespace Bastion.Server.Application.Matches;
 

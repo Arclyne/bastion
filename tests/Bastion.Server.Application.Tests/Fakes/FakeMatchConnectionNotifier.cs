@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Connection;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 

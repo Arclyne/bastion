@@ -5,6 +5,8 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Abandonment;
+using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.Rooms;

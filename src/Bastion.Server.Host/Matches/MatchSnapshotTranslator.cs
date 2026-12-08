@@ -6,7 +6,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
-using DomainMatchSnapshot = Bastion.Server.Application.Matches.MatchSnapshot;
+using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;
 
 namespace Bastion.Server.Host.Matches;
 

@@ -5,6 +5,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
+using Bastion.Server.Application.Matches.Closure;
 
 namespace Bastion.Server.Application.Matches;
 

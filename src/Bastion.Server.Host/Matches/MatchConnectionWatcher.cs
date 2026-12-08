@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Connection;
 using Bastion.Server.Host.Sessions;
 using log4net;
 using Microsoft.Extensions.DependencyInjection;

@@ -9,6 +9,7 @@ using Bastion.Domain.Matches;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Closure;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Adapters.Persistence.Repositories;
