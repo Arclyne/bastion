@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Bastion.Contracts.Notifications;
+using CoreWCF;
+
+namespace Bastion.Server.Host.Tests.Fakes;
+
+public sealed class FakeNotificationCallback : INotificationCallback, ICommunicationObject
+{
+    private const string OperationNotSupported =
+        "The registry only sends notifications to the callback channel and aborts it.";
+
+    private readonly List<Notification?> _receivedNotifications = [];
+
+    public Exception? Failure { get; set; }
+
+    public CommunicationState State { get; set; } = CommunicationState.Opened;
+
+    public bool IsAborted { get; private set; }
+
+    public IReadOnlyList<Notification?> ReceivedNotifications
+    {
+        get
+        {
+            return _receivedNotifications;
+        }
+    }
+
+    public event EventHandler? Closed;
+
+    public event EventHandler? Faulted;
+
+    public event EventHandler? Closing
+    {
+        add
+        {
+        }
+
+        remove
+        {
+        }
+    }
+
+    public event EventHandler? Opened
+    {
+        add
+        {
+        }
+
+        remove
+        {
+        }
+    }
+
+    public event EventHandler? Opening
+    {
+        add
+        {
+        }
+
+        remove
+        {
+        }
+    }
+
+    public void ReceiveNotification(Notification? notification)
+    {
+        FakeFailure.ThrowIfSet(Failure);
+        _receivedNotifications.Add(notification);
+    }
+
+    public void Abort()
+    {
+        IsAborted = true;
+        State = CommunicationState.Closed;
+    }
+
+    public void RaiseClosed()
+    {
+        Closed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RaiseFaulted()
+    {
+        Faulted?.Invoke(this, EventArgs.Empty);
+    }
+
+    public Task CloseAsync()
+    {
+        throw new NotSupportedException(OperationNotSupported);
+    }
+
+    public Task CloseAsync(CancellationToken token)
+    {
+        throw new NotSupportedException(OperationNotSupported);
+    }
+
+    public Task OpenAsync()
+    {
+        throw new NotSupportedException(OperationNotSupported);
+    }
+
+    public Task OpenAsync(CancellationToken token)
+    {
+        throw new NotSupportedException(OperationNotSupported);
+    }
+}

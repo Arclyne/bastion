@@ -9,14 +9,25 @@ namespace Bastion.Server.Host.Tests.Fakes;
 public sealed class FakeRoomKeeper : IRoomKeeper
 {
     private const int NoAccountId = 0;
+    private const int NoClosedRooms = 0;
 
     public Exception? Failure { get; set; }
+
+    public Exception? CloseFailure { get; set; }
 
     public int ReceivedLeavingAccountId { get; private set; } = NoAccountId;
 
     public DateTime ReceivedNow { get; private set; }
 
     public int LeaveCallCount { get; private set; }
+
+    public DateTime ReceivedCloseNow { get; private set; }
+
+    public DateTime ReceivedExpiryNow { get; private set; }
+
+    public int ExpiryCallCount { get; private set; }
+
+    public int ReceivedEndedInviteeAccountId { get; private set; } = NoAccountId;
 
     public RoomSnapshot Open(ConnectedPlayer host, RoomSettings settings, DateTime now)
     {
@@ -63,7 +74,9 @@ public sealed class FakeRoomKeeper : IRoomKeeper
 
     public int CloseRoomsLeftOpen(DateTime now)
     {
-        throw FakeUnsupportedCall.Create(nameof(CloseRoomsLeftOpen));
+        ReceivedCloseNow = now;
+        FakeFailure.ThrowIfSet(CloseFailure);
+        return NoClosedRooms;
     }
 
     public RoomSnapshot Invite(int hostAccountId, RoomMember invitee, DateTime now)
@@ -83,11 +96,13 @@ public sealed class FakeRoomKeeper : IRoomKeeper
 
     public void ExpireInvitations(DateTime now)
     {
-        throw FakeUnsupportedCall.Create(nameof(ExpireInvitations));
+        ExpiryCallCount++;
+        ReceivedExpiryNow = now;
     }
 
     public void EndInvitationsTo(int inviteeAccountId)
     {
-        throw FakeUnsupportedCall.Create(nameof(EndInvitationsTo));
+        ReceivedEndedInviteeAccountId = inviteeAccountId;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }
