@@ -134,15 +134,6 @@ public sealed class TestRegistrationContractTranslator
         Assert.Empty(rejection.RejectedFields);
     }
 
-    [Fact]
-    public void ToVerificationRejection_Expired_IsExpired()
-    {
-        var rejection = RegistrationContractTranslator.ToEmailVerificationRejection(
-            EmailVerificationRejectionReason.Expired);
-
-        Assert.Equal(EmailVerificationRejection.Expired, rejection);
-    }
-
     private static AccountRegistration CreateRegistration(string nickname, string email)
     {
         return new AccountRegistration

@@ -16,6 +16,15 @@ public sealed class TestAccountClient
     private const string Identifier = "marta_muros";
     private const string Password = "Secret#2026";
     private const int RetryAfterMinutes = 42;
+    private const string VerificationToken = "verification-token";
+    private const string AuthenticatorCode = "123456";
+    private const RestrictionReason UnknownRestriction = (RestrictionReason)99;
+    private const LoginCodeRejectionReason UnknownLoginCodeReason = (LoginCodeRejectionReason)99;
+
+    private static readonly LoginCredentials _credentials = new(Identifier, Password);
+    private static readonly DateTime _verificationExpiry = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly PendingVerification _pendingVerification =
+        new(VerificationToken, _verificationExpiry);
 
     private readonly FakeAccountService _service = new();
     private readonly AccountClient _accountClient;
@@ -24,6 +33,62 @@ public sealed class TestAccountClient
     {
         var channel = new FakeServiceChannel<IAccountService>(_service);
         _accountClient = new AccountClient(channel);
+    }
+
+    public static TheoryData<RestrictionReason> RestrictionReasons =>
+        EnumTheoryData.ListAllValues<RestrictionReason>();
+
+    public static TheoryData<LoginCodeRejectionReason> LoginCodeRejectionReasons =>
+        EnumTheoryData.ListAllValues<LoginCodeRejectionReason>();
+
+    [Theory]
+    [MemberData(nameof(RestrictionReasons))]
+    public void LogIn_RestrictedFault_ThrowsSameRestriction(RestrictionReason reason)
+    {
+        var fault = new AccountRestrictedFault { Reason = reason };
+        _service.Failure = new FaultException<AccountRestrictedFault>(fault);
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejected = exception as AccountRestrictedException;
+        Assert.Equal(reason.ToString(), rejected?.Restriction.ToString());
+    }
+
+    [Fact]
+    public void LogIn_UnknownRestrictionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new AccountRestrictedFault { Reason = UnknownRestriction };
+        _service.Failure = new FaultException<AccountRestrictedFault>(fault);
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ArgumentOutOfRangeException>(logIn);
+    }
+
+    [Theory]
+    [MemberData(nameof(LoginCodeRejectionReasons))]
+    public void CompleteLogIn_RejectedFault_ThrowsSameRejection(LoginCodeRejectionReason reason)
+    {
+        var fault = new LoginCodeRejectedFault { Reason = reason };
+        _service.Failure = new FaultException<LoginCodeRejectedFault>(fault);
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var rejected = exception as LoginCodeRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void CompleteLogIn_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new LoginCodeRejectedFault { Reason = UnknownLoginCodeReason };
+        _service.Failure = new FaultException<LoginCodeRejectedFault>(fault);
+
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Assert.Throws<ArgumentOutOfRangeException>(completeLogIn);
     }
 
     [Fact]

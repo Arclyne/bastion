@@ -12,6 +12,7 @@ public sealed class TestMatchHistoryClient
 {
     private const string SessionToken = "session-token";
     private const int FirstPageIndex = 0;
+    private const MatchHistoryRejectionReason UnknownReason = (MatchHistoryRejectionReason)99;
 
     private static readonly MatchHistoryQuery _firstPageQuery = new(
         HistoryModeFilter.Any,
@@ -27,12 +28,12 @@ public sealed class TestMatchHistoryClient
         _matchHistoryClient = new MatchHistoryClient(channel);
     }
 
+    public static TheoryData<MatchHistoryRejectionReason> RejectionReasons =>
+        EnumTheoryData.ListAllValues<MatchHistoryRejectionReason>();
+
     [Theory]
-    [InlineData(MatchHistoryRejectionReason.InvalidSelection, MatchHistoryRejection.InvalidSelection)]
-    [InlineData(MatchHistoryRejectionReason.GuestAccount, MatchHistoryRejection.GuestAccount)]
-    public void ListMatchHistory_RejectedFault_ThrowsRejection(
-        MatchHistoryRejectionReason reason,
-        MatchHistoryRejection expected)
+    [MemberData(nameof(RejectionReasons))]
+    public void ListMatchHistory_RejectedFault_ThrowsSameRejection(MatchHistoryRejectionReason reason)
     {
         var fault = new MatchHistoryRejectedFault { Reason = reason };
         _service.Failure = new FaultException<MatchHistoryRejectedFault>(fault);
@@ -41,7 +42,18 @@ public sealed class TestMatchHistoryClient
         Exception? exception = Record.Exception(listMatchHistory);
 
         var rejected = exception as MatchHistoryRejectedException;
-        Assert.Equal(expected, rejected?.Rejection);
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void ListMatchHistory_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new MatchHistoryRejectedFault { Reason = UnknownReason };
+        _service.Failure = new FaultException<MatchHistoryRejectedFault>(fault);
+
+        Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
+
+        Assert.Throws<ArgumentOutOfRangeException>(listMatchHistory);
     }
 
     [Fact]
