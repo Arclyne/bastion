@@ -769,10 +769,10 @@
     <value>Lost the connection</value>
   </data>
   <data name="RivalAwayDetail" xml:space="preserve">
-    <value>Waiting for them to come back. If they do not come back in time, you win the match.</value>
+    <value>Waiting for them to come back. If they do not come back in time, whoever has the shorter path to their goal wins.</value>
   </data>
   <data name="RivalAwayFourPlayersDetail" xml:space="preserve">
-    <value>If they do not come back in time, they take the worst free place and the match goes on.</value>
+    <value>If they do not come back in time, they take the worst free place, without elo, and the match goes on.</value>
   </data>
   <data name="LostConnectionTitle" xml:space="preserve">
     <value>Connection lost</value>

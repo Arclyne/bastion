@@ -170,25 +170,6 @@ public class Match
         reconnecting.Reconnect();
     }
 
-    public bool HasAbsentPlayerToTakeOut(DateTime now)
-    {
-        bool hasConnectedPlayer = ListActiveParticipations().Exists(participation => participation.IsConnected);
-        return hasConnectedPlayer && HasAbsenceToResolve(now);
-    }
-
-    public int TakeOutAbsentPlayer(DateTime now)
-    {
-        if (!HasAbsentPlayerToTakeOut(now))
-        {
-            throw new InvalidOperationException(AbsenceNotDueMessage);
-        }
-
-        Participation absent = FindLongestAbsentPlayer(now);
-        DateTime takenOutAt = FindDecisionTime(absent);
-        Abandon(absent.AccountId, takenOutAt);
-        return absent.AccountId;
-    }
-
     public bool HasAbsenceToResolve(DateTime now)
     {
         if (Status != MatchStatus.InProgress)

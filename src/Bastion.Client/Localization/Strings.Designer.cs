@@ -2536,7 +2536,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Waiting for them to come back. If they do not come back in time, you win the match..
+        ///   Looks up a localized string similar to Waiting for them to come back. If they do not come back in time, whoever has the shorter path to their goal wins..
         /// </summary>
         internal static string RivalAwayDetail {
             get {
@@ -2545,7 +2545,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to If they do not come back in time, they take the worst free place and the match goes on..
+        ///   Looks up a localized string similar to If they do not come back in time, they take the worst free place, without elo, and the match goes on..
         /// </summary>
         internal static string RivalAwayFourPlayersDetail {
             get {

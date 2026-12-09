@@ -58,8 +58,6 @@ public sealed class TestMatch
     private static readonly DateTime _turnOpensAt = _startedAt + MatchClockPolicy.OpeningDelay;
     private static readonly DateTime _clockRunsOutAt = _turnOpensAt.AddMilliseconds(FiveMinutesInMilliseconds);
     private static readonly DateTime _disconnectedAt = new(2026, 11, 5, 18, 1, 0, DateTimeKind.Utc);
-    private static readonly DateTime _halfMinuteAway = _disconnectedAt.AddSeconds(30);
-    private static readonly DateTime _fullDelayAway = _disconnectedAt + MatchConnectionPolicy.ReturnDelay;
     private static readonly DateTime _restartedAt = new(2026, 11, 5, 18, 2, 0, DateTimeKind.Utc);
     private static readonly MatchEntrant _firstEntrant = new(FirstAccountId, FirstEloRating);
     private static readonly MatchEntrant _secondEntrant = new(SecondAccountId, SecondEloRating);
@@ -1188,120 +1186,6 @@ public sealed class TestMatch
 
         Participation second = match.GetParticipation(SecondAccountId);
         Assert.True(second.IsConnected);
-    }
-
-    [Fact]
-    public void HasAbsentPlayerToTakeOut_AwayHalfAMinute_ReturnsFalse()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        bool hasAbsentPlayer = match.HasAbsentPlayerToTakeOut(_halfMinuteAway);
-
-        Assert.False(hasAbsentPlayer);
-    }
-
-    [Fact]
-    public void HasAbsentPlayerToTakeOut_AwayTheWholeDelay_ReturnsTrue()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        bool hasAbsentPlayer = match.HasAbsentPlayerToTakeOut(_fullDelayAway);
-
-        Assert.True(hasAbsentPlayer);
-    }
-
-    [Fact]
-    public void HasAbsentPlayerToTakeOut_CameBack_ReturnsFalse()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-        match.Reconnect(SecondAccountId);
-
-        bool hasAbsentPlayer = match.HasAbsentPlayerToTakeOut(_fullDelayAway);
-
-        Assert.False(hasAbsentPlayer);
-    }
-
-    [Fact]
-    public void HasAbsentPlayerToTakeOut_EveryPlayerAway_ReturnsFalse()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(FirstAccountId, _disconnectedAt);
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        bool hasAbsentPlayer = match.HasAbsentPlayerToTakeOut(_fullDelayAway);
-
-        Assert.False(hasAbsentPlayer);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_TwoPlayers_GivesTheConnectedPlayerTheWin()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        match.TakeOutAbsentPlayer(_fullDelayAway);
-
-        Participation first = match.GetParticipation(FirstAccountId);
-        Assert.Equal(ParticipationResult.Won, first.Result);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_TwoPlayers_EndsByAbandonment()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        match.TakeOutAbsentPlayer(_fullDelayAway);
-
-        Assert.Equal(MatchEndReason.Abandonment, match.EndReason);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_CheckedLate_EndsWhenTheDelayRanOut()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        match.TakeOutAbsentPlayer(_restartedAt);
-
-        Assert.Equal(_fullDelayAway, match.EndedAt);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_TwoPlayers_ReturnsTheAbsentAccount()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        int absentAccountId = match.TakeOutAbsentPlayer(_fullDelayAway);
-
-        Assert.Equal(SecondAccountId, absentAccountId);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_FourPlayers_GivesTheWorstFreePlace()
-    {
-        Match match = StartFourPlayerMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        match.TakeOutAbsentPlayer(_fullDelayAway);
-
-        Participation second = match.GetParticipation(SecondAccountId);
-        Assert.Equal(LastOfFourPlacement, second.Placement);
-    }
-
-    [Fact]
-    public void TakeOutAbsentPlayer_TooSoon_ThrowsInvalidOperationException()
-    {
-        Match match = StartClassicMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-
-        Action takeOut = () => match.TakeOutAbsentPlayer(_halfMinuteAway);
-
-        Assert.Throws<InvalidOperationException>(takeOut);
     }
 
     [Fact]
