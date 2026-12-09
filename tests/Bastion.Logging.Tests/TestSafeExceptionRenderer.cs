@@ -9,7 +9,7 @@ namespace Bastion.Logging.Tests;
 public sealed class TestSafeExceptionRenderer
 {
     private const string SensitiveMessage = "Could not reach net.tcp://10.0.0.5:8000 at C:\\Users\\player\\game.cs in dbo.Account of Bastion.Server";
-    private const string RootCauseDetail = "Detail=Timeout";
+    private const string TimeoutDetail = "Detail=Timeout";
 
     [Theory]
     [InlineData("net.tcp")]
@@ -54,7 +54,29 @@ public sealed class TestSafeExceptionRenderer
 
         string text = Render(failure, DescribeTimeout);
 
-        Assert.Equal("    Failure=InvalidOperation; Cause=Timeout; " + RootCauseDetail, text);
+        Assert.Equal("    Failure=InvalidOperation; Cause=Timeout; " + TimeoutDetail, text);
+    }
+
+    [Fact]
+    public void RenderObject_DetailAboveRootCause_WritesTheDetail()
+    {
+        var failure = new InvalidOperationException(
+            SensitiveMessage,
+            new TimeoutException(SensitiveMessage, new IOException(SensitiveMessage)));
+
+        string text = Render(failure, DescribeTimeout);
+
+        Assert.Equal("    Failure=InvalidOperation; Cause=IO; " + TimeoutDetail, text);
+    }
+
+    [Fact]
+    public void RenderObject_DetailOnEveryFailure_WritesTheOutermostDetail()
+    {
+        var failure = new InvalidOperationException(SensitiveMessage, new TimeoutException(SensitiveMessage));
+
+        string text = Render(failure, DescribeFailureType);
+
+        Assert.Equal("    Failure=InvalidOperation; Cause=Timeout; Detail=InvalidOperationException", text);
     }
 
     private static string Render(Exception failure, Func<Exception, string> detailFormatter)
@@ -77,7 +99,14 @@ public sealed class TestSafeExceptionRenderer
             return string.Empty;
         }
 
-        return RootCauseDetail;
+        return TimeoutDetail;
+    }
+
+    private static string DescribeFailureType(Exception failure)
+    {
+        string typeName = failure.GetType().Name;
+        string detail = $"Detail={typeName}";
+        return detail;
     }
 
     private static async Task<Exception> CatchFailureAsync()

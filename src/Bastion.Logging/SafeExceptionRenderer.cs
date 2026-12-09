@@ -59,7 +59,7 @@ public sealed class SafeExceptionRenderer : IObjectRenderer
             parts.Add($"Cause={causeName}");
         }
 
-        string detail = _detailFormatter(rootCause);
+        string detail = FindDetail(failure);
         if (detail.Length > 0)
         {
             parts.Add(detail);
@@ -85,6 +85,15 @@ public sealed class SafeExceptionRenderer : IObjectRenderer
 
         string nameWithoutSuffix = typeName[..^ExceptionSuffix.Length];
         return nameWithoutSuffix;
+    }
+
+    private string FindDetail(Exception failure)
+    {
+        List<Exception> chainedFailures = ListChain(failure);
+        string detail = chainedFailures
+            .Select(_detailFormatter)
+            .FirstOrDefault(candidateDetail => candidateDetail.Length > 0, string.Empty);
+        return detail;
     }
 
     private static string DescribeOrigin(Exception failure)
