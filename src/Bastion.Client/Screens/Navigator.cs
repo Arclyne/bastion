@@ -44,6 +44,7 @@ public sealed class Navigator : INavigator, IDisposable
     private LoggedInSession? _loggedInSession;
     private JoinedMatch? _joinedMatch;
     private JoinedMatchViewModelSet? _joinedMatchViewModels;
+    private Action? _skipVersusCountdown;
     private bool _isGameExitConfirmed;
 
     public Navigator(
@@ -147,11 +148,15 @@ public sealed class Navigator : INavigator, IDisposable
     public bool ShouldHoldGameExit()
     {
         bool isOwnPlayInProgress = ShownMatch?.IsOwnPlayInProgress == true;
-        return isOwnPlayInProgress && !_isGameExitConfirmed;
+        bool isVersusShown = _skipVersusCountdown is not null;
+        bool isOwnMatchStarting = isVersusShown && _joinedMatchViewModels?.MatchPlay.IsMatchOver == false;
+        bool isOwnMatchOnScreen = isOwnPlayInProgress || isOwnMatchStarting;
+        return isOwnMatchOnScreen && !_isGameExitConfirmed;
     }
 
     public void OpenMatchExitConfirmation()
     {
+        _skipVersusCountdown?.Invoke();
         if (ShownMatch is null)
         {
             return;
@@ -187,6 +192,7 @@ public sealed class Navigator : INavigator, IDisposable
     private void ShowScreen(ScreenView screen, params IDisposable[] screenViewModels)
     {
         ShownMatch = null;
+        _skipVersusCountdown = null;
         _screenHost.ShowScreen(screen);
         _currentScreen = screen;
         DisposeViewModelsExcept(screenViewModels);
@@ -414,6 +420,7 @@ public sealed class Navigator : INavigator, IDisposable
             joinedMatchViewModels.Draw);
         _joinedMatch = joinedMatch;
         _joinedMatchViewModels = joinedMatchViewModels;
+        _skipVersusCountdown = versusViewModel.SkipCountdown;
     }
 
     private void HandleReturnToMenuRequested(object? sender, EventArgs e)
