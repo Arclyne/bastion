@@ -5,31 +5,51 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeChatService : IChatService
 {
+    public FakeChatService()
+    {
+        ReceiptAnswer = new ChatMessageReceipt();
+        LogAnswer = new LobbyChatLog();
+    }
+
+    public ChatMessageReceipt ReceiptAnswer { get; set; }
+
+    public LobbyChatLog LogAnswer { get; set; }
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedOperation { get; private set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public string? ReceivedText { get; private set; }
+
+    public int ReceivedMatchId { get; private set; }
 
     public ChatMessageReceipt SendChatMessage(string? sessionToken, string? text)
     {
-        ThrowFailureIfSet();
-        return new ChatMessageReceipt();
+        ReceivedText = text;
+        Receive(nameof(SendChatMessage), sessionToken);
+        return ReceiptAnswer;
     }
 
     public LobbyChatLog OpenLobbyChat(string? sessionToken)
     {
-        ThrowFailureIfSet();
-        return new LobbyChatLog();
+        Receive(nameof(OpenLobbyChat), sessionToken);
+        return LogAnswer;
     }
 
     public ChatMessageReceipt SendMatchChatMessage(string? sessionToken, int matchId, string? text)
     {
-        ThrowFailureIfSet();
-        return new ChatMessageReceipt();
+        ReceivedMatchId = matchId;
+        ReceivedText = text;
+        Receive(nameof(SendMatchChatMessage), sessionToken);
+        return ReceiptAnswer;
     }
 
-    private void ThrowFailureIfSet()
+    private void Receive(string operation, string? sessionToken)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedOperation = operation;
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

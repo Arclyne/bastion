@@ -5,51 +5,75 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeTwoFactorService : ITwoFactorService
 {
+    public FakeTwoFactorService()
+    {
+        SetupAnswer = new TwoFactorSetup();
+        VerificationAnswer = new IssuedVerification();
+    }
+
+    public bool IsEnabledAnswer { get; set; }
+
+    public TwoFactorSetup SetupAnswer { get; set; }
+
+    public IssuedVerification VerificationAnswer { get; set; }
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public string? ReceivedPassword { get; private set; }
+
+    public AuthenticatorAnswer? ReceivedAnswer { get; private set; }
+
+    public string? ReceivedVerificationToken { get; private set; }
 
     public bool IsTwoFactorEnabled(string? sessionToken)
     {
-        ThrowFailureIfSet();
-        return false;
+        Receive(sessionToken);
+        return IsEnabledAnswer;
     }
 
     public TwoFactorSetup StartEnablingTwoFactor(string? sessionToken, string? password)
     {
-        ThrowFailureIfSet();
-        return new TwoFactorSetup();
+        ReceivedPassword = password;
+        Receive(sessionToken);
+        return SetupAnswer;
     }
 
     public void CompleteEnablingTwoFactor(string? sessionToken, AuthenticatorAnswer? answer)
     {
-        ThrowFailureIfSet();
+        ReceivedAnswer = answer;
+        Receive(sessionToken);
     }
 
     public void AbandonEnablingTwoFactor(string? sessionToken, string? verificationToken)
     {
-        ThrowFailureIfSet();
+        ReceivedVerificationToken = verificationToken;
+        Receive(sessionToken);
     }
 
     public IssuedVerification StartDisablingTwoFactor(string? sessionToken, string? password)
     {
-        ThrowFailureIfSet();
-        return new IssuedVerification();
+        ReceivedPassword = password;
+        Receive(sessionToken);
+        return VerificationAnswer;
     }
 
     public void CompleteDisablingTwoFactor(string? sessionToken, AuthenticatorAnswer? answer)
     {
-        ThrowFailureIfSet();
+        ReceivedAnswer = answer;
+        Receive(sessionToken);
     }
 
     public void AbandonDisablingTwoFactor(string? sessionToken, string? verificationToken)
     {
-        ThrowFailureIfSet();
+        ReceivedVerificationToken = verificationToken;
+        Receive(sessionToken);
     }
 
-    private void ThrowFailureIfSet()
+    private void Receive(string? sessionToken)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

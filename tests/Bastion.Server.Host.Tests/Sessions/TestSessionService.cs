@@ -40,7 +40,7 @@ public sealed class TestSessionService
         _sessionVerifier.Failure = new InvalidSessionException();
         Action subscribe = () => _sessionService.Subscribe(SessionToken);
 
-        Record.Exception(subscribe);
+        _ = Record.Exception(subscribe);
 
         Assert.Equal((SessionToken, _now), (_sessionVerifier.ReceivedSessionToken, _sessionVerifier.ReceivedNow));
     }

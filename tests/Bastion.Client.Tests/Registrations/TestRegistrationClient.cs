@@ -3,10 +3,12 @@ using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Registrations;
 using Xunit;
 using ClientCodeDelivery = Bastion.Client.Networking.Registrations.VerificationCodeDelivery;
 using ContractCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
+using DeviceSummary = (string? DeviceFingerprint, string? ClientVersion);
 
 namespace Bastion.Client.Tests.Registrations;
 
@@ -95,7 +97,7 @@ public sealed class TestRegistrationClient
     [Fact]
     public void Register_ServerSentCode_ReturnsSent()
     {
-        _service.Delivery = ContractCodeDelivery.Sent;
+        _service.DeliveryAnswer = ContractCodeDelivery.Sent;
         AccountRegistration registration = CreateRegistration();
 
         ClientCodeDelivery delivery = _registrationClient.Register(registration);
@@ -104,14 +106,53 @@ public sealed class TestRegistrationClient
     }
 
     [Fact]
-    public void Register_AnyRegistration_SendsDeviceFingerprint()
+    public void Register_AnyRegistration_SendsTheClientDevice()
     {
         AccountRegistration registration = CreateRegistration();
-        string expectedFingerprint = DeviceIdentity.GetFingerprint();
 
         _registrationClient.Register(registration);
 
-        Assert.Equal(expectedFingerprint, _service.LastDevice?.DeviceFingerprint);
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
+    [Fact]
+    public void Register_NullRegistration_ThrowsArgumentNullException()
+    {
+        Action register = () => _registrationClient.Register(null!);
+
+        Assert.Throws<ArgumentNullException>("registration", register);
+    }
+
+    [Fact]
+    public void Register_AnyRegistration_SendsTheTranslatedForm()
+    {
+        AccountRegistration registration = CreateRegistration();
+
+        _registrationClient.Register(registration);
+
+        Assert.Equal(Nickname, _service.ReceivedForm?.Nickname);
+    }
+
+    [Fact]
+    public void Register_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.Failure = new CommunicationException();
+        AccountRegistration registration = CreateRegistration();
+
+        Action register = () => _registrationClient.Register(registration);
+
+        Assert.Throws<ConnectionLostException>(register);
+    }
+
+    [Fact]
+    public void Register_TimedOut_ThrowsConnectionLostException()
+    {
+        _service.Failure = new TimeoutException();
+        AccountRegistration registration = CreateRegistration();
+
+        Action register = () => _registrationClient.Register(registration);
+
+        Assert.Throws<ConnectionLostException>(register);
     }
 
     [Fact]
@@ -130,13 +171,79 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.VerifyEmail(Email, EnteredCode);
 
-        Assert.Equal(EnteredCode, _service.LastCode);
+        Assert.Equal(EnteredCode, _service.ReceivedCode);
+    }
+
+    [Fact]
+    public void VerifyEmail_NullIdentifier_ThrowsArgumentNullException()
+    {
+        Action verifyEmail = () => _registrationClient.VerifyEmail(null!, EnteredCode);
+
+        Assert.Throws<ArgumentNullException>("identifier", verifyEmail);
+    }
+
+    [Fact]
+    public void VerifyEmail_NullCode_ThrowsArgumentNullException()
+    {
+        Action verifyEmail = () => _registrationClient.VerifyEmail(Email, null!);
+
+        Assert.Throws<ArgumentNullException>("code", verifyEmail);
+    }
+
+    [Fact]
+    public void VerifyEmail_AnyCode_SendsTheIdentifier()
+    {
+        _registrationClient.VerifyEmail(Email, EnteredCode);
+
+        Assert.Equal(Email, _service.ReceivedIdentifier);
+    }
+
+    [Fact]
+    public void VerifyEmail_AnyCode_SendsTheClientDevice()
+    {
+        _registrationClient.VerifyEmail(Email, EnteredCode);
+
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
+    [Fact]
+    public void ResendVerificationCode_NullIdentifier_ThrowsArgumentNullException()
+    {
+        Action resendVerificationCode = () => _registrationClient.ResendVerificationCode(null!);
+
+        Assert.Throws<ArgumentNullException>("identifier", resendVerificationCode);
+    }
+
+    [Fact]
+    public void ResendVerificationCode_AnyIdentifier_SendsTheIdentifier()
+    {
+        _registrationClient.ResendVerificationCode(Email);
+
+        Assert.Equal(Email, _service.ReceivedIdentifier);
+    }
+
+    [Fact]
+    public void ResendVerificationCode_AnyIdentifier_SendsTheClientDevice()
+    {
+        _registrationClient.ResendVerificationCode(Email);
+
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
+    [Fact]
+    public void ResendVerificationCode_ServerSentCode_ReturnsSent()
+    {
+        _service.DeliveryAnswer = ContractCodeDelivery.Sent;
+
+        ClientCodeDelivery delivery = _registrationClient.ResendVerificationCode(Email);
+
+        Assert.Equal(ClientCodeDelivery.Sent, delivery);
     }
 
     [Fact]
     public void ResendVerificationCode_ServerCouldNotSend_ReturnsNotSent()
     {
-        _service.Delivery = ContractCodeDelivery.NotSent;
+        _service.DeliveryAnswer = ContractCodeDelivery.NotSent;
 
         ClientCodeDelivery delivery = _registrationClient.ResendVerificationCode(Email);
 
@@ -168,5 +275,18 @@ public sealed class TestRegistrationClient
             TermsVersion = TermsVersion,
             TermsLanguage = SpanishLanguage,
         };
+    }
+
+    private static DeviceSummary CreateExpectedDevice()
+    {
+        string fingerprint = DeviceIdentity.GetFingerprint();
+        string clientVersion = DeviceIdentity.GetClientVersion();
+        return (fingerprint, clientVersion);
+    }
+
+    private DeviceSummary SummarizeReceivedDevice()
+    {
+        ClientDevice? device = _service.ReceivedDevice;
+        return (device?.DeviceFingerprint, device?.ClientVersion);
     }
 }

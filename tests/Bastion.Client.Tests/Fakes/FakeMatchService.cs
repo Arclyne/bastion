@@ -5,56 +5,82 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeMatchService : IMatchService
 {
+    public AbandonmentPreview PreviewAnswer { get; set; } = new();
+
+    public OngoingMatch OngoingMatchAnswer { get; set; } = new();
+
+    public MatchSnapshot SnapshotAnswer { get; set; } = new();
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedOperation { get; private set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public int? ReceivedMatchId { get; private set; }
+
+    public PawnMove? ReceivedPawnMove { get; private set; }
+
+    public WallPlacement? ReceivedWall { get; private set; }
+
+    public bool? ReceivedIsAccepted { get; private set; }
 
     public void AbandonMatch(string? sessionToken, int matchId)
     {
-        ThrowFailureIfSet();
+        ReceiveMatch(nameof(AbandonMatch), sessionToken, matchId);
     }
 
     public AbandonmentPreview PreviewAbandonment(string? sessionToken, int matchId)
     {
-        ThrowFailureIfSet();
-        return new AbandonmentPreview();
+        ReceiveMatch(nameof(PreviewAbandonment), sessionToken, matchId);
+        return PreviewAnswer;
     }
 
     public void MovePawn(string? sessionToken, PawnMove? pawnMove)
     {
-        ThrowFailureIfSet();
+        ReceivedPawnMove = pawnMove;
+        Receive(nameof(MovePawn), sessionToken);
     }
 
     public void PlaceWall(string? sessionToken, WallPlacement? wall)
     {
-        ThrowFailureIfSet();
+        ReceivedWall = wall;
+        Receive(nameof(PlaceWall), sessionToken);
     }
 
     public OngoingMatch FindOngoingMatch(string? sessionToken)
     {
-        ThrowFailureIfSet();
-        return new OngoingMatch();
+        Receive(nameof(FindOngoingMatch), sessionToken);
+        return OngoingMatchAnswer;
     }
 
     public MatchSnapshot RejoinMatch(string? sessionToken, int matchId)
     {
-        ThrowFailureIfSet();
-        return new MatchSnapshot();
+        ReceiveMatch(nameof(RejoinMatch), sessionToken, matchId);
+        return SnapshotAnswer;
     }
 
     public void OfferDraw(string? sessionToken, int matchId)
     {
-        ThrowFailureIfSet();
+        ReceiveMatch(nameof(OfferDraw), sessionToken, matchId);
     }
 
     public void RespondToDraw(string? sessionToken, int matchId, bool isAccepted)
     {
-        ThrowFailureIfSet();
+        ReceivedIsAccepted = isAccepted;
+        ReceiveMatch(nameof(RespondToDraw), sessionToken, matchId);
     }
 
-    private void ThrowFailureIfSet()
+    private void ReceiveMatch(string operation, string? sessionToken, int matchId)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedMatchId = matchId;
+        Receive(operation, sessionToken);
+    }
+
+    private void Receive(string operation, string? sessionToken)
+    {
+        ReceivedOperation = operation;
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

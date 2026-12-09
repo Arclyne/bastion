@@ -6,40 +6,42 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeRegistrationService : IRegistrationService
 {
-    public VerificationCodeDelivery Delivery { get; set; }
+    public VerificationCodeDelivery DeliveryAnswer { get; set; }
 
     public Exception? Failure { get; set; }
 
-    public ClientDevice? LastDevice { get; private set; }
+    public RegistrationForm? ReceivedForm { get; private set; }
 
-    public string? LastCode { get; private set; }
+    public string? ReceivedIdentifier { get; private set; }
+
+    public string? ReceivedCode { get; private set; }
+
+    public ClientDevice? ReceivedDevice { get; private set; }
 
     public VerificationCodeDelivery Register(RegistrationForm? form, ClientDevice? device)
     {
-        LastDevice = device;
-        ThrowFailure();
-        return Delivery;
+        ReceivedForm = form;
+        Receive(device);
+        return DeliveryAnswer;
     }
 
     public void VerifyEmail(string? identifier, string? code, ClientDevice? device)
     {
-        LastCode = code;
-        LastDevice = device;
-        ThrowFailure();
+        ReceivedIdentifier = identifier;
+        ReceivedCode = code;
+        Receive(device);
     }
 
     public VerificationCodeDelivery ResendVerificationCode(string? identifier, ClientDevice? device)
     {
-        LastDevice = device;
-        ThrowFailure();
-        return Delivery;
+        ReceivedIdentifier = identifier;
+        Receive(device);
+        return DeliveryAnswer;
     }
 
-    private void ThrowFailure()
+    private void Receive(ClientDevice? device)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedDevice = device;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

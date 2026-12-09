@@ -9,6 +9,8 @@ namespace Bastion.Client.Tests.Rooms;
 
 public sealed class TestRoomContractTranslator
 {
+    private const RoomClosedReason UnknownClosedReason = (RoomClosedReason)99;
+
     [Fact]
     public void ToOwnRoom_NotInRoom_IsOutsideRoom()
     {
@@ -28,12 +30,21 @@ public sealed class TestRoomContractTranslator
         Assert.Throws<ServerErrorException>(translate);
     }
 
-    [Fact]
-    public void ToCloseReason_Kicked_IsKicked()
+    [Theory]
+    [InlineData(RoomClosedReason.HostLeft, RoomCloseReason.HostLeft)]
+    [InlineData(RoomClosedReason.Kicked, RoomCloseReason.Kicked)]
+    public void ToCloseReason_AnyReason_MapsSameReason(RoomClosedReason closedReason, RoomCloseReason expected)
     {
-        RoomCloseReason reason = RoomContractTranslator.ToCloseReason(RoomClosedReason.Kicked);
+        RoomCloseReason reason = RoomContractTranslator.ToCloseReason(closedReason);
 
-        Assert.Equal(RoomCloseReason.Kicked, reason);
+        Assert.Equal(expected, reason);
     }
 
+    [Fact]
+    public void ToCloseReason_UnknownReason_ThrowsArgumentOutOfRangeException()
+    {
+        Action translate = () => RoomContractTranslator.ToCloseReason(UnknownClosedReason);
+
+        Assert.Throws<ArgumentOutOfRangeException>(translate);
+    }
 }

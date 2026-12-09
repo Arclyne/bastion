@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TimerSchedule = (System.TimeSpan DueTime, System.TimeSpan Period);
 
 namespace Bastion.Client.Tests.Fakes;
 
@@ -44,11 +45,23 @@ public sealed class ManualTimeProvider : TimeProvider
         return _timers.Count(timer => timer.IsRunning);
     }
 
+    public IReadOnlyList<TimerSchedule> ListActiveSchedules()
+    {
+        IEnumerable<TimerSchedule> schedules = _timers
+            .Where(timer => timer.IsRunning)
+            .Select(timer => timer.Schedule);
+        return [.. schedules];
+    }
+
+    public bool HasUndisposedTimers()
+    {
+        return _timers.Exists(timer => !timer.IsDisposed);
+    }
+
     private sealed class ManualTimer : ITimer
     {
         private readonly TimerCallback _callback;
         private readonly object? _state;
-        private bool _isDisposed;
         private bool _isScheduled;
         private bool _isRepeating;
 
@@ -58,14 +71,20 @@ public sealed class ManualTimeProvider : TimeProvider
             _state = state;
         }
 
-        public bool IsRunning => !_isDisposed && _isScheduled;
+        public bool IsRunning => !IsDisposed && _isScheduled;
+
+        public bool IsDisposed { get; private set; }
+
+        public TimerSchedule Schedule { get; private set; }
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
-            if (_isDisposed)
+            if (IsDisposed)
             {
                 return false;
             }
+
+            Schedule = (dueTime, period);
 
             _isScheduled = dueTime != Timeout.InfiniteTimeSpan;
             _isRepeating = period != Timeout.InfiniteTimeSpan;
@@ -85,7 +104,7 @@ public sealed class ManualTimeProvider : TimeProvider
 
         public void Dispose()
         {
-            _isDisposed = true;
+            IsDisposed = true;
         }
 
         public ValueTask DisposeAsync()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Contracts.Leaderboards;
 using Xunit;
@@ -23,6 +24,9 @@ public sealed class TestLeaderboardContractTranslator
     private const int MatchesPlayed = 7;
     private const int OneEntry = 1;
     private const string SearchText = "mar";
+    private const byte KnightIcon = 4;
+    private const string PhotoId = "photo-7f3a";
+    private const LeaderboardGameMode UnknownGameMode = (LeaderboardGameMode)99;
 
     private static readonly RankingPaging _secondOfTwoPages = new(SecondPage, TwoPages);
 
@@ -218,6 +222,49 @@ public sealed class TestLeaderboardContractTranslator
 
         RankingEntry first = entries[0];
         Assert.Equal(_eloSummary, first.EloSummary);
+    }
+
+    [Fact]
+    public void ToRankingEntries_AnyEntry_MapsAvatar()
+    {
+        LeaderboardEntry entry = CreateEntry(Nickname, ThirdPosition);
+        entry.IconId = KnightIcon;
+        entry.PhotoId = PhotoId;
+        LeaderboardEntry[] leaderboardEntries = [entry];
+
+        IReadOnlyList<RankingEntry> entries = LeaderboardContractTranslator.ToRankingEntries(leaderboardEntries);
+
+        Assert.Equal(new PlayerAvatar(KnightIcon, PhotoId), entries[0].Avatar);
+    }
+
+    [Fact]
+    public void ToRankingEntries_EntryWithoutPhoto_HasEmptyPhoto()
+    {
+        LeaderboardEntry entry = CreateEntry(Nickname, ThirdPosition);
+        LeaderboardEntry[] leaderboardEntries = [entry];
+
+        IReadOnlyList<RankingEntry> entries = LeaderboardContractTranslator.ToRankingEntries(leaderboardEntries);
+
+        Assert.Equal(string.Empty, entries[0].Avatar.PhotoId);
+    }
+
+    [Theory]
+    [InlineData(LeaderboardGameMode.Classic, RankingGameMode.Classic)]
+    [InlineData(LeaderboardGameMode.FourPlayers, RankingGameMode.FourPlayers)]
+    [InlineData(LeaderboardGameMode.Quick, RankingGameMode.Quick)]
+    public void ToRankingGameMode_AnyGameMode_MapsSameGameMode(LeaderboardGameMode gameMode, RankingGameMode expected)
+    {
+        var rankingGameMode = LeaderboardContractTranslator.ToRankingGameMode(gameMode);
+
+        Assert.Equal(expected, rankingGameMode);
+    }
+
+    [Fact]
+    public void ToRankingGameMode_UnknownGameMode_ThrowsArgumentOutOfRange()
+    {
+        Action translate = () => LeaderboardContractTranslator.ToRankingGameMode(UnknownGameMode);
+
+        Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
     private static LeaderboardEntry CreateEntry(string nickname, int position)

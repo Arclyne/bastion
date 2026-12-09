@@ -5,30 +5,42 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeRoomInvitationService : IRoomInvitationService
 {
+    public RoomState RoomAnswer { get; set; } = new();
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedOperation { get; private set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public FriendChallenge? ReceivedChallenge { get; private set; }
+
+    public string? ReceivedHostNickname { get; private set; }
 
     public RoomState InviteFriend(string? sessionToken, FriendChallenge? challenge)
     {
-        ThrowFailureIfSet();
-        return new RoomState();
+        ReceivedChallenge = challenge;
+        Receive(nameof(InviteFriend), sessionToken);
+        return RoomAnswer;
     }
 
     public RoomState AcceptInvitation(string? sessionToken, string? hostNickname)
     {
-        ThrowFailureIfSet();
-        return new RoomState();
+        ReceivedHostNickname = hostNickname;
+        Receive(nameof(AcceptInvitation), sessionToken);
+        return RoomAnswer;
     }
 
     public void DeclineInvitation(string? sessionToken, string? hostNickname)
     {
-        ThrowFailureIfSet();
+        ReceivedHostNickname = hostNickname;
+        Receive(nameof(DeclineInvitation), sessionToken);
     }
 
-    private void ThrowFailureIfSet()
+    private void Receive(string operation, string? sessionToken)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedOperation = operation;
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

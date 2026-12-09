@@ -5,24 +5,25 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeAccountSettingsService : IAccountSettingsService
 {
+    public int ChangePasswordAnswer { get; set; }
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public PasswordChangeForm? ReceivedForm { get; private set; }
 
     public int ChangePassword(string? sessionToken, PasswordChangeForm? form)
     {
-        ThrowFailureIfSet();
-        return default;
+        ReceivedSessionToken = sessionToken;
+        ReceivedForm = form;
+        FakeFailure.ThrowIfSet(Failure);
+        return ChangePasswordAnswer;
     }
 
     public void LogOut(string? sessionToken)
     {
-        ThrowFailureIfSet();
-    }
-
-    private void ThrowFailureIfSet()
-    {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }
