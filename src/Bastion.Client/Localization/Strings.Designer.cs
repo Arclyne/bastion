@@ -2536,23 +2536,14 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Waiting for them to come back. If they do not come back in time, whoever has the shorter path to their goal wins..
+        ///   Looks up a localized string similar to Reconnecting....
         /// </summary>
         internal static string RivalAwayDetail {
             get {
                 return ResourceManager.GetString("RivalAwayDetail", resourceCulture);
             }
         }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to If they do not come back in time, they take the worst free place, without elo, and the match goes on..
-        /// </summary>
-        internal static string RivalAwayFourPlayersDetail {
-            get {
-                return ResourceManager.GetString("RivalAwayFourPlayersDetail", resourceCulture);
-            }
-        }
-        
+
         /// <summary>
         ///   Looks up a localized string similar to Connection lost.
         /// </summary>

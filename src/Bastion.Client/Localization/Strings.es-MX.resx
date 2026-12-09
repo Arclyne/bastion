@@ -769,10 +769,7 @@
     <value>Desconexión</value>
   </data>
   <data name="RivalAwayDetail" xml:space="preserve">
-    <value>Esperando que vuelva. Si no vuelve a tiempo, gana quien tenga el camino más corto a su meta.</value>
-  </data>
-  <data name="RivalAwayFourPlayersDetail" xml:space="preserve">
-    <value>Si no vuelve a tiempo, sale con el peor lugar libre, sin elo, y la partida sigue.</value>
+    <value>Reconectando...</value>
   </data>
   <data name="LostConnectionTitle" xml:space="preserve">
     <value>Conexión perdida</value>

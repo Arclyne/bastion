@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
@@ -62,8 +63,8 @@ public sealed class RivalAwayCard : Panel
             nameof(MatchConnectionViewModel.RivalTitleText),
             TextStyleCatalog.RivalAwayTitle,
             TextWidth);
-        Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(MatchConnectionViewModel.RivalDetailText),
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.RivalAwayDetail),
             TextStyleCatalog.RivalAwayDetail,
             TextWidth);
         textStackPanel.AddChild(titleLabel);

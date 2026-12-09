@@ -73,13 +73,13 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         RivalTitleText = string.Empty;
-        RivalDetailText = string.Empty;
         CountdownText = string.Empty;
         ToastText = string.Empty;
         _notifications.Disconnected += HandleDisconnected;
         _matches.OpponentDisconnected += HandleOpponentDisconnected;
         _matches.OpponentReconnected += HandleOpponentReconnected;
         _matches.MatchTakenOver += HandleMatchTakenOver;
+        _matches.ParticipationEnded += HandleParticipationEnded;
         _matchPlay.MatchEndReceived += HandleMatchEndReceived;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
@@ -103,12 +103,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     }
 
     public string RivalTitleText
-    {
-        get => Get<string>();
-        private set => Set(value);
-    }
-
-    public string RivalDetailText
     {
         get => Get<string>();
         private set => Set(value);
@@ -232,6 +226,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matches.OpponentDisconnected -= HandleOpponentDisconnected;
         _matches.OpponentReconnected -= HandleOpponentReconnected;
         _matches.MatchTakenOver -= HandleMatchTakenOver;
+        _matches.ParticipationEnded -= HandleParticipationEnded;
         _matchPlay.MatchEndReceived -= HandleMatchEndReceived;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
     }
@@ -262,14 +257,12 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         TimeSpan timeAway = _timeProvider.GetUtcNow() - awaySince;
         TimeSpan waitLeft = MatchConnectionPolicy.ReturnDelay - timeAway;
         TimeSpan shownWaitLeft = waitLeft > TimeSpan.Zero ? waitLeft : TimeSpan.Zero;
-        bool hasFourPlayers = _joinedMatch.FoundMatch.Participants.Count > Match.TwoPlayerCount;
         double progressPercent = Math.Clamp(
             timeAway / MatchConnectionPolicy.ReturnDelay * FullPercent,
             0,
             FullPercent);
         float shownPercent = (float)progressPercent;
         RivalTitleText = string.Format(CultureInfo.CurrentCulture, Strings.RivalAwayTitleFormat, rivalName);
-        RivalDetailText = hasFourPlayers ? Strings.RivalAwayFourPlayersDetail : Strings.RivalAwayDetail;
         CountdownText = MatchScreenText.FormatClock(shownWaitLeft);
         IsCountdownEnding = shownWaitLeft <= _endingCountdown;
         RivalProgressPercent = shownPercent;
@@ -492,6 +485,27 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         string rivalName = PlayerNameText.Show(FindNickname(turnOrder));
         string backText = string.Format(CultureInfo.CurrentCulture, Strings.RivalBackFormat, rivalName);
         ShowToast(backText, ConnectionToastTone.Success, ToastSeconds);
+        RefreshAwayRivals();
+    }
+
+    private void HandleParticipationEnded(object? sender, ParticipationEndedEventArgs e)
+    {
+        if (!_joinedMatch.IsJoinedMatch(e.MatchId))
+        {
+            return;
+        }
+
+        Action forgetDepartedRival = () => ForgetDepartedRival(e.DepartingTurnOrder);
+        UiThread.Run(_uiContext, forgetDepartedRival);
+    }
+
+    private void ForgetDepartedRival(byte departingTurnOrder)
+    {
+        if (!_awaySinceByTurnOrder.Remove(departingTurnOrder))
+        {
+            return;
+        }
+
         RefreshAwayRivals();
     }
 
