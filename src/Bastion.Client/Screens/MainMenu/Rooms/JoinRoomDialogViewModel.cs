@@ -111,7 +111,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
             return;
         }
 
-        ErrorText = RoomRejectionText.Describe(rejection);
+        ErrorText = RoomRejectionText.DescribeJoin(rejection);
     }
 
     public void ShowError(string text)

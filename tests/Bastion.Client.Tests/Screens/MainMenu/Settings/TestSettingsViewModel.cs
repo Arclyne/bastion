@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
@@ -18,6 +19,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string NewPassword = "Laberinto#77";
     private const int OneCall = 1;
     private const int NoCalls = 0;
+    private const int TwoClosedSessions = 2;
 
     private readonly FakeAccountSettingsClient _accountSettings = new();
     private readonly FakeTwoFactorClient _twoFactor = new();
@@ -99,6 +101,22 @@ public sealed class TestSettingsViewModel : IDisposable
         await passwordChange.Save();
 
         Assert.Equal(NoticeTone.Success, _viewModel.NoticeTone);
+    }
+
+    [Fact]
+    public async Task PasswordChanged_OtherSessionsClosed_ShowsTheSameNoticeWithoutTheCount()
+    {
+        _accountSettings.ClosedSessionCount = TwoClosedSessions;
+        await _viewModel.Open();
+        _viewModel.OpenPasswordChange();
+        PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;
+        passwordChange.CurrentPassword = CurrentPassword;
+        passwordChange.NewPassword = NewPassword;
+        passwordChange.NewPasswordConfirmation = NewPassword;
+
+        await passwordChange.Save();
+
+        Assert.Equal(Strings.PasswordChangeSucceeded, _viewModel.NoticeMessage);
     }
 
     [Fact]

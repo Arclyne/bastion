@@ -2374,29 +2374,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You are back in the match..
+        ///   Looks up a localized string similar to You're back in the match..
         /// </summary>
-        internal static string MatchBackNoMoves {
+        internal static string MatchBack {
             get {
-                return ResourceManager.GetString("MatchBackNoMoves", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You are back in the match. While you were away, 1 move was played..
-        /// </summary>
-        internal static string MatchBackOneMove {
-            get {
-                return ResourceManager.GetString("MatchBackOneMove", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You are back in the match. While you were away, {0} moves were played..
-        /// </summary>
-        internal static string MatchBackMovesFormat {
-            get {
-                return ResourceManager.GetString("MatchBackMovesFormat", resourceCulture);
+                return ResourceManager.GetString("MatchBack", resourceCulture);
             }
         }
         
@@ -3256,38 +3238,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We found no open room with that code..
+        ///   Looks up a localized string similar to You can't join that room. Check the code or ask for a new one..
         /// </summary>
-        internal static string RoomJoinNotFound {
+        internal static string RoomJoinUnavailable {
             get {
-                return ResourceManager.GetString("RoomJoinNotFound", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to That room has no free seats..
-        /// </summary>
-        internal static string RoomJoinFull {
-            get {
-                return ResourceManager.GetString("RoomJoinFull", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The match of that room already started..
-        /// </summary>
-        internal static string RoomJoinStarted {
-            get {
-                return ResourceManager.GetString("RoomJoinStarted", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The host kicked you out of that room. You cannot join it again..
-        /// </summary>
-        internal static string RoomJoinKicked {
-            get {
-                return ResourceManager.GetString("RoomJoinKicked", resourceCulture);
+                return ResourceManager.GetString("RoomJoinUnavailable", resourceCulture);
             }
         }
         
@@ -4347,18 +4302,6 @@ namespace Bastion.Client.Localization {
             }
         }
         
-        internal static string PasswordChangeSucceededOneSession {
-            get {
-                return ResourceManager.GetString("PasswordChangeSucceededOneSession", resourceCulture);
-            }
-        }
-        
-        internal static string PasswordChangeSucceededFormat {
-            get {
-                return ResourceManager.GetString("PasswordChangeSucceededFormat", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to Edit profile.
         /// </summary>
@@ -5116,38 +5059,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your friend is offline..
+        ///   Looks up a localized string similar to Your friend can't take a challenge right now..
         /// </summary>
-        internal static string RoomChallengeFriendOffline {
+        internal static string RoomChallengeFriendUnavailable {
             get {
-                return ResourceManager.GetString("RoomChallengeFriendOffline", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is playing a match..
-        /// </summary>
-        internal static string RoomChallengeFriendInMatch {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendInMatch", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is searching for a match..
-        /// </summary>
-        internal static string RoomChallengeFriendSearching {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendSearching", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is already in a room..
-        /// </summary>
-        internal static string RoomChallengeFriendInRoom {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendInRoom", resourceCulture);
+                return ResourceManager.GetString("RoomChallengeFriendUnavailable", resourceCulture);
             }
         }
         

@@ -137,12 +137,16 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
         Assert.True(_dialog.CanEnter);
     }
 
-    [Fact]
-    public void ShowRejection_RoomFull_SaysTheRoomIsFull()
+    [Theory]
+    [InlineData(RoomRejection.RoomNotFound)]
+    [InlineData(RoomRejection.RoomFull)]
+    [InlineData(RoomRejection.Kicked)]
+    [InlineData(RoomRejection.MatchStarted)]
+    public void ShowRejection_RoomNotOpenToThePlayer_SaysTheRoomIsUnavailable(RoomRejection rejection)
     {
-        _dialog.ShowRejection(RoomRejection.RoomFull, TimeSpan.Zero);
+        _dialog.ShowRejection(rejection, TimeSpan.Zero);
 
-        Assert.Equal(Strings.RoomJoinFull, _dialog.ErrorText);
+        Assert.Equal(Strings.RoomJoinUnavailable, _dialog.ErrorText);
     }
 
     [Fact]

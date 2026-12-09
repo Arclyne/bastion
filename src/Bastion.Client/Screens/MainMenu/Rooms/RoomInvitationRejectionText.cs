@@ -13,10 +13,10 @@ public static class RoomInvitationRejectionText
         {
             [InvitationRejection.GuestAccount] = () => Strings.RoomChallengeGuest,
             [InvitationRejection.NotFriends] = () => Strings.RoomChallengeNotFriends,
-            [InvitationRejection.FriendOffline] = () => Strings.RoomChallengeFriendOffline,
-            [InvitationRejection.FriendInMatch] = () => Strings.RoomChallengeFriendInMatch,
-            [InvitationRejection.FriendSearchingMatch] = () => Strings.RoomChallengeFriendSearching,
-            [InvitationRejection.FriendInRoom] = () => Strings.RoomChallengeFriendInRoom,
+            [InvitationRejection.FriendOffline] = () => Strings.RoomChallengeFriendUnavailable,
+            [InvitationRejection.FriendInMatch] = () => Strings.RoomChallengeFriendUnavailable,
+            [InvitationRejection.FriendSearchingMatch] = () => Strings.RoomChallengeFriendUnavailable,
+            [InvitationRejection.FriendInRoom] = () => Strings.RoomChallengeFriendUnavailable,
             [InvitationRejection.NoLongerValid] = () => Strings.RoomChallengeNoLongerValid,
         };
 

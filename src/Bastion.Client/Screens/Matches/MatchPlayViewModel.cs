@@ -247,11 +247,10 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         OnStateChanged();
     }
 
-    public int ApplyRejoinedMatch(RejoinedMatch rejoinedMatch)
+    public void ApplyRejoinedMatch(RejoinedMatch rejoinedMatch)
     {
         ArgumentNullException.ThrowIfNull(rejoinedMatch);
 
-        short previousNextMoveNumber = NextMoveNumber;
         StopWaitingForMoveNotification();
         _pawnsByTurnOrder.Clear();
         _walls.Clear();
@@ -272,11 +271,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         IsOffline = false;
         SelectedPawn = null;
         _reachableSquares = [];
-        int missedMoveCount = rejoinedMatch.Moves.Count(
-            playedMove => playedMove.MoveNumber >= previousNextMoveNumber && playedMove.TurnOrder != _ownTurnOrder);
         Rejoined?.Invoke(this, new MatchRejoinedEventArgs(rejoinedMatch));
         FinishRejoin(rejoinedMatch);
-        return missedMoveCount;
     }
 
     public void Dispose()
