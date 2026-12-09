@@ -678,6 +678,9 @@
   <data name="MatchAbandonConfirmTitle" xml:space="preserve">
     <value>Leave the match?</value>
   </data>
+  <data name="MatchAbandonExitNotice" xml:space="preserve">
+    <value>Closing the game leaves the match. If you confirm, the game closes.</value>
+  </data>
   <data name="MatchAbandonConfirmDuelFormat" xml:space="preserve">
     <value>It counts as a loss and {0} wins the match. Your clock keeps running while you decide.</value>
   </data>

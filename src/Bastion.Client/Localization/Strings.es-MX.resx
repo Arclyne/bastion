@@ -678,6 +678,9 @@
   <data name="MatchAbandonConfirmTitle" xml:space="preserve">
     <value>¿Abandonar la partida?</value>
   </data>
+  <data name="MatchAbandonExitNotice" xml:space="preserve">
+    <value>Cerrar el juego abandona la partida. Si confirmas, el juego se cierra.</value>
+  </data>
   <data name="MatchAbandonConfirmDuelFormat" xml:space="preserve">
     <value>Cuenta como derrota y {0} gana la partida. Tu reloj sigue corriendo mientras decides.</value>
   </data>

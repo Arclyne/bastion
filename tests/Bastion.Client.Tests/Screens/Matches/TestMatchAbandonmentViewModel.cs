@@ -7,6 +7,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
@@ -28,10 +29,13 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const int EloGain = 5;
     private const byte SecondOfFourPlacement = 2;
     private const int NoPlayersLeft = 0;
+    private const int OneGameExitRequest = 1;
+    private const int NoGameExitRequests = 0;
 
     private readonly FakeMatchClient _matchClient = new();
     private readonly MatchAbandonmentViewModel _viewModel;
     private int _returnToMenuRequestCount;
+    private int _gameExitRequestCount;
 
     public TestMatchAbandonmentViewModel()
     {
@@ -288,6 +292,126 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
+    public async Task OpenExitConfirmation_InProgress_OpensDialog()
+    {
+        await _viewModel.OpenExitConfirmation();
+
+        Assert.True(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task OpenExitConfirmation_InProgress_ShowsClosingGameNotice()
+    {
+        await _viewModel.OpenExitConfirmation();
+
+        Assert.True(_viewModel.IsClosingGame);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_AbandonButton_HidesClosingGameNotice()
+    {
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsClosingGame);
+    }
+
+    [Fact]
+    public async Task CancelConfirmation_ExitConfirmation_HidesClosingGameNotice()
+    {
+        await _viewModel.OpenExitConfirmation();
+
+        _viewModel.CancelConfirmation();
+
+        Assert.False(_viewModel.IsClosingGame);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ExitConfirmation_AbandonsJoinedMatch()
+    {
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(JoinedMatchSampleFactory.MatchId, _matchClient.LastAbandonedMatchId);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ExitConfirmation_RequestsGameExit()
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(OneGameExitRequest, _gameExitRequestCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ButtonConfirmation_DoesNotRequestGameExit()
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        await _viewModel.OpenConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(NoGameExitRequests, _gameExitRequestCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_GameClosedWhileConfirming_RequestsGameExit()
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        await _viewModel.OpenConfirmation();
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(OneGameExitRequest, _gameExitRequestCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ReturnedToMatchBeforeConfirming_DoesNotRequestGameExit()
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        await _viewModel.OpenExitConfirmation();
+        _viewModel.CancelConfirmation();
+        await _viewModel.OpenConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(NoGameExitRequests, _gameExitRequestCount);
+    }
+
+    [Theory]
+    [InlineData(typeof(MatchNotJoinedException))]
+    [InlineData(typeof(InvalidSessionException))]
+    [InlineData(typeof(ServerUnreachableException))]
+    [InlineData(typeof(ConnectionLostException))]
+    [InlineData(typeof(ServerErrorException))]
+    public async Task ConfirmAbandonment_ExitConfirmationAbandonFails_StillRequestsGameExit(Type failureType)
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        _matchClient.AbandonFailure = CreateAbandonFailure(failureType);
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(OneGameExitRequest, _gameExitRequestCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ExitConfirmationMatchAlreadyOver_DoesNotReturnToMenu()
+    {
+        _viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchClient.AbandonFailure = new MatchNotJoinedException();
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(NoReturnRequests, _returnToMenuRequestCount);
+    }
+
+    [Fact]
     public void ParticipationEnded_OtherMatch_IgnoresNotice()
     {
         ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
@@ -417,5 +541,21 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private void HandleReturnToMenuRequested(object? sender, EventArgs e)
     {
         _returnToMenuRequestCount++;
+    }
+
+    private void HandleGameExitRequested(object? sender, EventArgs e)
+    {
+        _gameExitRequestCount++;
+    }
+
+    private static Exception CreateAbandonFailure(Type failureType)
+    {
+        object? failure = Activator.CreateInstance(failureType);
+        if (failure is not Exception abandonFailure)
+        {
+            throw new ArgumentOutOfRangeException(nameof(failureType));
+        }
+
+        return abandonFailure;
     }
 }

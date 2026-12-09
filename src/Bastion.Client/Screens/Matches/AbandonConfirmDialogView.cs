@@ -31,6 +31,7 @@ public sealed class AbandonConfirmDialogView : DialogCard
         Label titleLabel = ViewFactory.CreateLabel(
             nameof(Strings.MatchAbandonConfirmTitle),
             TextStyleCatalog.DialogTitle);
+        Label exitNoticeLabel = CreateExitNotice();
         Label consequenceLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(MatchAbandonmentViewModel.ConsequenceText),
             TextStyleCatalog.DialogMessage,
@@ -45,12 +46,23 @@ public sealed class AbandonConfirmDialogView : DialogCard
         Button backButton = CreateWideButton(nameof(Strings.MatchAbandonBackButton), HandleBackClick);
         Button confirmButton = CreateConfirmButton();
         Content.AddChild(titleLabel);
+        Content.AddChild(exitNoticeLabel);
         Content.AddChild(consequenceLabel);
         Content.AddChild(waitingNoticePanel);
         Content.AddChild(lossNoticePanel);
         Content.AddChild(informationNoticePanel);
         Content.AddChild(backButton);
         Content.AddChild(confirmButton);
+    }
+
+    private static Label CreateExitNotice()
+    {
+        Label exitNoticeLabel = ViewFactory.CreateToggledLabel(
+            nameof(Strings.MatchAbandonExitNotice),
+            nameof(MatchAbandonmentViewModel.IsClosingGame),
+            TextStyleCatalog.NoticeMessage);
+        ViewFactory.SetFixedWidth(exitNoticeLabel, DialogMetrics.ContentWidth);
+        return exitNoticeLabel;
     }
 
     private static Panel CreateNotice(string visibilityProperty, Color fillColor)

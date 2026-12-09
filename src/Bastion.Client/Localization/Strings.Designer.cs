@@ -2266,6 +2266,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Closing the game leaves the match. If you confirm, the game closes..
+        /// </summary>
+        internal static string MatchAbandonExitNotice {
+            get {
+                return ResourceManager.GetString("MatchAbandonExitNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to It counts as a loss and {0} wins the match. Your clock keeps running while you decide..
         /// </summary>
         internal static string MatchAbandonConfirmDuelFormat {
