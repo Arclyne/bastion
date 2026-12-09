@@ -1020,8 +1020,8 @@
   <data name="RoomJoinKicked" xml:space="preserve">
     <value>The host kicked you out of that room. You cannot join it again.</value>
   </data>
-  <data name="RoomJoinTooManyFormat" xml:space="preserve">
-    <value>You tried too many codes. Wait {0} to try again.</value>
+  <data name="RoomJoinTooMany" xml:space="preserve">
+    <value>You tried too many codes. Wait a little while and try again.</value>
   </data>
   <data name="RoomBusySearching" xml:space="preserve">
     <value>You are searching for a match. Cancel the search first.</value>
@@ -1080,11 +1080,11 @@
   <data name="TwoFactorBackToLoginButton" xml:space="preserve">
     <value>Back to log in</value>
   </data>
-  <data name="TwoFactorWrongCodeFormat" xml:space="preserve">
-    <value>That code is not right. Attempts left: {0}.</value>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>That code isn't right. Check it in your app.</value>
   </data>
-  <data name="TwoFactorCodeAlreadyUsedFormat" xml:space="preserve">
-    <value>That code was already used. Wait for the next one. Attempts left: {0}.</value>
+  <data name="TwoFactorCodeAlreadyUsed" xml:space="preserve">
+    <value>That code was already used. Wait for your app to show a new one.</value>
   </data>
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>You used up the attempts. Start again.</value>
@@ -1231,7 +1231,7 @@
     <value>That username is taken. Pick a suggestion or try another.</value>
   </data>
   <data name="RegistrationTermsOutdated" xml:space="preserve">
-    <value>The rules changed to version {0}. Update the game to read and accept them.</value>
+    <value>The game rules changed. Update the game to read and accept them.</value>
   </data>
   <data name="RegistrationServerErrorTitle" xml:space="preserve">
     <value>Something went wrong</value>
@@ -1366,7 +1366,7 @@
     <value>Play as guest</value>
   </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
-    <value>Too many guest entries from this network. Try again in {0} minutes.</value>
+    <value>You can't play as a guest right now. Please try again later.</value>
   </data>
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Guest</value>
@@ -1419,8 +1419,8 @@
   <data name="VerificationSentFormat" xml:space="preserve">
     <value>Enter the 6-digit code we sent to {0}.</value>
   </data>
-  <data name="VerificationNotSentFormat" xml:space="preserve">
-    <value>Your account was created, but we couldn't send the code to {0}. Ask for another one.</value>
+  <data name="VerificationNotSent" xml:space="preserve">
+    <value>We couldn't send you the code. Ask for another one.</value>
   </data>
   <data name="VerificationCodeLabel" xml:space="preserve">
     <value>Code</value>
@@ -1974,8 +1974,8 @@
   <data name="ReportThrottledTitle" xml:space="preserve">
     <value>Wait a little</value>
   </data>
-  <data name="ReportThrottledMessageFormat" xml:space="preserve">
-    <value>You sent many reports in a row. You can report again in {0} min.</value>
+  <data name="ReportThrottledMessage" xml:space="preserve">
+    <value>You sent a lot of reports in a row. Wait a little while before you send another one.</value>
   </data>
   <data name="ReportFailedTitle" xml:space="preserve">
     <value>Could not send</value>

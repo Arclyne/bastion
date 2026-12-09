@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Rooms;
 
@@ -28,11 +27,5 @@ public static class RoomRejectionText
     {
         bool isKnownRejection = _textsByRejection.TryGetValue(rejection, out Func<string>? readText);
         return isKnownRejection && readText is not null ? readText() : Strings.RoomRequestFailed;
-    }
-
-    public static string DescribeRetryDelay(TimeSpan retryDelay)
-    {
-        string waitText = retryDelay.ToString(@"m\:ss", CultureInfo.CurrentCulture);
-        return string.Format(CultureInfo.CurrentCulture, Strings.RoomJoinTooManyFormat, waitText);
     }
 }

@@ -3292,11 +3292,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You tried too many codes. Wait {0} to try again..
+        ///   Looks up a localized string similar to You tried too many codes. Wait a little while and try again..
         /// </summary>
-        internal static string RoomJoinTooManyFormat {
+        internal static string RoomJoinTooMany {
             get {
-                return ResourceManager.GetString("RoomJoinTooManyFormat", resourceCulture);
+                return ResourceManager.GetString("RoomJoinTooMany", resourceCulture);
             }
         }
         
@@ -3472,20 +3472,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That code is not right. Attempts left: {0}..
+        ///   Looks up a localized string similar to That code isn't right. Check it in your app..
         /// </summary>
-        internal static string TwoFactorWrongCodeFormat {
+        internal static string TwoFactorWrongCode {
             get {
-                return ResourceManager.GetString("TwoFactorWrongCodeFormat", resourceCulture);
+                return ResourceManager.GetString("TwoFactorWrongCode", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That code was already used. Wait for the next one. Attempts left: {0}..
+        ///   Looks up a localized string similar to That code was already used. Wait for your app to show a new one..
         /// </summary>
-        internal static string TwoFactorCodeAlreadyUsedFormat {
+        internal static string TwoFactorCodeAlreadyUsed {
             get {
-                return ResourceManager.GetString("TwoFactorCodeAlreadyUsedFormat", resourceCulture);
+                return ResourceManager.GetString("TwoFactorCodeAlreadyUsed", resourceCulture);
             }
         }
         
@@ -4077,9 +4077,9 @@ namespace Bastion.Client.Localization {
             }
         }
 
-        internal static string VerificationNotSentFormat {
+        internal static string VerificationNotSent {
             get {
-                return ResourceManager.GetString("VerificationNotSentFormat", resourceCulture);
+                return ResourceManager.GetString("VerificationNotSent", resourceCulture);
             }
         }
 
@@ -5602,11 +5602,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You sent many reports in a row. You can report again in {0} min..
+        ///   Looks up a localized string similar to You sent a lot of reports in a row. Wait a little while before you send another one..
         /// </summary>
-        internal static string ReportThrottledMessageFormat {
+        internal static string ReportThrottledMessage {
             get {
-                return ResourceManager.GetString("ReportThrottledMessageFormat", resourceCulture);
+                return ResourceManager.GetString("ReportThrottledMessage", resourceCulture);
             }
         }
         

@@ -251,19 +251,15 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
-    public async Task ConfirmGuestEntry_EntryLimitReached_ShowsTheMinutesToWait()
+    public async Task ConfirmGuestEntry_EntryLimitReached_SaysToTryLater()
     {
         var cause = new InvalidOperationException();
         _accounts.GuestEntryFailure = new GuestEntryRejectedException(GuestRetryAfterMinutes, cause);
-        string expectedMessage = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.LoginGuestEntryLimit,
-            GuestRetryAfterMinutes);
         _viewModel.AskToEnterAsGuest();
 
         await _viewModel.ConfirmGuestEntry();
 
-        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+        Assert.Equal(Strings.LoginGuestEntryLimit, _viewModel.NoticeMessage);
     }
 
     [Fact]

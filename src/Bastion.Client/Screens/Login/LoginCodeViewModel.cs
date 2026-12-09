@@ -190,7 +190,7 @@ public sealed class LoginCodeViewModel : ViewModel
         catch (LoginCodeRejectedException ex)
         {
             _logger.Warn($"The server turned down the authenticator code. Rejection={ex.Rejection}", ex);
-            ShowRejection(ex.Rejection, ex.RemainingAttempts);
+            ShowRejection(ex.Rejection);
         }
         catch (InvalidVerificationException ex)
         {
@@ -237,15 +237,15 @@ public sealed class LoginCodeViewModel : ViewModel
         _navigator.ShowMainMenu(session);
     }
 
-    private void ShowRejection(LoginCodeRejection rejection, int remainingAttempts)
+    private void ShowRejection(LoginCodeRejection rejection)
     {
         switch (rejection)
         {
             case LoginCodeRejection.WrongCode:
-                ShowRejectedCode(Strings.TwoFactorWrongCodeFormat, remainingAttempts);
+                ShowRejectedCode(Strings.TwoFactorWrongCode);
                 break;
             case LoginCodeRejection.CodeAlreadyUsed:
-                ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsedFormat, remainingAttempts);
+                ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case LoginCodeRejection.AttemptsExhausted:
                 EndVerification(Strings.TwoFactorAttemptsExhausted);
@@ -255,10 +255,9 @@ public sealed class LoginCodeViewModel : ViewModel
         }
     }
 
-    private void ShowRejectedCode(string messageFormat, int remainingAttempts)
+    private void ShowRejectedCode(string message)
     {
         AuthenticatorCode = string.Empty;
-        string message = FormatWithCurrentCulture(messageFormat, remainingAttempts);
         ShowNotice(NoticeTone.Warning, message);
     }
 

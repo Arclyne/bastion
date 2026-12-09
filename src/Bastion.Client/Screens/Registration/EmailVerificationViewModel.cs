@@ -185,8 +185,13 @@ public sealed class EmailVerificationViewModel : ViewModel
 
     private static string ComposeIntroMessage(PendingAccount pendingAccount)
     {
+        if (pendingAccount.VerificationCodeDelivery == VerificationCodeDelivery.NotSent)
+        {
+            return Strings.VerificationNotSent;
+        }
+
         string shownIdentifier = MaskIdentifier(pendingAccount.Identifier);
-        string introFormat = ChooseIntroFormat(pendingAccount);
+        string introFormat = ChooseIntroFormat(pendingAccount.Identifier);
         return string.Format(CultureInfo.CurrentCulture, introFormat, shownIdentifier);
     }
 
@@ -205,14 +210,10 @@ public sealed class EmailVerificationViewModel : ViewModel
         return shownIdentifier;
     }
 
-    private static string ChooseIntroFormat(PendingAccount pendingAccount)
+    private static string ChooseIntroFormat(string identifier)
     {
         string introFormat = Strings.VerificationSentToNicknameFormat;
-        if (pendingAccount.VerificationCodeDelivery == VerificationCodeDelivery.NotSent)
-        {
-            introFormat = Strings.VerificationNotSentFormat;
-        }
-        else if (HasEmailSeparator(pendingAccount.Identifier))
+        if (HasEmailSeparator(identifier))
         {
             introFormat = Strings.VerificationSentFormat;
         }

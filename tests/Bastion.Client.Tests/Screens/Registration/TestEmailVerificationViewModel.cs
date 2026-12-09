@@ -14,7 +14,6 @@ namespace Bastion.Client.Tests.Screens.Registration;
 public sealed class TestEmailVerificationViewModel
 {
     private const string PendingEmail = "marta@example.com";
-    private const string HiddenPendingEmail = "ma***@example.com";
     private const string PendingNickname = "marta_muros";
     private const string SixDigitCode = "482913";
     private const string PaddedCode = " 482913 ";
@@ -64,11 +63,10 @@ public sealed class TestEmailVerificationViewModel
     public void Constructor_CodeNotSent_IntroAsksForAnotherCode()
     {
         var pendingAccount = new PendingAccount(PendingEmail, VerificationCodeDelivery.NotSent);
-        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationNotSentFormat, HiddenPendingEmail);
 
         var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
 
-        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+        Assert.Equal(Strings.VerificationNotSent, viewModel.IntroMessage);
     }
 
     [Theory]
