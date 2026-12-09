@@ -175,12 +175,22 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         string nickname = FindNickname(departingTurnOrder);
         var departure = new PlayerLeftEventArgs(nickname, endReason);
         _departures.Add(departure);
-        string departureFormat = endReason == EndedMatchReason.Goal
-            ? Strings.MatchPlayerReachedGoalFormat
-            : Strings.MatchPlayerLeftFormat;
+        string departureFormat = FindDepartureFormat(endReason);
         string playerName = PlayerNameText.Show(nickname);
         PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
         OnPlayerLeft(departure);
+    }
+
+    private static string FindDepartureFormat(EndedMatchReason endReason)
+    {
+        return endReason switch
+        {
+            EndedMatchReason.Goal => Strings.MatchPlayerReachedGoalFormat,
+            EndedMatchReason.Disconnection => Strings.MatchPlayerLostConnectionFormat,
+            EndedMatchReason.Timeout or EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchPlayerLeftFormat,
+            EndedMatchReason.Draw => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "A draw ends the whole match, so no single player leaves by it."),
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason."),
+        };
     }
 
     private string FindNickname(byte turnOrder)

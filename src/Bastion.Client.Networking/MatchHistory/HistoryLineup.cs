@@ -7,18 +7,15 @@ namespace Bastion.Client.Networking.MatchHistory;
 
 public sealed record HistoryLineup
 {
-    public HistoryLineup(RankingGameMode gameMode, bool isRanked, IReadOnlyList<PlayerTag> rivals)
+    public HistoryLineup(RankingGameMode gameMode, IReadOnlyList<PlayerTag> rivals)
     {
         ArgumentNullException.ThrowIfNull(rivals);
 
         GameMode = gameMode;
-        IsRanked = isRanked;
         Rivals = rivals;
     }
 
     public RankingGameMode GameMode { get; }
-
-    public bool IsRanked { get; }
 
     public IReadOnlyList<PlayerTag> Rivals { get; }
 }

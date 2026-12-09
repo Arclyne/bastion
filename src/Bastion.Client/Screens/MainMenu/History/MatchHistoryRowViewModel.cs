@@ -14,11 +14,11 @@ public sealed class MatchHistoryRowViewModel
         ResultText = HistoryText.DescribeResult(match.Outcome);
         RivalsText = HistoryText.DescribeRivals(match.Lineup.Rivals);
         DetailText = HistoryText.DescribeDetail(match);
-        EloText = HistoryText.DescribeElo(match);
+        EloText = HistoryText.DescribeElo(match.Outcome);
         IsWon = match.Outcome.Result == HistoryResult.Won;
         IsLost = match.Outcome.Result == HistoryResult.Lost;
-        IsEloGained = match.Lineup.IsRanked && match.Outcome.EloChange > NoChange;
-        IsEloLost = match.Lineup.IsRanked && match.Outcome.EloChange < NoChange;
+        IsEloGained = match.Outcome.HasEloChange && match.Outcome.EloChange > NoChange;
+        IsEloLost = match.Outcome.HasEloChange && match.Outcome.EloChange < NoChange;
     }
 
     public string ResultText { get; }

@@ -2,4 +2,13 @@ using Bastion.Client.Networking.Matches;
 
 namespace Bastion.Client.Networking.MatchHistory;
 
-public sealed record HistoryOutcome(HistoryResult Result, EndedMatchReason EndReason, short EloChange);
+public sealed record HistoryOutcome
+{
+    public required HistoryResult Result { get; init; }
+
+    public required EndedMatchReason EndReason { get; init; }
+
+    public required bool HasEloChange { get; init; }
+
+    public required short EloChange { get; init; }
+}

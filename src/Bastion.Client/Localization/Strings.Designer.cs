@@ -2464,6 +2464,69 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Nobody had moved yet: draw..
+        /// </summary>
+        internal static string MatchEndNoMovesVerdict {
+            get {
+                return ResourceManager.GetString("MatchEndNoMovesVerdict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Both paths were the same length: draw..
+        /// </summary>
+        internal static string MatchEndEqualPathsVerdict {
+            get {
+                return ResourceManager.GetString("MatchEndEqualPathsVerdict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The player with the shorter path to the goal won..
+        /// </summary>
+        internal static string MatchEndShortestPathVerdict {
+            get {
+                return ResourceManager.GetString("MatchEndShortestPathVerdict", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Match decided by a disconnection: nobody's elo or statistics change..
+        /// </summary>
+        internal static string MatchEndDisconnectionNotice {
+            get {
+                return ResourceManager.GetString("MatchEndDisconnectionNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You left because of a disconnection: your elo and statistics do not change..
+        /// </summary>
+        internal static string MatchEndOwnDisconnectionNotice {
+            get {
+                return ResourceManager.GetString("MatchEndOwnDisconnectionNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} lost the connection and left the match..
+        /// </summary>
+        internal static string MatchPlayerLostConnectionFormat {
+            get {
+                return ResourceManager.GetString("MatchPlayerLostConnectionFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lost the connection.
+        /// </summary>
+        internal static string MatchHistoryEndDisconnection {
+            get {
+                return ResourceManager.GetString("MatchHistoryEndDisconnection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Waiting for them to come back. If they do not come back in time, you win the match..
         /// </summary>
         internal static string RivalAwayDetail {

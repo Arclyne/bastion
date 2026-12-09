@@ -327,6 +327,40 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
+    public void ParticipationEnded_RivalLostTheConnection_ShowsLostConnectionNotice()
+    {
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchPlayerLostConnectionFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+
+        RaiseRivalDeparture(EndedMatchReason.Disconnection);
+
+        Assert.Equal(expectedText, _viewModel.PlayerLeftText);
+    }
+
+    [Fact]
+    public void ParticipationEnded_RivalRanOutOfTime_ShowsPlayerLeftNotice()
+    {
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchPlayerLeftFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+
+        RaiseRivalDeparture(EndedMatchReason.Timeout);
+
+        Assert.Equal(expectedText, _viewModel.PlayerLeftText);
+    }
+
+    [Fact]
+    public void ParticipationEnded_RivalDepartureByDraw_ThrowsArgumentOutOfRangeException()
+    {
+        Action raiseDeparture = () => RaiseRivalDeparture(EndedMatchReason.Draw);
+
+        Assert.Throws<ArgumentOutOfRangeException>(raiseDeparture);
+    }
+
+    [Fact]
     public void ParticipationEnded_RivalLeft_RemembersDeparture()
     {
         string[] expectedNicknames = [JoinedMatchSampleFactory.RivalNickname];

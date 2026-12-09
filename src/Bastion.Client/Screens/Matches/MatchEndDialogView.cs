@@ -64,7 +64,7 @@ public sealed class MatchEndDialogView : Panel
         Label titleLabel = CreateBoundText(nameof(MatchEndViewModel.TitleText), TextStyleCatalog.MatchEndTitle);
         Label reasonLabel = CreateBoundText(nameof(MatchEndViewModel.ReasonText), TextStyleCatalog.MatchEndReason);
         Panel eloPanel = CreateEloPanel();
-        Label privateNoticeLabel = CreatePrivateNotice();
+        Label noticeLabel = CreateNotice();
         Label summaryLabel = CreateBoundText(nameof(MatchEndViewModel.SummaryText), TextStyleCatalog.MatchEndSummary);
         StackPanel buttonsStackPanel = CreateButtons();
         contentStackPanel.AddChild(kindLabel);
@@ -72,7 +72,7 @@ public sealed class MatchEndDialogView : Panel
         contentStackPanel.AddChild(reasonLabel);
         contentStackPanel.AddChild(_rowsStackPanel);
         contentStackPanel.AddChild(eloPanel);
-        contentStackPanel.AddChild(privateNoticeLabel);
+        contentStackPanel.AddChild(noticeLabel);
         contentStackPanel.AddChild(summaryLabel);
         contentStackPanel.AddChild(buttonsStackPanel);
         AddChild(contentStackPanel);
@@ -135,11 +135,11 @@ public sealed class MatchEndDialogView : Panel
         return eloPanel;
     }
 
-    private static Label CreatePrivateNotice()
+    private static Label CreateNotice()
     {
-        Label noticeLabel = ViewFactory.CreateToggledLabel(
-            nameof(Strings.MatchEndPrivateNotice),
-            nameof(MatchEndViewModel.HasPrivateNotice),
+        Label noticeLabel = ViewFactory.CreateBoundNotice(
+            nameof(MatchEndViewModel.NoticeText),
+            nameof(MatchEndViewModel.HasNotice),
             TextStyleCatalog.NoticeMessage);
         ViewFactory.SetFixedWidth(noticeLabel, ContentWidth);
         return noticeLabel;
