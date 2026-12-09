@@ -87,7 +87,7 @@ public static class ChannelLifecycle
 
     private static void LogAndAbort(ICommunicationObject channel, Exception cause)
     {
-        _logger.Warn($"The channel could not be closed and was aborted. Channel={channel.GetType().Name}", cause);
+        _logger.Warn("The channel could not be closed and was aborted.", cause);
         channel.Abort();
     }
 }

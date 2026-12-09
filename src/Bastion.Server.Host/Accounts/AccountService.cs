@@ -48,7 +48,7 @@ public sealed class AccountService : IAccountService
         AccessAttempt attempt = LoginTranslator.ToAttempt(credentials, connection, now);
         string password = credentials.Password ?? string.Empty;
         Func<PlayerSession> logIn = () => LogInInRequestScope(attempt, password);
-        return TranslateLoginFailures(nameof(LogIn), connection.IpAddress, logIn);
+        return TranslateLoginFailures(nameof(LogIn), logIn);
     }
 
     /// <inheritdoc/>
@@ -64,7 +64,7 @@ public sealed class AccountService : IAccountService
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
         Func<PlayerSession> completeLogIn = () => CompleteLogInInRequestScope(verificationAnswer, connection, now);
-        return TranslateLoginFailures(nameof(CompleteLogIn), connection.IpAddress, completeLogIn);
+        return TranslateLoginFailures(nameof(CompleteLogIn), completeLogIn);
     }
 
     /// <inheritdoc/>
@@ -79,7 +79,7 @@ public sealed class AccountService : IAccountService
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
         Action abandonLogIn = () => AbandonLogInInRequestScope(verificationToken, connection, now);
-        LogOneWayFailures(nameof(AbandonLogIn), connection.IpAddress, abandonLogIn);
+        LogOneWayFailures(nameof(AbandonLogIn), abandonLogIn);
     }
 
     /// <inheritdoc/>
@@ -94,7 +94,7 @@ public sealed class AccountService : IAccountService
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
         Func<PlayerSession> enterAsGuest = () => EnterAsGuestInRequestScope(connection, now);
-        return TranslateLoginFailures(nameof(EnterAsGuest), connection.IpAddress, enterAsGuest);
+        return TranslateLoginFailures(nameof(EnterAsGuest), enterAsGuest);
     }
 
     private PlayerSession LogInInRequestScope(AccessAttempt attempt, string password)
@@ -105,7 +105,7 @@ public sealed class AccountService : IAccountService
         return LoginTranslator.ToSession(player);
     }
 
-    private static PlayerSession TranslateLoginFailures(string operationName, string ipAddress, Func<PlayerSession> operation)
+    private static PlayerSession TranslateLoginFailures(string operationName, Func<PlayerSession> operation)
     {
         try
         {
@@ -137,27 +137,27 @@ public sealed class AccountService : IAccountService
         }
         catch (FriendCodeUnavailableException ex)
         {
-            _logger.Error($"No free friend code was found. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"No free friend code was found. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (DuplicateAccountFieldException ex)
         {
-            _logger.Error($"An account value is already taken. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"An account value is already taken. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (CryptographicException ex)
         {
-            _logger.Error($"The second-factor key could not be read. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (DbUpdateException ex)
         {
-            _logger.Error($"The login could not be saved. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"The login could not be saved. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (DbException ex)
         {
-            _logger.Error($"A database command failed. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"A database command failed. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
     }
@@ -177,7 +177,7 @@ public sealed class AccountService : IAccountService
         loginService.AbandonLogIn(verificationToken, connection, now);
     }
 
-    private static void LogOneWayFailures(string operationName, string ipAddress, Action operation)
+    private static void LogOneWayFailures(string operationName, Action operation)
     {
         try
         {
@@ -185,11 +185,11 @@ public sealed class AccountService : IAccountService
         }
         catch (DbUpdateException ex)
         {
-            _logger.Error($"The login abandonment could not be saved. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"The login abandonment could not be saved. Operation={operationName}", ex);
         }
         catch (DbException ex)
         {
-            _logger.Error($"A database command failed. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"A database command failed. Operation={operationName}", ex);
         }
     }
 
