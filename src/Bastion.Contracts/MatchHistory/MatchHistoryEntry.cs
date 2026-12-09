@@ -29,6 +29,9 @@ public sealed class MatchHistoryEntry
     public short EloChange { get; set; }
 
     [DataMember]
+    public bool HasEloChange { get; set; }
+
+    [DataMember]
     public DateTime StartedAt { get; set; }
 
     [DataMember]

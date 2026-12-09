@@ -11,6 +11,7 @@ using Bastion.Server.Host.Matches;
 using CoreWCF;
 using DomainMatchEndReason = Bastion.Domain.Matches.MatchEndReason;
 using DomainMatchType = Bastion.Domain.Matches.MatchType;
+using DomainParticipation = Bastion.Domain.Matches.Participation;
 
 namespace Bastion.Server.Host.MatchHistory;
 
@@ -101,30 +102,33 @@ public static class MatchHistoryTranslator
         }
 
         MatchHistoryRival[] rivals = ContractArray.ConvertAll(playedMatch.Rivals, ToMatchHistoryRival);
+        DomainParticipation ownParticipation = playedMatch.OwnParticipation;
+        DomainMatchEndReason ownEndReason = playedMatch.FindOwnEndReason();
         return new MatchHistoryEntry
         {
             GameMode = LeaderboardTranslator.ToLeaderboardGameMode(entry.GameModeCode),
             IsRanked = playedMatch.Match.MatchType == DomainMatchType.Ranked,
-            Result = MatchTranslator.ToContractResult(playedMatch.OwnParticipation.Result.Value),
-            Placement = playedMatch.OwnParticipation.Placement ?? MatchHistoryEntry.NoPlacement,
-            EndReason = MatchTranslator.ToContractEndReason(playedMatch.Match.EndReason.Value),
-            EloChange = CalculateEloChange(playedMatch),
+            Result = MatchTranslator.ToContractResult(ownParticipation.Result.Value),
+            Placement = ownParticipation.Placement ?? MatchHistoryEntry.NoPlacement,
+            EndReason = MatchTranslator.ToContractEndReason(ownEndReason),
+            EloChange = CalculateEloChange(ownParticipation),
+            HasEloChange = ownParticipation.HasEloChange(),
             StartedAt = playedMatch.Match.StartedAt,
             EndedAt = playedMatch.Match.EndedAt.Value,
             Rivals = rivals,
         };
     }
 
-    private static short CalculateEloChange(PlayedMatch playedMatch)
+    private static short CalculateEloChange(DomainParticipation ownParticipation)
     {
-        short? initialElo = playedMatch.OwnParticipation.InitialElo;
-        short? finalElo = playedMatch.OwnParticipation.FinalElo;
-        if (initialElo is null || finalElo is null)
+        if (!ownParticipation.HasEloChange())
         {
             return NoEloChange;
         }
 
-        int ratingDifference = finalElo.Value - initialElo.Value;
+        short initialElo = ownParticipation.InitialElo.GetValueOrDefault();
+        short finalElo = ownParticipation.FinalElo.GetValueOrDefault();
+        int ratingDifference = finalElo - initialElo;
         short eloChange = (short)ratingDifference;
         return eloChange;
     }

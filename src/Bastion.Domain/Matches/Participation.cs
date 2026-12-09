@@ -85,6 +85,11 @@ public class Participation
         return EndReason == MatchEndReason.Disconnection;
     }
 
+    public bool HasEloChange()
+    {
+        return InitialElo.HasValue && FinalElo.HasValue;
+    }
+
     public bool HasStayedAway(DateTime now)
     {
         if (IsConnected || HasEnded() || DisconnectedAt is null)
