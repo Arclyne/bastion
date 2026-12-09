@@ -8,7 +8,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Friends;
 
@@ -20,15 +19,21 @@ public sealed class FriendshipService : IFriendshipService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(FriendshipService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IFriendListService _friendListService;
+    private readonly IFriendRequestService _friendRequestService;
     private readonly TimeProvider _timeProvider;
 
-    public FriendshipService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public FriendshipService(
+        IFriendListService friendListService,
+        IFriendRequestService friendRequestService,
+        TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(friendListService);
+        ArgumentNullException.ThrowIfNull(friendRequestService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _friendListService = friendListService;
+        _friendRequestService = friendRequestService;
         _timeProvider = timeProvider;
     }
 
@@ -36,7 +41,7 @@ public sealed class FriendshipService : IFriendshipService
     public FriendList ListFriends(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<FriendList> listFriends = () => ListFriendsInRequestScope(token);
+        Func<FriendList> listFriends = () => ListFriendsThroughApplication(token);
         return TranslateFriendshipFailures(nameof(ListFriends), listFriends);
     }
 
@@ -45,7 +50,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string searchText = text ?? string.Empty;
-        Func<PlayerSearchEntry[]> searchPlayers = () => SearchPlayersInRequestScope(token, searchText);
+        Func<PlayerSearchEntry[]> searchPlayers = () => SearchPlayersThroughApplication(token, searchText);
         return TranslateFriendshipFailures(nameof(SearchPlayers), searchPlayers);
     }
 
@@ -54,7 +59,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string recipientCode = RequireFriendCode(friendCode, FriendshipRejection.PlayerNotFound);
-        Func<FriendRequestResult> sendFriendRequest = () => SendFriendRequestInRequestScope(token, recipientCode);
+        Func<FriendRequestResult> sendFriendRequest = () => SendFriendRequestThroughApplication(token, recipientCode);
         return TranslateFriendshipFailures(nameof(SendFriendRequest), sendFriendRequest);
     }
 
@@ -62,7 +67,7 @@ public sealed class FriendshipService : IFriendshipService
     public FriendRequestList ListFriendRequests(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<FriendRequestList> listFriendRequests = () => ListFriendRequestsInRequestScope(token);
+        Func<FriendRequestList> listFriendRequests = () => ListFriendRequestsThroughApplication(token);
         return TranslateFriendshipFailures(nameof(ListFriendRequests), listFriendRequests);
     }
 
@@ -71,7 +76,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string requesterCode = RequireFriendCode(requesterFriendCode, FriendshipRejection.RequestNotFound);
-        Action acceptFriendRequest = () => AcceptFriendRequestInRequestScope(token, requesterCode);
+        Action acceptFriendRequest = () => _friendRequestService.AcceptFriendRequest(token, requesterCode, GetUtcNow());
         TranslateFriendshipFailures(nameof(AcceptFriendRequest), acceptFriendRequest);
     }
 
@@ -80,7 +85,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string requesterCode = RequireFriendCode(requesterFriendCode, FriendshipRejection.RequestNotFound);
-        Action rejectFriendRequest = () => RejectFriendRequestInRequestScope(token, requesterCode);
+        Action rejectFriendRequest = () => _friendRequestService.RejectFriendRequest(token, requesterCode, GetUtcNow());
         TranslateFriendshipFailures(nameof(RejectFriendRequest), rejectFriendRequest);
     }
 
@@ -89,7 +94,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string recipientCode = RequireFriendCode(recipientFriendCode, FriendshipRejection.RequestNotFound);
-        Action cancelFriendRequest = () => CancelFriendRequestInRequestScope(token, recipientCode);
+        Action cancelFriendRequest = () => _friendRequestService.CancelFriendRequest(token, recipientCode, GetUtcNow());
         TranslateFriendshipFailures(nameof(CancelFriendRequest), cancelFriendRequest);
     }
 
@@ -98,23 +103,19 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string removedFriendCode = RequireFriendCode(friendCode, FriendshipRejection.NotFriends);
-        Action removeFriend = () => RemoveFriendInRequestScope(token, removedFriendCode);
+        Action removeFriend = () => _friendListService.RemoveFriend(token, removedFriendCode, GetUtcNow());
         TranslateFriendshipFailures(nameof(RemoveFriend), removeFriend);
     }
 
-    private FriendList ListFriendsInRequestScope(string token)
+    private FriendList ListFriendsThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendListService friendList = scope.ServiceProvider.GetRequiredService<IFriendListService>();
-        FriendRoster roster = friendList.ListFriends(token, GetUtcNow());
+        FriendRoster roster = _friendListService.ListFriends(token, GetUtcNow());
         return FriendshipTranslator.ToFriendList(roster);
     }
 
-    private PlayerSearchEntry[] SearchPlayersInRequestScope(string token, string searchText)
+    private PlayerSearchEntry[] SearchPlayersThroughApplication(string token, string searchText)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        IReadOnlyList<PlayerSearchResult> results = friendRequests.SearchPlayers(token, searchText, GetUtcNow());
+        IReadOnlyList<PlayerSearchResult> results = _friendRequestService.SearchPlayers(token, searchText, GetUtcNow());
         return FriendshipTranslator.ToSearchEntries(results);
     }
 
@@ -129,48 +130,16 @@ public sealed class FriendshipService : IFriendshipService
         return friendCode;
     }
 
-    private FriendRequestResult SendFriendRequestInRequestScope(string token, string recipientCode)
+    private FriendRequestResult SendFriendRequestThroughApplication(string token, string recipientCode)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        FriendRequestOutcome outcome = friendRequests.SendFriendRequest(token, recipientCode, GetUtcNow());
+        FriendRequestOutcome outcome = _friendRequestService.SendFriendRequest(token, recipientCode, GetUtcNow());
         return FriendshipTranslator.ToFriendRequestResult(outcome);
     }
 
-    private FriendRequestList ListFriendRequestsInRequestScope(string token)
+    private FriendRequestList ListFriendRequestsThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        FriendRequestBoard board = friendRequests.ListFriendRequests(token, GetUtcNow());
+        FriendRequestBoard board = _friendRequestService.ListFriendRequests(token, GetUtcNow());
         return FriendshipTranslator.ToFriendRequestList(board);
-    }
-
-    private void AcceptFriendRequestInRequestScope(string token, string requesterCode)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        friendRequests.AcceptFriendRequest(token, requesterCode, GetUtcNow());
-    }
-
-    private void RejectFriendRequestInRequestScope(string token, string requesterCode)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        friendRequests.RejectFriendRequest(token, requesterCode, GetUtcNow());
-    }
-
-    private void CancelFriendRequestInRequestScope(string token, string recipientCode)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendRequestService friendRequests = scope.ServiceProvider.GetRequiredService<IFriendRequestService>();
-        friendRequests.CancelFriendRequest(token, recipientCode, GetUtcNow());
-    }
-
-    private void RemoveFriendInRequestScope(string token, string removedFriendCode)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendListService friendList = scope.ServiceProvider.GetRequiredService<IFriendListService>();
-        friendList.RemoveFriend(token, removedFriendCode, GetUtcNow());
     }
 
     private static TResult TranslateFriendshipFailures<TResult>(string operationName, Func<TResult> operation)

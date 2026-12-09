@@ -12,7 +12,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using DomainAbandonmentPreview = Bastion.Domain.Matches.AbandonmentPreview;
 using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;
@@ -28,17 +27,32 @@ public sealed class MatchService : IMatchService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IMatchAbandonmentService _matchAbandonmentService;
+    private readonly IMatchMoveService _matchMoveService;
+    private readonly IMatchConnectionService _matchConnectionService;
+    private readonly IMatchDrawService _matchDrawService;
     private readonly TimeProvider _timeProvider;
     private readonly IMatchGate _matchGate;
 
-    public MatchService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider, IMatchGate matchGate)
+    public MatchService(
+        IMatchAbandonmentService matchAbandonmentService,
+        IMatchMoveService matchMoveService,
+        IMatchConnectionService matchConnectionService,
+        IMatchDrawService matchDrawService,
+        TimeProvider timeProvider,
+        IMatchGate matchGate)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(matchAbandonmentService);
+        ArgumentNullException.ThrowIfNull(matchMoveService);
+        ArgumentNullException.ThrowIfNull(matchConnectionService);
+        ArgumentNullException.ThrowIfNull(matchDrawService);
         ArgumentNullException.ThrowIfNull(timeProvider);
         ArgumentNullException.ThrowIfNull(matchGate);
 
-        _scopeFactory = scopeFactory;
+        _matchAbandonmentService = matchAbandonmentService;
+        _matchMoveService = matchMoveService;
+        _matchConnectionService = matchConnectionService;
+        _matchDrawService = matchDrawService;
         _timeProvider = timeProvider;
         _matchGate = matchGate;
     }
@@ -47,7 +61,7 @@ public sealed class MatchService : IMatchService
     public void AbandonMatch(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action abandonMatch = () => AbandonMatchInRequestScope(token, matchId);
+        Action abandonMatch = () => _matchAbandonmentService.AbandonMatch(token, matchId, GetUtcNow());
         TranslateMatchFailures(nameof(AbandonMatch), matchId, abandonMatch);
     }
 
@@ -55,7 +69,7 @@ public sealed class MatchService : IMatchService
     public AbandonmentPreview PreviewAbandonment(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<AbandonmentPreview> previewAbandonment = () => PreviewAbandonmentInRequestScope(token, matchId);
+        Func<AbandonmentPreview> previewAbandonment = () => PreviewAbandonmentThroughApplication(token, matchId);
         return TranslateMatchFailures(nameof(PreviewAbandonment), matchId, previewAbandonment);
     }
 
@@ -71,7 +85,7 @@ public sealed class MatchService : IMatchService
         }
 
         var chosenMove = MatchTranslator.ToChosenPawnMove(pawnMove);
-        Action movePawn = () => MovePawnInRequestScope(token, chosenMove);
+        Action movePawn = () => _matchMoveService.MovePawn(token, chosenMove, GetUtcNow());
         TranslateMatchFailures(nameof(MovePawn), pawnMove.MatchId, movePawn);
     }
 
@@ -86,7 +100,7 @@ public sealed class MatchService : IMatchService
         }
 
         var chosenWall = MatchTranslator.ToChosenWall(wall);
-        Action placeWall = () => PlaceWallInRequestScope(token, chosenWall);
+        Action placeWall = () => _matchMoveService.PlaceWall(token, chosenWall, GetUtcNow());
         TranslateMatchFailures(nameof(PlaceWall), wall.MatchId, placeWall);
     }
 
@@ -94,7 +108,7 @@ public sealed class MatchService : IMatchService
     public OngoingMatch FindOngoingMatch(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<OngoingMatch> findOngoingMatch = () => FindOngoingMatchInRequestScope(token);
+        Func<OngoingMatch> findOngoingMatch = () => FindOngoingMatchThroughApplication(token);
         return TranslateFailures(nameof(FindOngoingMatch), NoMatchId, findOngoingMatch);
     }
 
@@ -102,7 +116,7 @@ public sealed class MatchService : IMatchService
     public ContractMatchSnapshot RejoinMatch(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ContractMatchSnapshot> rejoinMatch = () => RejoinMatchInRequestScope(token, matchId);
+        Func<ContractMatchSnapshot> rejoinMatch = () => RejoinMatchThroughApplication(token, matchId);
         return TranslateMatchFailures(nameof(RejoinMatch), matchId, rejoinMatch);
     }
 
@@ -110,7 +124,7 @@ public sealed class MatchService : IMatchService
     public void OfferDraw(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action offerDraw = () => OfferDrawInRequestScope(token, matchId);
+        Action offerDraw = () => _matchDrawService.OfferDraw(token, matchId, GetUtcNow());
         TranslateMatchFailures(nameof(OfferDraw), matchId, offerDraw);
     }
 
@@ -119,46 +133,19 @@ public sealed class MatchService : IMatchService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         var response = new DrawResponse(matchId, isAccepted);
-        Action respondToDraw = () => RespondToDrawInRequestScope(token, response);
+        Action respondToDraw = () => _matchDrawService.RespondToDraw(token, response, GetUtcNow());
         TranslateMatchFailures(nameof(RespondToDraw), matchId, respondToDraw);
     }
 
-    private void AbandonMatchInRequestScope(string token, int matchId)
+    private AbandonmentPreview PreviewAbandonmentThroughApplication(string token, int matchId)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchAbandonmentService abandonmentService =
-            scope.ServiceProvider.GetRequiredService<IMatchAbandonmentService>();
-        abandonmentService.AbandonMatch(token, matchId, GetUtcNow());
-    }
-
-    private AbandonmentPreview PreviewAbandonmentInRequestScope(string token, int matchId)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchAbandonmentService abandonmentService =
-            scope.ServiceProvider.GetRequiredService<IMatchAbandonmentService>();
-        DomainAbandonmentPreview preview = abandonmentService.PreviewAbandonment(token, matchId, GetUtcNow());
+        DomainAbandonmentPreview preview = _matchAbandonmentService.PreviewAbandonment(token, matchId, GetUtcNow());
         return MatchTranslator.ToContractPreview(preview);
     }
 
-    private void MovePawnInRequestScope(string token, ChosenPawnMove chosenMove)
+    private OngoingMatch FindOngoingMatchThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchMoveService matchMoveService = scope.ServiceProvider.GetRequiredService<IMatchMoveService>();
-        matchMoveService.MovePawn(token, chosenMove, GetUtcNow());
-    }
-
-    private void PlaceWallInRequestScope(string token, ChosenWall chosenWall)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchMoveService matchMoveService = scope.ServiceProvider.GetRequiredService<IMatchMoveService>();
-        matchMoveService.PlaceWall(token, chosenWall, GetUtcNow());
-    }
-
-    private OngoingMatch FindOngoingMatchInRequestScope(string token)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchConnectionService connectionService = scope.ServiceProvider.GetRequiredService<IMatchConnectionService>();
-        Lookup<DomainMatchSnapshot> foundSnapshot = connectionService.FindOngoingMatch(token, GetUtcNow());
+        Lookup<DomainMatchSnapshot> foundSnapshot = _matchConnectionService.FindOngoingMatch(token, GetUtcNow());
         return MatchSnapshotTranslator.ToOngoingMatch(foundSnapshot);
     }
 
@@ -215,11 +202,9 @@ public sealed class MatchService : IMatchService
         }
     }
 
-    private ContractMatchSnapshot RejoinMatchInRequestScope(string token, int matchId)
+    private ContractMatchSnapshot RejoinMatchThroughApplication(string token, int matchId)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchConnectionService connectionService = scope.ServiceProvider.GetRequiredService<IMatchConnectionService>();
-        DomainMatchSnapshot snapshot = connectionService.RejoinMatch(token, matchId, GetUtcNow());
+        DomainMatchSnapshot snapshot = _matchConnectionService.RejoinMatch(token, matchId, GetUtcNow());
         return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
     }
 
@@ -227,20 +212,6 @@ public sealed class MatchService : IMatchService
     {
         Func<TResult> gatedOperation = () => _matchGate.Run(matchId, operation);
         return TranslateFailures(operationName, matchId, gatedOperation);
-    }
-
-    private void OfferDrawInRequestScope(string token, int matchId)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchDrawService drawService = scope.ServiceProvider.GetRequiredService<IMatchDrawService>();
-        drawService.OfferDraw(token, matchId, GetUtcNow());
-    }
-
-    private void RespondToDrawInRequestScope(string token, DrawResponse response)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchDrawService drawService = scope.ServiceProvider.GetRequiredService<IMatchDrawService>();
-        drawService.RespondToDraw(token, response, GetUtcNow());
     }
 
     private void TranslateMatchFailures(string operationName, int matchId, Action operation)

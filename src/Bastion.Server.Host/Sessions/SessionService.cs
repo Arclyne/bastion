@@ -5,7 +5,6 @@ using Bastion.Contracts.Sessions;
 using Bastion.Server.Application.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Sessions;
 
@@ -17,20 +16,20 @@ public sealed class SessionService : ISessionService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(SessionService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ISessionVerifier _sessionVerifier;
     private readonly INotificationChannelRegistry _channelRegistry;
     private readonly TimeProvider _timeProvider;
 
     public SessionService(
-        IServiceScopeFactory scopeFactory,
+        ISessionVerifier sessionVerifier,
         INotificationChannelRegistry channelRegistry,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(channelRegistry);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _sessionVerifier = sessionVerifier;
         _channelRegistry = channelRegistry;
         _timeProvider = timeProvider;
     }
@@ -44,16 +43,14 @@ public sealed class SessionService : ISessionService
     public void Subscribe(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action subscribe = () => SubscribeInRequestScope(token);
+        Action subscribe = () => SubscribeThroughApplication(token);
         TranslateSessionFailures(nameof(Subscribe), subscribe);
     }
 
-    private void SubscribeInRequestScope(string token)
+    private void SubscribeThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ISessionVerifier sessionVerifier = scope.ServiceProvider.GetRequiredService<ISessionVerifier>();
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
-        ConnectedPlayer player = sessionVerifier.Verify(token, now);
+        ConnectedPlayer player = _sessionVerifier.Verify(token, now);
         INotificationCallback callback = OperationContext.Current.GetCallbackChannel<INotificationCallback>();
         _channelRegistry.RegisterChannel(player, callback);
     }

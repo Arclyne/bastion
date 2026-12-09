@@ -10,7 +10,6 @@ using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -22,15 +21,18 @@ public sealed class AccountService : IAccountService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(AccountService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ILoginService _loginService;
+    private readonly IGuestEntryService _guestEntryService;
     private readonly TimeProvider _timeProvider;
 
-    public AccountService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public AccountService(ILoginService loginService, IGuestEntryService guestEntryService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(loginService);
+        ArgumentNullException.ThrowIfNull(guestEntryService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _loginService = loginService;
+        _guestEntryService = guestEntryService;
         _timeProvider = timeProvider;
     }
 
@@ -47,7 +49,7 @@ public sealed class AccountService : IAccountService
         DateTime now = GetUtcNow();
         AccessAttempt attempt = LoginTranslator.ToAttempt(credentials, connection, now);
         string password = credentials.Password ?? string.Empty;
-        Func<PlayerSession> logIn = () => LogInInRequestScope(attempt, password);
+        Func<PlayerSession> logIn = () => LogInThroughApplication(attempt, password);
         return TranslateLoginFailures(nameof(LogIn), connection.IpAddress, logIn);
     }
 
@@ -63,7 +65,7 @@ public sealed class AccountService : IAccountService
         VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireAnswer(answer);
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Func<PlayerSession> completeLogIn = () => CompleteLogInInRequestScope(verificationAnswer, connection, now);
+        Func<PlayerSession> completeLogIn = () => CompleteLogInThroughApplication(verificationAnswer, connection, now);
         return TranslateLoginFailures(nameof(CompleteLogIn), connection.IpAddress, completeLogIn);
     }
 
@@ -78,7 +80,7 @@ public sealed class AccountService : IAccountService
 
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Action abandonLogIn = () => AbandonLogInInRequestScope(verificationToken, connection, now);
+        Action abandonLogIn = () => _loginService.AbandonLogIn(verificationToken, connection, now);
         LogOneWayFailures(nameof(AbandonLogIn), connection.IpAddress, abandonLogIn);
     }
 
@@ -93,15 +95,13 @@ public sealed class AccountService : IAccountService
 
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Func<PlayerSession> enterAsGuest = () => EnterAsGuestInRequestScope(connection, now);
+        Func<PlayerSession> enterAsGuest = () => EnterAsGuestThroughApplication(connection, now);
         return TranslateLoginFailures(nameof(EnterAsGuest), connection.IpAddress, enterAsGuest);
     }
 
-    private PlayerSession LogInInRequestScope(AccessAttempt attempt, string password)
+    private PlayerSession LogInThroughApplication(AccessAttempt attempt, string password)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ILoginService loginService = scope.ServiceProvider.GetRequiredService<ILoginService>();
-        LoggedInPlayer player = loginService.LogIn(attempt, password);
+        LoggedInPlayer player = _loginService.LogIn(attempt, password);
         return LoginTranslator.ToSession(player);
     }
 
@@ -162,19 +162,13 @@ public sealed class AccountService : IAccountService
         }
     }
 
-    private PlayerSession CompleteLogInInRequestScope(VerificationAnswer answer, ClientConnection connection, DateTime now)
+    private PlayerSession CompleteLogInThroughApplication(
+        VerificationAnswer answer,
+        ClientConnection connection,
+        DateTime now)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ILoginService loginService = scope.ServiceProvider.GetRequiredService<ILoginService>();
-        LoggedInPlayer player = loginService.CompleteLogIn(answer, connection, now);
+        LoggedInPlayer player = _loginService.CompleteLogIn(answer, connection, now);
         return LoginTranslator.ToSession(player);
-    }
-
-    private void AbandonLogInInRequestScope(string verificationToken, ClientConnection connection, DateTime now)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ILoginService loginService = scope.ServiceProvider.GetRequiredService<ILoginService>();
-        loginService.AbandonLogIn(verificationToken, connection, now);
     }
 
     private static void LogOneWayFailures(string operationName, string ipAddress, Action operation)
@@ -193,11 +187,9 @@ public sealed class AccountService : IAccountService
         }
     }
 
-    private PlayerSession EnterAsGuestInRequestScope(ClientConnection connection, DateTime now)
+    private PlayerSession EnterAsGuestThroughApplication(ClientConnection connection, DateTime now)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IGuestEntryService guestEntryService = scope.ServiceProvider.GetRequiredService<IGuestEntryService>();
-        LoggedInPlayer guest = guestEntryService.EnterAsGuest(connection, now);
+        LoggedInPlayer guest = _guestEntryService.EnterAsGuest(connection, now);
         return LoginTranslator.ToSession(guest);
     }
 
