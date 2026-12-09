@@ -23,7 +23,6 @@ public sealed class TestLeaderboardContractTranslator
     private const int MatchesPlayed = 7;
     private const int OneEntry = 1;
     private const string SearchText = "mar";
-    private const LeaderboardRejectionReason UnknownReason = (LeaderboardRejectionReason)99;
 
     private static readonly RankingPaging _secondOfTwoPages = new(SecondPage, TwoPages);
 
@@ -219,25 +218,6 @@ public sealed class TestLeaderboardContractTranslator
 
         RankingEntry first = entries[0];
         Assert.Equal(_eloSummary, first.EloSummary);
-    }
-
-    [Theory]
-    [InlineData(LeaderboardRejectionReason.GuestAccount, RankingRejection.GuestAccount)]
-    [InlineData(LeaderboardRejectionReason.MissingQuery, RankingRejection.MissingQuery)]
-    [InlineData(LeaderboardRejectionReason.GameModeUnavailable, RankingRejection.GameModeUnavailable)]
-    public void ToRejection_KnownReason_MapsRejection(LeaderboardRejectionReason reason, RankingRejection expected)
-    {
-        RankingRejection rejection = LeaderboardContractTranslator.ToRejection(reason);
-
-        Assert.Equal(expected, rejection);
-    }
-
-    [Fact]
-    public void ToRejection_UnknownReason_ThrowsArgumentOutOfRangeException()
-    {
-        Action translate = () => LeaderboardContractTranslator.ToRejection(UnknownReason);
-
-        Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
     private static LeaderboardEntry CreateEntry(string nickname, int position)

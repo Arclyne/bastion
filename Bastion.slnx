@@ -18,6 +18,7 @@
     <Folder Name="/tests/">
         <File Path="tests/Directory.Build.props" />
         <Project Path="tests/Bastion.Client.Tests/Bastion.Client.Tests.csproj" />
+        <Project Path="tests/Bastion.Contracts.Tests/Bastion.Contracts.Tests.csproj" />
         <Project Path="tests/Bastion.Domain.Tests/Bastion.Domain.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Application.Tests/Bastion.Server.Application.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Host.Tests/Bastion.Server.Host.Tests.csproj" />

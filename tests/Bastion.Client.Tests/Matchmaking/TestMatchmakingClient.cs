@@ -11,6 +11,7 @@ public sealed class TestMatchmakingClient
 {
     private const string SessionToken = "session-token";
     private const byte TenMinutes = 10;
+    private const SearchRejectionReason UnknownReason = (SearchRejectionReason)99;
 
     private static readonly RankedSearchChoice _fourPlayersChoice =
         new(RankedGameMode.FourPlayers, TenMinutes);
@@ -25,30 +26,38 @@ public sealed class TestMatchmakingClient
         _matchmakingClient = new MatchmakingClient(channel, notificationClient);
     }
 
-    [Fact]
-    public void StartSearch_GuestAccountFault_ThrowsGuestAccount()
+    public static TheoryData<SearchRejectionReason, SearchRejection> RejectionPairs => new()
     {
-        var fault = new SearchRejectedFault { Reason = SearchRejectionReason.GuestAccount };
+        { SearchRejectionReason.NotificationsUnavailable, SearchRejection.NotificationsUnavailable },
+        { SearchRejectionReason.UnfinishedMatch, SearchRejection.UnfinishedMatch },
+        { SearchRejectionReason.InRoom, SearchRejection.InRoom },
+        { SearchRejectionReason.GuestAccount, SearchRejection.GuestAccount },
+        { SearchRejectionReason.InvalidOptions, SearchRejection.InvalidChoice },
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectionPairs))]
+    public void StartSearch_RejectedFault_ThrowsMatchingRejection(SearchRejectionReason reason, SearchRejection expected)
+    {
+        var fault = new SearchRejectedFault { Reason = reason };
         _service.Failure = new FaultException<SearchRejectedFault>(fault);
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
         Exception? exception = Record.Exception(startSearch);
 
         var rejected = exception as SearchRejectedException;
-        Assert.Equal(SearchRejection.GuestAccount, rejected?.Rejection);
+        Assert.Equal(expected, rejected?.Rejection);
     }
 
     [Fact]
-    public void StartSearch_InvalidOptionsFault_ThrowsInvalidChoice()
+    public void StartSearch_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
-        var fault = new SearchRejectedFault { Reason = SearchRejectionReason.InvalidOptions };
+        var fault = new SearchRejectedFault { Reason = UnknownReason };
         _service.Failure = new FaultException<SearchRejectedFault>(fault);
+
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
-        Exception? exception = Record.Exception(startSearch);
-
-        var rejected = exception as SearchRejectedException;
-        Assert.Equal(SearchRejection.InvalidChoice, rejected?.Rejection);
+        Assert.Throws<ArgumentOutOfRangeException>(startSearch);
     }
 
     [Fact]

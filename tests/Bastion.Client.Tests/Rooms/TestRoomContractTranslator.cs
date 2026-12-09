@@ -36,19 +36,4 @@ public sealed class TestRoomContractTranslator
         Assert.Equal(RoomCloseReason.Kicked, reason);
     }
 
-    [Fact]
-    public void ToRejection_HostNotKickable_IsHostNotKickable()
-    {
-        RoomRejection rejection = RoomContractTranslator.ToRejection(RoomRejectionReason.HostNotKickable);
-
-        Assert.Equal(RoomRejection.HostNotKickable, rejection);
-    }
-
-    [Fact]
-    public void ToRejection_GuestAccount_IsGuestAccount()
-    {
-        RoomRejection rejection = RoomContractTranslator.ToRejection(RoomRejectionReason.GuestAccount);
-
-        Assert.Equal(RoomRejection.GuestAccount, rejection);
-    }
 }

@@ -19,6 +19,8 @@ public sealed class TestRegistrationClient
     private const string TermsVersion = "2026.1";
     private const string EnteredCode = "482913";
     private const int RetryAfterSeconds = 180;
+    private const RegistrationRejectionReason UnknownRegistrationReason = (RegistrationRejectionReason)99;
+    private const EmailVerificationRejectionReason UnknownVerificationReason = (EmailVerificationRejectionReason)99;
 
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(RetryAfterSeconds);
@@ -30,6 +32,64 @@ public sealed class TestRegistrationClient
     {
         var channel = new FakeServiceChannel<IRegistrationService>(_service);
         _registrationClient = new RegistrationClient(channel);
+    }
+
+    public static TheoryData<RegistrationRejectionReason> RegistrationRejectionReasons =>
+        EnumTheoryData.ListAllValues<RegistrationRejectionReason>();
+
+    public static TheoryData<EmailVerificationRejectionReason> EmailVerificationRejectionReasons =>
+        EnumTheoryData.ListAllValues<EmailVerificationRejectionReason>();
+
+    [Theory]
+    [MemberData(nameof(RegistrationRejectionReasons))]
+    public void Register_RejectedFault_ThrowsSameProblem(RegistrationRejectionReason reason)
+    {
+        var fault = new RegistrationRejectedFault { Reason = reason };
+        _service.Failure = new FaultException<RegistrationRejectedFault>(fault);
+        AccountRegistration registration = CreateRegistration();
+        Action register = () => _registrationClient.Register(registration);
+
+        Exception? exception = Record.Exception(register);
+
+        var rejected = exception as RegistrationRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.Problem.ToString());
+    }
+
+    [Fact]
+    public void Register_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new RegistrationRejectedFault { Reason = UnknownRegistrationReason };
+        _service.Failure = new FaultException<RegistrationRejectedFault>(fault);
+        AccountRegistration registration = CreateRegistration();
+
+        Action register = () => _registrationClient.Register(registration);
+
+        Assert.Throws<ArgumentOutOfRangeException>(register);
+    }
+
+    [Theory]
+    [MemberData(nameof(EmailVerificationRejectionReasons))]
+    public void VerifyEmail_RejectedFault_ThrowsSameRejection(EmailVerificationRejectionReason reason)
+    {
+        var fault = new EmailVerificationRejectedFault { Reason = reason };
+        _service.Failure = new FaultException<EmailVerificationRejectedFault>(fault);
+        Action verifyEmail = () => _registrationClient.VerifyEmail(Email, EnteredCode);
+
+        Exception? exception = Record.Exception(verifyEmail);
+
+        var rejected = exception as EmailVerificationRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void VerifyEmail_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new EmailVerificationRejectedFault { Reason = UnknownVerificationReason };
+        _service.Failure = new FaultException<EmailVerificationRejectedFault>(fault);
+
+        Action verifyEmail = () => _registrationClient.VerifyEmail(Email, EnteredCode);
+
+        Assert.Throws<ArgumentOutOfRangeException>(verifyEmail);
     }
 
     [Fact]
@@ -55,20 +115,6 @@ public sealed class TestRegistrationClient
     }
 
     [Fact]
-    public void Register_NicknameInUseFault_ThrowsNicknameInUse()
-    {
-        var fault = new RegistrationRejectedFault { Reason = RegistrationRejectionReason.NicknameInUse };
-        _service.Failure = new FaultException<RegistrationRejectedFault>(fault);
-        AccountRegistration registration = CreateRegistration();
-        Action register = () => _registrationClient.Register(registration);
-
-        Exception? exception = Record.Exception(register);
-
-        var rejected = exception as RegistrationRejectedException;
-        Assert.Equal(RegistrationProblem.NicknameInUse, rejected?.Rejection.Problem);
-    }
-
-    [Fact]
     public void Register_UntypedFault_ThrowsServerErrorException()
     {
         _service.Failure = new FaultException();
@@ -85,19 +131,6 @@ public sealed class TestRegistrationClient
         _registrationClient.VerifyEmail(Email, EnteredCode);
 
         Assert.Equal(EnteredCode, _service.LastCode);
-    }
-
-    [Fact]
-    public void VerifyEmail_ExpiredFault_ThrowsExpired()
-    {
-        var fault = new EmailVerificationRejectedFault { Reason = EmailVerificationRejectionReason.Expired };
-        _service.Failure = new FaultException<EmailVerificationRejectedFault>(fault);
-        Action verifyEmail = () => _registrationClient.VerifyEmail(Email, EnteredCode);
-
-        Exception? exception = Record.Exception(verifyEmail);
-
-        var rejected = exception as EmailVerificationRejectedException;
-        Assert.Equal(EmailVerificationRejection.Expired, rejected?.Rejection);
     }
 
     [Fact]

@@ -15,6 +15,7 @@ public sealed class TestReportClient
     private const string Description = "Me insultó en el chat.";
     private const int MatchId = 42;
     private const int RemainingWaitMinutes = 17;
+    private const ReportRejectionReason UnknownReason = (ReportRejectionReason)99;
 
     private readonly FakeReportService _service = new();
     private readonly ReportClient _reportClient;
@@ -23,6 +24,36 @@ public sealed class TestReportClient
     {
         var channel = new FakeServiceChannel<IReportService>(_service);
         _reportClient = new ReportClient(channel);
+    }
+
+    public static TheoryData<ReportRejectionReason> RejectionReasons =>
+        EnumTheoryData.ListAllValues<ReportRejectionReason>();
+
+    [Theory]
+    [MemberData(nameof(RejectionReasons))]
+    public void ReportPlayer_RejectedFault_ThrowsSameRejection(ReportRejectionReason reason)
+    {
+        var fault = new ReportRejectedFault { Reason = reason };
+        _service.Failure = new FaultException<ReportRejectedFault>(fault);
+        ReportRequest request = CreateRequest();
+        Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
+
+        Exception? exception = Record.Exception(reportPlayer);
+
+        var rejected = exception as ReportRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void ReportPlayer_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new ReportRejectedFault { Reason = UnknownReason };
+        _service.Failure = new FaultException<ReportRejectedFault>(fault);
+        ReportRequest request = CreateRequest();
+
+        Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
+
+        Assert.Throws<ArgumentOutOfRangeException>(reportPlayer);
     }
 
     [Fact]
@@ -67,18 +98,6 @@ public sealed class TestReportClient
         _reportClient.ReportPlayer(SessionToken, request);
 
         Assert.Equal(ReportedNickname, _service.LastForm?.ReportedNickname);
-    }
-
-    [Fact]
-    public void ReportPlayer_ThrottledFault_ThrowsThrottled()
-    {
-        _service.Failure = CreateThrottledFault();
-        ReportRequest request = CreateRequest();
-        Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
-
-        Exception? exception = Record.Exception(reportPlayer);
-
-        Assert.Equal(ReportRejection.Throttled, (exception as ReportRejectedException)?.Rejection);
     }
 
     [Fact]
