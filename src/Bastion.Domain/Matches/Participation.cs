@@ -80,6 +80,11 @@ public class Participation
         return Result is not null;
     }
 
+    public bool HasEndedByDisconnection()
+    {
+        return EndReason == MatchEndReason.Disconnection;
+    }
+
     public bool HasStayedAway(DateTime now)
     {
         if (IsConnected || HasEnded() || DisconnectedAt is null)
@@ -106,6 +111,16 @@ public class Participation
         Finish(ParticipationResult.Lost);
         EndReason = endReason;
         Placement = placement;
+    }
+
+    internal void RecordDisconnection()
+    {
+        if (!HasEnded())
+        {
+            throw new InvalidOperationException("Only an ended participation records a disconnection.");
+        }
+
+        EndReason = MatchEndReason.Disconnection;
     }
 
     internal Participation CopyForPreview()

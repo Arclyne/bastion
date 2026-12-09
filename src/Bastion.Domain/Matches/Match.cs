@@ -17,7 +17,10 @@ public class Match
 
     private const int LastStandingPlayerCount = 1;
     private const int NotFoundIndex = -1;
+    private const int NoMoves = 0;
+    private const int NoDuels = 0;
     private const string PlacementsTakenMessage = "Every placement of the match is taken.";
+    private const string AbsenceNotDueMessage = "Only a player away for the whole return delay can be taken out.";
 
     private readonly List<Participation> _participations = [];
     private readonly List<Move> _moves = [];
@@ -169,31 +172,62 @@ public class Match
 
     public bool HasAbsentPlayerToTakeOut(DateTime now)
     {
-        if (Status != MatchStatus.InProgress)
-        {
-            return false;
-        }
-
-        List<Participation> activeParticipations = ListActiveParticipations();
-        bool hasConnectedPlayer = activeParticipations.Exists(participation => participation.IsConnected);
-        bool hasStayedAwayPlayer = activeParticipations.Exists(participation => participation.HasStayedAway(now));
-        return hasConnectedPlayer && hasStayedAwayPlayer;
+        bool hasConnectedPlayer = ListActiveParticipations().Exists(participation => participation.IsConnected);
+        return hasConnectedPlayer && HasAbsenceToResolve(now);
     }
 
     public int TakeOutAbsentPlayer(DateTime now)
     {
         if (!HasAbsentPlayerToTakeOut(now))
         {
-            throw new InvalidOperationException("Only a player away for the whole return delay can be taken out.");
+            throw new InvalidOperationException(AbsenceNotDueMessage);
         }
 
-        Participation absent = ListActiveParticipations()
-            .Where(participation => participation.HasStayedAway(now))
-            .OrderBy(participation => participation.DisconnectedAt)
-            .First();
-        DateTime disconnectedAt = absent.DisconnectedAt.GetValueOrDefault();
-        DateTime takenOutAt = disconnectedAt + MatchConnectionPolicy.ReturnDelay;
+        Participation absent = FindLongestAbsentPlayer(now);
+        DateTime takenOutAt = FindDecisionTime(absent);
         Abandon(absent.AccountId, takenOutAt);
+        return absent.AccountId;
+    }
+
+    public bool HasAbsenceToResolve(DateTime now)
+    {
+        if (Status != MatchStatus.InProgress)
+        {
+            return false;
+        }
+
+        List<Participation> activeParticipations = ListActiveParticipations();
+        bool hasStayedAwayPlayer = activeParticipations.Exists(participation => participation.HasStayedAway(now));
+        bool hasConnectedPlayer = activeParticipations.Exists(participation => participation.IsConnected);
+        bool isTwoPlayerMatch = IsTwoPlayerMatch();
+        return hasStayedAwayPlayer && (hasConnectedPlayer || isTwoPlayerMatch);
+    }
+
+    public int ResolveAbsence(DateTime now, byte boardSize)
+    {
+        if (!HasAbsenceToResolve(now))
+        {
+            throw new InvalidOperationException(AbsenceNotDueMessage);
+        }
+
+        Participation absent = FindLongestAbsentPlayer(now);
+        DateTime decidedAt = FindDecisionTime(absent);
+        if (!IsTwoPlayerMatch())
+        {
+            LeaveByDisconnection(absent, decidedAt);
+            return absent.AccountId;
+        }
+
+        if (_moves.Count == NoMoves)
+        {
+            FinishInDraw(MatchEndReason.Disconnection, decidedAt);
+        }
+        else
+        {
+            DecideByShortestPath(absent, boardSize, decidedAt);
+        }
+
+        absent.RecordDisconnection();
         return absent.AccountId;
     }
 
@@ -291,12 +325,7 @@ public class Match
     {
         DrawOffer pendingOffer = GetPendingDrawOfferFor(accountId);
         pendingOffer.Accept(acceptedAt);
-        foreach (Participation participation in _participations)
-        {
-            participation.Finish(ParticipationResult.Draw);
-        }
-
-        Finish(MatchEndReason.Draw, acceptedAt);
+        FinishInDraw(MatchEndReason.Draw, acceptedAt);
     }
 
     public void RejectDraw(int accountId, DateTime rejectedAt)
@@ -470,6 +499,13 @@ public class Match
         return isFinishedRanked && _participations.All(participation => participation.InitialElo.HasValue);
     }
 
+    public bool ShouldAwardElo()
+    {
+        bool isRanked = MatchType == MatchType.Ranked;
+        bool isDecidedByDisconnection = EndReason == MatchEndReason.Disconnection && IsTwoPlayerMatch();
+        return isRanked && !isDecidedByDisconnection;
+    }
+
     public void Rate()
     {
         if (!CanBeRated())
@@ -494,8 +530,8 @@ public class Match
             return Lookup.Missing<short>($"AccountId={accountId}");
         }
 
-        short finalElo = CalculateFinalElo(participation);
-        return Lookup.Found(finalElo);
+        Lookup<short> finalElo = CalculateFinalElo(participation);
+        return finalElo;
     }
 
     public bool HasAbandoned(int accountId)
@@ -613,6 +649,66 @@ public class Match
         return _participations.Count == TwoPlayerCount;
     }
 
+    private Participation FindLongestAbsentPlayer(DateTime now)
+    {
+        Participation absent = ListActiveParticipations()
+            .Where(participation => participation.HasStayedAway(now))
+            .OrderBy(participation => participation.DisconnectedAt)
+            .First();
+        return absent;
+    }
+
+    private static DateTime FindDecisionTime(Participation absent)
+    {
+        DateTime disconnectedAt = absent.DisconnectedAt.GetValueOrDefault();
+        DateTime decidedAt = disconnectedAt + MatchConnectionPolicy.ReturnDelay;
+        return decidedAt;
+    }
+
+    private void DecideByShortestPath(Participation absent, byte boardSize, DateTime decidedAt)
+    {
+        Participation rival = _participations.First(participation => participation.AccountId != absent.AccountId);
+        Board board = BuildBoard(boardSize);
+        int absentPathLength = MeasurePathToGoal(board, absent);
+        int rivalPathLength = MeasurePathToGoal(board, rival);
+        if (absentPathLength == rivalPathLength)
+        {
+            FinishInDraw(MatchEndReason.Disconnection, decidedAt);
+            return;
+        }
+
+        int winnerAccountId = absentPathLength < rivalPathLength ? absent.AccountId : rival.AccountId;
+        FinishTwoPlayerMatch(winnerAccountId, MatchEndReason.Disconnection, decidedAt);
+    }
+
+    private static int MeasurePathToGoal(Board board, Participation participation)
+    {
+        int pathLength = PathPolicy.MeasureShortestPath(board, participation.TurnOrder);
+        if (pathLength == PathPolicy.NoPath)
+        {
+            throw new InvalidOperationException("Every pawn in play keeps a path to its goal.");
+        }
+
+        return pathLength;
+    }
+
+    private void LeaveByDisconnection(Participation absent, DateTime leftAt)
+    {
+        byte placement = FindWorstFreePlacement();
+        absent.Leave(MatchEndReason.Disconnection, placement);
+        EndOrPassTurnAfter(absent, MatchEndReason.Disconnection, leftAt);
+    }
+
+    private void FinishInDraw(MatchEndReason endReason, DateTime endedAt)
+    {
+        foreach (Participation participation in _participations)
+        {
+            participation.Finish(ParticipationResult.Draw);
+        }
+
+        Finish(endReason, endedAt);
+    }
+
     private void EndTwoPlayerMatchByAbandonment(int abandoningAccountId, DateTime endedAt)
     {
         Participation rival = _participations.First(participation => participation.AccountId != abandoningAccountId);
@@ -711,18 +807,37 @@ public class Match
 
     private void RateParticipation(Participation participation)
     {
-        short finalElo = CalculateFinalElo(participation);
-        participation.RecordFinalElo(finalElo);
+        Lookup<short> finalElo = CalculateFinalElo(participation);
+        if (!finalElo.IsFound)
+        {
+            return;
+        }
+
+        short ratedElo = finalElo.GetValue();
+        participation.RecordFinalElo(ratedElo);
     }
 
-    private short CalculateFinalElo(Participation participation)
+    private Lookup<short> CalculateFinalElo(Participation participation)
+    {
+        List<EloDuel> duels = ListEloDuels(participation);
+        if (participation.HasEndedByDisconnection() || duels.Count == NoDuels)
+        {
+            return Lookup.Missing<short>($"AccountId={participation.AccountId}");
+        }
+
+        short ownElo = participation.InitialElo.GetValueOrDefault();
+        short finalElo = EloPolicy.CalculateFinalElo(ownElo, duels);
+        return Lookup.Found(finalElo);
+    }
+
+    private List<EloDuel> ListEloDuels(Participation participation)
     {
         IEnumerable<EloDuel> duels = _participations
             .Where(rival => rival.AccountId != participation.AccountId)
+            .Where(rival => !rival.HasEndedByDisconnection())
             .Select(rival => CreateDuel(participation, rival));
         List<EloDuel> ownDuels = [.. duels];
-        short ownElo = participation.InitialElo.GetValueOrDefault();
-        return EloPolicy.CalculateFinalElo(ownElo, ownDuels);
+        return ownDuels;
     }
 
     private EloDuel CreateDuel(Participation participation, Participation rival)
