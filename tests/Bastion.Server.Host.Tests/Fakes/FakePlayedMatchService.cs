@@ -3,28 +3,27 @@ using Bastion.Server.Application.PlayedMatches;
 
 namespace Bastion.Server.Host.Tests.Fakes;
 
-public sealed class FakePlayedMatchService : IPlayedMatchService, IDisposable
+public sealed class FakePlayedMatchService : IPlayedMatchService
 {
     private const int FirstPageIndex = 0;
-    private const int NoPages = 0;
+    private const int OnePage = 1;
 
-    private readonly PortInstanceLog _log;
+    public PlayedMatchPage PageAnswer { get; set; } = new([], FirstPageIndex, OnePage);
 
-    public FakePlayedMatchService(PortInstanceLog log)
-    {
-        ArgumentNullException.ThrowIfNull(log);
+    public Exception? Failure { get; set; }
 
-        _log = log;
-        _log.RecordCreated(this);
-    }
+    public string ReceivedSessionToken { get; private set; } = string.Empty;
+
+    public PlayedMatchSelection ReceivedSelection { get; private set; } = new([], [], FirstPageIndex);
+
+    public DateTime ReceivedNow { get; private set; }
 
     public PlayedMatchPage ListPlayedMatches(string sessionToken, PlayedMatchSelection selection, DateTime now)
     {
-        return new PlayedMatchPage([], FirstPageIndex, NoPages);
-    }
-
-    public void Dispose()
-    {
-        _log.RecordDisposed();
+        ReceivedSessionToken = sessionToken;
+        ReceivedSelection = selection;
+        ReceivedNow = now;
+        FakeFailure.ThrowIfSet(Failure);
+        return PageAnswer;
     }
 }

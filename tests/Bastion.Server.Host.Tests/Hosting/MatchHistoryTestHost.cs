@@ -43,7 +43,7 @@ public sealed class MatchHistoryTestHost : IAsyncDisposable
         builder.Services.AddServiceModelServices();
         builder.Services.AddSingleton(log);
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddScoped<IPlayedMatchService, FakePlayedMatchService>();
+        builder.Services.AddScoped<IPlayedMatchService, TrackedPlayedMatchService>();
         builder.Services.AddTransient<MatchHistoryService>();
         WebApplication application = builder.Build();
         application.UseServiceModel(AddMatchHistoryEndpoint);
