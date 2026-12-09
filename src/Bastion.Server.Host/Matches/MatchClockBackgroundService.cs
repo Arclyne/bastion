@@ -56,6 +56,6 @@ public sealed class MatchClockBackgroundService : BackgroundService
         IMatchClockService clockService = scope.ServiceProvider.GetRequiredService<IMatchClockService>();
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         clockService.ExpireRunOutClocks(now);
-        clockService.TakeOutAbsentPlayers(now);
+        clockService.ResolveAbsences(now);
     }
 }

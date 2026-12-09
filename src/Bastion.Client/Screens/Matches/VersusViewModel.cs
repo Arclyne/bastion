@@ -60,6 +60,16 @@ public sealed class VersusViewModel : ViewModel, IDisposable
 
     public event EventHandler? CountdownFinished;
 
+    public void SkipCountdown()
+    {
+        if (!_isCountingDown)
+        {
+            return;
+        }
+
+        FinishCountdown();
+    }
+
     public void Dispose()
     {
         StopCountdown();
@@ -108,6 +118,11 @@ public sealed class VersusViewModel : ViewModel, IDisposable
             return;
         }
 
+        FinishCountdown();
+    }
+
+    private void FinishCountdown()
+    {
         StopCountdown();
         OnCountdownFinished();
     }

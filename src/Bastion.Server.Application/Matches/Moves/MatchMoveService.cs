@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
-using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
@@ -54,7 +53,7 @@ public sealed class MatchMoveService : IMatchMoveService
         EnsureTurn(match, player, chosenMove.MoveNumber);
         BoardCoordinates destination = ReadDestination(player, chosenMove);
         var pawnMove = new PawnMove(player.AccountId, chosenMove.MoveNumber, destination);
-        byte boardSize = FindBoardSize(match);
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
         EnsureReachable(match, pawnMove, boardSize);
         Participation mover = match.GetParticipation(player.AccountId);
         string fromSquare = mover.CurrentSquare;
@@ -80,7 +79,7 @@ public sealed class MatchMoveService : IMatchMoveService
         EnsureTurn(match, player, chosenWall.MoveNumber);
         Wall wall = ReadWall(player, chosenWall);
         var placement = new WallPlacement(player.AccountId, chosenWall.MoveNumber, wall);
-        byte boardSize = FindBoardSize(match);
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
         EnsureWallFits(match, placement, boardSize);
         bool hadDrawOffer = match.HasPendingDrawOfferFor(player.AccountId);
         match.PlaceWall(placement, boardSize, now);
@@ -156,18 +155,6 @@ public sealed class MatchMoveService : IMatchMoveService
         }
 
         return destination;
-    }
-
-    private byte FindBoardSize(Match match)
-    {
-        Lookup<GameMode> foundGameMode = _matchRepository.FindGameMode(match.GameModeId);
-        if (!foundGameMode.IsFound)
-        {
-            throw new InvalidOperationException($"The game mode of the match does not exist. MatchId={match.MatchId}");
-        }
-
-        GameMode gameMode = foundGameMode.GetValue();
-        return gameMode.BoardSize;
     }
 
     private static void EnsureReachable(Match match, PawnMove pawnMove, byte boardSize)

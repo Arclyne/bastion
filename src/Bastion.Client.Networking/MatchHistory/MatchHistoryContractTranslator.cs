@@ -93,10 +93,16 @@ public static class MatchHistoryContractTranslator
         MatchHistoryRival[] rivalEntries = entry.Rivals ?? [];
         PlayerTag[] rivals = Array.ConvertAll(rivalEntries, ToRival);
         var gameMode = LeaderboardContractTranslator.ToRankingGameMode(entry.GameMode);
-        var lineup = new HistoryLineup(gameMode, entry.IsRanked, rivals);
+        var lineup = new HistoryLineup(gameMode, rivals);
         HistoryResult result = ToHistoryResult(entry.Result);
         var endReason = MatchContractTranslator.ToEndedMatchReason(entry.EndReason);
-        var outcome = new HistoryOutcome(result, endReason, entry.EloChange);
+        var outcome = new HistoryOutcome
+        {
+            Result = result,
+            EndReason = endReason,
+            HasEloChange = entry.HasEloChange,
+            EloChange = entry.EloChange,
+        };
         var period = new MatchPeriod(entry.StartedAt, entry.EndedAt);
         return new HistoryMatch(lineup, outcome, period);
     }

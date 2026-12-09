@@ -678,6 +678,9 @@
   <data name="MatchAbandonConfirmTitle" xml:space="preserve">
     <value>¿Abandonar la partida?</value>
   </data>
+  <data name="MatchAbandonExitNotice" xml:space="preserve">
+    <value>Cerrar el juego abandona la partida. Si confirmas, el juego se cierra.</value>
+  </data>
   <data name="MatchAbandonConfirmDuelFormat" xml:space="preserve">
     <value>Cuenta como derrota y {0} gana la partida. Tu reloj sigue corriendo mientras decides.</value>
   </data>
@@ -744,11 +747,29 @@
   <data name="MatchEndOwnLostConnection" xml:space="preserve">
     <value>Perdiste la conexión y no volviste a tiempo.</value>
   </data>
-  <data name="RivalAwayDetail" xml:space="preserve">
-    <value>Esperando que vuelva. Si no vuelve a tiempo, ganas la partida.</value>
+  <data name="MatchEndNoMovesVerdict" xml:space="preserve">
+    <value>Nadie había jugado: tablas.</value>
   </data>
-  <data name="RivalAwayFourPlayersDetail" xml:space="preserve">
-    <value>Si no vuelve a tiempo, sale con el peor lugar libre y la partida sigue.</value>
+  <data name="MatchEndEqualPathsVerdict" xml:space="preserve">
+    <value>Los dos caminos medían lo mismo: tablas.</value>
+  </data>
+  <data name="MatchEndShortestPathVerdict" xml:space="preserve">
+    <value>Ganó quien tenía el camino más corto a su meta.</value>
+  </data>
+  <data name="MatchEndDisconnectionNotice" xml:space="preserve">
+    <value>Partida decidida por desconexión: no cambia el elo ni las estadísticas de nadie.</value>
+  </data>
+  <data name="MatchEndOwnDisconnectionNotice" xml:space="preserve">
+    <value>Saliste por desconexión: no cambia tu elo ni tus estadísticas.</value>
+  </data>
+  <data name="MatchPlayerLostConnectionFormat" xml:space="preserve">
+    <value>{0} perdió la conexión y salió de la partida.</value>
+  </data>
+  <data name="MatchHistoryEndDisconnection" xml:space="preserve">
+    <value>Desconexión</value>
+  </data>
+  <data name="RivalAwayDetail" xml:space="preserve">
+    <value>Reconectando...</value>
   </data>
   <data name="LostConnectionTitle" xml:space="preserve">
     <value>Conexión perdida</value>

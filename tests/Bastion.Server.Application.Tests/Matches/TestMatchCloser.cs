@@ -27,10 +27,26 @@ public sealed class TestMatchCloser
     private const int FourStatistics = 4;
     private const short LeaverFourPlayerFinalElo = 984;
     private const short EloWonMeanwhile = 50;
+    private const int CloserAccountId = 16;
+    private const int AbsentAccountId = 17;
+    private const int ThreeStatistics = 3;
+    private const char MoveSeparator = ' ';
+    private const string NoMoves = "";
+    private const string ClassicCloserOneStepAhead = "e2";
+    private const string QuickCloserOneStepAheadAfterBothMoved = "d2 d6 d3";
 
     private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new(2026, 11, 19, 18, 7, 0, DateTimeKind.Utc);
     private static readonly DateTime _firstRetryAt = new(2026, 11, 19, 18, 7, 1, DateTimeKind.Utc);
+    private static readonly DateTime _movedAt = new(2026, 11, 19, 18, 0, 30, DateTimeKind.Utc);
+    private static readonly DateTime _disconnectedAt = new(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
+    private static readonly DateTime _absenceResolvedAt = _disconnectedAt + MatchConnectionPolicy.ReturnDelay;
+    private static readonly int[] _closerThenAbsentAccountIds = [CloserAccountId, AbsentAccountId];
+    private static readonly GameMode[] _twoPlayerModes =
+    [
+        GameModeSampleFactory.CreateClassic(),
+        GameModeSampleFactory.CreateQuick(),
+    ];
 
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
@@ -379,6 +395,137 @@ public sealed class TestMatchCloser
         Assert.Throws<InvalidOperationException>(expireClock);
     }
 
+    [Theory]
+    [InlineData(NoMoves)]
+    [InlineData(ClassicCloserOneStepAhead)]
+    public void ResolveAbsence_TwoPlayers_StartsNoStatistics(string squares)
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, squares);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
+        Assert.Empty(closure.StartedStatistics);
+    }
+
+    [Theory]
+    [InlineData(NoMoves)]
+    [InlineData(ClassicCloserOneStepAhead)]
+    public void ResolveAbsence_TwoPlayersStoredStatistic_UpdatesNoStatistic(string squares)
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, squares);
+        AddStoredStatistic(CloserAccountId);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
+        Assert.Empty(closure.UpdatedStatistics);
+    }
+
+    [Theory]
+    [InlineData(NoMoves)]
+    [InlineData(ClassicCloserOneStepAhead)]
+    public void ResolveAbsence_TwoPlayers_SavesNoFinalElo(string squares)
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, squares);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Participation closer = SaveAndFindParticipation(CloserAccountId);
+        Assert.Null(closer.FinalElo);
+    }
+
+    [Fact]
+    public void ResolveAbsence_NoMoves_EndsInDraw()
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, NoMoves);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Participation closer = SaveAndFindParticipation(CloserAccountId);
+        Assert.Equal(ParticipationResult.Draw, closer.Result);
+    }
+
+    [Theory]
+    [InlineData(GameModeCode.Classic, ClassicCloserOneStepAhead)]
+    [InlineData(GameModeCode.Quick, QuickCloserOneStepAheadAfterBothMoved)]
+    public void ResolveAbsence_AbsentFartherFromTheGoal_GivesTheCloserPlayerTheWin(GameModeCode code, string squares)
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(code, squares);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Participation closer = SaveAndFindParticipation(CloserAccountId);
+        Assert.Equal(ParticipationResult.Won, closer.Result);
+    }
+
+    [Fact]
+    public void ResolveAbsence_TwoPlayers_AnnouncesDisconnection()
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, ClassicCloserOneStepAhead);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void ResolveAbsence_TwoPlayers_AnnouncesTheAbsentPlayerAsDeciding()
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, ClassicCloserOneStepAhead);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(Match.SecondTurnOrder, notified.Notice.DecidingTurnOrder);
+    }
+
+    [Fact]
+    public void ResolveAbsence_FourPlayers_SavesDeparture()
+    {
+        Match match = StartRankedFourPlayerMatchWithAbsentLeaver();
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Single(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void ResolveAbsence_FourPlayers_AnnouncesDisconnectionDeparture()
+    {
+        Match match = StartRankedFourPlayerMatchWithAbsentLeaver();
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_FourPlayersOneLeftByDisconnection_StartsStatisticsOnlyForTheOthers()
+    {
+        Match match = StartRankedFourPlayerMatchWithAbsentLeaver();
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+        match.Abandon(ThirdAccountId, _absenceResolvedAt);
+        match.Abandon(FourthAccountId, _absenceResolvedAt);
+
+        _matchCloser.CloseWithoutMove(match, FourthAccountId, _absenceResolvedAt);
+
+        MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
+        Assert.Equal(ThreeStatistics, closure.StartedStatistics.Count);
+    }
+
+    [Fact]
+    public void ResolveAbsence_PresentPlayers_ThrowsInvalidOperationException()
+    {
+        Match match = StartRankedMatch();
+
+        Action resolveAbsence = () => _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Throws<InvalidOperationException>(resolveAbsence);
+    }
+
     private Participation SaveAndFindParticipation(int accountId)
     {
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();
@@ -391,6 +538,43 @@ public sealed class TestMatchCloser
         var statistic = ModeStatistic.StartFor(accountId, classicMode.GameModeId);
         _matchRepository.StoredModeStatistics.Add(statistic);
         return statistic;
+    }
+
+    private Match StartRankedMatchWithAbsentPlayer(GameModeCode code, string squares)
+    {
+        GameMode gameMode = _twoPlayerModes.Single(mode => mode.Code == code);
+        _matchRepository.ActiveGameMode = gameMode;
+        var format = new MatchFormat(gameMode, ClockMinutes);
+        MatchEntrant[] entrants =
+        [
+            new(CloserAccountId, StartingElo),
+            new(AbsentAccountId, StartingElo),
+        ];
+        var match = Match.StartRanked(format, entrants, _startedAt);
+        PlaySquares(match, squares, gameMode.BoardSize);
+        match.Disconnect(AbsentAccountId, _disconnectedAt);
+        return match;
+    }
+
+    private Match StartRankedFourPlayerMatchWithAbsentLeaver()
+    {
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
+        Match match = StartRankedFourPlayerMatch();
+        match.Disconnect(LeaverAccountId, _disconnectedAt);
+        return match;
+    }
+
+    private static void PlaySquares(Match match, string squares, byte boardSize)
+    {
+        string[] squareNames = squares.Split(MoveSeparator, StringSplitOptions.RemoveEmptyEntries);
+        for (int moveIndex = 0; moveIndex < squareNames.Length; moveIndex++)
+        {
+            int accountId = _closerThenAbsentAccountIds[moveIndex % Match.TwoPlayerCount];
+            short moveNumber = match.GetNextMoveNumber();
+            BoardCoordinates destination = BoardLayout.ParseSquare(squareNames[moveIndex]);
+            var pawnMove = new PawnMove(accountId, moveNumber, destination);
+            match.MovePawn(pawnMove, boardSize, _movedAt);
+        }
     }
 
     private static Match StartAbandonedRankedMatch()

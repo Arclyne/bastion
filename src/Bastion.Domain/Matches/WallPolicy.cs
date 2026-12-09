@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace Bastion.Domain.Matches;
 
@@ -60,47 +58,12 @@ public static class WallPolicy
     {
         foreach (byte turnOrder in boardWithWall.ListTurnOrders())
         {
-            if (!HasPathToGoal(boardWithWall, turnOrder))
+            if (!PathPolicy.HasPathToGoal(boardWithWall, turnOrder))
             {
                 return new WallRejection(WallRejectionReason.WouldBlockPlayer, turnOrder);
             }
         }
 
         return null;
-    }
-
-    private static bool HasPathToGoal(Board board, byte turnOrder)
-    {
-        BoardCoordinates start = board.GetPawnCoordinates(turnOrder);
-        var pendingSquares = new Queue<BoardCoordinates>();
-        pendingSquares.Enqueue(start);
-        var visitedSquares = new HashSet<BoardCoordinates> { start };
-        while (pendingSquares.Count > 0)
-        {
-            BoardCoordinates square = pendingSquares.Dequeue();
-            if (BoardLayout.IsGoal(board.Size, turnOrder, square))
-            {
-                return true;
-            }
-
-            foreach (BoardCoordinates neighbor in ListOpenNeighbors(board, square))
-            {
-                if (visitedSquares.Add(neighbor))
-                {
-                    pendingSquares.Enqueue(neighbor);
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private static List<BoardCoordinates> ListOpenNeighbors(Board board, BoardCoordinates square)
-    {
-        IEnumerable<BoardCoordinates> openNeighbors = BoardStep.OrthogonalSteps
-            .Where(step => board.IsStepOpen(square, step))
-            .Select(step => step.Advance(square));
-        List<BoardCoordinates> neighbors = [.. openNeighbors];
-        return neighbors;
     }
 }

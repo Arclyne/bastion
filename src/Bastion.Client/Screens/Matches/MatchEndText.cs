@@ -13,6 +13,7 @@ public static class MatchEndText
     private const int SecondsPerMinute = 60;
     private const int OneWall = 1;
     private const int FourPlayerCount = 4;
+    private const int NoMoves = 0;
     private const string NoPlacement = "-";
     private const string UnsupportedEndReasonMessage = "Unsupported match end reason.";
 
@@ -44,6 +45,7 @@ public static class MatchEndText
             EndedMatchReason.Resignation => Strings.MatchEndOwnResignation,
             EndedMatchReason.Draw => Strings.MatchEndAgreedDraw,
             EndedMatchReason.Abandonment => Strings.MatchEndOwnAbandonment,
+            EndedMatchReason.Disconnection => Strings.MatchEndOwnLostConnection,
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage),
         };
     }
@@ -55,6 +57,21 @@ public static class MatchEndText
         string reasonFormat = FindRivalReasonFormat(endReason);
         string rivalName = PlayerNameText.Show(rivalNickname);
         return string.Format(CultureInfo.CurrentCulture, reasonFormat, rivalName);
+    }
+
+    public static string DescribeDisconnectionVerdict(StandingResult ownResult, int moveCount)
+    {
+        if (ownResult != StandingResult.Draw)
+        {
+            return Strings.MatchEndShortestPathVerdict;
+        }
+
+        if (moveCount == NoMoves)
+        {
+            return Strings.MatchEndNoMovesVerdict;
+        }
+
+        return Strings.MatchEndEqualPathsVerdict;
     }
 
     public static string DescribeMatchGoesOn(int activePlayerCount)
@@ -142,6 +159,7 @@ public static class MatchEndText
             EndedMatchReason.Resignation => Strings.MatchEndRivalResignationFormat,
             EndedMatchReason.Draw => Strings.MatchEndAgreedDraw,
             EndedMatchReason.Abandonment => Strings.MatchEndRivalAbandonmentFormat,
+            EndedMatchReason.Disconnection => Strings.MatchEndRivalLostConnectionFormat,
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, UnsupportedEndReasonMessage),
         };
     }

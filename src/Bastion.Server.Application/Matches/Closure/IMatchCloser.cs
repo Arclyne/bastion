@@ -17,7 +17,7 @@ public interface IMatchCloser
 
     void ExpireClock(Match match, DateTime now);
 
-    void TakeOutAbsentPlayer(Match match, DateTime now);
+    void ResolveAbsence(Match match, DateTime now);
 
     MatchEndNotice DescribeEnd(Match finishedMatch, int decidingAccountId);
 

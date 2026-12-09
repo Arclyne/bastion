@@ -2,6 +2,8 @@ using System;
 using System.Globalization;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.MatchHistory;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Tests.Localization;
 using Xunit;
@@ -15,6 +17,9 @@ public sealed class TestHistoryText : IDisposable
     private const string GuestFriendCode = "GST7QX";
     private const string SpanishGuestName = "Invitado#7";
     private const string SpanishCultureName = "es-MX";
+    private const string ZeroEloText = "0";
+    private const short NoEloChange = 0;
+    private const EndedMatchReason UnknownEndReason = (EndedMatchReason)99;
 
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
@@ -38,6 +43,51 @@ public sealed class TestHistoryText : IDisposable
         string rivalsText = HistoryText.DescribeRivals([guestRival]);
 
         Assert.Equal(expectedText, rivalsText);
+    }
+
+    [Theory]
+    [InlineData(EndedMatchReason.Goal, nameof(Strings.MatchHistoryEndGoal))]
+    [InlineData(EndedMatchReason.Timeout, nameof(Strings.MatchHistoryEndTimeout))]
+    [InlineData(EndedMatchReason.Draw, nameof(Strings.MatchHistoryEndDraw))]
+    [InlineData(EndedMatchReason.Resignation, nameof(Strings.MatchHistoryEndAbandonment))]
+    [InlineData(EndedMatchReason.Abandonment, nameof(Strings.MatchHistoryEndAbandonment))]
+    [InlineData(EndedMatchReason.Disconnection, nameof(Strings.MatchHistoryEndDisconnection))]
+    public void DescribeEnd_KnownEndReason_ReturnsItsText(EndedMatchReason endReason, string expectedKey)
+    {
+        string? expectedText = Strings.ResourceManager.GetString(expectedKey, Strings.Culture);
+
+        string endText = HistoryText.DescribeEnd(endReason);
+
+        Assert.Equal(expectedText, endText);
+    }
+
+    [Fact]
+    public void DescribeEnd_UnknownEndReason_ThrowsArgumentOutOfRangeException()
+    {
+        Action describe = () => HistoryText.DescribeEnd(UnknownEndReason);
+
+        Assert.Throws<ArgumentOutOfRangeException>(describe);
+    }
+
+    [Fact]
+    public void DescribeElo_WithoutEloChange_SaysNoElo()
+    {
+        HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(HistoryResult.Won, EndedMatchReason.Disconnection);
+
+        string eloText = HistoryText.DescribeElo(match.Outcome);
+
+        Assert.Equal(Strings.MatchHistoryUnranked, eloText);
+    }
+
+    [Fact]
+    public void DescribeElo_EloChangeOfZero_ShowsZeroElo()
+    {
+        string expectedText = string.Format(CultureInfo.CurrentCulture, Strings.MatchHistoryEloFormat, ZeroEloText);
+        HistoryMatch match = HistoryMatchSampleFactory.CreateRanked(HistoryResult.Draw, EndedMatchReason.Draw, NoEloChange);
+
+        string eloText = HistoryText.DescribeElo(match.Outcome);
+
+        Assert.Equal(expectedText, eloText);
     }
 
     private static void UseCulture(string cultureName)

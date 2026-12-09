@@ -19,20 +19,32 @@ public static class HistoryMatchSampleFactory
 
     public static HistoryMatch CreateRanked(HistoryResult result, EndedMatchReason endReason, short eloChange)
     {
-        var outcome = new HistoryOutcome(result, endReason, eloChange);
-        return Create(isRanked: true, outcome);
+        var outcome = new HistoryOutcome
+        {
+            Result = result,
+            EndReason = endReason,
+            HasEloChange = true,
+            EloChange = eloChange,
+        };
+        return Create(outcome);
     }
 
-    public static HistoryMatch CreatePrivate(HistoryResult result, EndedMatchReason endReason)
+    public static HistoryMatch CreateWithoutElo(HistoryResult result, EndedMatchReason endReason)
     {
-        var outcome = new HistoryOutcome(result, endReason, NoEloChange);
-        return Create(isRanked: false, outcome);
+        var outcome = new HistoryOutcome
+        {
+            Result = result,
+            EndReason = endReason,
+            HasEloChange = false,
+            EloChange = NoEloChange,
+        };
+        return Create(outcome);
     }
 
-    private static HistoryMatch Create(bool isRanked, HistoryOutcome outcome)
+    private static HistoryMatch Create(HistoryOutcome outcome)
     {
         var rival = new PlayerTag(RivalNickname, RivalFriendCode);
-        var lineup = new HistoryLineup(RankingGameMode.Classic, isRanked, [rival]);
+        var lineup = new HistoryLineup(RankingGameMode.Classic, [rival]);
         var period = new MatchPeriod(_startedAt, _endedAt);
         return new HistoryMatch(lineup, outcome, period);
     }

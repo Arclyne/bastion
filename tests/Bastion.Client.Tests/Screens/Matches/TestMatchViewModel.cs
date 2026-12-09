@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
@@ -317,6 +318,71 @@ public sealed class TestMatchViewModel : IDisposable
     private static void DisposeViewModel(IDisposable viewModel)
     {
         viewModel.Dispose();
+    }
+
+    [Fact]
+    public void Constructor_MatchStarted_KeepsOwnPlayInProgress()
+    {
+        MatchViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        Assert.True(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void MatchEnded_OwnPawnReachedGoal_EndsOwnPlay()
+    {
+        MatchViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void ParticipationEnded_OwnDeparture_EndsOwnPlay()
+    {
+        MatchViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs ownDeparture = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.ThirdTurnOrder,
+            EndedMatchReason.Disconnection);
+
+        _matchClient.RaiseParticipationEnded(ownDeparture);
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void ParticipationEnded_RivalDeparture_KeepsOwnPlayInProgress()
+    {
+        MatchViewModel viewModel = CreateFourPlayerViewModel();
+
+        RaiseFourthPlayerDeparture(EndedMatchReason.Abandonment);
+
+        Assert.True(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public async Task OpenExitConfirmation_OwnPlayInProgress_OpensAbandonDialog()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        await viewModel.OpenExitConfirmation();
+
+        Assert.True(parts.Abandonment.IsConfirming);
+    }
+
+    [Fact]
+    public async Task OpenExitConfirmation_OwnPlayInProgress_ShowsClosingGameNotice()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        await viewModel.OpenExitConfirmation();
+
+        Assert.True(parts.Abandonment.IsClosingGame);
     }
 
     private MatchViewModel CreateViewModel(byte ownTurnOrder)

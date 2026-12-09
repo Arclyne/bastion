@@ -252,6 +252,49 @@ public sealed class TestVersusViewModel
         Assert.Equal(NoCountdownFinished, _countdownFinishedCount);
     }
 
+    [Fact]
+    public void SkipCountdown_CountingDown_RaisesCountdownFinished()
+    {
+        using VersusViewModel viewModel = CreateViewModelListeningForFinish();
+
+        viewModel.SkipCountdown();
+
+        Assert.Equal(OneCountdownFinished, _countdownFinishedCount);
+    }
+
+    [Fact]
+    public void SkipCountdown_CountingDown_StopsTimer()
+    {
+        using VersusViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        viewModel.SkipCountdown();
+
+        int activeTimers = _timeProvider.CountActiveTimers();
+        Assert.Equal(NoActiveTimers, activeTimers);
+    }
+
+    [Fact]
+    public void SkipCountdown_ThenAllSeconds_RaisesCountdownFinishedOnce()
+    {
+        using VersusViewModel viewModel = CreateViewModelListeningForFinish();
+        viewModel.SkipCountdown();
+
+        AdvanceSeconds(VersusViewModel.CountdownSeconds);
+
+        Assert.Equal(OneCountdownFinished, _countdownFinishedCount);
+    }
+
+    [Fact]
+    public void SkipCountdown_CountdownAlreadyFinished_DoesNotFinishAgain()
+    {
+        using VersusViewModel viewModel = CreateViewModelListeningForFinish();
+        AdvanceSeconds(VersusViewModel.CountdownSeconds);
+
+        viewModel.SkipCountdown();
+
+        Assert.Equal(OneCountdownFinished, _countdownFinishedCount);
+    }
+
     private static string FormatCountdown(int secondsLeft)
     {
         return string.Format(CultureInfo.CurrentCulture, Strings.VersusStartsInFormat, secondsLeft);

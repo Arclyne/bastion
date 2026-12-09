@@ -19,4 +19,7 @@ public enum MatchEndReason
 
     [EnumMember]
     Abandonment,
+
+    [EnumMember]
+    Disconnection,
 }

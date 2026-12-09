@@ -11,6 +11,7 @@ public static class MatchEndSampleFactory
     public const int MoveCount = 37;
     public const byte OwnRemainingWalls = 3;
     public const int TwoActivePlayers = 2;
+    public const int ThreeActivePlayers = 3;
     public const byte SecondPlacement = 2;
 
     private const short OwnInitialElo = 1210;
@@ -23,6 +24,7 @@ public static class MatchEndSampleFactory
     private const byte RivalRemainingWalls = 4;
     private const short FourPlayerNextMoveNumber = 40;
     private const byte FirstPlacement = 1;
+    private const byte ThirdPlacement = 3;
     private const byte LastPlacement = 4;
 
     public static MatchEndedEventArgs CreateOwnGoalWin(byte ownTurnOrder)
@@ -75,6 +77,82 @@ public static class MatchEndSampleFactory
             EndReason = EndedMatchReason.Goal,
             DecidingTurnOrder = ownTurnOrder,
             IsRanked = false,
+            MoveCount = MoveCount,
+            PlayedSeconds = PlayedSeconds,
+            Standings = standings,
+        };
+    }
+
+    public static MatchEndedEventArgs CreateRankedOwnGoalWinWithoutElo(byte ownTurnOrder)
+    {
+        PlayerStanding own = CreateStanding(ownTurnOrder, StandingResult.Won, (null, null));
+        byte rivalTurnOrder = FindRivalTurnOrder(ownTurnOrder);
+        PlayerStanding rival = CreateStanding(rivalTurnOrder, StandingResult.Lost, (null, null));
+        PlayerStanding[] standings = OrderByTurn(own, rival);
+        return CreateEnd(EndedMatchReason.Goal, ownTurnOrder, standings);
+    }
+
+    public static MatchEndedEventArgs CreateFirstTurnDisconnection(
+        byte absentTurnOrder,
+        StandingResult firstTurnResult,
+        int moveCount)
+    {
+        PlayerStanding first = CreateStanding(Match.FirstTurnOrder, firstTurnResult, (OwnInitialElo, null));
+        StandingResult secondTurnResult = FindOppositeResult(firstTurnResult);
+        PlayerStanding second = CreateStanding(Match.SecondTurnOrder, secondTurnResult, (RivalInitialElo, null));
+        return new MatchEndedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            EndReason = EndedMatchReason.Disconnection,
+            DecidingTurnOrder = absentTurnOrder,
+            IsRanked = true,
+            MoveCount = moveCount,
+            PlayedSeconds = PlayedSeconds,
+            Standings = [first, second],
+        };
+    }
+
+    public static MatchEndedEventArgs CreateFourPlayerSecondTurnDisconnection()
+    {
+        PlayerStanding own = CreateStanding(Match.ThirdTurnOrder, StandingResult.Lost, (OwnInitialElo, OwnLossFinalElo))
+            with { Placement = SecondPlacement };
+        PlayerStanding[] standings =
+        [
+            CreateDepartedStanding(Match.FirstTurnOrder, FirstPlacement, EndedMatchReason.Goal),
+            CreateDepartedStanding(Match.SecondTurnOrder, LastPlacement, EndedMatchReason.Disconnection),
+            own,
+            CreateDepartedStanding(Match.FourthTurnOrder, ThirdPlacement, EndedMatchReason.Abandonment),
+        ];
+        return new MatchEndedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            EndReason = EndedMatchReason.Disconnection,
+            DecidingTurnOrder = Match.SecondTurnOrder,
+            IsRanked = true,
+            MoveCount = MoveCount,
+            PlayedSeconds = PlayedSeconds,
+            Standings = standings,
+        };
+    }
+
+    public static ParticipationEndedEventArgs CreateRankedOwnThirdTurnDisconnection()
+    {
+        PlayerStanding[] standings =
+        [
+            CreateStanding(Match.FirstTurnOrder, StandingResult.StillPlaying, (null, null)),
+            CreateStanding(Match.SecondTurnOrder, StandingResult.StillPlaying, (null, null)),
+            CreateDepartedStanding(Match.ThirdTurnOrder, LastPlacement, EndedMatchReason.Disconnection),
+            CreateStanding(Match.FourthTurnOrder, StandingResult.StillPlaying, (null, null)),
+        ];
+        return new ParticipationEndedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            EndReason = EndedMatchReason.Disconnection,
+            DepartingTurnOrder = Match.ThirdTurnOrder,
+            ActivePlayerCount = ThreeActivePlayers,
+            IsRanked = true,
+            NextTurnOrder = Match.FourthTurnOrder,
+            NextMoveNumber = FourPlayerNextMoveNumber,
             MoveCount = MoveCount,
             PlayedSeconds = PlayedSeconds,
             Standings = standings,
@@ -162,6 +240,21 @@ public static class MatchEndSampleFactory
             PlayedSeconds = PlayedSeconds,
             Standings = standings,
         };
+    }
+
+    private static StandingResult FindOppositeResult(StandingResult result)
+    {
+        if (result == StandingResult.Won)
+        {
+            return StandingResult.Lost;
+        }
+
+        if (result == StandingResult.Lost)
+        {
+            return StandingResult.Won;
+        }
+
+        return result;
     }
 
     private static byte FindRivalTurnOrder(byte ownTurnOrder)

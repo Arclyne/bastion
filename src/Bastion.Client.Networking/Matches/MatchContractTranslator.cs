@@ -124,6 +124,7 @@ public static class MatchContractTranslator
             MatchEndReason.Resignation => EndedMatchReason.Resignation,
             MatchEndReason.Draw => EndedMatchReason.Draw,
             MatchEndReason.Abandonment => EndedMatchReason.Abandonment,
+            MatchEndReason.Disconnection => EndedMatchReason.Disconnection,
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason."),
         };
     }

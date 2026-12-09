@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
-using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Sessions;
@@ -159,7 +158,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
 
     private MatchSnapshot TakeSnapshot(Match match, int requestingAccountId, DateTime now)
     {
-        byte boardSize = FindBoardSize(match);
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
         IEnumerable<int> participantAccountIds = match.Participations.Select(participation => participation.AccountId);
         List<int> accountIds = [.. participantAccountIds];
         IReadOnlyDictionary<int, string> nicknames = _matchRepository.FindNicknames(accountIds);
@@ -171,18 +170,6 @@ public sealed class MatchConnectionService : IMatchConnectionService
             TakenAt = now,
             RequestingAccountId = requestingAccountId,
         };
-    }
-
-    private byte FindBoardSize(Match match)
-    {
-        Lookup<GameMode> foundGameMode = _matchRepository.FindGameMode(match.GameModeId);
-        if (!foundGameMode.IsFound)
-        {
-            throw new InvalidOperationException($"The game mode of the match does not exist. MatchId={match.MatchId}");
-        }
-
-        GameMode gameMode = foundGameMode.GetValue();
-        return gameMode.BoardSize;
     }
 
     private Match FindParticipatedMatch(ConnectedPlayer player, int matchId)

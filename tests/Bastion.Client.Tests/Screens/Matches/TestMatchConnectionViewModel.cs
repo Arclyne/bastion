@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
@@ -19,8 +20,11 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _halfMinute = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _fiftyFiveSeconds = TimeSpan.FromSeconds(55);
+    private static readonly TimeSpan _fiveSeconds = TimeSpan.FromSeconds(5);
 
     private readonly FakeMatchClient _matchClient = new();
+    private readonly FakeMatchClient _fourPlayerMatchClient = new();
+    private readonly List<IDisposable> _fourPlayerViewModels = [];
     private readonly FakeNotificationClient _notificationClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
@@ -47,6 +51,10 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     {
         _connection.Dispose();
         _matchPlay.Dispose();
+        foreach (IDisposable fourPlayerViewModel in _fourPlayerViewModels)
+        {
+            fourPlayerViewModel.Dispose();
+        }
     }
 
     [Fact]
@@ -254,6 +262,73 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         Assert.True(_connection.HasAwayRival);
     }
 
+    [Theory]
+    [InlineData(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder, false)]
+    [InlineData(OtherMatchId, Match.SecondTurnOrder, true)]
+    [InlineData(JoinedMatchSampleFactory.MatchId, Match.FourthTurnOrder, true)]
+    public void ParticipationEnded_FourPlayersOneRivalAway_HidesTheCardOnlyWhenThatRivalLeaves(
+        int matchId,
+        byte departingTurnOrder,
+        bool isCardExpected)
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        _fourPlayerMatchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _fourPlayerMatchClient.RaiseParticipationEnded(
+            MatchEndSampleFactory.CreateDeparture(matchId, departingTurnOrder, EndedMatchReason.Disconnection));
+
+        Assert.Equal(isCardExpected, connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void ParticipationEnded_AwayRivalLeaves_IsNoLongerAway()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        _fourPlayerMatchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _fourPlayerMatchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.SecondTurnOrder,
+            EndedMatchReason.Disconnection));
+
+        Assert.False(connection.IsAway(Match.SecondTurnOrder));
+    }
+
+    [Fact]
+    public void ParticipationEnded_TwoRivalsAway_ShowsTheRivalStillAway()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        _fourPlayerMatchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _timeProvider.Advance(_fiveSeconds);
+        _fourPlayerMatchClient.RaiseOpponentDisconnected(
+            CreateConnection(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        _fourPlayerMatchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.SecondTurnOrder,
+            EndedMatchReason.Disconnection));
+
+        Assert.Contains(JoinedMatchSampleFactory.RivalNickname, connection.RivalTitleText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Dispose_Subscribed_RemovesParticipationEndedHandler()
+    {
+        var connectionMatchClient = new FakeMatchClient();
+        Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
+            _joinedMatch,
+            _matchPlay,
+            _notificationClient,
+            connectionMatchClient,
+            _timeProvider);
+        MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);
+
+        connection.Dispose();
+
+        bool hasSubscribers = connectionMatchClient.HasParticipationEndedSubscribers();
+        Assert.False(hasSubscribers);
+    }
+
     [Fact]
     public void MatchTakenOver_DuringMatch_ShowsTakenOver()
     {
@@ -276,10 +351,35 @@ public sealed class TestMatchConnectionViewModel : IDisposable
 
     private static OpponentConnectionEventArgs CreateConnection(int matchId)
     {
+        return CreateConnection(matchId, Match.SecondTurnOrder);
+    }
+
+    private static OpponentConnectionEventArgs CreateConnection(int matchId, byte turnOrder)
+    {
         return new OpponentConnectionEventArgs
         {
             MatchId = matchId,
-            TurnOrder = Match.SecondTurnOrder,
+            TurnOrder = turnOrder,
         };
+    }
+
+    private MatchConnectionViewModel CreateFourPlayerConnection()
+    {
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        Func<MatchPlayViewModel> createMatchPlay = () => new MatchPlayViewModel(
+            fourPlayerMatch,
+            _fourPlayerMatchClient,
+            _timeProvider);
+        MatchPlayViewModel matchPlay = InlineUiContext.CreateViewModel(createMatchPlay);
+        Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
+            fourPlayerMatch,
+            matchPlay,
+            _notificationClient,
+            _fourPlayerMatchClient,
+            _timeProvider);
+        MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);
+        _fourPlayerViewModels.Add(connection);
+        _fourPlayerViewModels.Add(matchPlay);
+        return connection;
     }
 }

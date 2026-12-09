@@ -218,6 +218,7 @@ public static class MatchTranslator
             DomainMatchEndReason.Resignation => MatchEndReason.Resignation,
             DomainMatchEndReason.Draw => MatchEndReason.Draw,
             DomainMatchEndReason.Abandonment => MatchEndReason.Abandonment,
+            DomainMatchEndReason.Disconnection => MatchEndReason.Disconnection,
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported match end reason."),
         };
     }

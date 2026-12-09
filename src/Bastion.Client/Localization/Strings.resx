@@ -678,6 +678,9 @@
   <data name="MatchAbandonConfirmTitle" xml:space="preserve">
     <value>Leave the match?</value>
   </data>
+  <data name="MatchAbandonExitNotice" xml:space="preserve">
+    <value>Closing the game leaves the match. If you confirm, the game closes.</value>
+  </data>
   <data name="MatchAbandonConfirmDuelFormat" xml:space="preserve">
     <value>It counts as a loss and {0} wins the match. Your clock keeps running while you decide.</value>
   </data>
@@ -744,11 +747,29 @@
   <data name="MatchEndOwnLostConnection" xml:space="preserve">
     <value>You lost the connection and did not come back in time.</value>
   </data>
-  <data name="RivalAwayDetail" xml:space="preserve">
-    <value>Waiting for them to come back. If they do not come back in time, you win the match.</value>
+  <data name="MatchEndNoMovesVerdict" xml:space="preserve">
+    <value>Nobody had moved yet: draw.</value>
   </data>
-  <data name="RivalAwayFourPlayersDetail" xml:space="preserve">
-    <value>If they do not come back in time, they take the worst free place and the match goes on.</value>
+  <data name="MatchEndEqualPathsVerdict" xml:space="preserve">
+    <value>Both paths were the same length: draw.</value>
+  </data>
+  <data name="MatchEndShortestPathVerdict" xml:space="preserve">
+    <value>The player with the shorter path to the goal won.</value>
+  </data>
+  <data name="MatchEndDisconnectionNotice" xml:space="preserve">
+    <value>Match decided by a disconnection: nobody's elo or statistics change.</value>
+  </data>
+  <data name="MatchEndOwnDisconnectionNotice" xml:space="preserve">
+    <value>You left because of a disconnection: your elo and statistics do not change.</value>
+  </data>
+  <data name="MatchPlayerLostConnectionFormat" xml:space="preserve">
+    <value>{0} lost the connection and left the match.</value>
+  </data>
+  <data name="MatchHistoryEndDisconnection" xml:space="preserve">
+    <value>Lost the connection</value>
+  </data>
+  <data name="RivalAwayDetail" xml:space="preserve">
+    <value>Reconnecting...</value>
   </data>
   <data name="LostConnectionTitle" xml:space="preserve">
     <value>Connection lost</value>
