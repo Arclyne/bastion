@@ -114,7 +114,7 @@ public sealed class NotificationCallback : INotificationCallback
         Action<Notification>? dispatch = _dispatchersByNotificationType.GetValueOrDefault(notificationType);
         if (dispatch is null)
         {
-            _logger.Warn($"A notification of an unknown type was ignored. Type={notificationType.Name}");
+            _logger.Warn("A notification of an unknown type was ignored.");
             return;
         }
 
@@ -124,9 +124,7 @@ public sealed class NotificationCallback : INotificationCallback
         }
         catch (ArgumentOutOfRangeException ex)
         {
-            _logger.Warn(
-                $"A notification was ignored because one of its values is out of range. Type={notificationType.Name}",
-                ex);
+            _logger.Warn("A notification was ignored because one of its values is out of range.", ex);
         }
     }
 

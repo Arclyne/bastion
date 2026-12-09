@@ -52,8 +52,8 @@ public sealed class LanguagePreferenceStore : ILanguagePreferenceStore
         }
     }
 
-    private void LogSaveFailure(string cultureName, Exception cause)
+    private static void LogSaveFailure(string cultureName, Exception cause)
     {
-        _logger.Error($"The chosen language could not be saved. Path={_filePath}; Language={cultureName}", cause);
+        _logger.Error($"The chosen language could not be saved. Language={cultureName}", cause);
     }
 }
