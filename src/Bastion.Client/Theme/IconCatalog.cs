@@ -51,17 +51,17 @@ public static class IconCatalog
         ArgumentNullException.ThrowIfNull(game);
 
         string iconsPath = Path.Combine(AppContext.BaseDirectory, game.Content.RootDirectory, IconsDirectory);
-        _lostConnection = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, LostConnectionFileName));
-        _rejoin = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, RejoinFileName));
-        _shownPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, OpenEyeFileName));
-        _hiddenPassword = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, ClosedEyeFileName));
+        _lostConnection = TextureFiles.Load(Path.Combine(iconsPath, LostConnectionFileName));
+        _rejoin = TextureFiles.Load(Path.Combine(iconsPath, RejoinFileName));
+        _shownPassword = TextureFiles.Load(Path.Combine(iconsPath, OpenEyeFileName));
+        _hiddenPassword = TextureFiles.Load(Path.Combine(iconsPath, ClosedEyeFileName));
         foreach (SocialNetwork network in Enum.GetValues<SocialNetwork>())
         {
             string fileName = string.Format(
                 CultureInfo.InvariantCulture,
                 SocialNetworkFileFormat,
                 network.ToString().ToLowerInvariant());
-            _socialNetworks[network] = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(iconsPath, fileName));
+            _socialNetworks[network] = TextureFiles.Load(Path.Combine(iconsPath, fileName));
         }
     }
 }

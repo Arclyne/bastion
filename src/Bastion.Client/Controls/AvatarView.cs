@@ -18,7 +18,6 @@ public sealed class AvatarView : Panel
     private const int NoPhotoBytes = 0;
 
     private readonly SpriteRuntime _sprite;
-    private Texture2D? _photoTexture;
     private byte _iconId = ProfilePolicy.FirstIconId;
     private byte[] _photo = [];
 
@@ -72,15 +71,12 @@ public sealed class AvatarView : Panel
 
     private void ShowAvatar()
     {
-        _photoTexture?.Dispose();
-        _photoTexture = null;
         if (_photo.Length > NoPhotoBytes)
         {
-            Lookup<Texture2D> decodedPhoto = AvatarTextures.DecodePhoto(_photo);
-            if (decodedPhoto.IsFound)
+            Lookup<Texture2D> photoTexture = AvatarTextures.GetPhoto(_photo);
+            if (photoTexture.IsFound)
             {
-                _photoTexture = decodedPhoto.GetValue();
-                _sprite.Texture = _photoTexture;
+                _sprite.Texture = photoTexture.GetValue();
                 return;
             }
         }
