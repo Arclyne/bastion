@@ -14,7 +14,7 @@ public static class ScrollBarSkin
         var scrollBarVisual = (ScrollBarVisual)scrollViewerVisual.VerticalScrollBarInstance;
         scrollBarVisual.TrackInstance.Visible = false;
         scrollBarVisual.ScrollArrowColor = Palette.Body;
-        var thumbVisual = scrollBarVisual.ThumbInstance;
+        ButtonVisual thumbVisual = scrollBarVisual.ThumbInstance;
         thumbVisual.BackgroundColor = Palette.BorderHover;
         ColorArrowButton(scrollBarVisual.UpButtonInstance);
         ColorArrowButton(scrollBarVisual.DownButtonInstance);
