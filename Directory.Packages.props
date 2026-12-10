@@ -40,6 +40,7 @@
         <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
         <PackageVersion Include="NSubstitute" Version="6.2.0" />
         <PackageVersion Include="NSubstitute.Analyzers.CSharp" Version="1.0.17" />
+        <PackageVersion Include="Testcontainers.MsSql" Version="4.17.0" />
     </ItemGroup>
 
     <ItemGroup Label="Analyzers">
