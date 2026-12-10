@@ -823,7 +823,7 @@ public sealed class RegistrationViewModel : ViewModel
                 IsEmailInUseDialogOpen = true;
                 break;
             case RegistrationProblem.OutdatedTerms:
-                ShowOutdatedTerms(rejection.CurrentTermsVersion);
+                ShowOutdatedTerms();
                 break;
             default:
                 throw new ArgumentOutOfRangeException(
@@ -833,14 +833,10 @@ public sealed class RegistrationViewModel : ViewModel
         }
     }
 
-    private void ShowOutdatedTerms(string currentTermsVersion)
+    private void ShowOutdatedTerms()
     {
-        string message = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.RegistrationTermsOutdated,
-            currentTermsVersion);
         AreTermsOutdated = true;
-        ShowWarning(message);
+        ShowWarning(Strings.RegistrationTermsOutdated);
     }
 
     private static RegistrationStep FindFirstRejectedStep(IReadOnlyList<AnswerField> rejectedFields)

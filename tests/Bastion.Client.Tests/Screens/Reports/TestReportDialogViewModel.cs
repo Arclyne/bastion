@@ -227,18 +227,14 @@ public sealed class TestReportDialogViewModel
     }
 
     [Fact]
-    public async Task Send_Throttled_SaysTheWaitInMinutes()
+    public async Task Send_Throttled_SaysToWaitALittle()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
         _reportClient.Failure = CreateRejection(ReportRejection.Throttled);
-        string expectedMessage = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.ReportThrottledMessageFormat,
-            RemainingWaitMinutes);
 
         await dialog.Send();
 
-        Assert.Equal(expectedMessage, dialog.AnswerMessageText);
+        Assert.Equal(Strings.ReportThrottledMessage, dialog.AnswerMessageText);
     }
 
     [Fact]

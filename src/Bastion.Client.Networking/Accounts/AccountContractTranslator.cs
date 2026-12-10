@@ -20,6 +20,7 @@ public static class AccountContractTranslator
             [RestrictionReason.Pending] = AccountRestriction.Pending,
             [RestrictionReason.Suspended] = AccountRestriction.Suspended,
             [RestrictionReason.Banned] = AccountRestriction.Banned,
+            [RestrictionReason.TooManyAttempts] = AccountRestriction.TooManyAttempts,
         };
 
     private static readonly IReadOnlyDictionary<TwoFactorRejectionReason, TwoFactorRejection> _rejectionsByReason =

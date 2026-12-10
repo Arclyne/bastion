@@ -81,6 +81,12 @@
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>Hubo demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.</value>
   </data>
+  <data name="LoginTooManyAttemptsTitle" xml:space="preserve">
+    <value>Demasiados intentos</value>
+  </data>
+  <data name="LoginTooManyAttemptsMessage" xml:space="preserve">
+    <value>Por seguridad, esta cuenta quedó bloqueada unos minutos. Vuelve a intentarlo más tarde.</value>
+  </data>
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Tu cuenta está suspendida y no puede iniciar sesión por ahora.</value>
   </data>
@@ -100,22 +106,22 @@
     <value>Varios jugadores te volvieron a reportar después de sanciones anteriores. Esta cuenta ya no puede iniciar sesión.</value>
   </data>
   <data name="DialogServerUnreachableTitle" xml:space="preserve">
-    <value>No pudimos conectar con el servidor</value>
+    <value>No hay conexión</value>
   </data>
   <data name="DialogServerUnreachableMessage" xml:space="preserve">
-    <value>Revisa tu conexión a internet e inténtalo de nuevo. Si sigue igual, puede que el servidor esté en mantenimiento.</value>
+    <value>Revisa tu conexión a internet y vuelve a intentarlo en un rato.</value>
   </data>
   <data name="DialogConnectionLostTitle" xml:space="preserve">
     <value>Se perdió la conexión</value>
   </data>
   <data name="DialogConnectionLostMessage" xml:space="preserve">
-    <value>No sabemos si tu solicitud llegó al servidor. Vuelve a intentarlo en un momento.</value>
+    <value>Vuelve a intentarlo más tarde.</value>
   </data>
   <data name="DialogServerErrorTitle" xml:space="preserve">
-    <value>Algo salió mal en el servidor</value>
+    <value>Algo salió mal</value>
   </data>
   <data name="DialogServerErrorMessage" xml:space="preserve">
-    <value>No pudimos abrir tu sesión. Inténtalo de nuevo en un momento.</value>
+    <value>Vuelve a intentarlo más tarde.</value>
   </data>
   <data name="CommonRetryButton" xml:space="preserve">
     <value>Reintentar</value>
@@ -259,7 +265,7 @@
     <value>Llegaste al límite de 100 amigos.</value>
   </data>
   <data name="FriendsRejectedTheirLimit" xml:space="preserve">
-    <value>Esa persona ya tiene 100 amigos, el máximo.</value>
+    <value>Ese jugador ya no puede recibir más solicitudes de amistad.</value>
   </data>
   <data name="FriendsReceivedFormat" xml:space="preserve">
     <value>Recibidas {0}</value>
@@ -379,7 +385,7 @@
     <value>No se envió: estás silenciado en el chat.</value>
   </data>
   <data name="ChatSendFailed" xml:space="preserve">
-    <value>No se envió: el servidor no respondió. Inténtalo de nuevo.</value>
+    <value>Tu mensaje no se envió. Inténtalo de nuevo.</value>
   </data>
   <data name="ChatLoadFailed" xml:space="preserve">
     <value>No se pudo cargar el chat.</value>
@@ -433,7 +439,7 @@
     <value>No se envió: solo puedes escribir a tus amigos.</value>
   </data>
   <data name="ChatRejectedPlayerNotFound" xml:space="preserve">
-    <value>No se envió: ese jugador no existe.</value>
+    <value>No se pudo enviar: ese jugador no está disponible.</value>
   </data>
   <data name="CommonCancelButton" xml:space="preserve">
     <value>Cancelar</value>
@@ -457,13 +463,13 @@
     <value>La búsqueda de partida no está disponible en este momento.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
-    <value>Los avisos aún no están conectados. Inténtalo en un momento.</value>
+    <value>Espera un momento y vuelve a intentarlo.</value>
   </data>
   <data name="MatchSearchSessionExpired" xml:space="preserve">
     <value>Tu sesión terminó. Vuelve a iniciar sesión.</value>
   </data>
   <data name="MatchSearchConnectionLost" xml:space="preserve">
-    <value>Se perdió la conexión con el servidor.</value>
+    <value>Se perdió la conexión.</value>
   </data>
   <data name="MatchSearchUnfinishedMatch" xml:space="preserve">
     <value>Ya tienes una partida en curso.</value>
@@ -706,7 +712,7 @@
     <value>Calculando cuánto elo perderías...</value>
   </data>
   <data name="MatchAbandonEloUnknown" xml:space="preserve">
-    <value>Perderás elo. No pudimos calcular cuánto; lo verás al salir.</value>
+    <value>Vas a perder elo.</value>
   </data>
   <data name="MatchAbandonBackButton" xml:space="preserve">
     <value>Volver a la partida</value>
@@ -714,14 +720,8 @@
   <data name="MatchAbandonConfirmButton" xml:space="preserve">
     <value>Abandonar</value>
   </data>
-  <data name="MatchBackNoMoves" xml:space="preserve">
+  <data name="MatchBack" xml:space="preserve">
     <value>Volviste a la partida.</value>
-  </data>
-  <data name="MatchBackOneMove" xml:space="preserve">
-    <value>Volviste a la partida. Mientras no estabas se jugó 1 jugada.</value>
-  </data>
-  <data name="MatchBackMovesFormat" xml:space="preserve">
-    <value>Volviste a la partida. Mientras no estabas se jugaron {0} jugadas.</value>
   </data>
   <data name="MatchGoToMenuButton" xml:space="preserve">
     <value>Ir al menú</value>
@@ -730,7 +730,7 @@
     <value>Sigues en otro dispositivo</value>
   </data>
   <data name="MatchTakenOverMessage" xml:space="preserve">
-    <value>Abriste esta partida en otro equipo con tu cuenta. Aquí tu sesión sigue abierta.</value>
+    <value>Esta partida se abrió en otro dispositivo. Aquí sigues con tu sesión abierta.</value>
   </data>
   <data name="RivalAwayTitleFormat" xml:space="preserve">
     <value>{0} perdió la conexión</value>
@@ -742,19 +742,19 @@
     <value>Sin conexión · {0}</value>
   </data>
   <data name="MatchEndRivalLostConnectionFormat" xml:space="preserve">
-    <value>{0} perdió la conexión y no volvió.</value>
+    <value>{0} se desconectó.</value>
   </data>
   <data name="MatchEndOwnLostConnection" xml:space="preserve">
-    <value>Perdiste la conexión y no volviste a tiempo.</value>
+    <value>Perdiste la conexión.</value>
   </data>
   <data name="MatchEndNoMovesVerdict" xml:space="preserve">
     <value>Nadie había jugado: tablas.</value>
   </data>
   <data name="MatchEndEqualPathsVerdict" xml:space="preserve">
-    <value>Los dos caminos medían lo mismo: tablas.</value>
+    <value>Los dos estaban igual de cerca de la meta, así que quedó en tablas.</value>
   </data>
   <data name="MatchEndShortestPathVerdict" xml:space="preserve">
-    <value>Ganó quien tenía el camino más corto a su meta.</value>
+    <value>Ganó quien estaba más cerca de la meta.</value>
   </data>
   <data name="MatchEndDisconnectionNotice" xml:space="preserve">
     <value>Partida decidida por desconexión: no cambia el elo ni las estadísticas de nadie.</value>
@@ -763,7 +763,7 @@
     <value>Saliste por desconexión: no cambia tu elo ni tus estadísticas.</value>
   </data>
   <data name="MatchPlayerLostConnectionFormat" xml:space="preserve">
-    <value>{0} perdió la conexión y salió de la partida.</value>
+    <value>{0} se desconectó.</value>
   </data>
   <data name="MatchHistoryEndDisconnection" xml:space="preserve">
     <value>Desconexión</value>
@@ -1008,20 +1008,11 @@
   <data name="RoomJoinInvalid" xml:space="preserve">
     <value>El código tiene seis letras o números.</value>
   </data>
-  <data name="RoomJoinNotFound" xml:space="preserve">
-    <value>No encontramos una sala abierta con ese código.</value>
+  <data name="RoomJoinUnavailable" xml:space="preserve">
+    <value>No puedes entrar a esa sala. Revisa el código o pide uno nuevo.</value>
   </data>
-  <data name="RoomJoinFull" xml:space="preserve">
-    <value>Esa sala ya no tiene lugares libres.</value>
-  </data>
-  <data name="RoomJoinStarted" xml:space="preserve">
-    <value>La partida de esa sala ya empezó.</value>
-  </data>
-  <data name="RoomJoinKicked" xml:space="preserve">
-    <value>El anfitrión te expulsó de esa sala. No puedes volver a entrar.</value>
-  </data>
-  <data name="RoomJoinTooManyFormat" xml:space="preserve">
-    <value>Probaste demasiados códigos. Espera {0} para volver a intentarlo.</value>
+  <data name="RoomJoinTooMany" xml:space="preserve">
+    <value>Probaste demasiados códigos. Espera un rato y vuelve a intentarlo.</value>
   </data>
   <data name="RoomBusySearching" xml:space="preserve">
     <value>Estás buscando partida. Cancela la búsqueda primero.</value>
@@ -1033,10 +1024,10 @@
     <value>Ya estás en una sala.</value>
   </data>
   <data name="RoomNotificationsUnavailable" xml:space="preserve">
-    <value>Las notificaciones aún no están conectadas. Inténtalo en un momento.</value>
+    <value>Espera un momento y vuelve a intentarlo.</value>
   </data>
   <data name="RoomRequestFailed" xml:space="preserve">
-    <value>El servidor no pudo responder. Inténtalo de nuevo.</value>
+    <value>Algo salió mal. Vuelve a intentarlo.</value>
   </data>
   <data name="RoomTooManyPlayers" xml:space="preserve">
     <value>Ese modo tiene menos plazas que jugadores en la sala.</value>
@@ -1080,11 +1071,11 @@
   <data name="TwoFactorBackToLoginButton" xml:space="preserve">
     <value>Volver al inicio de sesión</value>
   </data>
-  <data name="TwoFactorWrongCodeFormat" xml:space="preserve">
-    <value>Ese código no es correcto. Intentos restantes: {0}.</value>
+  <data name="TwoFactorWrongCode" xml:space="preserve">
+    <value>Ese código no es el correcto. Revísalo en tu app.</value>
   </data>
-  <data name="TwoFactorCodeAlreadyUsedFormat" xml:space="preserve">
-    <value>Ese código ya se usó. Espera el siguiente. Intentos restantes: {0}.</value>
+  <data name="TwoFactorCodeAlreadyUsed" xml:space="preserve">
+    <value>Ese código ya se usó. Espera a que tu app muestre uno nuevo.</value>
   </data>
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>Se acabaron los intentos. Empieza de nuevo.</value>
@@ -1096,7 +1087,7 @@
     <value>Demasiados intentos. Inténtalo de nuevo en {0} minutos.</value>
   </data>
   <data name="TwoFactorServerFailure" xml:space="preserve">
-    <value>No pudimos comunicarnos con el servidor. Inténtalo de nuevo.</value>
+    <value>Algo salió mal. Vuelve a intentarlo.</value>
   </data>
   <data name="TwoFactorSessionEnded" xml:space="preserve">
     <value>Tu sesión terminó. Inicia sesión de nuevo.</value>
@@ -1201,7 +1192,7 @@
     <value>No se pudo cargar el ranking.</value>
   </data>
   <data name="LeaderboardConnectionLost" xml:space="preserve">
-    <value>Se perdió la conexión. El ranking se recarga al volver.</value>
+    <value>Se perdió la conexión. Estamos reconectando...</value>
   </data>
   <data name="LeaderboardNoQualifiedFriends" xml:space="preserve">
     <value>Ninguno de tus amigos está clasificado en este modo.</value>
@@ -1222,7 +1213,7 @@
     <value>A la contraseña todavía le falta cumplir algún requisito.</value>
   </data>
   <data name="RegistrationInvalidData" xml:space="preserve">
-    <value>El servidor no aceptó algunas respuestas. Revísalas.</value>
+    <value>Algunas respuestas no se pueden usar. Revísalas, por favor.</value>
   </data>
   <data name="RegistrationNicknameNotAllowed" xml:space="preserve">
     <value>Ese nombre de usuario no se puede usar. Elige otro.</value>
@@ -1231,13 +1222,13 @@
     <value>Ese nombre de usuario ya está ocupado. Elige una sugerencia o prueba otro.</value>
   </data>
   <data name="RegistrationTermsOutdated" xml:space="preserve">
-    <value>Las reglas cambiaron a la versión {0}. Actualiza el juego para leerlas y aceptarlas.</value>
+    <value>Las reglas del juego cambiaron. Actualiza el juego para leerlas y aceptarlas.</value>
   </data>
   <data name="RegistrationServerErrorTitle" xml:space="preserve">
-    <value>No pudimos confirmar tu cuenta</value>
+    <value>Algo salió mal</value>
   </data>
   <data name="RegistrationServerErrorMessage" xml:space="preserve">
-    <value>No pudimos confirmar que tu cuenta se haya creado. Revisa tu correo antes de volver a intentarlo.</value>
+    <value>Revisa tu correo antes de volver a intentarlo.</value>
   </data>
   <data name="RegistrationTitle" xml:space="preserve">
     <value>Crea tu cuenta</value>
@@ -1366,7 +1357,7 @@
     <value>Jugar como invitado</value>
   </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
-    <value>Hubo demasiadas entradas como invitado desde esta red. Intenta de nuevo en {0} minutos.</value>
+    <value>Por ahora no puedes entrar como invitado. Vuelve a intentarlo más tarde.</value>
   </data>
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Invitado</value>
@@ -1411,7 +1402,7 @@
     <value>Se perdió la conexión</value>
   </data>
   <data name="RegistrationOutcomeUnknownMessage" xml:space="preserve">
-    <value>Tu cuenta pudo haberse creado. Intenta iniciar sesión: si aún no está verificada, te pediremos el código.</value>
+    <value>Intenta iniciar sesión. Si no puedes, vuelve a registrarte.</value>
   </data>
   <data name="VerificationTitle" xml:space="preserve">
     <value>Verifica tu correo</value>
@@ -1419,8 +1410,8 @@
   <data name="VerificationSentFormat" xml:space="preserve">
     <value>Escribe el código de 6 dígitos que enviamos a {0}.</value>
   </data>
-  <data name="VerificationNotSentFormat" xml:space="preserve">
-    <value>Tu cuenta quedó creada, pero no pudimos enviar el código a {0}. Pide otro.</value>
+  <data name="VerificationNotSent" xml:space="preserve">
+    <value>No pudimos enviarte el código. Pide otro.</value>
   </data>
   <data name="VerificationCodeLabel" xml:space="preserve">
     <value>Código</value>
@@ -1456,10 +1447,10 @@
     <value>Esta cuenta no está esperando un código. Intenta iniciar sesión.</value>
   </data>
   <data name="VerificationOutcomeUnknown" xml:space="preserve">
-    <value>Se perdió la conexión. Intenta iniciar sesión: si la cuenta aún no está verificada, te pediremos el código otra vez.</value>
+    <value>Se perdió la conexión. Intenta iniciar sesión de nuevo.</value>
   </data>
   <data name="VerificationServerError" xml:space="preserve">
-    <value>El servidor no pudo revisar el código. Inténtalo más tarde.</value>
+    <value>No pudimos revisar el código. Vuelve a intentarlo más tarde.</value>
   </data>
   <data name="LoginAccountVerified" xml:space="preserve">
     <value>Tu cuenta está activa. Inicia sesión para jugar.</value>
@@ -1546,19 +1537,13 @@
     <value>Las cuentas de invitado no tienen contraseña.</value>
   </data>
   <data name="PasswordChangeOutcomeUnknown" xml:space="preserve">
-    <value>Se perdió la conexión. El cambio pudo guardarse: si la nueva no funciona al volver a entrar, usa la anterior.</value>
+    <value>No pudimos confirmar el cambio. Si tu nueva contraseña no funciona, usa la anterior.</value>
   </data>
   <data name="PasswordChangeServerFailure" xml:space="preserve">
     <value>No pudimos cambiar la contraseña. Inténtalo de nuevo.</value>
   </data>
   <data name="PasswordChangeSucceeded" xml:space="preserve">
-    <value>Contraseña cambiada. No tenías otras sesiones abiertas.</value>
-  </data>
-  <data name="PasswordChangeSucceededOneSession" xml:space="preserve">
-    <value>Contraseña cambiada. Cerramos tu sesión en 1 dispositivo más.</value>
-  </data>
-  <data name="PasswordChangeSucceededFormat" xml:space="preserve">
-    <value>Contraseña cambiada. Cerramos tu sesión en {0} dispositivos más.</value>
+    <value>Listo, cambiaste tu contraseña. Cerramos las demás sesiones que tenías abiertas.</value>
   </data>
   <data name="SettingsEditProfileButton" xml:space="preserve">
     <value>Editar perfil</value>
@@ -1597,10 +1582,10 @@
     <value>La dirección es demasiado larga.</value>
   </data>
   <data name="ProfileEditLinkRejectedByServer" xml:space="preserve">
-    <value>El servidor no aceptó este enlace.</value>
+    <value>Este enlace no se puede usar.</value>
   </data>
   <data name="ProfileEditServerRejectedLinks" xml:space="preserve">
-    <value>El servidor no aceptó un enlace. Revísalo y vuelve a guardar.</value>
+    <value>Uno de tus enlaces no se puede usar. Revísalo y vuelve a guardar.</value>
   </data>
   <data name="ProfileEditUnknownIcon" xml:space="preserve">
     <value>Ese icono no existe. Elige otro.</value>
@@ -1624,7 +1609,7 @@
     <value>No pudimos guardar tu perfil. No se aplicó ningún cambio.</value>
   </data>
   <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
-    <value>No sabemos si se guardó. Vuelve a abrir tu perfil para comprobarlo.</value>
+    <value>Abre tu perfil otra vez para ver si se guardaron tus cambios.</value>
   </data>
   <data name="ProfileEditDiscardTitle" xml:space="preserve">
     <value>¿Descartar los cambios?</value>
@@ -1768,7 +1753,7 @@
     <value>No pudimos cargar tu historial.</value>
   </data>
   <data name="MatchHistoryConnectionLost" xml:space="preserve">
-    <value>Se perdió la conexión. Las partidas que ya ves siguen aquí.</value>
+    <value>Se perdió la conexión.</value>
   </data>
   <data name="MatchHistoryPrevious" xml:space="preserve">
     <value>Anterior</value>
@@ -1812,17 +1797,8 @@
   <data name="RoomChallengeNotFriends" xml:space="preserve">
     <value>Ese jugador ya no es tu amigo.</value>
   </data>
-  <data name="RoomChallengeFriendOffline" xml:space="preserve">
-    <value>Tu amigo no está conectado.</value>
-  </data>
-  <data name="RoomChallengeFriendInMatch" xml:space="preserve">
-    <value>Tu amigo está jugando una partida.</value>
-  </data>
-  <data name="RoomChallengeFriendSearching" xml:space="preserve">
-    <value>Tu amigo está buscando partida.</value>
-  </data>
-  <data name="RoomChallengeFriendInRoom" xml:space="preserve">
-    <value>Tu amigo ya está en una sala.</value>
+  <data name="RoomChallengeFriendUnavailable" xml:space="preserve">
+    <value>Tu amigo no puede aceptar retos en este momento.</value>
   </data>
   <data name="RoomChallengeAlreadySentFormat" xml:space="preserve">
     <value>Ya le enviaste un reto. Le quedan {0} s.</value>
@@ -1864,7 +1840,7 @@
     <value>No se pudo abrir la foto. Prueba con otro archivo.</value>
   </data>
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
-    <value>El servidor no aceptó la foto. Prueba con otra.</value>
+    <value>Esa foto no se puede usar. Prueba con otra.</value>
   </data>
   <data name="ReportPlayer" xml:space="preserve">
     <value>Reportar</value>
@@ -1957,7 +1933,7 @@
     <value>Reporte enviado</value>
   </data>
   <data name="ReportSentMessage" xml:space="preserve">
-    <value>Gracias. Cuenta junto con los reportes de otros jugadores.</value>
+    <value>Gracias, ya recibimos tu reporte.</value>
   </data>
   <data name="ReportUnderstood" xml:space="preserve">
     <value>Entendido</value>
@@ -1974,8 +1950,8 @@
   <data name="ReportThrottledTitle" xml:space="preserve">
     <value>Espera un poco</value>
   </data>
-  <data name="ReportThrottledMessageFormat" xml:space="preserve">
-    <value>Enviaste muchos reportes seguidos. Podrás reportar de nuevo en {0} min.</value>
+  <data name="ReportThrottledMessage" xml:space="preserve">
+    <value>Enviaste muchos reportes seguidos. Espera un rato antes de enviar otro.</value>
   </data>
   <data name="ReportFailedTitle" xml:space="preserve">
     <value>No se pudo enviar</value>
@@ -1990,10 +1966,10 @@
     <value>Tu sesión terminó. Vuelve a iniciar sesión para enviar el reporte.</value>
   </data>
   <data name="ReportUnknownTitle" xml:space="preserve">
-    <value>No sabemos si llegó</value>
+    <value>Algo salió mal</value>
   </data>
   <data name="ReportUnknownMessage" xml:space="preserve">
-    <value>Puede que el reporte sí se haya enviado. Si se guardó, un nuevo intento te dirá que ya lo reportaste.</value>
+    <value>Vuelve a intentarlo más tarde.</value>
   </data>
   <data name="ReportRivalFormat" xml:space="preserve">
     <value>Reportar a {0}</value>

@@ -17,6 +17,7 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
 
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan _oneSecond = TimeSpan.FromSeconds(1);
 
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly JoinRoomDialogViewModel _dialog;
@@ -87,6 +88,45 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
     }
 
     [Fact]
+    public void ShowRejection_TooManyAttempts_SaysToWaitALittle()
+    {
+        _dialog.ShowRejection(RoomRejection.TooManyAttempts, _retryDelay);
+
+        Assert.Equal(Strings.RoomJoinTooMany, _dialog.ErrorText);
+    }
+
+    [Fact]
+    public void ShowRejection_TooManyAttemptsBeforeTheWaitPassed_KeepsEnterOff()
+    {
+        _dialog.CodeText = PrivateRoomSampleFactory.Code;
+        _dialog.ShowRejection(RoomRejection.TooManyAttempts, _retryDelay);
+
+        _timeProvider.Advance(_retryDelay - _oneSecond);
+
+        Assert.Equal((false, Strings.RoomJoinTooMany), (_dialog.CanEnter, _dialog.ErrorText));
+    }
+
+    [Fact]
+    public void ShowRejection_TooManyAttemptsAndTheWaitPassed_ClearsTheMessage()
+    {
+        _dialog.ShowRejection(RoomRejection.TooManyAttempts, _retryDelay);
+
+        _timeProvider.Advance(_retryDelay);
+
+        Assert.Equal(string.Empty, _dialog.ErrorText);
+    }
+
+    [Fact]
+    public void ShowRejection_TooManyAttemptsWithNoWaitLeft_TurnsEnterBackOnAtOnce()
+    {
+        _dialog.CodeText = PrivateRoomSampleFactory.Code;
+
+        _dialog.ShowRejection(RoomRejection.TooManyAttempts, TimeSpan.Zero);
+
+        Assert.True(_dialog.CanEnter);
+    }
+
+    [Fact]
     public void ShowRejection_TooManyAttemptsAndTheWaitPassed_TurnsEnterBackOn()
     {
         _dialog.CodeText = PrivateRoomSampleFactory.Code;
@@ -97,12 +137,16 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
         Assert.True(_dialog.CanEnter);
     }
 
-    [Fact]
-    public void ShowRejection_RoomFull_SaysTheRoomIsFull()
+    [Theory]
+    [InlineData(RoomRejection.RoomNotFound)]
+    [InlineData(RoomRejection.RoomFull)]
+    [InlineData(RoomRejection.Kicked)]
+    [InlineData(RoomRejection.MatchStarted)]
+    public void ShowRejection_RoomNotOpenToThePlayer_SaysTheRoomIsUnavailable(RoomRejection rejection)
     {
-        _dialog.ShowRejection(RoomRejection.RoomFull, TimeSpan.Zero);
+        _dialog.ShowRejection(rejection, TimeSpan.Zero);
 
-        Assert.Equal(Strings.RoomJoinFull, _dialog.ErrorText);
+        Assert.Equal(Strings.RoomJoinUnavailable, _dialog.ErrorText);
     }
 
     [Fact]

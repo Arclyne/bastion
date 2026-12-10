@@ -318,7 +318,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (TwoFactorRejectedException ex)
         {
             _logger.Warn($"The server turned down the second-factor change. Rejection={ex.Rejection}", ex);
-            ShowRejection(ex.Rejection, ex.RemainingAttempts);
+            ShowRejection(ex.Rejection);
         }
         catch (InvalidVerificationException ex)
         {
@@ -431,7 +431,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         ShowNotice(NoticeTone.Success, message);
     }
 
-    private void ShowRejection(TwoFactorRejection rejection, int remainingAttempts)
+    private void ShowRejection(TwoFactorRejection rejection)
     {
         switch (rejection)
         {
@@ -445,10 +445,10 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
                 ShowAlreadyChanged(isTwoFactorEnabled: false);
                 break;
             case TwoFactorRejection.WrongCode:
-                ShowRejectedCode(Strings.TwoFactorWrongCodeFormat, remainingAttempts);
+                ShowRejectedCode(Strings.TwoFactorWrongCode);
                 break;
             case TwoFactorRejection.CodeAlreadyUsed:
-                ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsedFormat, remainingAttempts);
+                ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case TwoFactorRejection.AttemptsExhausted:
                 EndChange(Strings.TwoFactorAttemptsExhausted);
@@ -468,10 +468,9 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         ShowNotice(NoticeTone.Warning, Strings.TwoFactorAlreadyChanged);
     }
 
-    private void ShowRejectedCode(string messageFormat, int remainingAttempts)
+    private void ShowRejectedCode(string message)
     {
         AuthenticatorCode = string.Empty;
-        string message = FormatWithCurrentCulture(messageFormat, remainingAttempts);
         ShowNotice(NoticeTone.Warning, message);
     }
 

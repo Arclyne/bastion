@@ -131,7 +131,7 @@ public sealed class LoginService : ILoginService
         RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
         if (account.IsLockedAt(attempt.OccurredAt))
         {
-            return AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
+            return AccountRestrictedException.ForLockStarted(account, attempt.OccurredAt);
         }
 
         return new InvalidCredentialsException();

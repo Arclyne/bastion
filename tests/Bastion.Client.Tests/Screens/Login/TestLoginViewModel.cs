@@ -91,6 +91,17 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public async Task LogIn_LockJustStarted_SaysTooManyAttempts()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(AccountRestriction.TooManyAttempts);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(Strings.LoginTooManyAttemptsTitle, _viewModel.NoticeTitle);
+    }
+
+    [Fact]
     public void ShowAccountVerified_AnyIdentifier_FillsIdentifier()
     {
         _viewModel.ShowAccountVerified(WellFormedEmail);
@@ -251,19 +262,15 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
-    public async Task ConfirmGuestEntry_EntryLimitReached_ShowsTheMinutesToWait()
+    public async Task ConfirmGuestEntry_EntryLimitReached_SaysToTryLater()
     {
         var cause = new InvalidOperationException();
         _accounts.GuestEntryFailure = new GuestEntryRejectedException(GuestRetryAfterMinutes, cause);
-        string expectedMessage = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.LoginGuestEntryLimit,
-            GuestRetryAfterMinutes);
         _viewModel.AskToEnterAsGuest();
 
         await _viewModel.ConfirmGuestEntry();
 
-        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+        Assert.Equal(Strings.LoginGuestEntryLimit, _viewModel.NoticeMessage);
     }
 
     [Fact]

@@ -107,11 +107,11 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
     {
         if (rejection == RoomRejection.TooManyAttempts)
         {
-            StartRetryCountdown(retryDelay);
+            StartRetryWait(retryDelay);
             return;
         }
 
-        ErrorText = RoomRejectionText.Describe(rejection);
+        ErrorText = RoomRejectionText.DescribeJoin(rejection);
     }
 
     public void ShowError(string text)
@@ -140,31 +140,29 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
         return upperLetters.Length > RoomPolicy.CodeLength ? upperLetters[..RoomPolicy.CodeLength] : upperLetters;
     }
 
-    private void StartRetryCountdown(TimeSpan retryDelay)
+    private void StartRetryWait(TimeSpan retryDelay)
     {
         _retryAt = _timeProvider.GetUtcNow() + retryDelay;
         IsWaitingRetry = true;
-        ShowRetryTime();
+        ErrorText = Strings.RoomJoinTooMany;
         _retryTimer.Change(_tick, _tick);
+        EndRetryWaitWhenDue();
     }
 
-    private void ShowRetryTime()
+    private void EndRetryWaitWhenDue()
     {
-        TimeSpan left = _retryAt - _timeProvider.GetUtcNow();
-        if (left <= TimeSpan.Zero)
+        if (_timeProvider.GetUtcNow() < _retryAt)
         {
-            _retryTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
-            IsWaitingRetry = false;
-            ErrorText = string.Empty;
             return;
         }
 
-        var roundedLeft = TimeSpan.FromSeconds(Math.Ceiling(left.TotalSeconds));
-        ErrorText = RoomRejectionText.DescribeRetryDelay(roundedLeft);
+        _retryTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        IsWaitingRetry = false;
+        ErrorText = string.Empty;
     }
 
     private void HandleRetryTick(object? state)
     {
-        UiThread.Run(_uiContext, ShowRetryTime);
+        UiThread.Run(_uiContext, EndRetryWaitWhenDue);
     }
 }

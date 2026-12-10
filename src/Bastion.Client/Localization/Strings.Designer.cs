@@ -265,7 +265,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not sent: that player does not exist..
+        ///   Looks up a localized string similar to Couldn't send it: that player isn't available..
         /// </summary>
         internal static string ChatRejectedPlayerNotFound {
             get {
@@ -301,7 +301,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Not sent: the server did not answer. Try again..
+        ///   Looks up a localized string similar to Your message wasn't sent. Try again..
         /// </summary>
         internal static string ChatSendFailed {
             get {
@@ -391,7 +391,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We don't know if your request reached the server. Try again in a moment..
+        ///   Looks up a localized string similar to Please try again later..
         /// </summary>
         internal static string DialogConnectionLostMessage {
             get {
@@ -409,7 +409,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't open your session. Try again in a moment..
+        ///   Looks up a localized string similar to Please try again later..
         /// </summary>
         internal static string DialogServerErrorMessage {
             get {
@@ -418,7 +418,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Something went wrong on the server.
+        ///   Looks up a localized string similar to Something went wrong.
         /// </summary>
         internal static string DialogServerErrorTitle {
             get {
@@ -427,7 +427,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Check your internet connection and try again. If it keeps happening, the server may be under maintenance..
+        ///   Looks up a localized string similar to Check your internet connection and try again in a little while..
         /// </summary>
         internal static string DialogServerUnreachableMessage {
             get {
@@ -436,7 +436,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't connect to the server.
+        ///   Looks up a localized string similar to No connection.
         /// </summary>
         internal static string DialogServerUnreachableTitle {
             get {
@@ -769,7 +769,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That player already has 100 friends..
+        ///   Looks up a localized string similar to That player can't receive more friend requests..
         /// </summary>
         internal static string FriendsRejectedTheirLimit {
             get {
@@ -1057,7 +1057,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Connection lost. The ranking reloads when it comes back..
+        ///   Looks up a localized string similar to The connection was lost. Reconnecting....
         /// </summary>
         internal static string LeaderboardConnectionLost {
             get {
@@ -1233,6 +1233,24 @@ namespace Bastion.Client.Localization {
         internal static string LoginAccountLockedTitleFormat {
             get {
                 return ResourceManager.GetString("LoginAccountLockedTitleFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many attempts.
+        /// </summary>
+        internal static string LoginTooManyAttemptsTitle {
+            get {
+                return ResourceManager.GetString("LoginTooManyAttemptsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For your safety, this account is locked for a few minutes. Please try again later..
+        /// </summary>
+        internal static string LoginTooManyAttemptsMessage {
+            get {
+                return ResourceManager.GetString("LoginTooManyAttemptsMessage", resourceCulture);
             }
         }
         
@@ -1627,7 +1645,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The connection with the server was lost..
+        ///   Looks up a localized string similar to The connection was lost..
         /// </summary>
         internal static string MatchSearchConnectionLost {
             get {
@@ -1645,7 +1663,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Notices are not connected yet. Try again in a moment..
+        ///   Looks up a localized string similar to Wait a moment and try again..
         /// </summary>
         internal static string MatchSearchNotificationsUnavailable {
             get {
@@ -2347,7 +2365,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You will lose elo. We could not work out how much; you will see it when you leave..
+        ///   Looks up a localized string similar to You will lose elo..
         /// </summary>
         internal static string MatchAbandonEloUnknown {
             get {
@@ -2374,29 +2392,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You are back in the match..
+        ///   Looks up a localized string similar to You're back in the match..
         /// </summary>
-        internal static string MatchBackNoMoves {
+        internal static string MatchBack {
             get {
-                return ResourceManager.GetString("MatchBackNoMoves", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You are back in the match. While you were away, 1 move was played..
-        /// </summary>
-        internal static string MatchBackOneMove {
-            get {
-                return ResourceManager.GetString("MatchBackOneMove", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You are back in the match. While you were away, {0} moves were played..
-        /// </summary>
-        internal static string MatchBackMovesFormat {
-            get {
-                return ResourceManager.GetString("MatchBackMovesFormat", resourceCulture);
+                return ResourceManager.GetString("MatchBack", resourceCulture);
             }
         }
         
@@ -2419,7 +2419,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You opened this match on another computer with your account. Your session stays open here..
+        ///   Looks up a localized string similar to This match was opened on another device. You're still signed in here..
         /// </summary>
         internal static string MatchTakenOverMessage {
             get {
@@ -2455,7 +2455,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} lost the connection and did not come back..
+        ///   Looks up a localized string similar to {0} disconnected..
         /// </summary>
         internal static string MatchEndRivalLostConnectionFormat {
             get {
@@ -2464,7 +2464,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You lost the connection and did not come back in time..
+        ///   Looks up a localized string similar to You lost the connection..
         /// </summary>
         internal static string MatchEndOwnLostConnection {
             get {
@@ -2482,7 +2482,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Both paths were the same length: draw..
+        ///   Looks up a localized string similar to You were both equally close to the goal, so it's a draw..
         /// </summary>
         internal static string MatchEndEqualPathsVerdict {
             get {
@@ -2491,7 +2491,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The player with the shorter path to the goal won..
+        ///   Looks up a localized string similar to The player closest to the goal won..
         /// </summary>
         internal static string MatchEndShortestPathVerdict {
             get {
@@ -2518,7 +2518,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} lost the connection and left the match..
+        ///   Looks up a localized string similar to {0} disconnected..
         /// </summary>
         internal static string MatchPlayerLostConnectionFormat {
             get {
@@ -3256,47 +3256,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We found no open room with that code..
+        ///   Looks up a localized string similar to You can't join that room. Check the code or ask for a new one..
         /// </summary>
-        internal static string RoomJoinNotFound {
+        internal static string RoomJoinUnavailable {
             get {
-                return ResourceManager.GetString("RoomJoinNotFound", resourceCulture);
+                return ResourceManager.GetString("RoomJoinUnavailable", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That room has no free seats..
+        ///   Looks up a localized string similar to You tried too many codes. Wait a little while and try again..
         /// </summary>
-        internal static string RoomJoinFull {
+        internal static string RoomJoinTooMany {
             get {
-                return ResourceManager.GetString("RoomJoinFull", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The match of that room already started..
-        /// </summary>
-        internal static string RoomJoinStarted {
-            get {
-                return ResourceManager.GetString("RoomJoinStarted", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The host kicked you out of that room. You cannot join it again..
-        /// </summary>
-        internal static string RoomJoinKicked {
-            get {
-                return ResourceManager.GetString("RoomJoinKicked", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to You tried too many codes. Wait {0} to try again..
-        /// </summary>
-        internal static string RoomJoinTooManyFormat {
-            get {
-                return ResourceManager.GetString("RoomJoinTooManyFormat", resourceCulture);
+                return ResourceManager.GetString("RoomJoinTooMany", resourceCulture);
             }
         }
         
@@ -3328,7 +3301,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Notifications are not connected yet. Try again in a moment..
+        ///   Looks up a localized string similar to Wait a moment and try again..
         /// </summary>
         internal static string RoomNotificationsUnavailable {
             get {
@@ -3337,7 +3310,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The server could not answer. Try again..
+        ///   Looks up a localized string similar to Something went wrong. Try again..
         /// </summary>
         internal static string RoomRequestFailed {
             get {
@@ -3472,20 +3445,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That code is not right. Attempts left: {0}..
+        ///   Looks up a localized string similar to That code isn't right. Check it in your app..
         /// </summary>
-        internal static string TwoFactorWrongCodeFormat {
+        internal static string TwoFactorWrongCode {
             get {
-                return ResourceManager.GetString("TwoFactorWrongCodeFormat", resourceCulture);
+                return ResourceManager.GetString("TwoFactorWrongCode", resourceCulture);
             }
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That code was already used. Wait for the next one. Attempts left: {0}..
+        ///   Looks up a localized string similar to That code was already used. Wait for your app to show a new one..
         /// </summary>
-        internal static string TwoFactorCodeAlreadyUsedFormat {
+        internal static string TwoFactorCodeAlreadyUsed {
             get {
-                return ResourceManager.GetString("TwoFactorCodeAlreadyUsedFormat", resourceCulture);
+                return ResourceManager.GetString("TwoFactorCodeAlreadyUsed", resourceCulture);
             }
         }
         
@@ -3517,7 +3490,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We could not talk to the server. Try again..
+        ///   Looks up a localized string similar to Something went wrong. Try again..
         /// </summary>
         internal static string TwoFactorServerFailure {
             get {
@@ -4077,9 +4050,9 @@ namespace Bastion.Client.Localization {
             }
         }
 
-        internal static string VerificationNotSentFormat {
+        internal static string VerificationNotSent {
             get {
-                return ResourceManager.GetString("VerificationNotSentFormat", resourceCulture);
+                return ResourceManager.GetString("VerificationNotSent", resourceCulture);
             }
         }
 
@@ -4347,18 +4320,6 @@ namespace Bastion.Client.Localization {
             }
         }
         
-        internal static string PasswordChangeSucceededOneSession {
-            get {
-                return ResourceManager.GetString("PasswordChangeSucceededOneSession", resourceCulture);
-            }
-        }
-        
-        internal static string PasswordChangeSucceededFormat {
-            get {
-                return ResourceManager.GetString("PasswordChangeSucceededFormat", resourceCulture);
-            }
-        }
-        
         /// <summary>
         ///   Looks up a localized string similar to Edit profile.
         /// </summary>
@@ -4468,7 +4429,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The server did not accept this link..
+        ///   Looks up a localized string similar to This link can't be used..
         /// </summary>
         internal static string ProfileEditLinkRejectedByServer {
             get {
@@ -4477,7 +4438,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The server did not accept a link. Check it and save again..
+        ///   Looks up a localized string similar to One of your links can't be used. Check it and save again..
         /// </summary>
         internal static string ProfileEditServerRejectedLinks {
             get {
@@ -4549,7 +4510,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We do not know whether it was saved. Open your profile again to check..
+        ///   Looks up a localized string similar to Open your profile again to see whether your changes were saved..
         /// </summary>
         internal static string ProfileEditOutcomeUnknown {
             get {
@@ -4981,7 +4942,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Connection lost. The matches you see stay here..
+        ///   Looks up a localized string similar to The connection was lost..
         /// </summary>
         internal static string MatchHistoryConnectionLost {
             get {
@@ -5116,38 +5077,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your friend is offline..
+        ///   Looks up a localized string similar to Your friend can't take a challenge right now..
         /// </summary>
-        internal static string RoomChallengeFriendOffline {
+        internal static string RoomChallengeFriendUnavailable {
             get {
-                return ResourceManager.GetString("RoomChallengeFriendOffline", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is playing a match..
-        /// </summary>
-        internal static string RoomChallengeFriendInMatch {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendInMatch", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is searching for a match..
-        /// </summary>
-        internal static string RoomChallengeFriendSearching {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendSearching", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to Your friend is already in a room..
-        /// </summary>
-        internal static string RoomChallengeFriendInRoom {
-            get {
-                return ResourceManager.GetString("RoomChallengeFriendInRoom", resourceCulture);
+                return ResourceManager.GetString("RoomChallengeFriendUnavailable", resourceCulture);
             }
         }
         
@@ -5269,7 +5203,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The server did not accept the photo. Try another one..
+        ///   Looks up a localized string similar to That photo can't be used. Try another one..
         /// </summary>
         internal static string ProfileEditServerRejectedPhoto {
             get {
@@ -5548,7 +5482,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Thank you. It counts together with the reports of other players..
+        ///   Looks up a localized string similar to Thank you, we got your report..
         /// </summary>
         internal static string ReportSentMessage {
             get {
@@ -5602,11 +5536,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You sent many reports in a row. You can report again in {0} min..
+        ///   Looks up a localized string similar to You sent a lot of reports in a row. Wait a little while before you send another one..
         /// </summary>
-        internal static string ReportThrottledMessageFormat {
+        internal static string ReportThrottledMessage {
             get {
-                return ResourceManager.GetString("ReportThrottledMessageFormat", resourceCulture);
+                return ResourceManager.GetString("ReportThrottledMessage", resourceCulture);
             }
         }
         
@@ -5647,7 +5581,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We do not know if it arrived.
+        ///   Looks up a localized string similar to Something went wrong.
         /// </summary>
         internal static string ReportUnknownTitle {
             get {
@@ -5656,7 +5590,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The report may have been sent. If it was saved, trying again will tell you that you already reported them..
+        ///   Looks up a localized string similar to Please try again later..
         /// </summary>
         internal static string ReportUnknownMessage {
             get {

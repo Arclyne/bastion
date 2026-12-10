@@ -6,4 +6,5 @@ public enum AccountRestriction
     Pending,
     Suspended,
     Banned,
+    TooManyAttempts,
 }

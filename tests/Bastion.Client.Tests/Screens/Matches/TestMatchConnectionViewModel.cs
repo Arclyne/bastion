@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
@@ -96,14 +97,14 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
-    public async Task ReconnectNow_ServerBack_TellsHowManyMovesWerePlayed()
+    public async Task ReconnectNow_ServerBack_SaysThePlayerIsBack()
     {
         _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
         _notificationClient.RaiseDisconnected();
 
         await _connection.ReconnectNow();
 
-        Assert.True(_connection.HasInformationToast);
+        Assert.Equal((true, Strings.MatchBack), (_connection.HasInformationToast, _connection.ToastText));
     }
 
     [Fact]

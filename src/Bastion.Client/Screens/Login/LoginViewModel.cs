@@ -389,6 +389,9 @@ public sealed class LoginViewModel : ViewModel
                 string lockedTitle = FormatWithCurrentCulture(Strings.LoginAccountLockedTitleFormat, lockMinutes);
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
+            case AccountRestriction.TooManyAttempts:
+                ShowNotice(NoticeTone.Warning, Strings.LoginTooManyAttemptsTitle, Strings.LoginTooManyAttemptsMessage);
+                break;
             case AccountRestriction.Pending:
                 ShowEmailVerification();
                 break;
@@ -478,7 +481,7 @@ public sealed class LoginViewModel : ViewModel
         catch (GuestEntryRejectedException ex)
         {
             _logger.Warn($"The server turned down the guest entry. RetryAfterMinutes={ex.RetryAfterMinutes}", ex);
-            ShowGuestEntryLimit(ex.RetryAfterMinutes);
+            ShowGuestEntryLimit();
         }
         catch (ServerUnreachableException ex)
         {
@@ -497,9 +500,8 @@ public sealed class LoginViewModel : ViewModel
         }
     }
 
-    private void ShowGuestEntryLimit(int retryAfterMinutes)
+    private void ShowGuestEntryLimit()
     {
-        string message = FormatWithCurrentCulture(Strings.LoginGuestEntryLimit, retryAfterMinutes);
-        ShowNotice(NoticeTone.Warning, string.Empty, message);
+        ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginGuestEntryLimit);
     }
 }

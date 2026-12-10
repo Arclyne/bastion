@@ -346,18 +346,14 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public async Task CreateAccount_OutdatedTerms_ShowsServerTermsVersion()
+    public async Task CreateAccount_OutdatedTerms_AsksToUpdateTheGame()
     {
         AnswerAllQuestions();
         RejectRegistration(CreateOutdatedTermsRejection());
-        string expectedMessage = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.RegistrationTermsOutdated,
-            NewerTermsVersion);
 
         await _viewModel.CreateAccount();
 
-        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+        Assert.Equal(Strings.RegistrationTermsOutdated, _viewModel.NoticeMessage);
     }
 
     [Fact]

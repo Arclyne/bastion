@@ -23,8 +23,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private const int TakeOverGraceSeconds = 10;
     private const int EndingCountdownSeconds = 10;
     private const int RivalTickSeconds = 1;
-    private const int NoMissedMoves = 0;
-    private const int OneMissedMove = 1;
     private const double FullPercent = 100;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchConnectionViewModel));
@@ -348,30 +346,14 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _lastReconnectedAt = _timeProvider.GetUtcNow();
         IsReconnecting = false;
         TrackRejoinedPlayers(rejoinedMatch);
-        int missedMoveCount = _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
         if (_matchPlay.IsMatchOver)
         {
             return;
         }
 
         _wasOwnAway = false;
-        string returnText = DescribeReturn(missedMoveCount);
-        ShowToast(returnText, ConnectionToastTone.Information, ReturnNoticeSeconds);
-    }
-
-    private static string DescribeReturn(int missedMoveCount)
-    {
-        string returnText = missedMoveCount switch
-        {
-            NoMissedMoves => Strings.MatchBackNoMoves,
-            OneMissedMove => Strings.MatchBackOneMove,
-            > OneMissedMove => string.Format(CultureInfo.CurrentCulture, Strings.MatchBackMovesFormat, missedMoveCount),
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(missedMoveCount),
-                missedMoveCount,
-                "A missed move count cannot be negative."),
-        };
-        return returnText;
+        ShowToast(Strings.MatchBack, ConnectionToastTone.Information, ReturnNoticeSeconds);
     }
 
     private void ShowToast(string text, ConnectionToastTone tone, int seconds)

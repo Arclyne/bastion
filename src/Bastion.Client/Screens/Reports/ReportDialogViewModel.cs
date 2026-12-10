@@ -332,11 +332,7 @@ public sealed class ReportDialogViewModel : ViewModel
                 ShowAnswer(Strings.ReportDuplicateTitle, duplicateMessage, isBackToForm: false);
                 return;
             case ReportRejection.Throttled:
-                string throttledMessage = string.Format(
-                    CultureInfo.CurrentCulture,
-                    Strings.ReportThrottledMessageFormat,
-                    rejected.RemainingWaitMinutes);
-                ShowAnswer(Strings.ReportThrottledTitle, throttledMessage, isBackToForm: false);
+                ShowAnswer(Strings.ReportThrottledTitle, Strings.ReportThrottledMessage, isBackToForm: false);
                 return;
             case ReportRejection.InvalidTarget:
                 ShowAnswer(Strings.ReportFailedTitle, Strings.ReportUnavailableMessage, isBackToForm: false);

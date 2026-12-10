@@ -16,4 +16,7 @@ public enum RestrictionReason
 
     [EnumMember]
     Banned,
+
+    [EnumMember]
+    TooManyAttempts,
 }

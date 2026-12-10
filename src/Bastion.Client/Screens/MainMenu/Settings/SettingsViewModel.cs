@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -14,9 +13,6 @@ namespace Bastion.Client.Screens.MainMenu.Settings;
 
 public sealed class SettingsViewModel : ViewModel, IDisposable
 {
-    private const int NoSessions = 0;
-    private const int OneSession = 1;
-
     private static readonly ILog _logger = LogManager.GetLogger(typeof(SettingsViewModel));
 
     private readonly LoggedInSession _session;
@@ -254,19 +250,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     private void HandlePasswordChanged(object? sender, PasswordChangedEventArgs e)
     {
-        NoticeMessage = FormatPasswordChanged(e.ClosedSessionCount);
+        NoticeMessage = Strings.PasswordChangeSucceeded;
         NoticeTone = NoticeTone.Success;
-    }
-
-    private static string FormatPasswordChanged(int closedSessionCount)
-    {
-        string notice = closedSessionCount switch
-        {
-            NoSessions => Strings.PasswordChangeSucceeded,
-            OneSession => Strings.PasswordChangeSucceededOneSession,
-            _ => string.Format(CultureInfo.CurrentCulture, Strings.PasswordChangeSucceededFormat, closedSessionCount),
-        };
-        return notice;
     }
 
     private void HandleProfileSaved(object? sender, EventArgs e)

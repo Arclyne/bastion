@@ -108,6 +108,7 @@ public static class LoginTranslator
             AccountRestriction.Pending => RestrictionReason.Pending,
             AccountRestriction.Suspended => RestrictionReason.Suspended,
             AccountRestriction.Banned => RestrictionReason.Banned,
+            AccountRestriction.TooManyAttempts => RestrictionReason.TooManyAttempts,
             _ => throw new ArgumentOutOfRangeException(nameof(restriction), restriction, "Unsupported account restriction."),
         };
     }

@@ -215,7 +215,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     }
 
     [Fact]
-    public async Task JoinWithCode_KickedBefore_ExplainsTheKick()
+    public async Task JoinWithCode_KickedBefore_SaysTheRoomIsUnavailable()
     {
         PrivateRoomViewModel guest = CreateViewModel(PrivateRoomSampleFactory.GuestNickname);
         _roomClient.Failure = CreateRejection(RoomRejection.Kicked);
@@ -224,7 +224,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
 
         await guest.JoinWithCode();
 
-        Assert.Equal(Strings.RoomJoinKicked, guest.JoinDialog.ErrorText);
+        Assert.Equal(Strings.RoomJoinUnavailable, guest.JoinDialog.ErrorText);
     }
 
     [Fact]
@@ -444,6 +444,32 @@ public sealed class TestPrivateRoomViewModel : IDisposable
         await host.ChallengeFriend(_thirdTag);
 
         Assert.Equal(Strings.RoomChallengeRoomFull, host.NoticeText);
+    }
+
+    [Fact]
+    public async Task ChallengeFriend_RoomFilledMeanwhile_ShowsTheRoomFullNotice()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostAlone());
+        _invitationClient.Failure = CreateRejection(RoomRejection.RoomFull);
+
+        await host.ChallengeFriend(_guestTag);
+
+        Assert.Equal(Strings.RoomChallengeRoomFull, host.ErrorText);
+    }
+
+    [Theory]
+    [InlineData(InvitationRejection.FriendOffline)]
+    [InlineData(InvitationRejection.FriendInMatch)]
+    [InlineData(InvitationRejection.FriendSearchingMatch)]
+    [InlineData(InvitationRejection.FriendInRoom)]
+    public async Task ChallengeFriend_FriendBusy_SaysTheFriendCannotTakeAChallenge(InvitationRejection rejection)
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(PrivateRoomSampleFactory.CreateHostAlone());
+        _invitationClient.Failure = new InvitationRejectedException(rejection, TimeSpan.Zero, new InvalidOperationException());
+
+        await host.ChallengeFriend(_guestTag);
+
+        Assert.Equal(Strings.RoomChallengeFriendUnavailable, host.ErrorText);
     }
 
     [Fact]

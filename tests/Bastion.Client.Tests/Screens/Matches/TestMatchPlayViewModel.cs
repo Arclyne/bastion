@@ -30,7 +30,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private const string GrooveAheadOfSecondPawn = "e8";
     private const string CenterGroove = "e4";
     private const short ServerNextMoveNumber = 2;
-    private const int TwoMissedMoves = 2;
 
     private static readonly BoardCoordinates _firstStart = new(CenterColumnIndex, FirstRowIndex);
     private static readonly BoardCoordinates _secondStart = new(CenterColumnIndex, LastRowIndex);
@@ -553,18 +552,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
         viewModel.ApplyRejoinedMatch(rejoinedMatch);
 
         Assert.Equal(_centerWall, viewModel.Walls.Single());
-    }
-
-    [Fact]
-    public void ApplyRejoinedMatch_TwoRivalMoves_CountsBothAsMissed()
-    {
-        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
-        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
-        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch);
-
-        int missedMoveCount = viewModel.ApplyRejoinedMatch(rejoinedMatch);
-
-        Assert.Equal(TwoMissedMoves, missedMoveCount);
     }
 
     [Fact]
