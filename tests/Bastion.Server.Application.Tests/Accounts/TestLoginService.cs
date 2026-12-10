@@ -113,6 +113,35 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_ThirdWrongPassword_SaysTooManyAttempts()
+    {
+        AddActiveAccount(Nickname);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
+        _ = Record.Exception(logIn);
+        _ = Record.Exception(logIn);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.TooManyAttempts, rejection?.Restriction);
+    }
+
+    [Fact]
+    public void LogIn_LockedAccountWithWrongPassword_ThrowsAccountLocked()
+    {
+        Account account = AddActiveAccount(Nickname);
+        LockAccount(account);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, rejection?.Restriction);
+    }
+
+    [Fact]
     public void LogIn_LockedAccountWithRightPassword_ThrowsAccountLocked()
     {
         Account account = AddActiveAccount(Nickname);

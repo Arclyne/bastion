@@ -81,6 +81,12 @@
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>Hubo demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.</value>
   </data>
+  <data name="LoginTooManyAttemptsTitle" xml:space="preserve">
+    <value>Demasiados intentos</value>
+  </data>
+  <data name="LoginTooManyAttemptsMessage" xml:space="preserve">
+    <value>Por seguridad, esta cuenta quedó bloqueada unos minutos. Vuelve a intentarlo más tarde.</value>
+  </data>
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Tu cuenta está suspendida y no puede iniciar sesión por ahora.</value>
   </data>

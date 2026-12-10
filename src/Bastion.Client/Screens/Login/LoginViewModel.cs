@@ -389,6 +389,9 @@ public sealed class LoginViewModel : ViewModel
                 string lockedTitle = FormatWithCurrentCulture(Strings.LoginAccountLockedTitleFormat, lockMinutes);
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
+            case AccountRestriction.TooManyAttempts:
+                ShowNotice(NoticeTone.Warning, Strings.LoginTooManyAttemptsTitle, Strings.LoginTooManyAttemptsMessage);
+                break;
             case AccountRestriction.Pending:
                 ShowEmailVerification();
                 break;

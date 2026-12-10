@@ -85,6 +85,25 @@ public sealed class TestAccountContractTranslator
         Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 
+    [Theory]
+    [InlineData(RestrictionReason.Locked, AccountRestriction.Locked)]
+    [InlineData(RestrictionReason.Pending, AccountRestriction.Pending)]
+    [InlineData(RestrictionReason.Suspended, AccountRestriction.Suspended)]
+    [InlineData(RestrictionReason.Banned, AccountRestriction.Banned)]
+    [InlineData(RestrictionReason.TooManyAttempts, AccountRestriction.TooManyAttempts)]
+    public void ToServiceCallException_AccountRestrictedFault_MapsRestriction(
+        RestrictionReason reason,
+        AccountRestriction expected)
+    {
+        var fault = new AccountRestrictedFault { Reason = reason };
+        var failure = new FaultException<AccountRestrictedFault>(fault);
+
+        Exception translated = AccountContractTranslator.ToServiceCallException(failure);
+
+        var restricted = translated as AccountRestrictedException;
+        Assert.Equal(expected, restricted?.Restriction);
+    }
+
     [Fact]
     public void ToServiceCallException_GuestEntryRejectedFault_KeepsTheMinutesToWait()
     {

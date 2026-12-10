@@ -1237,6 +1237,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Too many attempts.
+        /// </summary>
+        internal static string LoginTooManyAttemptsTitle {
+            get {
+                return ResourceManager.GetString("LoginTooManyAttemptsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to For your safety, this account is locked for a few minutes. Please try again later..
+        /// </summary>
+        internal static string LoginTooManyAttemptsMessage {
+            get {
+                return ResourceManager.GetString("LoginTooManyAttemptsMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account is suspended and can't sign in right now..
         /// </summary>
         internal static string LoginAccountSanctioned {

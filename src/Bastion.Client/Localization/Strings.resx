@@ -81,6 +81,12 @@
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>There were too many attempts in a row. Wait a few minutes and try again.</value>
   </data>
+  <data name="LoginTooManyAttemptsTitle" xml:space="preserve">
+    <value>Too many attempts</value>
+  </data>
+  <data name="LoginTooManyAttemptsMessage" xml:space="preserve">
+    <value>For your safety, this account is locked for a few minutes. Please try again later.</value>
+  </data>
   <data name="LoginAccountSanctioned" xml:space="preserve">
     <value>Your account is suspended and can't sign in right now.</value>
   </data>

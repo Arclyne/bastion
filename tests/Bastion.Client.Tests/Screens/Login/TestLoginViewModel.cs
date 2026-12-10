@@ -91,6 +91,17 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public async Task LogIn_LockJustStarted_SaysTooManyAttempts()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(AccountRestriction.TooManyAttempts);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(Strings.LoginTooManyAttemptsTitle, _viewModel.NoticeTitle);
+    }
+
+    [Fact]
     public void ShowAccountVerified_AnyIdentifier_FillsIdentifier()
     {
         _viewModel.ShowAccountVerified(WellFormedEmail);
