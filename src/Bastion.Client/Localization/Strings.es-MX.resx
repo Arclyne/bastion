@@ -2032,7 +2032,7 @@
     <value>×</value>
   </data>
   <data name="HowToPlayBackButton" xml:space="preserve">
-    <value>← Cómo jugar</value>
+    <value>Todas las lecciones</value>
   </data>
   <data name="HowToPlayLessonNumberFormat" xml:space="preserve">
     <value>LECCIÓN {0} DE {1}</value>
@@ -2047,13 +2047,13 @@
     <value>{0} páginas</value>
   </data>
   <data name="HowToPlayPreviousButton" xml:space="preserve">
-    <value>← Anterior</value>
+    <value>Anterior</value>
   </data>
   <data name="HowToPlayNextButton" xml:space="preserve">
-    <value>Siguiente →</value>
+    <value>Siguiente</value>
   </data>
   <data name="HowToPlayNextLessonFormat" xml:space="preserve">
-    <value>Siguiente: {0} →</value>
+    <value>Siguiente: {0}</value>
   </data>
   <data name="HowToPlayCatalogButton" xml:space="preserve">
     <value>Volver a las lecciones</value>

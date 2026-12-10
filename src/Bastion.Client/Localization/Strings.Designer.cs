@@ -5777,7 +5777,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to ← How to play.
+        ///   Looks up a localized string similar to All lessons.
         /// </summary>
         internal static string HowToPlayBackButton {
             get {
@@ -5822,7 +5822,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to ← Back.
+        ///   Looks up a localized string similar to Previous.
         /// </summary>
         internal static string HowToPlayPreviousButton {
             get {
@@ -5831,7 +5831,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Next →.
+        ///   Looks up a localized string similar to Next.
         /// </summary>
         internal static string HowToPlayNextButton {
             get {
@@ -5840,7 +5840,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Next: {0} →.
+        ///   Looks up a localized string similar to Next: {0}.
         /// </summary>
         internal static string HowToPlayNextLessonFormat {
             get {

@@ -69,6 +69,6 @@ public sealed class TestHowToPlayText : IDisposable
 
         string nextLessonText = HowToPlayText.DescribeNextLesson(nextLesson);
 
-        Assert.Equal("Siguiente: Bloquear sin encerrar →", nextLessonText);
+        Assert.Equal("Siguiente: Bloquear sin encerrar", nextLessonText);
     }
 }
