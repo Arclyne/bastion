@@ -26,5 +26,6 @@
         <Project Path="tests/Bastion.Server.Adapters.Tests/Bastion.Server.Adapters.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Application.Tests/Bastion.Server.Application.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Host.Tests/Bastion.Server.Host.Tests.csproj" />
+        <Project Path="tests/Bastion.Server.Integration.Tests/Bastion.Server.Integration.Tests.csproj" />
     </Folder>
 </Solution>

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+        <PackageReference Include="Testcontainers.MsSql" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Bastion.Server.Host\Bastion.Server.Host.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\Bastion.Server.Adapters.Persistence.Tests\BastionDatabase.cs" Link="Database\BastionDatabase.cs" />
+        <Compile Include="..\Bastion.Server.Adapters.Persistence.Tests\AccountSampleFactory.cs" Link="Database\AccountSampleFactory.cs" />
+        <None Include="..\..\database\*.sql" Link="database\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
+</Project>
