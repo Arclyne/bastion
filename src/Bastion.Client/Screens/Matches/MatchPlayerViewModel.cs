@@ -168,7 +168,7 @@ public sealed class MatchPlayerViewModel : ViewModel
             EndedMatchReason.Draw => Strings.MatchPlayerLeft,
             EndedMatchReason.Abandonment => Strings.MatchPlayerLeft,
             EndedMatchReason.Disconnection => Strings.MatchPlayerLeft,
-            _ => Strings.MatchPlayerLeft,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, null),
         };
     }
 }

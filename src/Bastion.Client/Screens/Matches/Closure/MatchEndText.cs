@@ -94,17 +94,12 @@ public static class MatchEndText
             return Strings.MatchEndResultLeft;
         }
 
-        if (standing.EndReason == EndedMatchReason.Goal)
+        return standing.EndReason switch
         {
-            return Strings.MatchEndResultGoal;
-        }
-
-        if (standing.EndReason == EndedMatchReason.Timeout)
-        {
-            return Strings.MatchEndResultRanOutOfTime;
-        }
-
-        return DescribeFinalResult(standing.Result);
+            EndedMatchReason.Goal => Strings.MatchEndResultGoal,
+            EndedMatchReason.Timeout => Strings.MatchEndResultRanOutOfTime,
+            _ => DescribeFinalResult(standing.Result),
+        };
     }
 
     public static string FormatPlace(PlayerStanding standing, int playerCount)
