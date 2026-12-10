@@ -8,6 +8,11 @@
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <!-- The server keeps every method in its stack traces so the Origin of the log is complete in Release.
+         The client stays optimized: it draws every frame. -->
+    <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('Bastion.Server'))">
         <Optimize>false</Optimize>
     </PropertyGroup>
 
