@@ -491,74 +491,74 @@ public sealed class TestProfileService
     }
 
     [Fact]
-    public void UploadPhoto_Photo_AsksWithCallerSessionAttempt()
+    public void ChangePhoto_Photo_AsksWithCallerSessionAttempt()
     {
-        _profileService.UploadPhoto(SessionToken, _photo);
+        _profileService.ChangePhoto(SessionToken, _photo);
 
-        _profilePhotoService.Received(1).UploadPhoto(_sessionAttempt, Arg.Any<byte[]>());
+        _profilePhotoService.Received(1).ChangePhoto(_sessionAttempt, Arg.Any<byte[]>());
     }
 
     [Fact]
-    public void UploadPhoto_Photo_AsksWithSamePhoto()
+    public void ChangePhoto_Photo_AsksWithSamePhoto()
     {
-        _profileService.UploadPhoto(SessionToken, _photo);
+        _profileService.ChangePhoto(SessionToken, _photo);
 
-        _profilePhotoService.Received(1).UploadPhoto(Arg.Any<SessionAttempt>(), _photo);
+        _profilePhotoService.Received(1).ChangePhoto(Arg.Any<SessionAttempt>(), _photo);
     }
 
     [Fact]
-    public void UploadPhoto_NullSessionToken_ThrowsInvalidSessionFault()
+    public void ChangePhoto_NullSessionToken_ThrowsInvalidSessionFault()
     {
-        Action uploadPhoto = () => _profileService.UploadPhoto(null, _photo);
+        Action changePhoto = () => _profileService.ChangePhoto(null, _photo);
 
-        Assert.Throws<FaultException<InvalidSessionFault>>(uploadPhoto);
+        Assert.Throws<FaultException<InvalidSessionFault>>(changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_NullPhoto_ThrowsInvalidPhotoRejection()
+    public void ChangePhoto_NullPhoto_ThrowsInvalidPhotoRejection()
     {
-        Action uploadPhoto = () => _profileService.UploadPhoto(SessionToken, null);
+        Action changePhoto = () => _profileService.ChangePhoto(SessionToken, null);
 
-        Assert.Equal(ProfileRejectionReason.InvalidPhoto, RecordRejectionReason(uploadPhoto));
+        Assert.Equal(ProfileRejectionReason.InvalidPhoto, RecordRejectionReason(changePhoto));
     }
 
     [Fact]
-    public void UploadPhoto_GuestAccount_ThrowsGuestAccountRejection()
+    public void ChangePhoto_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _profilePhotoService.UploadPhoto(default!, default!).ThrowsForAnyArgs(new GuestAccountException());
+        _profilePhotoService.ChangePhoto(default!, default!).ThrowsForAnyArgs(new GuestAccountException());
 
-        Action uploadPhoto = () => _profileService.UploadPhoto(SessionToken, _photo);
+        Action changePhoto = () => _profileService.ChangePhoto(SessionToken, _photo);
 
-        Assert.Equal(ProfileRejectionReason.GuestAccount, RecordRejectionReason(uploadPhoto));
+        Assert.Equal(ProfileRejectionReason.GuestAccount, RecordRejectionReason(changePhoto));
     }
 
     [Fact]
-    public void UploadPhoto_InvalidPhoto_ThrowsInvalidPhotoRejection()
+    public void ChangePhoto_InvalidPhoto_ThrowsInvalidPhotoRejection()
     {
-        _profilePhotoService.UploadPhoto(default!, default!)
+        _profilePhotoService.ChangePhoto(default!, default!)
             .ThrowsForAnyArgs(new ProfileRejectedException(ProfileRejection.InvalidPhoto, []));
 
-        Action uploadPhoto = () => _profileService.UploadPhoto(SessionToken, _photo);
+        Action changePhoto = () => _profileService.ChangePhoto(SessionToken, _photo);
 
-        Assert.Equal(ProfileRejectionReason.InvalidPhoto, RecordRejectionReason(uploadPhoto));
+        Assert.Equal(ProfileRejectionReason.InvalidPhoto, RecordRejectionReason(changePhoto));
     }
 
     [Fact]
-    public void UploadPhoto_PhotoFolderFailure_ThrowsUntypedFault()
+    public void ChangePhoto_PhotoFolderFailure_ThrowsUntypedFault()
     {
-        _profilePhotoService.UploadPhoto(default!, default!).ThrowsForAnyArgs(new ProfilePhotoFolderException());
+        _profilePhotoService.ChangePhoto(default!, default!).ThrowsForAnyArgs(new ProfilePhotoFolderException());
 
-        Action uploadPhoto = () => _profileService.UploadPhoto(SessionToken, _photo);
+        Action changePhoto = () => _profileService.ChangePhoto(SessionToken, _photo);
 
-        Assert.Throws<FaultException>(uploadPhoto);
+        Assert.Throws<FaultException>(changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_SavedPhoto_ReturnsSamePhotoId()
+    public void ChangePhoto_SavedPhoto_ReturnsSamePhotoId()
     {
-        _profilePhotoService.UploadPhoto(default!, default!).ReturnsForAnyArgs(PhotoId);
+        _profilePhotoService.ChangePhoto(default!, default!).ReturnsForAnyArgs(PhotoId);
 
-        string photoId = _profileService.UploadPhoto(SessionToken, _photo);
+        string photoId = _profileService.ChangePhoto(SessionToken, _photo);
 
         Assert.Equal(PhotoId, photoId);
     }

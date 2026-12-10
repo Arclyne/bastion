@@ -138,7 +138,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
         }
 
         _pendingPhoto = preparedPhoto.Png;
-        PendingChange = PhotoChange.Upload;
+        PendingChange = PhotoChange.NewPhoto;
         ErrorText = string.Empty;
         PhotoBytes = preparedPhoto.Png;
     }
@@ -158,9 +158,9 @@ public sealed class ProfilePhotoViewModel : ViewModel
         {
             case PhotoChange.None:
                 return;
-            case PhotoChange.Upload:
+            case PhotoChange.NewPhoto:
                 byte[] photo = _pendingPhoto;
-                await Task.Run(() => _profiles.UploadPhoto(sessionToken, photo));
+                await Task.Run(() => _profiles.ChangePhoto(sessionToken, photo));
                 _savedPhoto = photo;
                 break;
             case PhotoChange.Removal:

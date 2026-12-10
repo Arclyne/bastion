@@ -50,7 +50,7 @@ public sealed class TestProfileClient
     {
         AnswerWithContent(new ProfileContent());
         _service.GetProfile(default, default).ReturnsForAnyArgs(new PlayerProfileCard());
-        _service.UploadPhoto(default, default).ReturnsForAnyArgs(string.Empty);
+        _service.ChangePhoto(default, default).ReturnsForAnyArgs(string.Empty);
         _service.GetPhoto(default, default).ReturnsForAnyArgs([]);
         var channel = new FakeServiceChannel<IProfileService>(_service);
         _profileClient = new ProfileClient(channel);
@@ -380,43 +380,43 @@ public sealed class TestProfileClient
     }
 
     [Fact]
-    public void UploadPhoto_NullSessionToken_ThrowsArgumentNullException()
+    public void ChangePhoto_NullSessionToken_ThrowsArgumentNullException()
     {
-        Action uploadPhoto = () => _profileClient.UploadPhoto(null!, _photo);
+        Action changePhoto = () => _profileClient.ChangePhoto(null!, _photo);
 
-        Assert.Throws<ArgumentNullException>("sessionToken", uploadPhoto);
+        Assert.Throws<ArgumentNullException>("sessionToken", changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_NullPhoto_ThrowsArgumentNullException()
+    public void ChangePhoto_NullPhoto_ThrowsArgumentNullException()
     {
-        Action uploadPhoto = () => _profileClient.UploadPhoto(SessionToken, null!);
+        Action changePhoto = () => _profileClient.ChangePhoto(SessionToken, null!);
 
-        Assert.Throws<ArgumentNullException>("photo", uploadPhoto);
+        Assert.Throws<ArgumentNullException>("photo", changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_AnyPhoto_SendsTheSessionToken()
+    public void ChangePhoto_AnyPhoto_SendsTheSessionToken()
     {
-        _profileClient.UploadPhoto(SessionToken, _photo);
+        _profileClient.ChangePhoto(SessionToken, _photo);
 
-        _service.Received(1).UploadPhoto(SessionToken, Arg.Any<byte[]>());
+        _service.Received(1).ChangePhoto(SessionToken, Arg.Any<byte[]>());
     }
 
     [Fact]
-    public void UploadPhoto_AnyPhoto_SendsThePhoto()
+    public void ChangePhoto_AnyPhoto_SendsThePhoto()
     {
-        _profileClient.UploadPhoto(SessionToken, _photo);
+        _profileClient.ChangePhoto(SessionToken, _photo);
 
-        _service.Received(1).UploadPhoto(Arg.Any<string>(), _photo);
+        _service.Received(1).ChangePhoto(Arg.Any<string>(), _photo);
     }
 
     [Fact]
-    public void UploadPhoto_StoredPhoto_ReturnsThePhotoId()
+    public void ChangePhoto_StoredPhoto_ReturnsThePhotoId()
     {
-        _service.UploadPhoto(default, default).ReturnsForAnyArgs(PhotoId);
+        _service.ChangePhoto(default, default).ReturnsForAnyArgs(PhotoId);
 
-        string photoId = _profileClient.UploadPhoto(SessionToken, _photo);
+        string photoId = _profileClient.ChangePhoto(SessionToken, _photo);
 
         Assert.Equal(PhotoId, photoId);
     }

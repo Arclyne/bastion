@@ -19,7 +19,7 @@ public interface IProfilePhotoService
     /// The session token of the player, the connection it came from and the time of the request.
     /// </param>
     /// <param name="photo">The bytes of the PNG photo.</param>
-    /// <returns>The id of the new photo, which changes with every upload.</returns>
+    /// <returns>The id of the new photo; every photo gets an id of its own.</returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="attempt"/> or <paramref name="photo"/> is null.
     /// </exception>
@@ -29,7 +29,7 @@ public interface IProfilePhotoService
     /// The photo is not a PNG of the expected size in pixels or is larger than allowed.
     /// </exception>
     /// <exception cref="ProfilePhotoFolderException">The photo could not be written to the folder.</exception>
-    string UploadPhoto(SessionAttempt attempt, byte[] photo);
+    string ChangePhoto(SessionAttempt attempt, byte[] photo);
 
     /// <summary>
     /// Stops showing the photo of the player, who sees the saved icon again, and deletes the photo file. A player

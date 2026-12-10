@@ -45,14 +45,14 @@ public sealed class TestProfileEditViewModel
     }
 
     [Fact]
-    public async Task Save_DroppedPhoto_UploadsTheChosenPhoto()
+    public async Task Save_DroppedPhoto_ChangesToTheChosenPhoto()
     {
         await _viewModel.Open();
         _photoDrops.DropPhoto(PhotoFilePath);
 
         await _viewModel.Save();
 
-        Assert.Equal(_photoPreparer.NextPhoto.Png, Assert.Single(_profiles.UploadedPhotos));
+        Assert.Equal(_photoPreparer.NextPhoto.Png, Assert.Single(_profiles.ChangedPhotos));
     }
 
     [Fact]

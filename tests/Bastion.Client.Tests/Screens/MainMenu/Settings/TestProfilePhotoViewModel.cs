@@ -42,11 +42,11 @@ public sealed class TestProfilePhotoViewModel
     }
 
     [Fact]
-    public void UsePhotoFile_ReadyPhoto_WaitsToUploadIt()
+    public void UsePhotoFile_ReadyPhoto_WaitsToChangeIt()
     {
         _photo.UsePhotoFile(PhotoFilePath);
 
-        Assert.Equal(PhotoChange.Upload, _photo.PendingChange);
+        Assert.Equal(PhotoChange.NewPhoto, _photo.PendingChange);
     }
 
     [Fact]

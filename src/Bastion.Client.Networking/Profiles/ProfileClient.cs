@@ -48,13 +48,13 @@ public sealed class ProfileClient : IProfileClient
         return ProfileContractTranslator.ToPlayerProfile(card);
     }
 
-    public string UploadPhoto(string sessionToken, byte[] photo)
+    public string ChangePhoto(string sessionToken, byte[] photo)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(photo);
 
-        Func<IProfileService, string> uploadPhoto = service => service.UploadPhoto(sessionToken, photo);
-        return Call(uploadPhoto);
+        Func<IProfileService, string> changePhoto = service => service.ChangePhoto(sessionToken, photo);
+        return Call(changePhoto);
     }
 
     public void RemovePhoto(string sessionToken)
