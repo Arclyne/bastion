@@ -23,6 +23,7 @@
         <Project Path="tests/Bastion.Domain.Tests/Bastion.Domain.Tests.csproj" />
         <Project Path="tests/Bastion.Logging.Tests/Bastion.Logging.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Adapters.Persistence.Tests/Bastion.Server.Adapters.Persistence.Tests.csproj" />
+        <Project Path="tests/Bastion.Server.Adapters.Tests/Bastion.Server.Adapters.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Application.Tests/Bastion.Server.Application.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Host.Tests/Bastion.Server.Host.Tests.csproj" />
     </Folder>
