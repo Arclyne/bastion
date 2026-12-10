@@ -319,14 +319,14 @@ public sealed class FriendRequestsViewModel : ViewModel
 
     private async Task Respond(
         FriendRequestRowViewModel row,
-        Action<string, string> response,
+        Action<string, string> answer,
         bool shouldStartFriendship)
     {
         row.IsBusy = true;
         StatusText = string.Empty;
         try
         {
-            await Task.Run(() => response(_session.Token, row.FriendCode));
+            await Task.Run(() => answer(_session.Token, row.FriendCode));
             RemoveRow(row);
             if (shouldStartFriendship)
             {
@@ -345,15 +345,15 @@ public sealed class FriendRequestsViewModel : ViewModel
         }
         catch (ServerUnreachableException ex)
         {
-            ReportResponseFailure(ex);
+            ReportAnswerFailure(ex);
         }
         catch (ConnectionLostException ex)
         {
-            ReportResponseFailure(ex);
+            ReportAnswerFailure(ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportResponseFailure(ex);
+            ReportAnswerFailure(ex);
         }
         finally
         {
@@ -383,9 +383,9 @@ public sealed class FriendRequestsViewModel : ViewModel
         UpdateSummary();
     }
 
-    private void ReportResponseFailure(Exception cause)
+    private void ReportAnswerFailure(Exception cause)
     {
-        _logger.Error("The friend request action could not be sent.", cause);
+        _logger.Error("The friend request could not be answered.", cause);
         StatusText = Strings.FriendsRespondFailed;
     }
 }

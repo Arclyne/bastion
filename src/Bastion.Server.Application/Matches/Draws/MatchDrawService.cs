@@ -69,19 +69,19 @@ public sealed class MatchDrawService : IMatchDrawService
     }
 
     /// <inheritdoc/>
-    public void RespondToDraw(string sessionToken, DrawResponse response, DateTime now)
+    public void RespondToDraw(string sessionToken, DrawAnswer answer, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
-        ArgumentNullException.ThrowIfNull(response);
+        ArgumentNullException.ThrowIfNull(answer);
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        Match match = FindPlayedMatch(player, response.MatchId, now);
+        Match match = FindPlayedMatch(player, answer.MatchId, now);
         if (!match.HasPendingDrawOfferFor(player.AccountId))
         {
             throw new DrawNotPendingException();
         }
 
-        if (response.IsAccepted)
+        if (answer.IsAccepted)
         {
             match.AcceptDraw(player.AccountId, now);
             CloseByAgreement(match, player, now);
@@ -90,9 +90,9 @@ public sealed class MatchDrawService : IMatchDrawService
 
         match.RejectDraw(player.AccountId, now);
         _matchRepository.SaveDrawOffer(match);
-        _logger.Info($"A player rejected a draw. AccountId={player.AccountId}; MatchId={response.MatchId}");
+        _logger.Info($"A player rejected a draw. AccountId={player.AccountId}; MatchId={answer.MatchId}");
         List<int> recipientAccountIds = ListOtherAccountIds(match, player.AccountId);
-        _drawNotifier.NotifyDrawRejected(response.MatchId, recipientAccountIds);
+        _drawNotifier.NotifyDrawRejected(answer.MatchId, recipientAccountIds);
     }
 
     private Match FindPlayedMatch(ConnectedPlayer player, int matchId, DateTime now)

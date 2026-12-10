@@ -138,8 +138,8 @@ public sealed class MatchService : IMatchService
     public void RespondToDraw(string? sessionToken, int matchId, bool isAccepted)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        var response = new DrawResponse(matchId, isAccepted);
-        Action respondToDraw = () => _matchDrawService.RespondToDraw(token, response, GetUtcNow());
+        var answer = new DrawAnswer(matchId, isAccepted);
+        Action respondToDraw = () => _matchDrawService.RespondToDraw(token, answer, GetUtcNow());
         TranslateMatchFailures(nameof(RespondToDraw), matchId, respondToDraw);
     }
 
