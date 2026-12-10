@@ -48,23 +48,23 @@ public sealed class TestRoomInvitationClient
         EnumTheoryData.ListAllValues<RoomRejectionReason>();
 
     [Fact]
-    public void InvitationReceived_Subscribed_ReceivesTheNotification()
+    public void InvitationStarted_Subscribed_ReceivesTheNotification()
     {
-        RoomInvitationReceivedEventArgs invitation = CreateInvitation();
-        _roomInvitationClient.InvitationReceived += RecordEvent;
+        RoomInvitationStartedEventArgs invitation = CreateInvitation();
+        _roomInvitationClient.InvitationStarted += RecordEvent;
 
-        _notificationClient.RaiseRoomInvitationReceived(invitation);
+        _notificationClient.RaiseRoomInvitationStarted(invitation);
 
         Assert.Same(invitation, _receivedEventArgs);
     }
 
     [Fact]
-    public void InvitationReceived_Unsubscribed_IgnoresTheNotification()
+    public void InvitationStarted_Unsubscribed_IgnoresTheNotification()
     {
-        _roomInvitationClient.InvitationReceived += RecordEvent;
-        _roomInvitationClient.InvitationReceived -= RecordEvent;
+        _roomInvitationClient.InvitationStarted += RecordEvent;
+        _roomInvitationClient.InvitationStarted -= RecordEvent;
 
-        _notificationClient.RaiseRoomInvitationReceived(CreateInvitation());
+        _notificationClient.RaiseRoomInvitationStarted(CreateInvitation());
 
         Assert.Null(_receivedEventArgs);
     }
@@ -357,10 +357,10 @@ public sealed class TestRoomInvitationClient
         Assert.Throws<ConnectionLostException>(declineInvitation);
     }
 
-    private static RoomInvitationReceivedEventArgs CreateInvitation()
+    private static RoomInvitationStartedEventArgs CreateInvitation()
     {
         var remainingTime = TimeSpan.FromSeconds(RemainingSeconds);
-        return new RoomInvitationReceivedEventArgs(HostNickname, _quickOptions, remainingTime);
+        return new RoomInvitationStartedEventArgs(HostNickname, _quickOptions, remainingTime);
     }
 
     private static RoomInvitationEndedEventArgs CreateEnding()

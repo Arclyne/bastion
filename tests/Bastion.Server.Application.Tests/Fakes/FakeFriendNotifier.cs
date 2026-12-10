@@ -30,7 +30,7 @@ public sealed class FakeFriendNotifier : IFriendNotifier
         PresenceChanges.Add(change);
     }
 
-    public void NotifyFriendRequestReceived(int recipientAccountId, FriendRequestSummary request)
+    public void NotifyFriendshipRequested(int recipientAccountId, FriendRequestSummary request)
     {
         RequestRecipientAccountIds.Add(recipientAccountId);
     }

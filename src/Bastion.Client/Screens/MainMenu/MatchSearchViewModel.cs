@@ -165,7 +165,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         {
             RankedSearchChoice choice = _choice;
             Action<string> startSearch = token => _matchmakingClient.StartSearch(token, choice);
-            string failureKey = await SendRequest(startSearch, nameof(StartSearch));
+            string failureKey = await RunSearchStep(startSearch, nameof(StartSearch));
             if (failureKey.Length > 0)
             {
                 StatusKey = failureKey;
@@ -195,7 +195,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         IsBusy = true;
         try
         {
-            string failureKey = await SendRequest(_matchmakingClient.CancelSearch, nameof(CancelSearch));
+            string failureKey = await RunSearchStep(_matchmakingClient.CancelSearch, nameof(CancelSearch));
             EndActiveSearch(failureKey);
         }
         finally
@@ -212,7 +212,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         }
 
         IsPresenceDialogOpen = false;
-        string failureKey = await SendRequest(_matchmakingClient.ConfirmPresence, nameof(ConfirmPresence));
+        string failureKey = await RunSearchStep(_matchmakingClient.ConfirmPresence, nameof(ConfirmPresence));
         if (failureKey.Length > 0)
         {
             EndActiveSearch(failureKey);
@@ -330,38 +330,38 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         UiThread.Run(_uiContext, endActiveSearch);
     }
 
-    private async Task<string> SendRequest(Action<string> request, string operationName)
+    private async Task<string> RunSearchStep(Action<string> searchStep, string stepName)
     {
         try
         {
-            await Task.Run(() => request(_session.Token));
+            await Task.Run(() => searchStep(_session.Token));
             return string.Empty;
         }
         catch (InvalidSessionException ex)
         {
-            _logger.Warn($"The server turned down a match search request with an invalid session. Operation={operationName}", ex);
+            _logger.Warn($"The server turned down a match search request with an invalid session. Step={stepName}", ex);
             return nameof(Strings.MatchSearchSessionExpired);
         }
         catch (ServerUnreachableException ex)
         {
-            LogRequestFailure(ex, operationName);
+            LogSearchFailure(ex, stepName);
             return nameof(Strings.MatchSearchUnavailable);
         }
         catch (ConnectionLostException ex)
         {
-            LogRequestFailure(ex, operationName);
+            LogSearchFailure(ex, stepName);
             return nameof(Strings.MatchSearchConnectionLost);
         }
         catch (ServerErrorException ex)
         {
-            LogRequestFailure(ex, operationName);
+            LogSearchFailure(ex, stepName);
             return nameof(Strings.MatchSearchUnavailable);
         }
     }
 
-    private static void LogRequestFailure(Exception cause, string operationName)
+    private static void LogSearchFailure(Exception cause, string stepName)
     {
-        _logger.Error($"A match search request failed. Operation={operationName}", cause);
+        _logger.Error($"A match search request failed. Step={stepName}", cause);
     }
 
     private void ShowSearching()

@@ -251,23 +251,23 @@ public sealed class TestChatClient
     }
 
     [Fact]
-    public void MatchChatMessageReceived_Subscribed_ReceivesTheNotification()
+    public void MatchChatMessagePosted_Subscribed_ReceivesTheNotification()
     {
-        MatchChatMessageReceivedEventArgs message = CreateMatchMessage();
-        _chatClient.MatchChatMessageReceived += RecordEvent;
+        MatchChatMessagePostedEventArgs message = CreateMatchMessage();
+        _chatClient.MatchChatMessagePosted += RecordEvent;
 
-        _notificationClient.RaiseMatchChatMessageReceived(message);
+        _notificationClient.RaiseMatchChatMessagePosted(message);
 
         Assert.Same(message, _receivedEventArgs);
     }
 
     [Fact]
-    public void MatchChatMessageReceived_Unsubscribed_IgnoresTheNotification()
+    public void MatchChatMessagePosted_Unsubscribed_IgnoresTheNotification()
     {
-        _chatClient.MatchChatMessageReceived += RecordEvent;
-        _chatClient.MatchChatMessageReceived -= RecordEvent;
+        _chatClient.MatchChatMessagePosted += RecordEvent;
+        _chatClient.MatchChatMessagePosted -= RecordEvent;
 
-        _notificationClient.RaiseMatchChatMessageReceived(CreateMatchMessage());
+        _notificationClient.RaiseMatchChatMessagePosted(CreateMatchMessage());
 
         Assert.Null(_receivedEventArgs);
     }
@@ -313,10 +313,10 @@ public sealed class TestChatClient
         return log;
     }
 
-    private static MatchChatMessageReceivedEventArgs CreateMatchMessage()
+    private static MatchChatMessagePostedEventArgs CreateMatchMessage()
     {
         var message = new ChatMessage(new ChatAuthor(SenderNickname, isOwn: false), MessageText, _sentAt);
-        return new MatchChatMessageReceivedEventArgs(MatchId, message);
+        return new MatchChatMessagePostedEventArgs(MatchId, message);
     }
 
     private void AnswerWithReceipt(ChatMessageReceipt receipt)

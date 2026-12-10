@@ -291,7 +291,7 @@ public sealed class NotificationChannelRegistry
         NotifyPlayers(recipientAccountIds, notification);
     }
 
-    public void NotifyFriendRequestReceived(int recipientAccountId, FriendRequestSummary request)
+    public void NotifyFriendshipRequested(int recipientAccountId, FriendRequestSummary request)
     {
         ArgumentNullException.ThrowIfNull(request);
 

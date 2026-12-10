@@ -5,7 +5,7 @@ namespace Bastion.Client.Networking.Rooms;
 
 public interface IRoomInvitationClient
 {
-    event EventHandler<RoomInvitationReceivedEventArgs>? InvitationReceived;
+    event EventHandler<RoomInvitationStartedEventArgs>? InvitationStarted;
 
     event EventHandler<RoomInvitationEndedEventArgs>? InvitationEnded;
 

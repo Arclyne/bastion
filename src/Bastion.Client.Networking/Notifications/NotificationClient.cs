@@ -41,16 +41,16 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         _keepAliveTimer = timeProvider.CreateTimer(SendKeepAlive, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
-    public event EventHandler<ChatMessageReceivedEventArgs>? ChatMessageReceived
+    public event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted
     {
-        add => _notificationCallback.ChatMessageReceived += value;
-        remove => _notificationCallback.ChatMessageReceived -= value;
+        add => _notificationCallback.ChatMessagePosted += value;
+        remove => _notificationCallback.ChatMessagePosted -= value;
     }
 
-    public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived
+    public event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted
     {
-        add => _notificationCallback.MatchChatMessageReceived += value;
-        remove => _notificationCallback.MatchChatMessageReceived -= value;
+        add => _notificationCallback.MatchChatMessagePosted += value;
+        remove => _notificationCallback.MatchChatMessagePosted -= value;
     }
 
     public event EventHandler<ParticipationEndedEventArgs>? ParticipationEnded
@@ -143,10 +143,10 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         remove => _notificationCallback.FriendPresenceChanged -= value;
     }
 
-    public event EventHandler<FriendRequestReceivedEventArgs>? FriendRequestReceived
+    public event EventHandler<FriendshipRequestedEventArgs>? FriendshipRequested
     {
-        add => _notificationCallback.FriendRequestReceived += value;
-        remove => _notificationCallback.FriendRequestReceived -= value;
+        add => _notificationCallback.FriendshipRequested += value;
+        remove => _notificationCallback.FriendshipRequested -= value;
     }
 
     public event EventHandler<FriendshipStartedEventArgs>? FriendshipStarted
@@ -155,10 +155,10 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         remove => _notificationCallback.FriendshipStarted -= value;
     }
 
-    public event EventHandler<PrivateMessageReceivedEventArgs>? PrivateMessageReceived
+    public event EventHandler<PrivateMessagePostedEventArgs>? PrivateMessagePosted
     {
-        add => _notificationCallback.PrivateMessageReceived += value;
-        remove => _notificationCallback.PrivateMessageReceived -= value;
+        add => _notificationCallback.PrivateMessagePosted += value;
+        remove => _notificationCallback.PrivateMessagePosted -= value;
     }
 
     public event EventHandler<RoomUpdatedEventArgs>? RoomUpdated
@@ -173,10 +173,10 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         remove => _notificationCallback.RoomClosed -= value;
     }
 
-    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived
+    public event EventHandler<RoomInvitationStartedEventArgs>? RoomInvitationStarted
     {
-        add => _notificationCallback.RoomInvitationReceived += value;
-        remove => _notificationCallback.RoomInvitationReceived -= value;
+        add => _notificationCallback.RoomInvitationStarted += value;
+        remove => _notificationCallback.RoomInvitationStarted -= value;
     }
 
     public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded

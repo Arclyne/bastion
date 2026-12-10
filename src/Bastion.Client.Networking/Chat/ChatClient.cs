@@ -21,10 +21,10 @@ public sealed class ChatClient : IChatClient
         _notificationClient = notificationClient;
     }
 
-    public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived
+    public event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted
     {
-        add => _notificationClient.MatchChatMessageReceived += value;
-        remove => _notificationClient.MatchChatMessageReceived -= value;
+        add => _notificationClient.MatchChatMessagePosted += value;
+        remove => _notificationClient.MatchChatMessagePosted -= value;
     }
 
     public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied

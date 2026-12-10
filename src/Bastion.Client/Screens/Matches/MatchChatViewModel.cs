@@ -34,7 +34,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         _chat = chat;
         _uiContext = SynchronizationContext.Current;
         Messages = [];
-        _chat.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        _chat.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         _chat.SanctionApplied += HandleSanctionApplied;
     }
 
@@ -73,7 +73,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         IsSending = true;
         try
         {
-            DateTime sentAt = await Task.Run(() => SendToJoinedMatch(trimmedText));
+            DateTime sentAt = await Task.Run(() => SendInJoinedMatch(trimmedText));
             row.Confirm(sentAt);
         }
         catch (ChatMessageRejectedException ex)
@@ -114,7 +114,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
 
     public void Dispose()
     {
-        _chat.MatchChatMessageReceived -= HandleMatchChatMessageReceived;
+        _chat.MatchChatMessagePosted -= HandleMatchChatMessagePosted;
         _chat.SanctionApplied -= HandleSanctionApplied;
     }
 
@@ -137,7 +137,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         StatusText = ChatRejectionText.DescribeMuteStatus(muteStatus, TimeProvider);
     }
 
-    private void HandleMatchChatMessageReceived(object? sender, MatchChatMessageReceivedEventArgs e)
+    private void HandleMatchChatMessagePosted(object? sender, MatchChatMessagePostedEventArgs e)
     {
         if (!_joinedMatch.IsJoinedMatch(e.MatchId))
         {
@@ -149,7 +149,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         UiThread.Run(_uiContext, addRecentMessage);
     }
 
-    private DateTime SendToJoinedMatch(string text)
+    private DateTime SendInJoinedMatch(string text)
     {
         return _chat.SendMatchChatMessage(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId, text);
     }

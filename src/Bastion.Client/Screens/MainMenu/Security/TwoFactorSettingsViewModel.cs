@@ -241,8 +241,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         string password = Password;
         Password = string.Empty;
-        Func<Task> sendPassword = () => SendPassword(password);
-        await RunStep(sendPassword);
+        Func<Task> submitPassword = () => SubmitPassword(password);
+        await RunStep(submitPassword);
     }
 
     public async Task ConfirmCode()
@@ -261,8 +261,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        Func<Task> sendCode = () => SendCode(pendingVerification, code);
-        await RunStep(sendCode);
+        Func<Task> submitCode = () => SubmitCode(pendingVerification, code);
+        await RunStep(submitCode);
     }
 
     public void Cancel()
@@ -380,7 +380,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         IsTwoFactorEnabled = await Task.Run(() => _twoFactor.IsTwoFactorEnabled(sessionToken));
     }
 
-    private async Task SendPassword(string password)
+    private async Task SubmitPassword(string password)
     {
         string sessionToken = _session.Token;
         if (IsEnabling)
@@ -409,7 +409,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         Step = TwoFactorSettingsStep.Code;
     }
 
-    private async Task SendCode(PendingVerification pendingVerification, string code)
+    private async Task SubmitCode(PendingVerification pendingVerification, string code)
     {
         string sessionToken = _session.Token;
         if (IsEnabling)

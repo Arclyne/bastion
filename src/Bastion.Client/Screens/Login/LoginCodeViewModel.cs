@@ -146,7 +146,7 @@ public sealed class LoginCodeViewModel : ViewModel
         IsBusy = true;
         try
         {
-            await SendCode(code);
+            await SubmitCode(code);
         }
         finally
         {
@@ -181,7 +181,7 @@ public sealed class LoginCodeViewModel : ViewModel
         NoticeTone = tone;
     }
 
-    private async Task SendCode(string code)
+    private async Task SubmitCode(string code)
     {
         try
         {

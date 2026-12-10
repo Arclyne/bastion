@@ -13,7 +13,7 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
         AcceptedHostNicknames = [];
     }
 
-    public event EventHandler<RoomInvitationReceivedEventArgs>? InvitationReceived;
+    public event EventHandler<RoomInvitationStartedEventArgs>? InvitationStarted;
 
     public event EventHandler<RoomInvitationEndedEventArgs>? InvitationEnded;
 
@@ -45,10 +45,10 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
         ThrowFailure();
     }
 
-    public void RaiseInvitationReceived(string hostNickname, PrivateRoomOptions options, TimeSpan remainingTime)
+    public void RaiseInvitationStarted(string hostNickname, PrivateRoomOptions options, TimeSpan remainingTime)
     {
-        var invitation = new RoomInvitationReceivedEventArgs(hostNickname, options, remainingTime);
-        InvitationReceived?.Invoke(this, invitation);
+        var invitation = new RoomInvitationStartedEventArgs(hostNickname, options, remainingTime);
+        InvitationStarted?.Invoke(this, invitation);
     }
 
     public void RaiseInvitationEnded(string hostNickname, string inviteeNickname, InvitationEndReason reason)

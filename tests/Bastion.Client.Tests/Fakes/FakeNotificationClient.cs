@@ -10,9 +10,9 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeNotificationClient : INotificationClient
 {
-    public event EventHandler<ChatMessageReceivedEventArgs>? ChatMessageReceived;
+    public event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted;
 
-    public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
+    public event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
 
     public event EventHandler<ParticipationEndedEventArgs>? ParticipationEnded;
 
@@ -30,17 +30,17 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public event EventHandler<FriendPresenceChangedEventArgs>? FriendPresenceChanged;
 
-    public event EventHandler<FriendRequestReceivedEventArgs>? FriendRequestReceived;
+    public event EventHandler<FriendshipRequestedEventArgs>? FriendshipRequested;
 
     public event EventHandler<FriendshipStartedEventArgs>? FriendshipStarted;
 
-    public event EventHandler<PrivateMessageReceivedEventArgs>? PrivateMessageReceived;
+    public event EventHandler<PrivateMessagePostedEventArgs>? PrivateMessagePosted;
 
     public event EventHandler<RoomUpdatedEventArgs>? RoomUpdated;
 
     public event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
-    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+    public event EventHandler<RoomInvitationStartedEventArgs>? RoomInvitationStarted;
 
     public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
 
@@ -88,9 +88,9 @@ public sealed class FakeNotificationClient : INotificationClient
         SanctionApplied?.Invoke(this, e);
     }
 
-    public void RaiseMatchChatMessageReceived(MatchChatMessageReceivedEventArgs e)
+    public void RaiseMatchChatMessagePosted(MatchChatMessagePostedEventArgs e)
     {
-        MatchChatMessageReceived?.Invoke(this, e);
+        MatchChatMessagePosted?.Invoke(this, e);
     }
 
     public void RaiseParticipationEnded(ParticipationEndedEventArgs e)
@@ -163,9 +163,9 @@ public sealed class FakeNotificationClient : INotificationClient
         RoomClosed?.Invoke(this, e);
     }
 
-    public void RaiseRoomInvitationReceived(RoomInvitationReceivedEventArgs e)
+    public void RaiseRoomInvitationStarted(RoomInvitationStartedEventArgs e)
     {
-        RoomInvitationReceived?.Invoke(this, e);
+        RoomInvitationStarted?.Invoke(this, e);
     }
 
     public void RaiseRoomInvitationEnded(RoomInvitationEndedEventArgs e)
@@ -182,8 +182,8 @@ public sealed class FakeNotificationClient : INotificationClient
     {
         var handlers = new Delegate?[]
         {
-            ChatMessageReceived,
-            MatchChatMessageReceived,
+            ChatMessagePosted,
+            MatchChatMessagePosted,
             ParticipationEnded,
             MatchEnded,
             PawnMoved,
@@ -192,12 +192,12 @@ public sealed class FakeNotificationClient : INotificationClient
             PresenceRequested,
             SearchEnded,
             FriendPresenceChanged,
-            FriendRequestReceived,
+            FriendshipRequested,
             FriendshipStarted,
-            PrivateMessageReceived,
+            PrivateMessagePosted,
             RoomUpdated,
             RoomClosed,
-            RoomInvitationReceived,
+            RoomInvitationStarted,
             RoomInvitationEnded,
             Disconnected,
             OpponentDisconnected,
