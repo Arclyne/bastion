@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using Bastion.Domain.Friends;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 
 namespace Bastion.Server.Adapters.Friends;
 

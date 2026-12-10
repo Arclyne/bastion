@@ -5,7 +5,7 @@ using Bastion.Domain.Chat;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Roster;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;

@@ -9,7 +9,7 @@ using Bastion.Domain.Matches;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Profiles;

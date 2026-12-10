@@ -1,6 +1,6 @@
 using System;
 using Bastion.Domain.Auditing;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 
 namespace Bastion.Server.Application.Registrations;
 

@@ -7,7 +7,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.TwoFactor;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;

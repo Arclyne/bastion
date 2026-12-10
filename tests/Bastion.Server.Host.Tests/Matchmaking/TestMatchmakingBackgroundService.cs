@@ -1,6 +1,6 @@
 using System;
 using System.Threading.Tasks;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.Tests.Fakes;
 using NSubstitute;

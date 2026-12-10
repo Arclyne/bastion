@@ -1,6 +1,8 @@
 using System;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
+using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Rooms;

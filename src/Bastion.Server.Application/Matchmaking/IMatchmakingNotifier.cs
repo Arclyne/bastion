@@ -1,3 +1,6 @@
+using Bastion.Server.Application.Matchmaking.Creation;
+using Bastion.Server.Application.Matchmaking.Pool;
+
 namespace Bastion.Server.Application.Matchmaking;
 
 public interface IMatchmakingNotifier

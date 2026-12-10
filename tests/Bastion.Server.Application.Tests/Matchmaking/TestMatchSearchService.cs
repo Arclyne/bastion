@@ -5,6 +5,8 @@ using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
+using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;

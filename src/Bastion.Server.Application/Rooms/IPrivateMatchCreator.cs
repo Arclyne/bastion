@@ -1,5 +1,5 @@
 using System;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
 
 namespace Bastion.Server.Application.Rooms;
 

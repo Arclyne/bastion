@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Bastion.Server.Application.Rooms.Invitations;
 
 namespace Bastion.Server.Application.Rooms;
 

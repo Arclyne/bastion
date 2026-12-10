@@ -4,7 +4,7 @@ using Bastion.Contracts.Registrations;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Registrations;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Common;

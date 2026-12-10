@@ -3,7 +3,7 @@ using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.Tests.Fakes;

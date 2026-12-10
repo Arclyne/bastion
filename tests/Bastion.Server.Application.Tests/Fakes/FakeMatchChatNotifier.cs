@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Bastion.Server.Application.Chat;
+using Bastion.Server.Application.Chat.MatchChat;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 

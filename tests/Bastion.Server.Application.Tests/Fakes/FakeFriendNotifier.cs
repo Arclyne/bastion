@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
+using Bastion.Server.Application.Friends.Requests;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 

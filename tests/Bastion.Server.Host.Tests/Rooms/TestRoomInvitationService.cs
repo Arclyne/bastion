@@ -5,6 +5,7 @@ using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Rooms;
+using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Tests.Fakes;
