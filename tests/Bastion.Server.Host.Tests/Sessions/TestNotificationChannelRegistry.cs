@@ -244,7 +244,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.RegisterChannel(_player, _playerCallback);
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.RegisterChannel(_player, secondDevice);
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -456,7 +456,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.Broadcast(CreatePostedLine());
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -1005,7 +1005,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.NotifyRoomUpdated(CreateRoom(), PlayerAccountId);
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -1035,7 +1035,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.NotifyRoomClosed(CreateRoom(), PlayerAccountId);
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -1104,7 +1104,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.NotifyInvitationEnded(CreateEndedInvitation(reason));
 
-        Assert.Equal(expectedNotificationCount, _playerCallback.ReceivedNotifications.Count);
+        Assert.Equal(expectedNotificationCount, _playerCallback.Notifications.Count);
     }
 
     [Theory]
@@ -1117,7 +1117,7 @@ public sealed class TestNotificationChannelRegistry
 
         _registry.NotifyInvitationEnded(CreateEndedInvitation(reason));
 
-        Assert.Equal(expectedNotificationCount, _friendCallback.ReceivedNotifications.Count);
+        Assert.Equal(expectedNotificationCount, _friendCallback.Notifications.Count);
     }
 
     [Theory]
@@ -1188,7 +1188,7 @@ public sealed class TestNotificationChannelRegistry
     private static TNotification ReadNotification<TNotification>(FakeNotificationCallback callback)
         where TNotification : Notification
     {
-        IEnumerable<TNotification> notifications = callback.ReceivedNotifications.OfType<TNotification>();
+        IEnumerable<TNotification> notifications = callback.Notifications.OfType<TNotification>();
         return notifications.Single();
     }
 
@@ -1396,8 +1396,8 @@ public sealed class TestNotificationChannelRegistry
 
     private RoomInvitationEndedNotification ReadInvitationEnd()
     {
-        IEnumerable<Notification?> notifications = _playerCallback.ReceivedNotifications
-            .Concat(_friendCallback.ReceivedNotifications);
+        IEnumerable<Notification?> notifications = _playerCallback.Notifications
+            .Concat(_friendCallback.Notifications);
         IEnumerable<RoomInvitationEndedNotification> endedInvitations = notifications
             .OfType<RoomInvitationEndedNotification>();
         return endedInvitations.First();

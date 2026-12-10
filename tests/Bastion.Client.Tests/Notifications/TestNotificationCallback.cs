@@ -128,7 +128,7 @@ public sealed class TestNotificationCallback
     [Theory]
     [InlineData(SanctionAppliedScope.Chat, SanctionReach.Chat)]
     [InlineData(SanctionAppliedScope.Account, SanctionReach.Account)]
-    public void ReceiveNotification_SanctionApplied_RaisesReach(SanctionAppliedScope scope, SanctionReach expectedReach)
+    public void Notify_SanctionApplied_RaisesReach(SanctionAppliedScope scope, SanctionReach expectedReach)
     {
         _notificationCallback.SanctionApplied += HandleSanctionApplied;
         var notification = new SanctionAppliedNotification
@@ -138,7 +138,7 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedReach, _sanctionApplied?.Reach);
     }
@@ -152,7 +152,7 @@ public sealed class TestNotificationCallback
     }
 
     [Fact]
-    public void ReceiveNotification_SanctionApplied_RaisesEnd()
+    public void Notify_SanctionApplied_RaisesEnd()
     {
         _notificationCallback.SanctionApplied += HandleSanctionApplied;
         var notification = new SanctionAppliedNotification
@@ -162,13 +162,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(_sentAt, _sanctionApplied?.EndsAt);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendRequest_RaisesRequesterNickname()
+    public void Notify_FriendRequest_RaisesRequesterNickname()
     {
         _notificationCallback.FriendshipRequested += HandleFriendshipRequested;
         var notification = new FriendRequestNotification
@@ -178,13 +178,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FirstNickname, _friendRequest?.Request.Player.Nickname);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendshipStarted_RaisesFriendCode()
+    public void Notify_FriendshipStarted_RaisesFriendCode()
     {
         _notificationCallback.FriendshipStarted += HandleFriendshipStarted;
         var notification = new FriendshipStartedNotification
@@ -194,35 +194,35 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FriendCode, _friendshipStarted?.Friend.FriendCode);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendPresence_RaisesFriendCode()
+    public void Notify_FriendPresence_RaisesFriendCode()
     {
         _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
         FriendPresenceNotification notification = CreateFriendPresenceNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FriendCode, _friendPresence?.Friend.Friend.FriendCode);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendPresence_RaisesConnectedPresence()
+    public void Notify_FriendPresence_RaisesConnectedPresence()
     {
         _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
         FriendPresenceNotification notification = CreateFriendPresenceNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FriendPresence.Connected, _friendPresence?.Friend.Presence);
     }
 
     [Fact]
-    public void ReceiveNotification_PrivateMessage_RaisesText()
+    public void Notify_PrivateMessage_RaisesText()
     {
         _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         var notification = new PrivateMessageNotification
@@ -233,18 +233,18 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(MessageText, _privateMessage?.Message.Text);
     }
 
     [Fact]
-    public void ReceiveNotification_ChatMessage_RaisesSenderNickname()
+    public void Notify_ChatMessage_RaisesSenderNickname()
     {
         _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, MessageText);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FirstNickname, _chatMessage?.Message.Author.Nickname);
     }
@@ -252,12 +252,12 @@ public sealed class TestNotificationCallback
     [Theory]
     [InlineData("rival_one")]
     [InlineData("peón_ñandú")]
-    public void ReceiveNotification_EnglishOrSpanishSenderNickname_RaisesSameNickname(string nickname)
+    public void Notify_EnglishOrSpanishSenderNickname_RaisesSameNickname(string nickname)
     {
         _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(nickname, MessageText);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(nickname, _chatMessage?.Message.Author.Nickname);
     }
@@ -265,18 +265,18 @@ public sealed class TestNotificationCallback
     [Theory]
     [InlineData("Good game, well played!")]
     [InlineData("¿Otra partida? ¡Qué peón, Ñandú!")]
-    public void ReceiveNotification_EnglishOrSpanishChatText_RaisesSameText(string text)
+    public void Notify_EnglishOrSpanishChatText_RaisesSameText(string text)
     {
         _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, text);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(text, _chatMessage?.Message.Text);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchChatMessage_RaisesMatchId()
+    public void Notify_MatchChatMessage_RaisesMatchId()
     {
         _notificationCallback.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         var notification = new MatchChatMessageNotification
@@ -287,13 +287,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(ChatMatchId, _matchChatMessage?.MatchId);
     }
 
     [Fact]
-    public void ReceiveNotification_ParticipationEnded_RaisesDepartingTurnOrder()
+    public void Notify_ParticipationEnded_RaisesDepartingTurnOrder()
     {
         _notificationCallback.ParticipationEnded += HandleParticipationEnded;
         var notification = new ParticipationEndedNotification
@@ -304,13 +304,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(Match.SecondTurnOrder, _participationEnded?.DepartingTurnOrder);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchEnded_RaisesEndReason()
+    public void Notify_MatchEnded_RaisesEndReason()
     {
         _notificationCallback.MatchEnded += HandleMatchEnded;
         var notification = new MatchEndedNotification
@@ -320,13 +320,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(EndedMatchReason.Goal, _matchEnded?.EndReason);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchEndedWithoutStandings_RaisesEmptyStandings()
+    public void Notify_MatchEndedWithoutStandings_RaisesEmptyStandings()
     {
         _notificationCallback.MatchEnded += HandleMatchEnded;
         var notification = new MatchEndedNotification
@@ -336,13 +336,13 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(NoStandings, _matchEnded?.Standings.Count);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchEndedStandingStillPlaying_RaisesStillPlaying()
+    public void Notify_MatchEndedStandingStillPlaying_RaisesStillPlaying()
     {
         _notificationCallback.MatchEnded += HandleMatchEnded;
         MatchStanding[] standings = [new() { TurnOrder = Match.SecondTurnOrder }];
@@ -354,49 +354,49 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(StandingResult.StillPlaying, _matchEnded?.Standings[0].Result);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchFound_RaisesMatchFormat()
+    public void Notify_MatchFound_RaisesMatchFormat()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         MatchFoundNotification notification = CreateMatchFoundNotification();
         var expectedFormat = new FoundMatchFormat(ClassicBoardSize, ClassicWallsPerPlayer, ClockMinutes);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedFormat, _matchFound?.Format);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchFound_RaisesBothNicknames()
+    public void Notify_MatchFound_RaisesBothNicknames()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         MatchFoundNotification notification = CreateMatchFoundNotification();
         string[] expectedNicknames = [FirstNickname, SecondNickname];
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         IEnumerable<string>? nicknames = _matchFound?.Participants.Select(participant => participant.Nickname);
         Assert.Equal(expectedNicknames, nicknames);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchFound_RaisesMatchId()
+    public void Notify_MatchFound_RaisesMatchId()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         MatchFoundNotification notification = CreateMatchFoundNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(FoundMatchId, _matchFound?.MatchId);
     }
 
     [Fact]
-    public void ReceiveNotification_PresenceRequested_RaisesServerResponseWindow()
+    public void Notify_PresenceRequested_RaisesServerResponseWindow()
     {
         _notificationCallback.PresenceRequested += HandlePresenceRequested;
         DateTime deadline = _sentAt.AddSeconds(ResponseSeconds);
@@ -407,13 +407,13 @@ public sealed class TestNotificationCallback
         };
         var expectedWindow = TimeSpan.FromSeconds(ResponseSeconds);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedWindow, _presenceRequested?.ResponseWindow);
     }
 
     [Fact]
-    public void ReceiveNotification_SearchEnded_RaisesReason()
+    public void Notify_SearchEnded_RaisesReason()
     {
         _notificationCallback.SearchEnded += HandleSearchEnded;
         var notification = new SearchEndedNotification
@@ -422,38 +422,38 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(SearchEndReason.PresenceExpired, _searchEnded?.Reason);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomUpdated_RaisesMembersInSeatOrder()
+    public void Notify_RoomUpdated_RaisesMembersInSeatOrder()
     {
         _notificationCallback.RoomUpdated += HandleRoomUpdated;
         RoomUpdatedNotification notification = CreateRoomUpdatedNotification();
         string[] expectedNicknames = [HostNickname, GuestNickname];
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         IEnumerable<string>? nicknames = _roomUpdated?.Room.Members.Select(member => member.Nickname);
         Assert.Equal(expectedNicknames, nicknames);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomUpdated_RaisesRoomOptions()
+    public void Notify_RoomUpdated_RaisesRoomOptions()
     {
         _notificationCallback.RoomUpdated += HandleRoomUpdated;
         RoomUpdatedNotification notification = CreateRoomUpdatedNotification();
         var expectedOptions = new PrivateRoomOptions(PrivateRoomGameMode.Quick, RoomWallsPerPlayer, RoomClockMinutes);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedOptions, _roomUpdated?.Room.Options);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomClosed_RaisesClosedCode()
+    public void Notify_RoomClosed_RaisesClosedCode()
     {
         _notificationCallback.RoomClosed += HandleRoomClosed;
         var notification = new RoomClosedNotification
@@ -463,19 +463,19 @@ public sealed class TestNotificationCallback
             Reason = RoomClosedReason.HostLeft,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(RoomCode, _roomClosed?.Code);
     }
 
     [Fact]
-    public void ReceiveNotification_UnknownNotification_DoesNotThrow()
+    public void Notify_UnknownNotification_DoesNotThrow()
     {
         var notification = new UnknownNotification
         {
             OccurredAt = _sentAt,
         };
-        Action receive = () => _notificationCallback.ReceiveNotification(notification);
+        Action receive = () => _notificationCallback.Notify(notification);
 
         Exception? exception = Record.Exception(receive);
 
@@ -483,9 +483,9 @@ public sealed class TestNotificationCallback
     }
 
     [Fact]
-    public void ReceiveNotification_NullNotification_DoesNotThrow()
+    public void Notify_NullNotification_DoesNotThrow()
     {
-        Action receive = () => _notificationCallback.ReceiveNotification(null);
+        Action receive = () => _notificationCallback.Notify(null);
 
         Exception? exception = Record.Exception(receive);
 
@@ -493,10 +493,10 @@ public sealed class TestNotificationCallback
     }
 
     [Fact]
-    public void ReceiveNotification_OutOfRangeValue_DoesNotThrow()
+    public void Notify_OutOfRangeValue_DoesNotThrow()
     {
         var notification = new SearchEndedNotification { Reason = UnknownSearchEndReason, OccurredAt = _sentAt };
-        Action receive = () => _notificationCallback.ReceiveNotification(notification);
+        Action receive = () => _notificationCallback.Notify(notification);
 
         Exception? exception = Record.Exception(receive);
 
@@ -504,31 +504,31 @@ public sealed class TestNotificationCallback
     }
 
     [Fact]
-    public void ReceiveNotification_ChatMessage_RaisesTheMessage()
+    public void Notify_ChatMessage_RaisesTheMessage()
     {
         _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, MessageText);
         var expectedMessage = new ChatMessage(new ChatAuthor(FirstNickname, isOwn: false), MessageText, _sentAt);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedMessage, _chatMessage?.Message);
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessChatMessage_RaisesEmptyTexts()
+    public void Notify_NamelessChatMessage_RaisesEmptyTexts()
     {
         _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
         var expectedMessage = new ChatMessage(new ChatAuthor(string.Empty, isOwn: false), string.Empty, _sentAt);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedMessage, _chatMessage?.Message);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchChatMessage_RaisesTheMessage()
+    public void Notify_MatchChatMessage_RaisesTheMessage()
     {
         _notificationCallback.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         var notification = new MatchChatMessageNotification
@@ -540,70 +540,70 @@ public sealed class TestNotificationCallback
         };
         var expectedMessage = new ChatMessage(new ChatAuthor(SecondNickname, isOwn: false), MessageText, _sentAt);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedMessage, _matchChatMessage?.Message);
     }
 
     [Fact]
-    public void ReceiveNotification_PrivateMessage_RaisesTheSender()
+    public void Notify_PrivateMessage_RaisesTheSender()
     {
         _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         PrivateMessageNotification notification = CreatePrivateMessageNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(new PlayerTag(FirstNickname, SenderFriendCode), _privateMessage?.Sender);
     }
 
     [Fact]
-    public void ReceiveNotification_PrivateMessage_RaisesTheMessage()
+    public void Notify_PrivateMessage_RaisesTheMessage()
     {
         _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         PrivateMessageNotification notification = CreatePrivateMessageNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(new PrivateMessage(MessageText, _sentAt, isOwn: false), _privateMessage?.Message);
     }
 
     [Fact]
-    public void ReceiveNotification_EmptyPrivateMessage_RaisesEmptyText()
+    public void Notify_EmptyPrivateMessage_RaisesEmptyText()
     {
         _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(string.Empty, _privateMessage?.Message.Text);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendPresence_RaisesTheFriend()
+    public void Notify_FriendPresence_RaisesTheFriend()
     {
         _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
         FriendPresenceNotification notification = CreateFriendPresenceNotification();
         notification.LastSeenAt = _sentAt;
         var expectedFriend = new ListedFriend(new PlayerTag(FirstNickname, FriendCode), FriendPresence.Connected, _sentAt);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedFriend, _friendPresence?.Friend);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendPresence_RaisesWhenItChanged()
+    public void Notify_FriendPresence_RaisesWhenItChanged()
     {
         _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
         FriendPresenceNotification notification = CreateFriendPresenceNotification();
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(_sentAt, _friendPresence?.OccurredAt);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendRequest_RaisesTheRequest()
+    public void Notify_FriendRequest_RaisesTheRequest()
     {
         _notificationCallback.FriendshipRequested += HandleFriendshipRequested;
         DateTime expiresAt = _sentAt.AddDays(RequestDays);
@@ -616,13 +616,13 @@ public sealed class TestNotificationCallback
         };
         var expectedRequest = new PendingFriendRequest(new PlayerTag(FirstNickname, FriendCode), _sentAt, expiresAt);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedRequest, _friendRequest?.Request);
     }
 
     [Fact]
-    public void ReceiveNotification_FriendshipStarted_RaisesTheFriend()
+    public void Notify_FriendshipStarted_RaisesTheFriend()
     {
         _notificationCallback.FriendshipStarted += HandleFriendshipStarted;
         var notification = new FriendshipStartedNotification
@@ -632,24 +632,24 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(new PlayerTag(FirstNickname, FriendCode), _friendshipStarted?.Friend);
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessFriendship_RaisesEmptyTag()
+    public void Notify_NamelessFriendship_RaisesEmptyTag()
     {
         _notificationCallback.FriendshipStarted += HandleFriendshipStarted;
         var notification = new FriendshipStartedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(new PlayerTag(string.Empty, string.Empty), _friendshipStarted?.Friend);
     }
 
     [Fact]
-    public void ReceiveNotification_PawnMoved_RaisesTheMove()
+    public void Notify_PawnMoved_RaisesTheMove()
     {
         _notificationCallback.PawnMoved += HandlePawnMoved;
         var notification = new PawnMovedNotification
@@ -670,25 +670,25 @@ public sealed class TestNotificationCallback
             ThirdMoveNumber,
             RemainingClockMilliseconds);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedMove, SummarizePawnMove());
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessPawnMove_RaisesEmptyTexts()
+    public void Notify_NamelessPawnMove_RaisesEmptyTexts()
     {
         _notificationCallback.PawnMoved += HandlePawnMoved;
         var notification = new PawnMovedNotification { OccurredAt = _sentAt };
         TextsSummary expectedTexts = (string.Empty, string.Empty);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedTexts, (_pawnMoved?.MoverNickname, _pawnMoved?.ToSquare));
     }
 
     [Fact]
-    public void ReceiveNotification_WallPlaced_RaisesThePlacement()
+    public void Notify_WallPlaced_RaisesThePlacement()
     {
         _notificationCallback.WallPlaced += HandleWallPlaced;
         WallPlacedNotification notification = CreateWallPlacedNotification();
@@ -699,49 +699,49 @@ public sealed class TestNotificationCallback
             PlacedWallOrientation.Vertical,
             RemainingWalls);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedWall, SummarizeWall());
     }
 
     [Fact]
-    public void ReceiveNotification_WallPlaced_RaisesTheNextTurn()
+    public void Notify_WallPlaced_RaisesTheNextTurn()
     {
         _notificationCallback.WallPlaced += HandleWallPlaced;
         WallPlacedNotification notification = CreateWallPlacedNotification();
         NextTurnSummary expectedTurn = (FirstTurnOrder, ThirdMoveNumber, RemainingClockMilliseconds);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedTurn, (_wallPlaced?.NextTurnOrder, _wallPlaced?.NextMoveNumber, _wallPlaced?.RemainingClockMilliseconds));
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessWall_RaisesEmptyTexts()
+    public void Notify_NamelessWall_RaisesEmptyTexts()
     {
         _notificationCallback.WallPlaced += HandleWallPlaced;
         var notification = new WallPlacedNotification { OccurredAt = _sentAt };
         TextsSummary expectedTexts = (string.Empty, string.Empty);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedTexts, (_wallPlaced?.PlacerNickname, _wallPlaced?.Groove));
     }
 
     [Fact]
-    public void ReceiveNotification_UnknownWallOrientation_RaisesNothing()
+    public void Notify_UnknownWallOrientation_RaisesNothing()
     {
         _notificationCallback.WallPlaced += HandleWallPlaced;
         WallPlacedNotification notification = CreateWallPlacedNotification();
         notification.Orientation = UnknownOrientation;
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_wallPlaced);
     }
 
     [Fact]
-    public void ReceiveNotification_OpponentDisconnected_RaisesTheOpponent()
+    public void Notify_OpponentDisconnected_RaisesTheOpponent()
     {
         _notificationCallback.OpponentDisconnected += HandleOpponentConnection;
         var notification = new OpponentDisconnectedNotification
@@ -752,13 +752,13 @@ public sealed class TestNotificationCallback
         };
         SeatSummary expectedOpponent = (FoundMatchId, SecondTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedOpponent, (_opponentConnection?.MatchId, _opponentConnection?.TurnOrder));
     }
 
     [Fact]
-    public void ReceiveNotification_OpponentReconnected_RaisesTheOpponent()
+    public void Notify_OpponentReconnected_RaisesTheOpponent()
     {
         _notificationCallback.OpponentReconnected += HandleOpponentConnection;
         var notification = new OpponentReconnectedNotification
@@ -769,24 +769,24 @@ public sealed class TestNotificationCallback
         };
         SeatSummary expectedOpponent = (FoundMatchId, SecondTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedOpponent, (_opponentConnection?.MatchId, _opponentConnection?.TurnOrder));
     }
 
     [Fact]
-    public void ReceiveNotification_MatchTakenOver_RaisesTheTakeover()
+    public void Notify_MatchTakenOver_RaisesTheTakeover()
     {
         _notificationCallback.MatchTakenOver += HandleMatchTakenOver;
         var notification = new MatchTakenOverNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Same(EventArgs.Empty, _matchTakenOver);
     }
 
     [Fact]
-    public void ReceiveNotification_DrawOffered_RaisesTheOffer()
+    public void Notify_DrawOffered_RaisesTheOffer()
     {
         _notificationCallback.DrawOffered += HandleDraw;
         var notification = new DrawOfferedNotification
@@ -797,31 +797,31 @@ public sealed class TestNotificationCallback
         };
         SeatSummary expectedOffer = (FoundMatchId, SecondTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedOffer, (_draw?.MatchId, _draw?.OffererTurnOrder));
     }
 
     [Fact]
-    public void ReceiveNotification_DrawRejected_RaisesTheMatchWithoutOfferer()
+    public void Notify_DrawRejected_RaisesTheMatchWithoutOfferer()
     {
         _notificationCallback.DrawRejected += HandleDraw;
         var notification = new DrawRejectedNotification { MatchId = FoundMatchId, OccurredAt = _sentAt };
         SeatSummary expectedDraw = (FoundMatchId, NoOffererTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedDraw, (_draw?.MatchId, _draw?.OffererTurnOrder));
     }
 
     [Fact]
-    public void ReceiveNotification_DrawOfferExpired_RaisesTheMatchWithoutOfferer()
+    public void Notify_DrawOfferExpired_RaisesTheMatchWithoutOfferer()
     {
         _notificationCallback.DrawOfferExpired += HandleDraw;
         var notification = new DrawOfferExpiredNotification { MatchId = FoundMatchId, OccurredAt = _sentAt };
         SeatSummary expectedDraw = (FoundMatchId, NoOffererTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedDraw, (_draw?.MatchId, _draw?.OffererTurnOrder));
     }
@@ -830,87 +830,87 @@ public sealed class TestNotificationCallback
     [InlineData(SearchEndedReason.Cancelled, SearchEndReason.Cancelled)]
     [InlineData(SearchEndedReason.PresenceExpired, SearchEndReason.PresenceExpired)]
     [InlineData(SearchEndedReason.MatchCreationFailed, SearchEndReason.MatchCreationFailed)]
-    public void ReceiveNotification_AnySearchEndReason_RaisesSameReason(SearchEndedReason reason, SearchEndReason expected)
+    public void Notify_AnySearchEndReason_RaisesSameReason(SearchEndedReason reason, SearchEndReason expected)
     {
         _notificationCallback.SearchEnded += HandleSearchEnded;
         var notification = new SearchEndedNotification { Reason = reason, OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expected, _searchEnded?.Reason);
     }
 
     [Fact]
-    public void ReceiveNotification_UnknownSearchEndReason_RaisesNothing()
+    public void Notify_UnknownSearchEndReason_RaisesNothing()
     {
         _notificationCallback.SearchEnded += HandleSearchEnded;
         var notification = new SearchEndedNotification { Reason = UnknownSearchEndReason, OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_searchEnded);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchFound_RaisesTheFirstParticipant()
+    public void Notify_MatchFound_RaisesTheFirstParticipant()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         MatchFoundNotification notification = CreateMatchFoundNotification();
         var expectedParticipant = new FoundMatchParticipant(FirstNickname, FirstEloRating, FirstTurnOrder);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedParticipant, _matchFound?.Participants[0]);
     }
 
     [Fact]
-    public void ReceiveNotification_ParticipantWithPhoto_RaisesSameAvatar()
+    public void Notify_ParticipantWithPhoto_RaisesSameAvatar()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         var participant = new MatchFoundParticipant { Nickname = FirstNickname, IconId = ParticipantIconId, PhotoId = ParticipantPhotoId };
         var notification = new MatchFoundNotification { Participants = [participant], OccurredAt = _sentAt };
         var expectedAvatar = new PlayerAvatar(ParticipantIconId, ParticipantPhotoId);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedAvatar, _matchFound?.Participants[0].Avatar);
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessParticipant_RaisesEmptyNickname()
+    public void Notify_NamelessParticipant_RaisesEmptyNickname()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         var notification = new MatchFoundNotification { Participants = [new MatchFoundParticipant()], OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(string.Empty, _matchFound?.Participants[0].Nickname);
     }
 
     [Fact]
-    public void ReceiveNotification_MatchFoundWithoutParticipants_RaisesNoParticipants()
+    public void Notify_MatchFoundWithoutParticipants_RaisesNoParticipants()
     {
         _notificationCallback.MatchFound += HandleMatchFound;
         var notification = new MatchFoundNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(NoParticipants, _matchFound?.Participants.Count);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomUpdatedWithoutRoom_RaisesNothing()
+    public void Notify_RoomUpdatedWithoutRoom_RaisesNothing()
     {
         _notificationCallback.RoomUpdated += HandleRoomUpdated;
         var notification = new RoomUpdatedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_roomUpdated);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomClosed_RaisesClosedReason()
+    public void Notify_RoomClosed_RaisesClosedReason()
     {
         _notificationCallback.RoomClosed += HandleRoomClosed;
         var notification = new RoomClosedNotification
@@ -920,24 +920,24 @@ public sealed class TestNotificationCallback
             Reason = RoomClosedReason.Kicked,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(RoomCloseReason.Kicked, _roomClosed?.Reason);
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessRoomClosed_RaisesEmptyCode()
+    public void Notify_NamelessRoomClosed_RaisesEmptyCode()
     {
         _notificationCallback.RoomClosed += HandleRoomClosed;
         var notification = new RoomClosedNotification { OccurredAt = _sentAt, Reason = RoomClosedReason.HostLeft };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(string.Empty, _roomClosed?.Code);
     }
 
     [Fact]
-    public void ReceiveNotification_RoomInvitation_RaisesTheInvitation()
+    public void Notify_RoomInvitation_RaisesTheInvitation()
     {
         _notificationCallback.RoomInvitationStarted += HandleRoomInvitationStarted;
         var notification = new RoomInvitationNotification
@@ -957,13 +957,13 @@ public sealed class TestNotificationCallback
             new PrivateRoomOptions(PrivateRoomGameMode.Quick, RoomWallsPerPlayer, RoomClockMinutes),
             TimeSpan.FromSeconds(InvitationSeconds));
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedInvitation, SummarizeInvitation());
     }
 
     [Fact]
-    public void ReceiveNotification_EmptyRoomInvitation_RaisesDefaults()
+    public void Notify_EmptyRoomInvitation_RaisesDefaults()
     {
         _notificationCallback.RoomInvitationStarted += HandleRoomInvitationStarted;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
@@ -972,13 +972,13 @@ public sealed class TestNotificationCallback
             new PrivateRoomOptions(PrivateRoomGameMode.Classic, default, default),
             TimeSpan.Zero);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedInvitation, SummarizeInvitation());
     }
 
     [Fact]
-    public void ReceiveNotification_RoomInvitationEnded_RaisesTheEnding()
+    public void Notify_RoomInvitationEnded_RaisesTheEnding()
     {
         _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
         var notification = new RoomInvitationEndedNotification
@@ -990,7 +990,7 @@ public sealed class TestNotificationCallback
         };
         InvitationEndingSummary expectedEnding = (HostNickname, GuestNickname, InvitationEndReason.Expired);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedEnding, SummarizeInvitationEnding());
     }
@@ -999,43 +999,43 @@ public sealed class TestNotificationCallback
     [InlineData(RoomInvitationEndReason.Declined, InvitationEndReason.Declined)]
     [InlineData(RoomInvitationEndReason.Expired, InvitationEndReason.Expired)]
     [InlineData(RoomInvitationEndReason.Withdrawn, InvitationEndReason.Withdrawn)]
-    public void ReceiveNotification_AnyInvitationEndReason_RaisesSameReason(
+    public void Notify_AnyInvitationEndReason_RaisesSameReason(
         RoomInvitationEndReason reason,
         InvitationEndReason expected)
     {
         _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
         var notification = new RoomInvitationEndedNotification { Reason = reason, OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expected, _roomInvitationEnded?.Reason);
     }
 
     [Fact]
-    public void ReceiveNotification_UnknownInvitationEndReason_RaisesNothing()
+    public void Notify_UnknownInvitationEndReason_RaisesNothing()
     {
         _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
         var notification = new RoomInvitationEndedNotification { Reason = UnknownInvitationEndReason, OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_roomInvitationEnded);
     }
 
     [Fact]
-    public void ReceiveNotification_NamelessRoomInvitationEnded_RaisesEmptyNicknames()
+    public void Notify_NamelessRoomInvitationEnded_RaisesEmptyNicknames()
     {
         _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
         var notification = new RoomInvitationEndedNotification { OccurredAt = _sentAt };
         TextsSummary expectedNicknames = (string.Empty, string.Empty);
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Equal(expectedNicknames, (_roomInvitationEnded?.HostNickname, _roomInvitationEnded?.InviteeNickname));
     }
 
     [Fact]
-    public void ReceiveNotification_UnknownSanctionScope_RaisesNothing()
+    public void Notify_UnknownSanctionScope_RaisesNothing()
     {
         _notificationCallback.SanctionApplied += HandleSanctionApplied;
         var notification = new SanctionAppliedNotification
@@ -1045,7 +1045,7 @@ public sealed class TestNotificationCallback
             OccurredAt = _sentAt,
         };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_sanctionApplied);
     }

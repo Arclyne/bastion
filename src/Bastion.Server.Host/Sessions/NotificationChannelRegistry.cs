@@ -59,7 +59,7 @@ public sealed class NotificationChannelRegistry
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationChannelRegistry));
 
-    private readonly ConcurrentDictionary<int, NotificationOutbox> _outboxesByAccountId = new();
+    private readonly ConcurrentDictionary<int, NotificationSubscription> _subscriptionsByAccountId = new();
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly IFriendPresenceReporter _presenceReporter;
     private readonly TimeProvider _timeProvider;
@@ -89,23 +89,28 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(callback);
 
-        NotificationOutbox? currentOutbox = _outboxesByAccountId.GetValueOrDefault(player.AccountId);
-        if (currentOutbox is not null && ReferenceEquals(currentOutbox.Callback, callback))
+        NotificationSubscription? currentSubscription = _subscriptionsByAccountId.GetValueOrDefault(player.AccountId);
+        if (currentSubscription is not null && ReferenceEquals(currentSubscription.Callback, callback))
         {
             return;
         }
 
-        var outbox = new NotificationOutbox(player.AccountId, callback, _deliveryScheduler, AbortFailedChannel);
-        Lookup<NotificationOutbox> foundReplacedOutbox = ReplaceOutbox(player.AccountId, outbox);
+        var subscription = new NotificationSubscription(
+            player.AccountId,
+            callback,
+            _deliveryScheduler,
+            AbortFailedChannel);
+        Lookup<NotificationSubscription> foundReplacedSubscription =
+            ReplaceSubscription(player.AccountId, subscription);
         var callbackChannel = (ICommunicationObject)callback;
-        EventHandler unregisterChannel = (_, _) => UnregisterChannel(player.AccountId, outbox);
+        EventHandler unregisterChannel = (_, _) => UnregisterChannel(player.AccountId, subscription);
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;
         _logger.Info($"Player subscribed to notifications. AccountId={player.AccountId}");
-        if (foundReplacedOutbox.IsFound)
+        if (foundReplacedSubscription.IsFound)
         {
-            NotificationOutbox replacedOutbox = foundReplacedOutbox.GetValue();
-            TakeOverChannel(player.AccountId, replacedOutbox);
+            NotificationSubscription replacedSubscription = foundReplacedSubscription.GetValue();
+            TakeOverChannel(player.AccountId, replacedSubscription);
         }
     }
 
@@ -115,23 +120,23 @@ public sealed class NotificationChannelRegistry
 
         ChatMessageNotification notification = ChatTranslator.ToLobbyChatNotification(postedLine);
         int senderAccountId = postedLine.Line.Sender.AccountId;
-        foreach ((int accountId, NotificationOutbox outbox) in _outboxesByAccountId)
+        foreach ((int accountId, NotificationSubscription subscription) in _subscriptionsByAccountId)
         {
             if (accountId != senderAccountId)
             {
-                outbox.Enqueue(notification);
+                subscription.Enqueue(notification);
             }
         }
     }
 
     public int CountListeners()
     {
-        return _outboxesByAccountId.Count;
+        return _subscriptionsByAccountId.Count;
     }
 
     public bool HasNotificationChannel(int accountId)
     {
-        return _outboxesByAccountId.ContainsKey(accountId);
+        return _subscriptionsByAccountId.ContainsKey(accountId);
     }
 
     public bool IsPlayerConnected(int accountId)
@@ -382,27 +387,27 @@ public sealed class NotificationChannelRegistry
         NotifyPlayer(sanction.AccountId, notification);
     }
 
-    private Lookup<NotificationOutbox> ReplaceOutbox(int accountId, NotificationOutbox outbox)
+    private Lookup<NotificationSubscription> ReplaceSubscription(int accountId, NotificationSubscription subscription)
     {
         while (true)
         {
-            if (_outboxesByAccountId.TryGetValue(accountId, out NotificationOutbox? currentOutbox))
+            if (_subscriptionsByAccountId.TryGetValue(accountId, out NotificationSubscription? currentSubscription))
             {
-                if (_outboxesByAccountId.TryUpdate(accountId, outbox, currentOutbox))
+                if (_subscriptionsByAccountId.TryUpdate(accountId, subscription, currentSubscription))
                 {
-                    return Lookup.Found(currentOutbox);
+                    return Lookup.Found(currentSubscription);
                 }
             }
-            else if (_outboxesByAccountId.TryAdd(accountId, outbox))
+            else if (_subscriptionsByAccountId.TryAdd(accountId, subscription))
             {
-                return Lookup.Missing<NotificationOutbox>($"AccountId={accountId}");
+                return Lookup.Missing<NotificationSubscription>($"AccountId={accountId}");
             }
         }
     }
 
-    private void TakeOverChannel(int accountId, NotificationOutbox replacedOutbox)
+    private void TakeOverChannel(int accountId, NotificationSubscription replacedSubscription)
     {
-        var replacedChannel = (ICommunicationObject)replacedOutbox.Callback;
+        var replacedChannel = (ICommunicationObject)replacedSubscription.Callback;
         if (replacedChannel.State != CommunicationState.Opened)
         {
             return;
@@ -413,7 +418,7 @@ public sealed class NotificationChannelRegistry
         {
             OccurredAt = GetUtcNow(),
         };
-        replacedOutbox.Enqueue(notification);
+        replacedSubscription.Enqueue(notification);
     }
 
     private void NotifyPlayers(IEnumerable<int> accountIds, Notification notification)
@@ -426,26 +431,26 @@ public sealed class NotificationChannelRegistry
 
     private void NotifyPlayer(int accountId, Notification notification)
     {
-        NotificationOutbox? outbox = _outboxesByAccountId.GetValueOrDefault(accountId);
-        outbox?.Enqueue(notification);
+        NotificationSubscription? subscription = _subscriptionsByAccountId.GetValueOrDefault(accountId);
+        subscription?.Enqueue(notification);
     }
 
-    private void AbortFailedChannel(NotificationOutbox outbox, Exception cause)
+    private void AbortFailedChannel(NotificationSubscription subscription, Exception cause)
     {
-        _logger.Warn($"A notification could not be delivered. AccountId={outbox.AccountId}", cause);
+        _logger.Warn($"A notification could not be delivered. AccountId={subscription.AccountId}", cause);
         if (cause is not ObjectDisposedException)
         {
-            var callbackChannel = (ICommunicationObject)outbox.Callback;
+            var callbackChannel = (ICommunicationObject)subscription.Callback;
             callbackChannel.Abort();
         }
 
-        UnregisterChannel(outbox.AccountId, outbox);
+        UnregisterChannel(subscription.AccountId, subscription);
     }
 
-    private void UnregisterChannel(int accountId, NotificationOutbox outbox)
+    private void UnregisterChannel(int accountId, NotificationSubscription subscription)
     {
-        var registration = new KeyValuePair<int, NotificationOutbox>(accountId, outbox);
-        if (!_outboxesByAccountId.TryRemove(registration))
+        var registration = new KeyValuePair<int, NotificationSubscription>(accountId, subscription);
+        if (!_subscriptionsByAccountId.TryRemove(registration))
         {
             return;
         }

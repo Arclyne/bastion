@@ -45,122 +45,122 @@ public sealed class TestProfilePhotoService
     }
 
     [Fact]
-    public void UploadPhoto_ValidPhoto_ShowsThePhoto()
+    public void ChangePhoto_ValidPhoto_ShowsThePhoto()
     {
         Account account = AddActiveAccount();
 
-        _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.True(account.HasPhoto);
     }
 
     [Fact]
-    public void UploadPhoto_ValidPhoto_WritesTheFileTheAccountNames()
+    public void ChangePhoto_ValidPhoto_WritesTheFileTheAccountNames()
     {
         Account account = AddActiveAccount();
 
-        _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.True(_photoFolder.PhotosByFileName.ContainsKey(account.PhotoFileName ?? string.Empty));
     }
 
     [Fact]
-    public void UploadPhoto_ValidPhoto_ReturnsTheIdOfTheSavedFile()
+    public void ChangePhoto_ValidPhoto_ReturnsTheIdOfTheSavedFile()
     {
         Account account = AddActiveAccount();
 
-        string photoId = _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        string photoId = _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.Equal(account.PhotoId, photoId);
     }
 
     [Fact]
-    public void UploadPhoto_ValidPhoto_KeepsTheIcon()
+    public void ChangePhoto_ValidPhoto_KeepsTheIcon()
     {
         Account account = AddActiveAccount();
         account.ChangeIcon(ChosenIconId);
 
-        _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.Equal(ChosenIconId, account.IconId);
     }
 
     [Fact]
-    public void UploadPhoto_PreviousPhoto_DeletesItsFile()
+    public void ChangePhoto_PreviousPhoto_DeletesItsFile()
     {
         AddAccountWithPhoto();
 
-        _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.False(_photoFolder.PhotosByFileName.ContainsKey(_previousFileName));
     }
 
     [Fact]
-    public void UploadPhoto_PngOfAnotherSize_RejectsInvalidPhoto()
+    public void ChangePhoto_PngOfAnotherSize_RejectsInvalidPhoto()
     {
         AddActiveAccount();
         byte[] smallPhoto = PngSampleFactory.Create(SmallSide, SmallSide);
-        Action upload = () => _photoService.UploadPhoto(_attempt, smallPhoto);
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, smallPhoto);
 
-        Exception? exception = Record.Exception(upload);
+        Exception? exception = Record.Exception(changePhoto);
 
         var rejection = exception as ProfileRejectedException;
         Assert.Equal(ProfileRejection.InvalidPhoto, rejection?.Rejection);
     }
 
     [Fact]
-    public void UploadPhoto_InvalidPhoto_SavesNothing()
+    public void ChangePhoto_InvalidPhoto_SavesNothing()
     {
         AddActiveAccount();
         byte[] smallPhoto = PngSampleFactory.Create(SmallSide, SmallSide);
-        Action upload = () => _photoService.UploadPhoto(_attempt, smallPhoto);
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, smallPhoto);
 
-        _ = Record.Exception(upload);
+        _ = Record.Exception(changePhoto);
 
         Assert.Equal(NoSaves, _unitOfWork.SaveCount);
     }
 
     [Fact]
-    public void UploadPhoto_GuestSession_ThrowsGuestAccountException()
+    public void ChangePhoto_GuestSession_ThrowsGuestAccountException()
     {
         _sessionVerifier.AddGuest(GuestToken);
         var guestAttempt = new SessionAttempt(GuestToken, _connection, _now);
 
-        Action upload = () => _photoService.UploadPhoto(guestAttempt, CreateValidPhoto());
+        Action changePhoto = () => _photoService.ChangePhoto(guestAttempt, CreateValidPhoto());
 
-        Assert.Throws<GuestAccountException>(upload);
+        Assert.Throws<GuestAccountException>(changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_FolderFails_KeepsThePreviousPhoto()
+    public void ChangePhoto_FolderFails_KeepsThePreviousPhoto()
     {
         Account account = AddAccountWithPhoto();
         _photoFolder.WriteFailure = new ProfilePhotoFolderException();
-        Action upload = () => _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
-        _ = Record.Exception(upload);
+        _ = Record.Exception(changePhoto);
 
         Assert.Equal(_previousFileName, account.PhotoFileName);
     }
 
     [Fact]
-    public void UploadPhoto_FolderFails_ThrowsProfilePhotoFolderException()
+    public void ChangePhoto_FolderFails_ThrowsProfilePhotoFolderException()
     {
         AddActiveAccount();
         _photoFolder.WriteFailure = new ProfilePhotoFolderException();
 
-        Action upload = () => _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
-        Assert.Throws<ProfilePhotoFolderException>(upload);
+        Assert.Throws<ProfilePhotoFolderException>(changePhoto);
     }
 
     [Fact]
-    public void UploadPhoto_PreviousFileCannotBeDeleted_StillShowsTheNewPhoto()
+    public void ChangePhoto_PreviousFileCannotBeDeleted_StillShowsTheNewPhoto()
     {
         Account account = AddAccountWithPhoto();
         _photoFolder.DeleteFailure = new ProfilePhotoFolderException();
 
-        string photoId = _photoService.UploadPhoto(_attempt, CreateValidPhoto());
+        string photoId = _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.Equal(photoId, account.PhotoId);
     }

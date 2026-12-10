@@ -12,7 +12,7 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
     private const string OperationNotSupported =
         "The registry only sends notifications to the callback channel and aborts it.";
 
-    private readonly List<Notification?> _receivedNotifications = [];
+    private readonly List<Notification?> _notifications = [];
 
     public Exception? Failure { get; set; }
 
@@ -20,11 +20,11 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
 
     public bool IsAborted { get; private set; }
 
-    public IReadOnlyList<Notification?> ReceivedNotifications
+    public IReadOnlyList<Notification?> Notifications
     {
         get
         {
-            return _receivedNotifications;
+            return _notifications;
         }
     }
 
@@ -65,10 +65,10 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
         }
     }
 
-    public void ReceiveNotification(Notification? notification)
+    public void Notify(Notification? notification)
     {
         FakeFailure.ThrowIfSet(Failure);
-        _receivedNotifications.Add(notification);
+        _notifications.Add(notification);
     }
 
     public void Abort()

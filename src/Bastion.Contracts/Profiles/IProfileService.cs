@@ -6,7 +6,7 @@ namespace Bastion.Contracts.Profiles;
 /// <summary>
 /// Reads and saves what other players see of the logged-in player, the icon or the photo and the links to social
 /// networks, and reads the profile card and the photo of any player. A photo, when there is one, is shown in place of
-/// the icon; its id changes with every upload, so a client can keep the bytes it already read.
+/// the icon; its id changes with every new photo, so a client can keep the bytes it already read.
 /// </summary>
 [ServiceContract]
 public interface IProfileService
@@ -88,7 +88,7 @@ public interface IProfileService
     [OperationContract]
     [FaultContract(typeof(InvalidSessionFault))]
     [FaultContract(typeof(ProfileRejectedFault))]
-    string UploadPhoto(string? sessionToken, byte[]? photo);
+    string ChangePhoto(string? sessionToken, byte[]? photo);
 
     /// <summary>
     /// Stops showing the photo of the logged-in player, who sees the saved icon again. A player without a photo keeps

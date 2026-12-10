@@ -34,7 +34,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
     }
 
     /// <inheritdoc/>
-    public string UploadPhoto(SessionAttempt attempt, byte[] photo)
+    public string ChangePhoto(SessionAttempt attempt, byte[] photo)
     {
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(photo);

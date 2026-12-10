@@ -8,7 +8,7 @@ public interface IProfileClient
 
     PlayerProfile GetProfile(string sessionToken, string nickname);
 
-    string UploadPhoto(string sessionToken, byte[] photo);
+    string ChangePhoto(string sessionToken, byte[] photo);
 
     void RemovePhoto(string sessionToken);
 

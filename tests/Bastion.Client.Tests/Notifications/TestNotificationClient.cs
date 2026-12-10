@@ -432,7 +432,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.ChatMessagePosted += RecordEvent;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -444,7 +444,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.ChatMessagePosted -= RecordEvent;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -455,7 +455,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchChatMessagePosted += RecordEvent;
         var notification = new MatchChatMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -467,7 +467,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchChatMessagePosted -= RecordEvent;
         var notification = new MatchChatMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -478,7 +478,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.ParticipationEnded += RecordEvent;
         var notification = new ParticipationEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -490,7 +490,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.ParticipationEnded -= RecordEvent;
         var notification = new ParticipationEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -501,7 +501,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchEnded += RecordEvent;
         var notification = new MatchEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -513,7 +513,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchEnded -= RecordEvent;
         var notification = new MatchEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -524,7 +524,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PawnMoved += RecordEvent;
         var notification = new PawnMovedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -536,7 +536,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PawnMoved -= RecordEvent;
         var notification = new PawnMovedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -547,7 +547,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.WallPlaced += RecordEvent;
         var notification = new WallPlacedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -559,7 +559,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.WallPlaced -= RecordEvent;
         var notification = new WallPlacedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -570,7 +570,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.OpponentDisconnected += RecordEvent;
         var notification = new OpponentDisconnectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -582,7 +582,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.OpponentDisconnected -= RecordEvent;
         var notification = new OpponentDisconnectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -593,7 +593,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.OpponentReconnected += RecordEvent;
         var notification = new OpponentReconnectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -605,7 +605,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.OpponentReconnected -= RecordEvent;
         var notification = new OpponentReconnectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -616,7 +616,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchTakenOver += RecordEvent;
         var notification = new MatchTakenOverNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -628,7 +628,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchTakenOver -= RecordEvent;
         var notification = new MatchTakenOverNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -639,7 +639,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawOffered += RecordEvent;
         var notification = new DrawOfferedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -651,7 +651,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawOffered -= RecordEvent;
         var notification = new DrawOfferedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -662,7 +662,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawRejected += RecordEvent;
         var notification = new DrawRejectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -674,7 +674,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawRejected -= RecordEvent;
         var notification = new DrawRejectedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -685,7 +685,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawOfferExpired += RecordEvent;
         var notification = new DrawOfferExpiredNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -697,7 +697,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.DrawOfferExpired -= RecordEvent;
         var notification = new DrawOfferExpiredNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -708,7 +708,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.SanctionApplied += RecordEvent;
         var notification = new SanctionAppliedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -720,7 +720,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.SanctionApplied -= RecordEvent;
         var notification = new SanctionAppliedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -731,7 +731,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchFound += RecordEvent;
         var notification = new MatchFoundNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -743,7 +743,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.MatchFound -= RecordEvent;
         var notification = new MatchFoundNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -754,7 +754,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PresenceRequested += RecordEvent;
         var notification = new PresenceRequestedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -766,7 +766,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PresenceRequested -= RecordEvent;
         var notification = new PresenceRequestedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -777,7 +777,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.SearchEnded += RecordEvent;
         var notification = new SearchEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -789,7 +789,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.SearchEnded -= RecordEvent;
         var notification = new SearchEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -800,7 +800,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendPresenceChanged += RecordEvent;
         var notification = new FriendPresenceNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -812,7 +812,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendPresenceChanged -= RecordEvent;
         var notification = new FriendPresenceNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -823,7 +823,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendshipRequested += RecordEvent;
         var notification = new FriendRequestNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -835,7 +835,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendshipRequested -= RecordEvent;
         var notification = new FriendRequestNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -846,7 +846,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendshipStarted += RecordEvent;
         var notification = new FriendshipStartedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -858,7 +858,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.FriendshipStarted -= RecordEvent;
         var notification = new FriendshipStartedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -869,7 +869,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PrivateMessagePosted += RecordEvent;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -881,7 +881,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.PrivateMessagePosted -= RecordEvent;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -892,7 +892,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomUpdated += RecordEvent;
         var notification = new RoomUpdatedNotification { Room = new RoomState(), OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -904,7 +904,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomUpdated -= RecordEvent;
         var notification = new RoomUpdatedNotification { Room = new RoomState(), OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -915,7 +915,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomClosed += RecordEvent;
         var notification = new RoomClosedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -927,7 +927,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomClosed -= RecordEvent;
         var notification = new RoomClosedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -938,7 +938,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomInvitationStarted += RecordEvent;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -950,7 +950,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomInvitationStarted -= RecordEvent;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -961,7 +961,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomInvitationEnded += RecordEvent;
         var notification = new RoomInvitationEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.NotNull(_receivedEventArgs);
     }
@@ -973,7 +973,7 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.RoomInvitationEnded -= RecordEvent;
         var notification = new RoomInvitationEndedNotification { OccurredAt = _sentAt };
 
-        _notificationCallback.ReceiveNotification(notification);
+        _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
     }

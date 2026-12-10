@@ -55,7 +55,7 @@ public sealed class TestNotificationDelivery
     {
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
@@ -132,11 +132,11 @@ public sealed class TestNotificationDelivery
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
         _deliveryScheduler.RunQueued();
 
-        Assert.Empty(_playerCallback.ReceivedNotifications);
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     private Type?[] ListReceivedTypes()
     {
-        return [.. _playerCallback.ReceivedNotifications.Select(notification => notification?.GetType())];
+        return [.. _playerCallback.Notifications.Select(notification => notification?.GetType())];
     }
 }

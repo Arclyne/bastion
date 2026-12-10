@@ -8,24 +8,24 @@ using log4net;
 
 namespace Bastion.Server.Host.Sessions;
 
-public sealed class NotificationOutbox
+public sealed class NotificationSubscription
 {
     private const int Idle = 0;
     private const int Draining = 1;
 
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationOutbox));
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationSubscription));
 
     private readonly ConcurrentQueue<Notification> _pendingNotifications = new();
     private readonly TaskScheduler _deliveryScheduler;
-    private readonly Action<NotificationOutbox, Exception> _reportFailedDelivery;
+    private readonly Action<NotificationSubscription, Exception> _reportFailedDelivery;
     private int _drainState = Idle;
     private bool _hasFailed;
 
-    public NotificationOutbox(
+    public NotificationSubscription(
         int accountId,
         INotificationCallback callback,
         TaskScheduler deliveryScheduler,
-        Action<NotificationOutbox, Exception> reportFailedDelivery)
+        Action<NotificationSubscription, Exception> reportFailedDelivery)
     {
         ArgumentNullException.ThrowIfNull(callback);
         ArgumentNullException.ThrowIfNull(deliveryScheduler);
@@ -105,7 +105,7 @@ public sealed class NotificationOutbox
     {
         try
         {
-            Callback.ReceiveNotification(notification);
+            Callback.Notify(notification);
             return true;
         }
         catch (CommunicationException ex)

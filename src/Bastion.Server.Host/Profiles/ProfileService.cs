@@ -72,14 +72,14 @@ public sealed class ProfileService : IProfileService
     }
 
     /// <inheritdoc/>
-    public string UploadPhoto(string? sessionToken, byte[]? photo)
+    public string ChangePhoto(string? sessionToken, byte[]? photo)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        byte[] uploadedPhoto = ProfileTranslator.RequirePhoto(photo);
+        byte[] newPhoto = ProfileTranslator.RequirePhoto(photo);
         string ipAddress = CallerAddress.GetCurrent();
         var attempt = SessionTranslator.ToSessionAttempt(token, ipAddress, GetUtcNow());
-        Func<string> uploadPhoto = () => _profilePhotoService.UploadPhoto(attempt, uploadedPhoto);
-        return TranslateProfileFailures(nameof(UploadPhoto), uploadPhoto);
+        Func<string> changePhoto = () => _profilePhotoService.ChangePhoto(attempt, newPhoto);
+        return TranslateProfileFailures(nameof(ChangePhoto), changePhoto);
     }
 
     /// <inheritdoc/>

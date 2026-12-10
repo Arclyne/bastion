@@ -18,7 +18,7 @@ public sealed class FakeProfileClient : IProfileClient
         var showcase = new ProfileShowcase([], []);
         ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.OwnAccount);
         RequestedNickname = string.Empty;
-        UploadedPhotos = [];
+        ChangedPhotos = [];
         StoredPhoto = [];
     }
 
@@ -42,7 +42,7 @@ public sealed class FakeProfileClient : IProfileClient
 
     public int SaveCount { get; private set; }
 
-    public List<byte[]> UploadedPhotos { get; }
+    public List<byte[]> ChangedPhotos { get; }
 
     public Exception? PhotoFailure { get; set; }
 
@@ -95,10 +95,10 @@ public sealed class FakeProfileClient : IProfileClient
         return profile;
     }
 
-    public string UploadPhoto(string sessionToken, byte[] photo)
+    public string ChangePhoto(string sessionToken, byte[] photo)
     {
         ThrowPhotoFailure();
-        UploadedPhotos.Add(photo);
+        ChangedPhotos.Add(photo);
         return DefaultPhotoId;
     }
 
