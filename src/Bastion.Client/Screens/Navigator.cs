@@ -184,7 +184,7 @@ public sealed class Navigator : INavigator, IDisposable
     private LoginViewModel OpenLogin()
     {
         var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this);
-        var loginView = new LoginView(loginViewModel, _languages);
+        var loginView = new LoginView(loginViewModel);
         ShowScreen(loginView);
         return loginViewModel;
     }
