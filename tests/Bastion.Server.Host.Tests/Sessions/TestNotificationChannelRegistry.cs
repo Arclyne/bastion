@@ -113,7 +113,8 @@ public sealed class TestNotificationChannelRegistry
     public TestNotificationChannelRegistry()
     {
         var clock = new FixedTimeProvider(_now);
-        _registry = new NotificationChannelRegistry(_matchmakingPool, _presenceReporter, clock);
+        var deliveryScheduler = new InlineTaskScheduler();
+        _registry = new NotificationChannelRegistry(_matchmakingPool, _presenceReporter, clock, deliveryScheduler);
     }
 
     public static TheoryData<SearchEndReason, SearchEndedReason> SearchEndReasons => new()

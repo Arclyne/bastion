@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Bastion.Contracts;
 using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Chat;
@@ -113,6 +114,7 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(TaskScheduler.Default);
         services.AddSingleton<IServiceBehavior, ServiceFailureHandler>();
         services.AddSingleton<IFriendPresenceReporter, FriendPresenceReporter>();
         services.AddSingleton<NotificationChannelRegistry>();
