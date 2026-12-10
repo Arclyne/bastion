@@ -46,7 +46,6 @@ public sealed class TestWallPolicy
 
     private static readonly BoardCoordinates _lowColumnGroove = new(ThirdIndex, ThirdIndex);
     private static readonly BoardCoordinates _highColumnGroove = new(ThirdIndex, FourthIndex);
-    private static readonly BoardCoordinates _lastColumnGroove = new(LastIndex, FirstIndex);
     private static readonly BoardCoordinates _secondColumnGroove = new(SecondIndex, FirstIndex);
 
     private static readonly Wall _centerHorizontal = new(_centerGroove, WallOrientation.Horizontal);
