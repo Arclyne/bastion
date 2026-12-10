@@ -293,6 +293,23 @@ public sealed class TestMatchPlayViewModel : IDisposable
     }
 
     [Fact]
+    public void ParticipationEnded_OwnAbandonment_StopsTheRivalClock()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        _timeProvider.Advance(MatchClockPolicy.OpeningDelay);
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.FirstTurnOrder,
+            EndedMatchReason.Abandonment);
+        _matchClient.RaiseParticipationEnded(departure);
+        TimeSpan clockAtDeparture = viewModel.GetRemainingClock(departure.NextTurnOrder);
+
+        _timeProvider.Advance(_oneMinute);
+
+        Assert.Equal(clockAtDeparture, viewModel.GetRemainingClock(departure.NextTurnOrder));
+    }
+
+    [Fact]
     public void WallPlaced_RivalPlacedWall_AddsWall()
     {
         MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);

@@ -34,7 +34,11 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const int OneGameExitRequest = 1;
     private const int NoGameExitRequests = 0;
 
+    private static readonly DateTimeOffset _startedAt = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan _departureNoticeDuration = TimeSpan.FromSeconds(6);
+
     private readonly FakeMatchClient _matchClient = new();
+    private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly MatchAbandonmentViewModel _viewModel;
     private int _returnToMenuRequestCount;
     private int _gameExitRequestCount;
@@ -44,7 +48,8 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
         Func<MatchAbandonmentViewModel> createViewModel = () => new MatchAbandonmentViewModel(
             joinedMatch,
-            _matchClient);
+            _matchClient,
+            _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
     }
 
@@ -200,7 +205,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupFormat,
-            LastOfFourPlacement,
+            Strings.PlacementFourth,
             ThreePlayersLeft);
 
         await _viewModel.OpenConfirmation();
@@ -256,7 +261,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupEndFormat,
-            SecondOfFourPlacement);
+            Strings.PlacementSecond);
 
         await _viewModel.OpenConfirmation();
 
@@ -466,16 +471,26 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public void ParticipationEnded_RivalRanOutOfTime_ShowsPlayerLeftNotice()
+    public void ParticipationEnded_RivalRanOutOfTime_ShowsRanOutOfTimeNotice()
     {
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
-            Strings.MatchPlayerLeftFormat,
+            Strings.MatchPlayerRanOutOfTimeFormat,
             JoinedMatchSampleFactory.RivalNickname);
 
         RaiseRivalDeparture(EndedMatchReason.Timeout);
 
         Assert.Equal(expectedText, _viewModel.PlayerLeftText);
+    }
+
+    [Fact]
+    public void ParticipationEnded_NoticeTimeElapsed_HidesDepartureNotice()
+    {
+        RaiseRivalDeparture(EndedMatchReason.Abandonment);
+
+        _timeProvider.Advance(_departureNoticeDuration);
+
+        Assert.False(_viewModel.HasPlayerLeft);
     }
 
     [Fact]

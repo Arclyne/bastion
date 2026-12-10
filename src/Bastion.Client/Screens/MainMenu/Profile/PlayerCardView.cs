@@ -392,7 +392,7 @@ public sealed class PlayerCardView : DialogCard
     {
         PlayerCardActionsViewModel actions = _viewModel.Actions;
         Button addFriendButton = CreateOtherActionButton(
-            nameof(Strings.FriendsAdd),
+            nameof(Strings.PlayerCardAddFriend),
             nameof(PlayerCardActionsViewModel.CanAddFriend),
             ButtonLookCatalog.Primary);
         addFriendButton.Click += HandleAddFriendClick;

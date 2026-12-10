@@ -1,6 +1,7 @@
 using System;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
@@ -47,12 +48,15 @@ public sealed class SettingsPanel : Panel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(SettingsPanel));
 
     private readonly SettingsViewModel _viewModel;
+    private readonly OwnAvatarViewModel _ownAvatar;
 
-    public SettingsPanel(SettingsViewModel viewModel)
+    public SettingsPanel(SettingsViewModel viewModel, OwnAvatarViewModel ownAvatar)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(ownAvatar);
 
         _viewModel = viewModel;
+        _ownAvatar = ownAvatar;
         BindingContext = viewModel;
         Width = PanelWidth;
         WidthUnits = DimensionUnitType.Absolute;
@@ -171,7 +175,12 @@ public sealed class SettingsPanel : Panel
 
     private Panel CreateIdentity()
     {
-        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, Palette.IdentityAccent, AvatarRingWidth);
+        var avatarView = new AvatarView(AvatarSize, Palette.IdentityAccent, AvatarRingWidth)
+        {
+            BindingContext = _ownAvatar,
+        };
+        avatarView.SetBinding(nameof(AvatarView.IconId), nameof(OwnAvatarViewModel.IconId));
+        avatarView.SetBinding(nameof(AvatarView.Photo), nameof(OwnAvatarViewModel.PhotoBytes));
         Label nicknameLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(SettingsViewModel.Nickname),
             TextStyleCatalog.IdentityName);
@@ -182,7 +191,7 @@ public sealed class SettingsPanel : Panel
             Spacing = IdentitySpacing,
             X = IdentityPaddingX,
         };
-        identityStackPanel.AddChild(avatarPanel);
+        identityStackPanel.AddChild(avatarView);
         identityStackPanel.AddChild(nicknameLabel);
         ViewFactory.CenterVertically(identityStackPanel);
 

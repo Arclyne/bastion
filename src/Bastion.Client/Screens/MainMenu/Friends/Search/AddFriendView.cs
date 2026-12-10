@@ -35,7 +35,7 @@ public sealed class AddFriendView : StackPanel
 
         Button backButton = CreateBackButton();
         StackPanel searchRowStackPanel = CreateSearchRow();
-        Label searchHintLabel = ViewFactory.CreateLabel(nameof(Strings.FriendsSearchHint), TextStyleCatalog.Hint);
+        Label searchHintLabel = ViewFactory.CreateLabel(nameof(Strings.FriendsSearchHint), TextStyleCatalog.Hint, ViewWidth);
         Label statusLabel = CreateStatus();
         ItemsControl resultsItemsControl = CreateResults();
         AddChild(backButton);

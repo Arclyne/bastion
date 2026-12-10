@@ -118,7 +118,15 @@ public sealed class HowToPlayViewModel : ViewModel
             return;
         }
 
-        ShowPage(_lessonIndex, _pageIndex - OneStep);
+        if (_pageIndex > FirstIndex)
+        {
+            ShowPage(_lessonIndex, _pageIndex - OneStep);
+            return;
+        }
+
+        int previousLessonIndex = _lessonIndex - OneStep;
+        int previousLastPageIndex = Lessons[previousLessonIndex].Pages.Count - OneStep;
+        ShowPage(previousLessonIndex, previousLastPageIndex);
     }
 
     public void GoForward()
@@ -167,7 +175,7 @@ public sealed class HowToPlayViewModel : ViewModel
         PageTextKey = page.TextKey;
         ShowsWallKeys = page.ShowsWallKeys;
         PageNumberText = HowToPlayText.DescribePageNumber(pageIndex + OneStep, lesson.Pages.Count);
-        CanGoToPreviousPage = pageIndex > FirstIndex;
+        CanGoToPreviousPage = pageIndex > FirstIndex || lessonIndex > FirstIndex;
         NextButtonText = DescribeNextButton();
     }
 

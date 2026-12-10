@@ -115,7 +115,7 @@ public sealed class MatchPlayerViewModel : ViewModel
 
     public void MarkLeft(EndedMatchReason endReason)
     {
-        _departureText = endReason == EndedMatchReason.Goal ? Strings.MatchPlayerAtGoal : Strings.MatchPlayerLeft;
+        _departureText = DescribeDeparture(endReason);
         HasLeft = true;
     }
 
@@ -156,5 +156,19 @@ public sealed class MatchPlayerViewModel : ViewModel
     public void ShowWalls(byte remainingWalls)
     {
         WallsText = MatchScreenText.FormatWallCount(remainingWalls);
+    }
+
+    private static string DescribeDeparture(EndedMatchReason endReason)
+    {
+        return endReason switch
+        {
+            EndedMatchReason.Goal => Strings.MatchPlayerAtGoal,
+            EndedMatchReason.Timeout => Strings.MatchPlayerRanOutOfTime,
+            EndedMatchReason.Resignation => Strings.MatchPlayerLeft,
+            EndedMatchReason.Draw => Strings.MatchPlayerLeft,
+            EndedMatchReason.Abandonment => Strings.MatchPlayerLeft,
+            EndedMatchReason.Disconnection => Strings.MatchPlayerLeft,
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, null),
+        };
     }
 }

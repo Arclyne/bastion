@@ -36,13 +36,13 @@ public static class AbandonmentText
 
         if (preview.ActivePlayerCount == NoActivePlayers)
         {
-            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmGroupEndFormat, preview.Placement.Value);
+            return string.Format(CultureInfo.CurrentCulture, Strings.MatchAbandonConfirmGroupEndFormat, PlacementText.Show(preview.Placement.Value));
         }
 
         return string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupFormat,
-            preview.Placement.Value,
+            PlacementText.Show(preview.Placement.Value),
             preview.ActivePlayerCount);
     }
 

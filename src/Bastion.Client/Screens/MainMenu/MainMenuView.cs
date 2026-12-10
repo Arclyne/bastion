@@ -16,10 +16,12 @@ using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
+using Gum.Converters;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
 using log4net;
+using RenderingLibrary.Graphics;
 
 namespace Bastion.Client.Screens.MainMenu;
 
@@ -52,6 +54,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private const float HeroHeight = 78;
     private const float HeroIconSize = 50;
     private const float HeroIconRadius = 14;
+    private const float HeroGlyphSize = 26;
     private const float HeroPaddingX = 14;
     private const float HeroTextX = 78;
     private const float HeroTextSpacing = 3;
@@ -537,6 +540,19 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         icon.WidthUnits = DimensionUnitType.Absolute;
         icon.Height = HeroIconSize;
         icon.HeightUnits = DimensionUnitType.Absolute;
+        var glyph = new SpriteRuntime
+        {
+            Texture = IconCatalog.Pawn,
+            Width = HeroGlyphSize,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = HeroGlyphSize,
+            HeightUnits = DimensionUnitType.Absolute,
+            XOrigin = HorizontalAlignment.Center,
+            XUnits = GeneralUnitType.PixelsFromMiddle,
+            YOrigin = VerticalAlignment.Center,
+            YUnits = GeneralUnitType.PixelsFromMiddle,
+        };
+        icon.Children.Add(glyph);
         button.AddChild(icon);
 
         var textColumnStackPanel = new StackPanel
@@ -723,7 +739,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         FriendsPanel friendsPanel = CreateFriendsPanel();
         LeaderboardPanel leaderboardPanel = CreateLeaderboardPanel();
         MatchHistoryPanel matchHistoryPanel = CreateMatchHistoryPanel();
-        var settingsPanel = new SettingsPanel(_settings);
+        var settingsPanel = new SettingsPanel(_settings, _ownAvatar);
         FriendRequestToast friendRequestToast = CreateRequestToast(_friendsPanelViewModel.Requests);
         AddChild(matchSearchPanel);
         AddChild(friendsPanel);

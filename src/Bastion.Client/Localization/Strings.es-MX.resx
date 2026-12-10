@@ -172,13 +172,13 @@
     <value>Buscar entre tus amigos</value>
   </data>
   <data name="FriendsGroupInMenuFormat" xml:space="preserve">
-    <value>En el menú · {0}</value>
+    <value>Conectados · {0}</value>
   </data>
   <data name="FriendsGroupOfflineFormat" xml:space="preserve">
     <value>Desconectados · {0}</value>
   </data>
   <data name="FriendsStatusInMenu" xml:space="preserve">
-    <value>En el menú</value>
+    <value>Conectado</value>
   </data>
   <data name="FriendsStatusOffline" xml:space="preserve">
     <value>Desconectado</value>
@@ -226,7 +226,7 @@
     <value>Volver</value>
   </data>
   <data name="FriendsSearchPlaceholder" xml:space="preserve">
-    <value>Nombre de usuario o código de amigo</value>
+    <value>Usuario o código</value>
   </data>
   <data name="FriendsSearch" xml:space="preserve">
     <value>Buscar</value>
@@ -606,9 +606,6 @@
   <data name="MatchEndDrawTitle" xml:space="preserve">
     <value>Tablas</value>
   </data>
-  <data name="MatchEndPlacementFormat" xml:space="preserve">
-    <value>{0}.º lugar</value>
-  </data>
   <data name="MatchEndOwnGoal" xml:space="preserve">
     <value>Llegaste a la meta.</value>
   </data>
@@ -691,10 +688,10 @@
     <value>Cuenta como derrota y {0} gana la partida. Tu reloj sigue corriendo mientras decides.</value>
   </data>
   <data name="MatchAbandonConfirmGroupFormat" xml:space="preserve">
-    <value>Quedas en el {0}.º lugar y tu peón sale del tablero; tus muros se quedan. La partida sigue para los otros {1} jugadores.</value>
+    <value>Quedas en {0} y tu peón sale del tablero; tus muros se quedan. La partida sigue para los otros {1} jugadores.</value>
   </data>
   <data name="MatchAbandonConfirmGroupEndFormat" xml:space="preserve">
-    <value>Quedas en el {0}.º lugar y la partida termina.</value>
+    <value>Quedas en {0} y la partida termina.</value>
   </data>
   <data name="MatchAbandonConfirmPending" xml:space="preserve">
     <value>Cuenta como derrota. Tu reloj sigue corriendo mientras decides.</value>
@@ -1177,7 +1174,7 @@
     <value>Rápida</value>
   </data>
   <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
-    <value>Nombre de usuario o código de amigo</value>
+    <value>Usuario o código</value>
   </data>
   <data name="LeaderboardSearch" xml:space="preserve">
     <value>Buscar</value>
@@ -2183,5 +2180,32 @@
   </data>
   <data name="HowToPlayFourText" xml:space="preserve">
     <value>Cada jugador sale de un lado del tablero y gana al llegar al lado de enfrente. Cada quien tiene 5 muros.</value>
+  </data>
+  <data name="PlacementFirst" xml:space="preserve">
+    <value>1.er lugar</value>
+  </data>
+  <data name="PlacementSecond" xml:space="preserve">
+    <value>2.º lugar</value>
+  </data>
+  <data name="PlacementThird" xml:space="preserve">
+    <value>3.er lugar</value>
+  </data>
+  <data name="PlacementFourth" xml:space="preserve">
+    <value>4.º lugar</value>
+  </data>
+  <data name="PlayerCardOneMatchSummaryFormat" xml:space="preserve">
+    <value>1 partida · {0} % victorias</value>
+  </data>
+  <data name="PlayerCardAddFriend" xml:space="preserve">
+    <value>Añadir amigo</value>
+  </data>
+  <data name="MatchPlayerRanOutOfTime" xml:space="preserve">
+    <value>Sin reloj</value>
+  </data>
+  <data name="MatchEndResultRanOutOfTime" xml:space="preserve">
+    <value>Sin reloj</value>
+  </data>
+  <data name="MatchPlayerRanOutOfTimeFormat" xml:space="preserve">
+    <value>Se agotó el reloj de {0}.</value>
   </data>
 </root>

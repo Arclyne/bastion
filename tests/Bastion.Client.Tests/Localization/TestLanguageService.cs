@@ -77,6 +77,18 @@ public sealed class TestLanguageService : IDisposable
         Assert.Equal(englishTagline, Strings.LoginTagline);
     }
 
+    [Fact]
+    public async Task ChangeLanguage_InsideAsyncFlow_FormatsInNewLanguageAfterward()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+
+        await ChangeLanguageAfterAwait(languages, LanguageCatalog.English);
+
+        Assert.Equal(LanguageCatalog.English.CultureName, CultureInfo.CurrentCulture.Name);
+    }
+
     private static void UseEnglishAsSystemLanguage()
     {
         var englishCulture = new CultureInfo(LanguageCatalog.English.CultureName);

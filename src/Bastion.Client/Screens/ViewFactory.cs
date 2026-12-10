@@ -300,6 +300,7 @@ public static class ViewFactory
             HeightUnits = DimensionUnitType.Absolute,
         };
         ShapeFactory.HideDefaultParts(list);
+        ScrollBarSkin.ApplyTo(list);
         return list;
     }
 

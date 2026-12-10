@@ -144,8 +144,6 @@ public sealed class LanguageService : ILanguageService
     {
         int languageIndex = FindLanguageIndex(language);
         var culture = new CultureInfo(language.CultureName);
-        CultureInfo.CurrentCulture = culture;
-        CultureInfo.CurrentUICulture = culture;
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
         Strings.Culture = culture;

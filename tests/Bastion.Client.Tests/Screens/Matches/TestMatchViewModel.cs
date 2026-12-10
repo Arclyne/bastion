@@ -306,6 +306,17 @@ public sealed class TestMatchViewModel : IDisposable
     }
 
     [Fact]
+    public void ParticipationEnded_PlayerRanOutOfTime_MarksPlayerRowOutOfTime()
+    {
+        MatchViewModel viewModel = CreateFourPlayerViewModel();
+
+        RaiseFourthPlayerDeparture(EndedMatchReason.Timeout);
+
+        MatchPlayerViewModel fourthPlayer = viewModel.Players[FourthPlayerIndex];
+        Assert.Equal(Strings.MatchPlayerRanOutOfTime, fourthPlayer.DetailText);
+    }
+
+    [Fact]
     public void Constructor_PlayerLeftDuringVersus_StartsWithoutLeftPawn()
     {
         MatchViewModelParts parts = CreateFourPlayerParts();
@@ -434,7 +445,8 @@ public sealed class TestMatchViewModel : IDisposable
     {
         Func<MatchAbandonmentViewModel> createViewModel = () => new MatchAbandonmentViewModel(
             joinedMatch,
-            _matchClient);
+            _matchClient,
+            _timeProvider);
         MatchAbandonmentViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
         _createdViewModels.Add(viewModel);
         return viewModel;

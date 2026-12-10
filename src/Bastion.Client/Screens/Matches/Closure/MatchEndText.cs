@@ -94,12 +94,12 @@ public static class MatchEndText
             return Strings.MatchEndResultLeft;
         }
 
-        if (standing.EndReason == EndedMatchReason.Goal)
+        return standing.EndReason switch
         {
-            return Strings.MatchEndResultGoal;
-        }
-
-        return DescribeFinalResult(standing.Result);
+            EndedMatchReason.Goal => Strings.MatchEndResultGoal,
+            EndedMatchReason.Timeout => Strings.MatchEndResultRanOutOfTime,
+            _ => DescribeFinalResult(standing.Result),
+        };
     }
 
     public static string FormatPlace(PlayerStanding standing, int playerCount)
@@ -147,7 +147,7 @@ public static class MatchEndText
             return Strings.MatchOverTitle;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndPlacementFormat, ownStanding.Placement.Value);
+        return PlacementText.Show(ownStanding.Placement.Value);
     }
 
     private static string FindRivalReasonFormat(EndedMatchReason endReason)
