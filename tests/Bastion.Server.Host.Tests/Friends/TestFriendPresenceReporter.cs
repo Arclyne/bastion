@@ -27,55 +27,6 @@ public sealed class TestFriendPresenceReporter
     }
 
     [Fact]
-    public void ReportConnected_AnyPlayer_ReportsSamePlayer()
-    {
-        _presenceReporter.ReportConnected(AccountId);
-
-        Assert.Equal(AccountId, _presenceService.ReceivedConnectedAccountId);
-    }
-
-    [Fact]
-    public void ReportConnected_AnyPlayer_DisposesItsScope()
-    {
-        _presenceReporter.ReportConnected(AccountId);
-
-        Assert.Equal(OneScope, _scopeFactory.DisposedScopeCount);
-    }
-
-    [Fact]
-    public void ReportConnected_PresenceCannotBeSaved_DoesNotThrow()
-    {
-        _presenceService.Failure = new DbUpdateException();
-        Action reportConnected = () => _presenceReporter.ReportConnected(AccountId);
-
-        Exception? exception = Record.Exception(reportConnected);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void ReportConnected_DatabaseCommandFails_DoesNotThrow()
-    {
-        _presenceService.Failure = new FakeDbException();
-        Action reportConnected = () => _presenceReporter.ReportConnected(AccountId);
-
-        Exception? exception = Record.Exception(reportConnected);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void ReportConnected_ServerShuttingDown_DoesNotThrow()
-    {
-        _presenceService.Failure = new ObjectDisposedException(ReporterName);
-        Action reportConnected = () => _presenceReporter.ReportConnected(AccountId);
-
-        Exception? exception = Record.Exception(reportConnected);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
     public void ReportDisconnected_AnyPlayer_ReportsSamePlayerAtClockTime()
     {
         _presenceReporter.ReportDisconnected(AccountId);

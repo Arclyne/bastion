@@ -85,7 +85,6 @@ public sealed class NotificationChannelRegistry
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;
         _logger.Info($"Player subscribed to notifications. AccountId={player.AccountId}");
-        _presenceReporter.ReportConnected(player.AccountId);
         if (replacedCallback is not null && !ReferenceEquals(replacedCallback, callback))
         {
             TakeOverChannel(player.AccountId, replacedCallback);

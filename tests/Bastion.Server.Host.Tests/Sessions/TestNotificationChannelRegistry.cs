@@ -187,14 +187,6 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
-    public void RegisterChannel_NewPlayer_ReportsPlayerConnected()
-    {
-        _registry.RegisterChannel(_player, _playerCallback);
-
-        Assert.Equal(PlayerAccountId, _presenceReporter.ReceivedConnectedAccountId);
-    }
-
-    [Fact]
     public void RegisterChannel_TwoPlayers_CountsTwoListeners()
     {
         RegisterBothPlayers();

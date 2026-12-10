@@ -15,13 +15,14 @@ public sealed class TestSessionService
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly FakeFriendPresenceService _presenceService = new();
+    private readonly FakeNotificationChannelRegistry _channelRegistry = new();
     private readonly SessionService _sessionService;
 
     public TestSessionService()
     {
         var clock = new FixedTimeProvider(_now);
-        var channelRegistry = new FakeNotificationChannelRegistry();
-        _sessionService = new SessionService(_sessionVerifier, channelRegistry, clock);
+        _sessionService = new SessionService(_sessionVerifier, _presenceService, _channelRegistry, clock);
     }
 
     [Fact]
