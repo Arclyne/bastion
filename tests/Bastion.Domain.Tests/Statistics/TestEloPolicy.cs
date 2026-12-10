@@ -20,6 +20,11 @@ public sealed class TestEloPolicy
     private const short FourPlayerWeakElo = 1400;
     private const short FourPlayerFirstFinalElo = 1516;
     private const short FourPlayerLastFinalElo = 1484;
+    private const short EloThatLosesBelowZero = 10;
+    private const short EloThatLosesToZero = 16;
+    private const short EloThatLosesToOne = 17;
+    private const short OneElo = 1;
+    private const short FourPlayerMixedFinalElo = 1505;
 
     [Fact]
     public void CalculateFinalElo_EvenPlayersWin_AddsHalfTheFactor()
@@ -97,6 +102,32 @@ public sealed class TestEloPolicy
         short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
 
         Assert.Equal(FourPlayerLastFinalElo, finalElo);
+    }
+
+    [Theory]
+    [InlineData(EloThatLosesBelowZero, EloPolicy.LowestElo)]
+    [InlineData(EloThatLosesToZero, EloPolicy.LowestElo)]
+    [InlineData(EloThatLosesToOne, OneElo)]
+    public void CalculateFinalElo_EvenLossNearZero_NeverGoesBelowZero(short ownElo, short expectedFinalElo)
+    {
+        short finalElo = EloPolicy.CalculateFinalElo(ownElo, ownElo, ParticipationResult.Lost);
+
+        Assert.Equal(expectedFinalElo, finalElo);
+    }
+
+    [Fact]
+    public void CalculateFinalElo_SecondOfFourWithMixedDuels_AddsOnlyTheNetGain()
+    {
+        EloDuel[] duels =
+        [
+            new(FourPlayerWeakElo, ParticipationResult.Won),
+            new(FourPlayerStrongElo, ParticipationResult.Lost),
+            new(FourPlayerEvenElo, ParticipationResult.Won),
+        ];
+
+        short finalElo = EloPolicy.CalculateFinalElo(FourPlayerEvenElo, duels);
+
+        Assert.Equal(FourPlayerMixedFinalElo, finalElo);
     }
 
     [Fact]
