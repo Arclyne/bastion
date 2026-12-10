@@ -22,7 +22,7 @@ public sealed partial class BastionDatabase : IAsyncLifetime
     private const string PasswordVariable = "$(BastionServerPassword)";
     private const string ScriptFolder = "database";
     private const string ScriptPattern = "*.sql";
-    private const string PasswordSymbols = "aA1!";
+    private const string RequiredCharacterClasses = "aA1!";
     private const int PasswordRandomBytes = 16;
     private const int TwoFactorKeyBytes = 32;
     private const int ScriptTimeoutSeconds = 120;
@@ -76,7 +76,7 @@ public sealed partial class BastionDatabase : IAsyncLifetime
     private static string CreateServerPassword()
     {
         byte[] randomBytes = RandomNumberGenerator.GetBytes(PasswordRandomBytes);
-        return Convert.ToHexString(randomBytes) + PasswordSymbols;
+        return Convert.ToHexString(randomBytes) + RequiredCharacterClasses;
     }
 
     private static string[] ListScriptsInOrder()
