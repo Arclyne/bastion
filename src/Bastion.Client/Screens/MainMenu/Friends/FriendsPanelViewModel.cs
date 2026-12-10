@@ -77,7 +77,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         Actions.MessageRequested += HandleMessageRequested;
         _notifications.FriendPresenceChanged += HandleFriendPresenceChanged;
         _notifications.FriendshipRequested += HandleFriendshipRequested;
-        _notifications.FriendshipStarted += HandleRemoteFriendshipStarted;
+        _notifications.FriendshipStarted += HandleFriendshipStarted;
     }
 
     public AddFriendViewModel AddFriend { get; }
@@ -319,13 +319,18 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     {
         _notifications.FriendPresenceChanged -= HandleFriendPresenceChanged;
         _notifications.FriendshipRequested -= HandleFriendshipRequested;
-        _notifications.FriendshipStarted -= HandleRemoteFriendshipStarted;
+        _notifications.FriendshipStarted -= HandleFriendshipStarted;
         Chat.Dispose();
     }
 
     private void HandleFriendshipStarted(object? sender, EventArgs e)
     {
         _ = RunSafely(LoadFriends());
+    }
+
+    private void HandleFriendshipStarted(object? sender, FriendshipStartedEventArgs e)
+    {
+        UiThread.Run(_uiContext, ReloadFriendsAndRequests);
     }
 
     private static async Task RunSafely(Task task)
@@ -426,11 +431,6 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     {
         bool isRequestsTabShown = IsOpen && IsRequestsTab;
         Requests.AddReceivedRequest(request, !isRequestsTabShown);
-    }
-
-    private void HandleRemoteFriendshipStarted(object? sender, FriendshipStartedEventArgs e)
-    {
-        UiThread.Run(_uiContext, ReloadFriendsAndRequests);
     }
 
     private void ReloadFriendsAndRequests()

@@ -386,13 +386,13 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         }
 
         _pawnsByTurnOrder[moverTurnOrder] = destination;
-        TakeServerTurn(pawnMove.NextTurnOrder, pawnMove.NextMoveNumber);
+        AdvanceTurn(pawnMove.NextTurnOrder, pawnMove.NextMoveNumber);
         SettleClock(moverTurnOrder, pawnMove.RemainingClockMilliseconds);
         ClearSelection();
         OnStateChanged();
     }
 
-    private void TakeServerTurn(byte turnOrder, short nextMoveNumber)
+    private void AdvanceTurn(byte turnOrder, short nextMoveNumber)
     {
         if (nextMoveNumber < NextMoveNumber)
         {
@@ -493,7 +493,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         var wall = new Wall(groove, orientation);
         _walls.Add(wall);
         _remainingWallsByTurnOrder[placerTurnOrder] = wallPlacement.RemainingWalls;
-        TakeServerTurn(wallPlacement.NextTurnOrder, wallPlacement.NextMoveNumber);
+        AdvanceTurn(wallPlacement.NextTurnOrder, wallPlacement.NextMoveNumber);
         SettleClock(placerTurnOrder, wallPlacement.RemainingClockMilliseconds);
         ClearSelection();
         OnStateChanged();
@@ -513,7 +513,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     private void ApplyParticipationEnd(ParticipationEndedEventArgs participationEnd)
     {
         _pawnsByTurnOrder.Remove(participationEnd.DepartingTurnOrder);
-        TakeServerTurn(participationEnd.NextTurnOrder, participationEnd.NextMoveNumber);
+        AdvanceTurn(participationEnd.NextTurnOrder, participationEnd.NextMoveNumber);
         ClearSelection();
         if (participationEnd.DepartingTurnOrder == _ownTurnOrder)
         {
@@ -608,7 +608,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         catch (NotYourTurnException ex)
         {
             _logger.Warn($"The server says it is not this player's move. NextMoveNumber={ex.NextMoveNumber}", ex);
-            SyncServerTurn(ex.CurrentTurnOrder, ex.NextMoveNumber);
+            CatchUpTurn(ex.CurrentTurnOrder, ex.NextMoveNumber);
         }
         catch (IllegalMoveException ex)
         {
@@ -654,9 +654,9 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         return false;
     }
 
-    private void SyncServerTurn(byte turnOrder, short nextMoveNumber)
+    private void CatchUpTurn(byte turnOrder, short nextMoveNumber)
     {
-        TakeServerTurn(turnOrder, nextMoveNumber);
+        AdvanceTurn(turnOrder, nextMoveNumber);
         ClearSelection();
         OnStateChanged();
     }
