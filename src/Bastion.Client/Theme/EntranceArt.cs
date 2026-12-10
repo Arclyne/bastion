@@ -44,6 +44,6 @@ public static class EntranceArt
         ArgumentNullException.ThrowIfNull(game);
 
         string entrancePath = Path.Combine(AppContext.BaseDirectory, game.Content.RootDirectory, EntranceDirectory);
-        _logo = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(entrancePath, LogoFileName));
+        _logo = TextureFiles.Load(Path.Combine(entrancePath, LogoFileName));
     }
 }

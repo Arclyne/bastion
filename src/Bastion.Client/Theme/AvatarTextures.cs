@@ -35,7 +35,7 @@ public static class AvatarTextures
         {
             int iconNumber = iconIndex + ProfilePolicy.FirstIconId;
             string fileName = string.Format(CultureInfo.InvariantCulture, IconFileNameFormat, iconNumber);
-            icons[iconIndex] = Texture2D.FromFile(game.GraphicsDevice, Path.Combine(avatarsPath, fileName));
+            icons[iconIndex] = TextureFiles.Load(Path.Combine(avatarsPath, fileName));
         }
 
         _icons = icons;
