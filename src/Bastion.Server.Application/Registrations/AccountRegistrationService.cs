@@ -95,6 +95,30 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     }
 
     /// <inheritdoc/>
+    public NicknameCheck CheckNickname(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        if (!AccountPolicy.IsValidNickname(nickname))
+        {
+            return new NicknameCheck(NicknameAvailability.Invalid, _noSuggestions);
+        }
+
+        if (HasBannedNicknameTerm(nickname))
+        {
+            return new NicknameCheck(NicknameAvailability.NotAllowed, _noSuggestions);
+        }
+
+        if (_unitOfWork.Accounts.IsNicknameTaken(nickname))
+        {
+            List<string> suggestions = ListNicknameSuggestions(nickname);
+            return new NicknameCheck(NicknameAvailability.InUse, suggestions);
+        }
+
+        return new NicknameCheck(NicknameAvailability.Available, _noSuggestions);
+    }
+
+    /// <inheritdoc/>
     public void VerifyEmail(AccessAttempt attempt, string enteredCode)
     {
         ArgumentNullException.ThrowIfNull(attempt);

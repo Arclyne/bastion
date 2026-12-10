@@ -82,6 +82,8 @@ public class Account
 
     public string PhotoId => PhotoFileName is null ? string.Empty : ProfilePhotoPolicy.ToPhotoId(PhotoFileName);
 
+    public ProfileAvatar Avatar => new(IconId, PhotoId);
+
     public DateTime? LastSeenAt { get; private set; }
 
     public DateOnly? BirthDate { get; private set; }
@@ -108,6 +110,16 @@ public class Account
     public bool HasPassword()
     {
         return PasswordHash is not null && PasswordSalt is not null;
+    }
+
+    public void ChangePreferredLanguage(string languageCode)
+    {
+        if (!AccountPolicy.IsSupportedLanguage(languageCode))
+        {
+            throw new ArgumentException("The language is not supported.", nameof(languageCode));
+        }
+
+        PreferredLanguage = languageCode;
     }
 
     public void ChangePassword(byte[] hash, byte[] salt)

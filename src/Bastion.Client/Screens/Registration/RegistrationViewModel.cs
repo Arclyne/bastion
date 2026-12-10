@@ -321,9 +321,9 @@ public sealed class RegistrationViewModel : ViewModel
         private set => Set(value);
     }
 
-    public void GoForward()
+    public async Task GoForward()
     {
-        if (CurrentStep == RegistrationStep.Review)
+        if (CurrentStep == RegistrationStep.Review || IsBusy)
         {
             return;
         }
@@ -337,6 +337,11 @@ public sealed class RegistrationViewModel : ViewModel
         if (CurrentStep == RegistrationStep.BirthDate && !IsOldEnough())
         {
             RejectUnderAge();
+            return;
+        }
+
+        if (CurrentStep == RegistrationStep.Nickname && !await IsNicknameFree())
+        {
             return;
         }
 
@@ -571,6 +576,68 @@ public sealed class RegistrationViewModel : ViewModel
     {
         string nickname = Nickname.Trim();
         return AccountPolicy.IsValidNickname(nickname);
+    }
+
+    private async Task<bool> IsNicknameFree()
+    {
+        string nickname = Nickname.Trim();
+        IsBusy = true;
+        try
+        {
+            NicknameCheck check = await Task.Run(() => _registrations.CheckNickname(nickname));
+            return AcceptCheckedNickname(check);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            LogUncheckedNickname(ex);
+        }
+        catch (ConnectionLostException ex)
+        {
+            LogUncheckedNickname(ex);
+        }
+        catch (ServerErrorException ex)
+        {
+            LogUncheckedNickname(ex);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+
+        return true;
+    }
+
+    private static void LogUncheckedNickname(Exception cause)
+    {
+        _logger.Warn("The nickname could not be checked; the sign-up checks it again at the end.", cause);
+    }
+
+    private bool AcceptCheckedNickname(NicknameCheck check)
+    {
+        switch (check.Availability)
+        {
+            case NicknameAvailability.Available:
+                NicknameSuggestions = [];
+                return true;
+            case NicknameAvailability.Invalid:
+                RejectAnswer();
+                return false;
+            case NicknameAvailability.NotAllowed:
+                Nickname = string.Empty;
+                HasAnswerError = true;
+                ShowWarning(Strings.RegistrationNicknameNotAllowed);
+                return false;
+            case NicknameAvailability.InUse:
+                NicknameSuggestions = check.Suggestions;
+                HasAnswerError = true;
+                ShowWarning(Strings.RegistrationNicknameInUse);
+                return false;
+            default:
+                throw new ArgumentOutOfRangeException(
+                    nameof(check),
+                    check.Availability,
+                    "Unsupported nickname availability.");
+        }
     }
 
     private bool IsEmailValid()

@@ -43,6 +43,8 @@ public sealed class SettingsPanel : Panel
     private const float RowButtonHeight = 40;
     private const float RowTextWidth = ContentWidth - RowButtonWidth - ContentSpacing;
     private const float LogoutButtonHeight = 48;
+    private const float LanguagePickerWidth = 200;
+    private const float LanguageRowTextWidth = ContentWidth - LanguagePickerWidth - ContentSpacing;
     private const int HorizontalSideCount = 2;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(SettingsPanel));
@@ -66,16 +68,25 @@ public sealed class SettingsPanel : Panel
         Y = PanelY;
         SetBinding(nameof(IsVisible), nameof(SettingsViewModel.IsOpen));
         StackPanel sectionColumnStackPanel = CreateSectionColumn();
-        StackPanel contentStackPanel = CreateAccountSection();
+        StackPanel accountStackPanel = CreateAccountSection();
+        StackPanel languageStackPanel = CreateLanguageSection();
         AddChild(sectionColumnStackPanel);
-        AddChild(contentStackPanel);
+        AddChild(accountStackPanel);
+        AddChild(languageStackPanel);
         CardSkin.Apply(Visual);
     }
 
-    private static StackPanel CreateSectionColumn()
+    private StackPanel CreateSectionColumn()
     {
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.SettingsTitle), TextStyleCatalog.DialogTitle);
-        Panel accountItemPanel = CreateSelectedSectionItem(nameof(Strings.SettingsAccountSection));
+        Panel accountItemPanel = CreateSectionItem(
+            nameof(Strings.SettingsAccountSection),
+            nameof(SettingsViewModel.IsAccountSectionSelected),
+            HandleAccountSectionClick);
+        Panel languageItemPanel = CreateSectionItem(
+            nameof(Strings.SettingsLanguageSection),
+            nameof(SettingsViewModel.IsLanguageSectionSelected),
+            HandleLanguageSectionClick);
         var columnStackPanel = new StackPanel
         {
             X = SectionColumnPaddingX,
@@ -84,14 +95,20 @@ public sealed class SettingsPanel : Panel
         };
         columnStackPanel.AddChild(titleLabel);
         columnStackPanel.AddChild(accountItemPanel);
+        columnStackPanel.AddChild(languageItemPanel);
         return columnStackPanel;
     }
 
-    private static Panel CreateSelectedSectionItem(string textKey)
+    private static Panel CreateSectionItem(string textKey, string selectedProperty, EventHandler handleClick)
     {
         Label itemLabel = ViewFactory.CreateLabel(textKey, TextStyleCatalog.SettingsSectionItem);
         ViewFactory.CenterVertically(itemLabel);
         itemLabel.X = SectionItemPaddingX;
+        Panel selectionPanel = CreateSectionSelection(selectedProperty);
+        Button itemButton = ViewFactory.CreateButton(string.Empty, SectionItemWidth, SectionItemHeight);
+        ButtonSkin.CreateAndAttach(itemButton, ButtonLookCatalog.Plain);
+        itemButton.SetBinding(nameof(IsEnabled), nameof(SettingsViewModel.IsIdle));
+        itemButton.Click += handleClick;
         var itemPanel = new Panel
         {
             Width = SectionItemWidth,
@@ -99,17 +116,42 @@ public sealed class SettingsPanel : Panel
             Height = SectionItemHeight,
             HeightUnits = DimensionUnitType.Absolute,
         };
+        itemPanel.AddChild(selectionPanel);
+        itemPanel.AddChild(itemButton);
         itemPanel.AddChild(itemLabel);
+        return itemPanel;
+    }
+
+    private static Panel CreateSectionSelection(string selectedProperty)
+    {
+        var selectionPanel = new Panel
+        {
+            Width = SectionItemWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = SectionItemHeight,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
         RectangleRuntime surface = ShapeFactory.CreateRounded(Palette.White, SectionItemRadius);
         surface.StrokeColor = Palette.Border;
         surface.StrokeWidth = SurfaceBorderWidth;
-        ShapeFactory.InsertBehindContent(itemPanel.Visual, surface);
-        return itemPanel;
+        selectionPanel.AddChild(surface);
+        selectionPanel.SetBinding(nameof(IsVisible), selectedProperty);
+        return selectionPanel;
+    }
+
+    private void HandleAccountSectionClick(object? sender, EventArgs e)
+    {
+        _viewModel.SelectSection(SettingsSection.Account);
+    }
+
+    private void HandleLanguageSectionClick(object? sender, EventArgs e)
+    {
+        _viewModel.SelectSection(SettingsSection.Language);
     }
 
     private StackPanel CreateAccountSection()
     {
-        Panel headerPanel = CreateHeader();
+        Panel headerPanel = CreateHeader(nameof(Strings.SettingsAccountSection));
         Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.SettingsAccountHint), TextStyleCatalog.Hint);
         Panel identityPanel = CreateIdentity();
         Panel passwordRowPanel = CreatePasswordRow();
@@ -117,14 +159,7 @@ public sealed class SettingsPanel : Panel
         NoticeBox settingsNoticeBox = CreateSettingsNotice();
         NoticeBox twoFactorNoticeBox = CreateTwoFactorNotice();
         StackPanel logoutStackPanel = CreateLogout();
-        var contentStackPanel = new StackPanel
-        {
-            X = ContentX,
-            Y = ContentPaddingTop,
-            Width = ContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Spacing = ContentSpacing,
-        };
+        StackPanel contentStackPanel = CreateContent(nameof(SettingsViewModel.IsAccountSectionSelected));
         contentStackPanel.AddChild(headerPanel);
         contentStackPanel.AddChild(hintLabel);
         contentStackPanel.AddChild(identityPanel);
@@ -136,11 +171,72 @@ public sealed class SettingsPanel : Panel
         return contentStackPanel;
     }
 
-    private Panel CreateHeader()
+    private StackPanel CreateLanguageSection()
+    {
+        Panel headerPanel = CreateHeader(nameof(Strings.SettingsLanguageSection));
+        Label hintLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsLanguageHint),
+            TextStyleCatalog.Hint,
+            ContentWidth);
+        Panel languageRowPanel = CreateLanguageRow();
+        NoticeBox saveFailureNoticeBox = CreateLanguageSaveFailureNotice();
+        StackPanel contentStackPanel = CreateContent(nameof(SettingsViewModel.IsLanguageSectionSelected));
+        contentStackPanel.AddChild(headerPanel);
+        contentStackPanel.AddChild(hintLabel);
+        contentStackPanel.AddChild(languageRowPanel);
+        contentStackPanel.AddChild(saveFailureNoticeBox);
+        return contentStackPanel;
+    }
+
+    private static StackPanel CreateContent(string visibleProperty)
+    {
+        var contentStackPanel = new StackPanel
+        {
+            X = ContentX,
+            Y = ContentPaddingTop,
+            Width = ContentWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+            Spacing = ContentSpacing,
+        };
+        contentStackPanel.SetBinding(nameof(IsVisible), visibleProperty);
+        return contentStackPanel;
+    }
+
+    private Panel CreateLanguageRow()
     {
         Label titleLabel = ViewFactory.CreateLabel(
-            nameof(Strings.SettingsAccountSection),
-            TextStyleCatalog.DialogTitle);
+            nameof(Strings.SettingsLanguageTitle),
+            TextStyleCatalog.SettingsRowTitle);
+        Label detailLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsLanguageDetail),
+            TextStyleCatalog.SettingsRowDetail,
+            LanguageRowTextWidth);
+        var languagePicker = new LanguagePicker(LanguagePickerWidth, RowButtonHeight)
+        {
+            BindingContext = _viewModel.Language,
+        };
+        languagePicker.SetBinding(nameof(LanguagePicker.Items), nameof(LanguageSettingsViewModel.Languages));
+        languagePicker.SetBinding(
+            nameof(LanguagePicker.SelectedObject),
+            nameof(LanguageSettingsViewModel.SelectedLanguage));
+        return CreateSettingRow(titleLabel, detailLabel, languagePicker);
+    }
+
+    private NoticeBox CreateLanguageSaveFailureNotice()
+    {
+        var noticeBox = new NoticeBox(ContentWidth)
+        {
+            BindingContext = _viewModel.Language,
+            Tone = NoticeTone.Warning,
+        };
+        noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(LanguageSettingsViewModel.SaveFailureMessage));
+        noticeBox.SetBinding(nameof(IsVisible), nameof(LanguageSettingsViewModel.HasSaveFailed));
+        return noticeBox;
+    }
+
+    private Panel CreateHeader(string titleKey)
+    {
+        Label titleLabel = ViewFactory.CreateLabel(titleKey, TextStyleCatalog.DialogTitle);
         ViewFactory.CenterVertically(titleLabel);
         Button closeButton = ViewFactory.CreateButton(
             nameof(Strings.SettingsCloseButton),
@@ -244,7 +340,7 @@ public sealed class SettingsPanel : Panel
         return button;
     }
 
-    private static Panel CreateSettingRow(Label titleLabel, Label detailLabel, Button actionButton)
+    private static Panel CreateSettingRow(Label titleLabel, Label detailLabel, FrameworkElement actionElement)
     {
         var textStackPanel = new StackPanel
         {
@@ -253,11 +349,11 @@ public sealed class SettingsPanel : Panel
         textStackPanel.AddChild(titleLabel);
         textStackPanel.AddChild(detailLabel);
         ViewFactory.CenterVertically(textStackPanel);
-        actionButton.Anchor(Gum.Wireframe.Anchor.Right);
+        actionElement.Anchor(Gum.Wireframe.Anchor.Right);
 
         Panel rowPanel = CreateRow(RowHeight);
         rowPanel.AddChild(textStackPanel);
-        rowPanel.AddChild(actionButton);
+        rowPanel.AddChild(actionElement);
         return rowPanel;
     }
 

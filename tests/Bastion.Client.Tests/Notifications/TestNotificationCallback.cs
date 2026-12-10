@@ -15,6 +15,7 @@ using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Networking.Notifications.Matchmaking;
 using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Client.Networking.PrivateChat;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Friends;
@@ -59,6 +60,8 @@ namespace Bastion.Client.Tests.Notifications;
 public sealed class TestNotificationCallback
 {
     private const string FirstNickname = "marta_muros";
+    private const byte ParticipantIconId = 9;
+    private const string ParticipantPhotoId = "participant-photo";
     private const string SecondNickname = "leo_peon";
     private const string MessageText = "hello";
     private const int ResponseSeconds = 60;
@@ -858,6 +861,19 @@ public sealed class TestNotificationCallback
         _notificationCallback.ReceiveNotification(notification);
 
         Assert.Equal(expectedParticipant, _matchFound?.Participants[0]);
+    }
+
+    [Fact]
+    public void ReceiveNotification_ParticipantWithPhoto_RaisesSameAvatar()
+    {
+        _notificationCallback.MatchFound += HandleMatchFound;
+        var participant = new MatchFoundParticipant { Nickname = FirstNickname, IconId = ParticipantIconId, PhotoId = ParticipantPhotoId };
+        var notification = new MatchFoundNotification { Participants = [participant], OccurredAt = _sentAt };
+        var expectedAvatar = new PlayerAvatar(ParticipantIconId, ParticipantPhotoId);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedAvatar, _matchFound?.Participants[0].Avatar);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
@@ -10,6 +11,33 @@ namespace Bastion.Client.Tests.Rooms;
 public sealed class TestRoomContractTranslator
 {
     private const RoomClosedReason UnknownClosedReason = (RoomClosedReason)99;
+    private const byte MemberIconId = 7;
+    private const string MemberPhotoId = "member-photo";
+    private const byte InviteeIconId = 12;
+
+    [Fact]
+    public void ToPrivateRoom_MemberWithPhoto_GivesMemberSameAvatar()
+    {
+        var member = new RoomMemberState { Nickname = "sofia_salto", IconId = MemberIconId, PhotoId = MemberPhotoId };
+        var state = new RoomState { Members = [member] };
+        var expected = new PlayerAvatar(MemberIconId, MemberPhotoId);
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(expected, room.Members[0].Avatar);
+    }
+
+    [Fact]
+    public void ToPrivateRoom_InviteeWithoutPhoto_GivesInviteeIconWithoutPhoto()
+    {
+        var invitee = new RoomInviteeState { Nickname = "pedro_peon", IconId = InviteeIconId };
+        var state = new RoomState { Invitees = [invitee] };
+        var expected = new PlayerAvatar(InviteeIconId, string.Empty);
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(expected, room.Invitees[0].Avatar);
+    }
 
     [Fact]
     public void ToOwnRoom_NotInRoom_IsOutsideRoom()

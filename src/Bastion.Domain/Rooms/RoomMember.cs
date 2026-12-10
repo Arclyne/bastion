@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Domain.Rooms;
 
@@ -15,6 +16,8 @@ public sealed class RoomMember
     public int AccountId { get; }
 
     public string Nickname { get; }
+
+    public ProfileAvatar Avatar { get; init; } = ProfileAvatar.Default;
 
     public int SeatIndex { get; private set; }
 

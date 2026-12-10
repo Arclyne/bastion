@@ -133,6 +133,11 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         Sheet.Open(_choice);
     }
 
+    public void RefreshChoiceText()
+    {
+        ChoiceText = RankedModes.Describe(_choice);
+    }
+
     public async Task ConfirmChoice()
     {
         if (!Sheet.IsOpen)

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Localization;
@@ -79,6 +80,7 @@ public sealed class TestPrivateRoomViewModelCulture : IDisposable
             _roomClient,
             _invitationClient,
             _clipboard,
+            new ProfilePhotoCache(session, new FakeProfileClient()),
             _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
         _roomClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuestNickname(GuestNickname);

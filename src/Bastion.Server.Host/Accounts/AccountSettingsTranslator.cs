@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Accounts.Settings;
+using Bastion.Server.Application.Accounts.Languages;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Host.Common;
 using CoreWCF;
@@ -42,6 +43,25 @@ public static class AccountSettingsTranslator
         {
             Reason = reason,
         };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    public static string RequireLanguageCode(string? languageCode)
+    {
+        if (languageCode is null)
+        {
+            var missingLanguage = new UnsupportedLanguageException(string.Empty);
+            throw ToFault(missingLanguage);
+        }
+
+        return languageCode;
+    }
+
+    public static FaultException<UnsupportedLanguageFault> ToFault(UnsupportedLanguageException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new UnsupportedLanguageFault();
         return FaultExceptionFactory.Create(fault, rejection);
     }
 

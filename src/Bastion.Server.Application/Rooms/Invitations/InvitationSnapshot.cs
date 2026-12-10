@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 
 namespace Bastion.Server.Application.Rooms.Invitations;
@@ -11,6 +12,8 @@ public sealed record InvitationSnapshot
 
     public required DateTime ExpiresAt { get; init; }
 
+    public required ProfileAvatar Avatar { get; init; }
+
     public static InvitationSnapshot Capture(RoomInvitation invitation)
     {
         ArgumentNullException.ThrowIfNull(invitation);
@@ -20,6 +23,7 @@ public sealed record InvitationSnapshot
             AccountId = invitation.Invitee.AccountId,
             Nickname = invitation.Invitee.Nickname,
             ExpiresAt = invitation.ExpiresAt,
+            Avatar = invitation.Invitee.Avatar,
         };
     }
 }

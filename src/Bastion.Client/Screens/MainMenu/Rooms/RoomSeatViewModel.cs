@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Rooms;
 using Gum.Mvvm;
 
@@ -13,6 +14,8 @@ public sealed class RoomSeatViewModel : ViewModel
         SeatIndex = seatIndex;
         Nickname = string.Empty;
         NameText = string.Empty;
+        Avatar = PlayerAvatar.Unknown;
+        PhotoBytes = [];
     }
 
     public int SeatIndex { get; }
@@ -26,6 +29,21 @@ public sealed class RoomSeatViewModel : ViewModel
     public string NameText
     {
         get => Get<string>();
+        private set => Set(value);
+    }
+
+    public PlayerAvatar Avatar
+    {
+        get => Get<PlayerAvatar>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(Avatar))]
+    public byte IconId => Avatar.IconId;
+
+    public byte[] PhotoBytes
+    {
+        get => Get<byte[]>();
         private set => Set(value);
     }
 
@@ -84,6 +102,7 @@ public sealed class RoomSeatViewModel : ViewModel
         NameText = isOwn
             ? string.Format(CultureInfo.CurrentCulture, Strings.RoomOwnNameFormat, playerName)
             : playerName;
+        ShowAvatar(member.Avatar);
         IsHost = member.IsHost;
         IsReady = member.IsReady;
         IsKickable = isHostView && !isOwn;
@@ -98,6 +117,7 @@ public sealed class RoomSeatViewModel : ViewModel
 
         Nickname = invitee.Nickname;
         NameText = PlayerNameText.Show(invitee.Nickname);
+        ShowAvatar(invitee.Avatar);
         IsHost = false;
         IsReady = false;
         IsKickable = false;
@@ -110,11 +130,36 @@ public sealed class RoomSeatViewModel : ViewModel
     {
         Nickname = string.Empty;
         NameText = string.Empty;
+        ShowAvatar(PlayerAvatar.Unknown);
         IsHost = false;
         IsReady = false;
         IsKickable = false;
         IsReportable = false;
         IsInvited = false;
         IsTaken = false;
+    }
+
+    public void ShowPhoto(PlayerAvatar avatar, byte[] photo)
+    {
+        ArgumentNullException.ThrowIfNull(avatar);
+        ArgumentNullException.ThrowIfNull(photo);
+
+        if (avatar != Avatar)
+        {
+            return;
+        }
+
+        PhotoBytes = photo;
+    }
+
+    private void ShowAvatar(PlayerAvatar avatar)
+    {
+        if (avatar == Avatar)
+        {
+            return;
+        }
+
+        Avatar = avatar;
+        PhotoBytes = [];
     }
 }

@@ -17,6 +17,7 @@ public sealed class TestSessionVerifier
     private const int MinutesAfterIssue = 1;
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
+    private const byte ChosenIconId = 9;
 
     private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
@@ -59,6 +60,18 @@ public sealed class TestSessionVerifier
         ConnectedPlayer player = _verifier.Verify(FakeSessionTokenGenerator.Token, _beforeExpiry);
 
         Assert.Equal(Nickname, player.Nickname);
+    }
+
+    [Fact]
+    public void Verify_AccountWithIcon_ReturnsSameIcon()
+    {
+        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
+        account.ChangeIcon(ChosenIconId);
+        AddSessionFor(account);
+
+        ConnectedPlayer player = _verifier.Verify(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(ChosenIconId, player.Avatar.IconId);
     }
 
     [Theory]

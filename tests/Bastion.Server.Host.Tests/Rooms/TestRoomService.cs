@@ -4,6 +4,7 @@ using Bastion.Contracts.Rooms;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Rooms;
@@ -26,6 +27,8 @@ public sealed class TestRoomService
     private const string RoomCode = "K7Q2MX";
     private const string HostNickname = "marta_muros";
     private const string ReadyNickname = "pedro_paredes";
+    private const byte ReadyIconId = 5;
+    private const string ReadyPhotoId = "ready-photo";
     private const string WaitingNickname = "ana_vallas";
     private const string FirstInviteeNickname = "lucia_torres";
     private const string SecondInviteeNickname = "tomas_peones";
@@ -55,6 +58,7 @@ public sealed class TestRoomService
     private const RoomRejection UnknownRejection = (RoomRejection)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ProfileAvatar _readyAvatar = new(ReadyIconId, ReadyPhotoId);
     private static readonly RoomOptions _options = new()
     {
         GameMode = RoomGameMode.Classic,
@@ -242,6 +246,39 @@ public sealed class TestRoomService
         RoomState room = _roomService.CreateRoom(SessionToken, _options);
 
         Assert.Equal(expectedRoom, SummarizeRoom(room));
+    }
+
+    [Fact]
+    public void CreateRoom_MemberWithAvatar_ReturnsSameIcon()
+    {
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithMembers());
+
+        RoomState room = _roomService.CreateRoom(SessionToken, _options);
+
+        RoomMemberState readyMember = room.Members![SecondSeat];
+        Assert.Equal(ReadyIconId, readyMember.IconId);
+    }
+
+    [Fact]
+    public void CreateRoom_MemberWithAvatar_ReturnsSamePhoto()
+    {
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithMembers());
+
+        RoomState room = _roomService.CreateRoom(SessionToken, _options);
+
+        RoomMemberState readyMember = room.Members![SecondSeat];
+        Assert.Equal(ReadyPhotoId, readyMember.PhotoId);
+    }
+
+    [Fact]
+    public void CreateRoom_InviteeWithAvatar_ReturnsSameIconAndPhoto()
+    {
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
+
+        RoomState room = _roomService.CreateRoom(SessionToken, _options);
+
+        RoomInviteeState firstInvitee = room.Invitees![0];
+        Assert.Equal((ReadyIconId, ReadyPhotoId), (firstInvitee.IconId, firstInvitee.PhotoId));
     }
 
     [Fact]
@@ -653,7 +690,7 @@ public sealed class TestRoomService
     private static RoomSnapshot CreateRoomWithMembers()
     {
         WaitingRoom room = CreateFourPlayerRoom();
-        room.Admit(new RoomMember(ReadyAccountId, ReadyNickname));
+        room.Admit(new RoomMember(ReadyAccountId, ReadyNickname) { Avatar = _readyAvatar });
         room.Admit(new RoomMember(WaitingAccountId, WaitingNickname));
         room.SetReady(ReadyAccountId, isReady: true);
         return RoomSnapshot.Capture(room);
@@ -664,7 +701,8 @@ public sealed class TestRoomService
         WaitingRoom room = CreateFourPlayerRoom();
         DateTime firstSentAt = _now.AddSeconds(-SecondsSinceFirstInvitation);
         DateTime secondSentAt = _now.AddSeconds(-SecondsSinceSecondInvitation);
-        room.Invite(new RoomInvitation(new RoomMember(FirstInviteeAccountId, FirstInviteeNickname), firstSentAt));
+        var firstInvitee = new RoomMember(FirstInviteeAccountId, FirstInviteeNickname) { Avatar = _readyAvatar };
+        room.Invite(new RoomInvitation(firstInvitee, firstSentAt));
         room.Invite(new RoomInvitation(new RoomMember(SecondInviteeAccountId, SecondInviteeNickname), secondSentAt));
         return RoomSnapshot.Capture(room);
     }

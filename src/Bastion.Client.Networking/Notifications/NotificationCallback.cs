@@ -13,6 +13,7 @@ using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Networking.Notifications.Matchmaking;
 using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Client.Networking.PrivateChat;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Notifications;
@@ -408,7 +409,11 @@ public sealed class NotificationCallback : INotificationCallback
     private static FoundMatchParticipant ToFoundMatchParticipant(MatchFoundParticipant participant)
     {
         string nickname = participant.Nickname ?? string.Empty;
-        return new FoundMatchParticipant(nickname, participant.EloRating, participant.TurnOrder);
+        var avatar = new PlayerAvatar(participant.IconId, participant.PhotoId ?? string.Empty);
+        return new FoundMatchParticipant(nickname, participant.EloRating, participant.TurnOrder)
+        {
+            Avatar = avatar,
+        };
     }
 
     private void OnMatchFound(MatchFoundEventArgs e)

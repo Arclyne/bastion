@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Profiles;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Versus;
 using Bastion.Client.Tests.Fakes;
@@ -17,11 +20,18 @@ public sealed class TestVersusViewModel
     private const int OneCountdownFinished = 1;
     private const int NoCountdownFinished = 0;
     private const int NoActiveTimers = 0;
+    private const byte RivalIconId = 14;
+    private const int NoPhotoRequests = 0;
 
     private static readonly DateTimeOffset _shownAt = new(2026, 11, 5, 18, 1, 0, TimeSpan.Zero);
     private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
 
+    private static readonly PlayerAvatar _rivalIconAvatar = new(RivalIconId, string.Empty);
+    private static readonly PlayerAvatar _rivalPhotoAvatar = new(RivalIconId, FakeProfileClient.DefaultPhotoId);
+    private static readonly byte[] _rivalPhoto = [4, 5, 6];
+
     private readonly ManualTimeProvider _timeProvider = new(_shownAt);
+    private readonly FakeProfileClient _profiles = new();
     private int _countdownFinishedCount;
 
     [Fact]
@@ -45,6 +55,42 @@ public sealed class TestVersusViewModel
 
         VersusPlayer rival = viewModel.Rivals.Single();
         Assert.Equal(JoinedMatchSampleFactory.RivalNickname, rival.Nickname);
+    }
+
+    [Fact]
+    public void Constructor_RivalWithIcon_ShowsRivalIcon()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithRivalAvatar(_rivalIconAvatar);
+        Func<VersusViewModel> createViewModel = () => new VersusViewModel(joinedMatch, _timeProvider);
+
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
+
+        Assert.Equal(RivalIconId, viewModel.Rivals.Single().IconId);
+    }
+
+    [Fact]
+    public async Task ShowPhotos_RivalWithPhoto_ShowsRivalPhoto()
+    {
+        _profiles.StoredPhoto = _rivalPhoto;
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithRivalAvatar(_rivalPhotoAvatar);
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(() => new VersusViewModel(joinedMatch, _timeProvider));
+        var photos = new ProfilePhotoCache(JoinedMatchSampleFactory.CreateSession(), _profiles);
+
+        await viewModel.ShowPhotos(photos);
+
+        Assert.Equal(_rivalPhoto, viewModel.Rivals.Single().PhotoBytes);
+    }
+
+    [Fact]
+    public async Task ShowPhotos_NobodyWithPhoto_RequestsNoPhoto()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithRivalAvatar(_rivalIconAvatar);
+        using VersusViewModel viewModel = InlineUiContext.CreateViewModel(() => new VersusViewModel(joinedMatch, _timeProvider));
+        var photos = new ProfilePhotoCache(JoinedMatchSampleFactory.CreateSession(), _profiles);
+
+        await viewModel.ShowPhotos(photos);
+
+        Assert.Equal(NoPhotoRequests, _profiles.PhotoRequestCount);
     }
 
     [Theory]

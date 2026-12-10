@@ -2208,4 +2208,19 @@
   <data name="MatchPlayerRanOutOfTimeFormat" xml:space="preserve">
     <value>{0} ran out of time.</value>
   </data>
+  <data name="SettingsLanguageSection" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="SettingsLanguageHint" xml:space="preserve">
+    <value>Saved to your account, so every device you play on uses it.</value>
+  </data>
+  <data name="SettingsLanguageTitle" xml:space="preserve">
+    <value>Game language</value>
+  </data>
+  <data name="SettingsLanguageDetail" xml:space="preserve">
+    <value>Texts, dates and notices.</value>
+  </data>
+  <data name="SettingsLanguageSaveFailed" xml:space="preserve">
+    <value>We couldn't save it to your account. This device uses it anyway.</value>
+  </data>
 </root>

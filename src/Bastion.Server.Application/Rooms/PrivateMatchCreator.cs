@@ -64,7 +64,10 @@ public sealed class PrivateMatchCreator : IPrivateMatchCreator
             RoomMemberSnapshot member = membersInTurnOrder.First(
                 candidate => candidate.AccountId == participation.AccountId);
             short eloRating = eloRatingsByAccountId.GetValueOrDefault(member.AccountId, ModeStatistic.DefaultEloRating);
-            var player = new ConnectedPlayer(member.AccountId, member.Nickname);
+            var player = new ConnectedPlayer(member.AccountId, member.Nickname)
+            {
+                Avatar = member.Avatar,
+            };
             var participant = new CreatedMatchParticipant(player, eloRating, participation.TurnOrder);
             participants.Add(participant);
         }

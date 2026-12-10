@@ -15,6 +15,7 @@ public sealed class TestAccountSettingsClient
     private const string SessionToken = "session-token";
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "High-Tower9";
+    private const string LanguageCode = "en";
     private const int ClosedSessionCount = 2;
     private const PasswordChangeRejectionReason UnknownReason = (PasswordChangeRejectionReason)99;
 
@@ -128,6 +129,41 @@ public sealed class TestAccountSettingsClient
         Action changePassword = () => _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
         Assert.Throws<ConnectionLostException>(changePassword);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action changeLanguage = () => _accountSettingsClient.ChangePreferredLanguage(null!, LanguageCode);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_NullLanguageCode_ThrowsArgumentNullException()
+    {
+        Action changeLanguage = () => _accountSettingsClient.ChangePreferredLanguage(SessionToken, null!);
+
+        Assert.Throws<ArgumentNullException>("languageCode", changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_AnyLanguage_SendsTokenAndCode()
+    {
+        _accountSettingsClient.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        _service.Received(1).ChangePreferredLanguage(SessionToken, LanguageCode);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.WhenForAnyArgs(service => service.ChangePreferredLanguage(default, default))
+            .Throw(new CommunicationException());
+
+        Action changeLanguage = () => _accountSettingsClient.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        Assert.Throws<ConnectionLostException>(changeLanguage);
     }
 
     [Fact]

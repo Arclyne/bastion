@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 
@@ -143,6 +144,7 @@ public static class RoomContractTranslator
         return new PrivateRoomInvitee
         {
             Nickname = nickname,
+            Avatar = new PlayerAvatar(invitee.IconId, invitee.PhotoId ?? string.Empty),
         };
     }
 
@@ -155,6 +157,7 @@ public static class RoomContractTranslator
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = member.IsHost,
+            Avatar = new PlayerAvatar(member.IconId, member.PhotoId ?? string.Empty),
         };
     }
 }

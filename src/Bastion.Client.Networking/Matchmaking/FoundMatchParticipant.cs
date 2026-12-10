@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Networking.Profiles;
 
 namespace Bastion.Client.Networking.Matchmaking;
 
@@ -18,4 +19,6 @@ public sealed record FoundMatchParticipant
     public short? EloRating { get; }
 
     public byte TurnOrder { get; }
+
+    public PlayerAvatar Avatar { get; init; } = PlayerAvatar.Unknown;
 }

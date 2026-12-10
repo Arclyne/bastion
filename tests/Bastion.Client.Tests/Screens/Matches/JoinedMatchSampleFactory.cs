@@ -1,6 +1,7 @@
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications.Matchmaking;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Screens.Matches;
 using Bastion.Domain.Matches;
 
@@ -38,6 +39,20 @@ public static class JoinedMatchSampleFactory
         return Create(format, participants);
     }
 
+    public static JoinedMatch CreateWithRivalAvatar(PlayerAvatar rivalAvatar)
+    {
+        var rival = new FoundMatchParticipant(RivalNickname, RivalEloRating, Match.FirstTurnOrder) { Avatar = rivalAvatar };
+        var own = new FoundMatchParticipant(OwnNickname, OwnEloRating, Match.SecondTurnOrder);
+        FoundMatchParticipant[] participants = [rival, own];
+        var format = new FoundMatchFormat(BoardSize, WallsPerPlayer, ClockMinutes);
+        return Create(format, participants);
+    }
+
+    public static LoggedInSession CreateSession()
+    {
+        return new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
+    }
+
     public static JoinedMatch CreateFourPlayerWithOwnThirdTurn()
     {
         var thirdRival = new FoundMatchParticipant(ThirdRivalNickname, RivalEloRating, Match.FourthTurnOrder);
@@ -51,7 +66,7 @@ public static class JoinedMatchSampleFactory
 
     private static JoinedMatch Create(FoundMatchFormat format, FoundMatchParticipant[] participants)
     {
-        var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
+        LoggedInSession session = CreateSession();
         var matchFound = new MatchFoundEventArgs(MatchId, format, participants);
         return new JoinedMatch(session, matchFound);
     }

@@ -4,6 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
@@ -35,7 +36,8 @@ public sealed class TestSettingsViewModel : IDisposable
             _twoFactor,
             _profiles,
             new FakePhotoDropSource(),
-            new FakePhotoPreparer());
+            new FakePhotoPreparer(),
+            new FakeLanguageService());
     }
 
     public void Dispose()
@@ -51,6 +53,37 @@ public sealed class TestSettingsViewModel : IDisposable
         await _viewModel.Open();
 
         Assert.True(_viewModel.TwoFactor.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public async Task Open_AfterChoosingLanguage_ShowsTheAccountSection()
+    {
+        _viewModel.SelectSection(SettingsSection.Language);
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.IsAccountSectionSelected);
+    }
+
+    [Fact]
+    public void SelectSection_Language_ShowsTheLanguageSection()
+    {
+        _viewModel.SelectSection(SettingsSection.Language);
+
+        Assert.True(_viewModel.IsLanguageSectionSelected);
+    }
+
+    [Fact]
+    public async Task LanguageSessionClosed_RaisesSessionEnded()
+    {
+        _accountSettings.WhenForAnyArgs(client => client.ChangePreferredLanguage(default!, default!))
+            .Throw(new InvalidSessionException());
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.Language.ChangeLanguage(LanguageCatalog.Languages[0]);
+
+        Assert.True(hasSessionEnded);
     }
 
     [Fact]

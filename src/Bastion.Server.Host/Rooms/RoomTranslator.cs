@@ -254,6 +254,8 @@ public static class RoomTranslator
         {
             Nickname = invitation.Nickname,
             RemainingSeconds = CountRemainingSeconds(invitation, now),
+            IconId = invitation.Avatar.IconId,
+            PhotoId = invitation.Avatar.PhotoId,
         };
     }
 
@@ -308,6 +310,8 @@ public static class RoomTranslator
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = member.IsHost,
+            IconId = member.Avatar.IconId,
+            PhotoId = member.Avatar.PhotoId,
         };
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Registrations;
 using ContractCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
+using ContractNicknameAvailability = Bastion.Contracts.Registrations.NicknameAvailability;
 
 namespace Bastion.Client.Networking.Registrations;
 
@@ -11,6 +12,7 @@ public static class RegistrationContractTranslator
     private const AnswerField NoAnswerField = (AnswerField)(-1);
     private const EmailVerificationRejection NoVerificationRejection = (EmailVerificationRejection)(-1);
     private const VerificationCodeDelivery NoDelivery = (VerificationCodeDelivery)(-1);
+    private const NicknameAvailability NoAvailability = (NicknameAvailability)(-1);
 
     private static readonly IReadOnlyDictionary<RegistrationRejectionReason, RegistrationProblem> _problemsByReason =
         new Dictionary<RegistrationRejectionReason, RegistrationProblem>
@@ -47,6 +49,15 @@ public static class RegistrationContractTranslator
             [ContractCodeDelivery.NotSent] = VerificationCodeDelivery.NotSent,
         };
 
+    private static readonly IReadOnlyDictionary<ContractNicknameAvailability, NicknameAvailability>
+        _availabilitiesByContractAvailability = new Dictionary<ContractNicknameAvailability, NicknameAvailability>
+        {
+            [ContractNicknameAvailability.Available] = NicknameAvailability.Available,
+            [ContractNicknameAvailability.Invalid] = NicknameAvailability.Invalid,
+            [ContractNicknameAvailability.NotAllowed] = NicknameAvailability.NotAllowed,
+            [ContractNicknameAvailability.InUse] = NicknameAvailability.InUse,
+        };
+
     public static RegistrationForm ToForm(AccountRegistration registration)
     {
         ArgumentNullException.ThrowIfNull(registration);
@@ -76,6 +87,29 @@ public static class RegistrationContractTranslator
         }
 
         return clientDelivery;
+    }
+
+    public static NicknameCheck ToCheck(NicknameCheckResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        NicknameAvailability availability = _availabilitiesByContractAvailability.GetValueOrDefault(
+            result.Availability,
+            NoAvailability);
+        if (availability == NoAvailability)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(result),
+                result.Availability,
+                "Unsupported nickname availability.");
+        }
+
+        string[] suggestions = result.Suggestions ?? [];
+        return new NicknameCheck
+        {
+            Availability = availability,
+            Suggestions = suggestions,
+        };
     }
 
     public static RegistrationRejection ToRejection(RegistrationRejectedFault fault)

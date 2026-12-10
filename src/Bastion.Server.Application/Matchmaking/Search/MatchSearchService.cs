@@ -46,7 +46,10 @@ public sealed class MatchSearchService : IMatchSearchService
         ConnectedPlayer player = _playerVerifier.VerifyPlayerCanSearch(sessionToken, choice, now);
         Lookup<short> foundEloRating = _matchRepository.FindEloRating(player.AccountId, choice.GameModeCode);
         short eloRating = foundEloRating.IsFound ? foundEloRating.GetValue() : ModeStatistic.DefaultEloRating;
-        var matchSearch = new MatchSearch(player.AccountId, player.Nickname, eloRating, choice, now);
+        var matchSearch = new MatchSearch(player.AccountId, player.Nickname, eloRating, choice, now)
+        {
+            Avatar = player.Avatar,
+        };
         _matchmakingPool.TryAdd(matchSearch);
     }
 

@@ -31,6 +31,15 @@ public interface IAccountRegistrationService
     VerificationCodeDelivery Register(AccessAttempt attempt, RegistrationForm form);
 
     /// <summary>
+    /// Says whether a new account could take a nickname, with the same rules the sign-up applies: the nickname must be
+    /// well formed, free of banned terms and not taken. Nothing is saved or logged; the sign-up checks again.
+    /// </summary>
+    /// <param name="nickname">The nickname the player typed.</param>
+    /// <returns>The availability of the nickname, with free nicknames to pick when it is taken.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="nickname"/> is null.</exception>
+    NicknameCheck CheckNickname(string nickname);
+
+    /// <summary>
     /// Activates a pending account with the code that was emailed to it. A wrong code counts toward the attempts
     /// the code allows.
     /// </summary>

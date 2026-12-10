@@ -29,6 +29,15 @@ public sealed class RegistrationClient : IRegistrationClient
         return RegistrationContractTranslator.ToDelivery(delivery);
     }
 
+    public NicknameCheck CheckNickname(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        Func<IRegistrationService, NicknameCheckResult> checkNickname = service => service.CheckNickname(nickname);
+        NicknameCheckResult result = Call(checkNickname);
+        return RegistrationContractTranslator.ToCheck(result);
+    }
+
     public void VerifyEmail(string identifier, string code)
     {
         ArgumentNullException.ThrowIfNull(identifier);

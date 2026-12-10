@@ -1,12 +1,15 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
@@ -35,9 +38,18 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     private static readonly TimeSpan _invitationTime = TimeSpan.FromSeconds(InvitationSeconds);
     private static readonly TimeSpan _copiedTime = TimeSpan.FromSeconds(PrivateRoomViewModel.CopiedSeconds);
 
+    private const byte GuestIconId = 11;
+    private const int MaximumPhotoWaitSteps = 100;
+    private const int PhotoWaitStepMilliseconds = 10;
+
+    private static readonly byte[] _guestPhoto = [137, 80, 78, 71];
+    private static readonly PlayerAvatar _guestIconAvatar = new(GuestIconId, string.Empty);
+    private static readonly PlayerAvatar _guestPhotoAvatar = new(GuestIconId, FakeProfileClient.DefaultPhotoId);
+
     private readonly FakeRoomClient _roomClient = new();
     private readonly FakeRoomInvitationClient _invitationClient = new();
     private readonly IClipboard _clipboard = Substitute.For<IClipboard>();
+    private readonly FakeProfileClient _profiles = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private PrivateRoomViewModel? _viewModel;
 
@@ -132,6 +144,28 @@ public sealed class TestPrivateRoomViewModel : IDisposable
         string footerText = host.FooterText;
 
         Assert.Equal(Strings.RoomWaitingOneSeat, footerText);
+    }
+
+    [Fact]
+    public async Task OpenRoom_GuestWithIcon_ShowsSameIconOnTheSeat()
+    {
+        PrivateRoomViewModel host = await OpenRoomAsHost(CreateRoomWithGuestAvatar(_guestIconAvatar));
+
+        RoomSeatViewModel guestSeat = host.Seats[GuestSeatIndex];
+
+        Assert.Equal(GuestIconId, guestSeat.IconId);
+    }
+
+    [Fact]
+    public async Task OpenRoom_GuestWithPhoto_ShowsThePhotoOnTheSeat()
+    {
+        _profiles.StoredPhoto = _guestPhoto;
+        PrivateRoomViewModel host = await OpenRoomAsHost(CreateRoomWithGuestAvatar(_guestPhotoAvatar));
+        RoomSeatViewModel guestSeat = host.Seats[GuestSeatIndex];
+
+        await WaitUntilPhotoShown(guestSeat);
+
+        Assert.Equal(_guestPhoto, guestSeat.PhotoBytes);
     }
 
     [Fact]
@@ -543,6 +577,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
             _roomClient,
             _invitationClient,
             _clipboard,
+            new ProfilePhotoCache(session, _profiles),
             _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
         return _viewModel;
@@ -577,5 +612,20 @@ public sealed class TestPrivateRoomViewModel : IDisposable
         guest.JoinDialog.CodeText = PrivateRoomSampleFactory.Code;
         await guest.JoinWithCode();
         return guest;
+    }
+
+    private static PrivateRoom CreateRoomWithGuestAvatar(PlayerAvatar avatar)
+    {
+        PrivateRoom room = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
+        PrivateRoomMember[] members = [.. room.Members.Select(member => member.IsHost ? member : member with { Avatar = avatar })];
+        return room with { Members = members };
+    }
+
+    private static async Task WaitUntilPhotoShown(RoomSeatViewModel seat)
+    {
+        for (int step = 0; step < MaximumPhotoWaitSteps && seat.PhotoBytes.Length == 0; step++)
+        {
+            await Task.Delay(PhotoWaitStepMilliseconds);
+        }
     }
 }

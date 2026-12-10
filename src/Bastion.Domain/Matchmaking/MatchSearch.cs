@@ -1,5 +1,7 @@
 using System;
 
+using Bastion.Domain.Profiles;
+
 namespace Bastion.Domain.Matchmaking;
 
 public class MatchSearch
@@ -24,6 +26,8 @@ public class MatchSearch
     public int AccountId { get; }
 
     public string Nickname { get; }
+
+    public ProfileAvatar Avatar { get; init; } = ProfileAvatar.Default;
 
     public short EloRating { get; }
 

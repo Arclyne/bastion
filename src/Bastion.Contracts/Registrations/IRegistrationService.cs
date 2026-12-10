@@ -4,7 +4,8 @@ using Bastion.Contracts.Accounts.Login;
 namespace Bastion.Contracts.Registrations;
 
 /// <summary>
-/// Signs new players up, checks the code sent to their email and sends a new code when they ask for it.
+/// Signs new players up, says whether a nickname is free, checks the code sent to their email and sends a new code
+/// when they ask for it.
 /// </summary>
 [ServiceContract]
 public interface IRegistrationService
@@ -31,6 +32,18 @@ public interface IRegistrationService
     [OperationContract]
     [FaultContract(typeof(RegistrationRejectedFault))]
     VerificationCodeDelivery Register(RegistrationForm? form, ClientDevice? device);
+
+    /// <summary>
+    /// Says whether a new account could take a nickname, with the rules the sign-up applies, so the questionnaire can
+    /// warn before the last step. Nothing is saved; <see cref="Register"/> checks again.
+    /// </summary>
+    /// <param name="nickname">The nickname the player typed.</param>
+    /// <returns>
+    /// Whether the nickname is free, malformed, not allowed or taken, with free nicknames to pick when it is taken.
+    /// </returns>
+    /// <exception cref="FaultException">The server could not read the database.</exception>
+    [OperationContract]
+    NicknameCheckResult CheckNickname(string? nickname);
 
     /// <summary>
     /// Activates a pending account when the code matches the one sent to its email.

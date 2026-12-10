@@ -72,6 +72,14 @@ public sealed class RegistrationService : IRegistrationService
     }
 
     /// <inheritdoc/>
+    public NicknameCheckResult CheckNickname(string? nickname)
+    {
+        string typedNickname = nickname ?? string.Empty;
+        NicknameCheck check = _accountRegistrationService.CheckNickname(typedNickname);
+        return RegistrationTranslator.ToCheckResult(check);
+    }
+
+    /// <inheritdoc/>
     public void VerifyEmail(string? identifier, string? code, ClientDevice? device)
     {
         ClientConnection connection = RequireConnection(device);

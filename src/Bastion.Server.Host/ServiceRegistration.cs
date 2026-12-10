@@ -18,6 +18,7 @@ using Bastion.Contracts.Rooms;
 using Bastion.Contracts.Sessions;
 using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.Languages;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Chat;
@@ -81,6 +82,7 @@ public static class ServiceRegistration
         services.AddScoped<IGuestEntryService, GuestEntryService>();
         services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
         services.AddScoped<IPasswordChangeService, PasswordChangeService>();
+        services.AddScoped<IPreferredLanguageService, PreferredLanguageService>();
         services.AddScoped<ILogoutService, LogoutService>();
         services.AddScoped<IProfileEditService, ProfileEditService>();
         services.AddScoped<IPlayerReportService, PlayerReportService>();

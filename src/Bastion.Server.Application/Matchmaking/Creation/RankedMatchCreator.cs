@@ -119,7 +119,10 @@ public sealed class RankedMatchCreator : IRankedMatchCreator
         foreach (Participation participation in match.Participations)
         {
             MatchSearch matchSearch = players.First(player => player.AccountId == participation.AccountId);
-            var connectedPlayer = new ConnectedPlayer(matchSearch.AccountId, matchSearch.Nickname);
+            var connectedPlayer = new ConnectedPlayer(matchSearch.AccountId, matchSearch.Nickname)
+            {
+                Avatar = matchSearch.Avatar,
+            };
             var participant = new CreatedMatchParticipant(
                 connectedPlayer,
                 participation.InitialElo,

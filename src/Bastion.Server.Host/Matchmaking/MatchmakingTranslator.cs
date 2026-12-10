@@ -114,6 +114,8 @@ public static class MatchmakingTranslator
             Nickname = participant.Player.Nickname,
             EloRating = participant.EloRating,
             TurnOrder = participant.TurnOrder,
+            IconId = participant.Player.Avatar.IconId,
+            PhotoId = participant.Player.Avatar.PhotoId,
         };
     }
 

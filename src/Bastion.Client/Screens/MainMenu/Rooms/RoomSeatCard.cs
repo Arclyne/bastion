@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
@@ -134,7 +135,9 @@ public sealed class RoomSeatCard : Panel
         Panel layerPanel = CreateLayer(nameof(RoomSeatViewModel.IsTaken), background);
         Color seatColor = Palette.GetPawnColor(_seatSymbols[_seat.SeatIndex]);
         float avatarSize = _isWide ? WideAvatarSize : NarrowAvatarSize;
-        Panel avatarPanel = ShapeFactory.CreateAvatar(avatarSize, seatColor, AvatarRingWidth);
+        var avatarView = new AvatarView(avatarSize, seatColor, AvatarRingWidth);
+        avatarView.SetBinding(nameof(AvatarView.IconId), nameof(RoomSeatViewModel.IconId));
+        avatarView.SetBinding(nameof(AvatarView.Photo), nameof(RoomSeatViewModel.PhotoBytes));
         Label nameLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(RoomSeatViewModel.NameText),
             TextStyleCatalog.RoomSeatName);
@@ -149,7 +152,7 @@ public sealed class RoomSeatCard : Panel
             textStackPanel.AddChild(nameLabel);
             textStackPanel.AddChild(chipsPanel);
             ViewFactory.CenterVertically(textStackPanel);
-            AddWideContent(layerPanel, avatarPanel, textStackPanel);
+            AddWideContent(layerPanel, avatarView, textStackPanel);
             actionsStackPanel.Anchor(Gum.Wireframe.Anchor.Right);
             actionsStackPanel.X = -PaddingX;
             layerPanel.AddChild(actionsStackPanel);
@@ -160,7 +163,7 @@ public sealed class RoomSeatCard : Panel
         {
             Spacing = NarrowSpacing,
         };
-        columnStackPanel.AddChild(CenterInColumn(avatarPanel));
+        columnStackPanel.AddChild(CenterInColumn(avatarView));
         columnStackPanel.AddChild(CenterInColumn(nameLabel));
         columnStackPanel.AddChild(CenterInColumn(chipsPanel));
         columnStackPanel.AddChild(CenterInColumn(actionsStackPanel));

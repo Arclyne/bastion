@@ -30,7 +30,7 @@ public sealed class SessionVerifier : ISessionVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         Account account = FindSessionAccount(sessionToken, now);
-        return new ConnectedPlayer(account.AccountId, account.Nickname);
+        return ToConnectedPlayer(account);
     }
 
     public PlayerIdentity VerifyIdentity(string sessionToken, DateTime now)
@@ -46,7 +46,7 @@ public sealed class SessionVerifier : ISessionVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         Account account = FindRegisteredAccount(sessionToken, now);
-        return new ConnectedPlayer(account.AccountId, account.Nickname);
+        return ToConnectedPlayer(account);
     }
 
     public PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now)
@@ -55,6 +55,14 @@ public sealed class SessionVerifier : ISessionVerifier
 
         Account account = FindRegisteredAccount(sessionToken, now);
         return PlayerIdentity.FromAccount(account);
+    }
+
+    private static ConnectedPlayer ToConnectedPlayer(Account account)
+    {
+        return new ConnectedPlayer(account.AccountId, account.Nickname)
+        {
+            Avatar = account.Avatar,
+        };
     }
 
     private Account FindSessionAccount(string sessionToken, DateTime now)
