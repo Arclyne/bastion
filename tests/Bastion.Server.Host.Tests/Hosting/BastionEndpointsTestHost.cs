@@ -1,6 +1,4 @@
 using System;
-using System.Net;
-using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
@@ -15,7 +13,6 @@ public sealed class BastionEndpointsTestHost : IAsyncDisposable
 {
     public const string CertificateName = "localhost";
 
-    private const int AnyFreePort = 0;
     private const int CertificateValidDays = 1;
 
     private readonly WebApplication _application;
@@ -32,7 +29,7 @@ public sealed class BastionEndpointsTestHost : IAsyncDisposable
 
     public static async Task<BastionEndpointsTestHost> StartAsync()
     {
-        int port = FindFreePort();
+        int port = FreeTcpPort.Find();
         X509Certificate2 certificate = CreateCertificate();
         WebApplicationBuilder builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -64,15 +61,5 @@ public sealed class BastionEndpointsTestHost : IAsyncDisposable
         using X509Certificate2 certificate = request.CreateSelfSigned(notBefore, notAfter);
         byte[] exportedCertificate = certificate.Export(X509ContentType.Pfx);
         return X509CertificateLoader.LoadPkcs12(exportedCertificate, password: null);
-    }
-
-    private static int FindFreePort()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, AnyFreePort);
-        listener.Start();
-        var endpoint = (IPEndPoint)listener.LocalEndpoint;
-        int port = endpoint.Port;
-        listener.Stop();
-        return port;
     }
 }
