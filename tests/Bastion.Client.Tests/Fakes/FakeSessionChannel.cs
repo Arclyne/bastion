@@ -7,7 +7,7 @@ namespace Bastion.Client.Tests.Fakes;
 public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
 {
     private const string OperationNotSupported =
-        "The notification client only subscribes, keeps alive, closes and aborts the session channel.";
+        "The tests only subscribe, keep alive, close and abort the session channel.";
 
     public Exception? Failure { get; set; }
 
@@ -16,6 +16,8 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
     public Exception? CloseFailure { get; set; }
 
     public CommunicationState State { get; set; } = CommunicationState.Opened;
+
+    public Action? DuringSubscribe { get; set; }
 
     public string? ReceivedSessionToken { get; private set; }
 
@@ -27,16 +29,7 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
 
     public event EventHandler? Faulted;
 
-    public event EventHandler? Closed
-    {
-        add
-        {
-        }
-
-        remove
-        {
-        }
-    }
+    public event EventHandler? Closed;
 
     public event EventHandler? Closing
     {
@@ -74,6 +67,7 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
     public void Subscribe(string? sessionToken)
     {
         ReceivedSessionToken = sessionToken;
+        DuringSubscribe?.Invoke();
         FakeFailure.ThrowIfSet(Failure);
     }
 
@@ -88,17 +82,24 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
         FakeFailure.ThrowIfSet(CloseFailure);
         IsClosed = true;
         State = CommunicationState.Closed;
+        RaiseClosed();
     }
 
     public void Abort()
     {
         IsAborted = true;
         State = CommunicationState.Closed;
+        RaiseClosed();
     }
 
     public void RaiseFaulted()
     {
         Faulted?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void RaiseClosed()
+    {
+        Closed?.Invoke(this, EventArgs.Empty);
     }
 
     public void Close(TimeSpan timeout)

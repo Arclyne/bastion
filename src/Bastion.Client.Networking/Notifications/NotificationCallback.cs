@@ -16,7 +16,7 @@ using log4net;
 namespace Bastion.Client.Networking.Notifications;
 
 /// <inheritdoc/>
-[CallbackBehavior(UseSynchronizationContext = false, ConcurrencyMode = ConcurrencyMode.Multiple)]
+[CallbackBehavior(UseSynchronizationContext = false, ConcurrencyMode = ConcurrencyMode.Single)]
 public sealed class NotificationCallback : INotificationCallback
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationCallback));

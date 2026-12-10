@@ -9,12 +9,14 @@ public static class ChannelLifecycle
 {
     private const string ServerCertificateName = "bastion-server";
     private const int OpenTimeoutSeconds = 10;
+    private const int CloseTimeoutSeconds = 5;
     private const int SendTimeoutSeconds = 20;
     private const int ReceiveTimeoutMinutes = 30;
     private const int LargeMessageByteCount = 512 * 1024;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ChannelLifecycle));
     private static readonly TimeSpan _openTimeout = TimeSpan.FromSeconds(OpenTimeoutSeconds);
+    private static readonly TimeSpan _closeTimeout = TimeSpan.FromSeconds(CloseTimeoutSeconds);
     private static readonly TimeSpan _sendTimeout = TimeSpan.FromSeconds(SendTimeoutSeconds);
     private static readonly TimeSpan _receiveTimeout = TimeSpan.FromMinutes(ReceiveTimeoutMinutes);
 
@@ -23,6 +25,7 @@ public static class ChannelLifecycle
         var binding = new NetTcpBinding(SecurityMode.Transport)
         {
             OpenTimeout = _openTimeout,
+            CloseTimeout = _closeTimeout,
             SendTimeout = _sendTimeout,
             ReceiveTimeout = _receiveTimeout,
         };
@@ -59,6 +62,32 @@ public static class ChannelLifecycle
             CustomCertificateValidator = certificateValidator,
         };
         factory.Credentials.ServiceCertificate.SslCertificateAuthentication = certificateAuthentication;
+    }
+
+    public static TResult CallAndClose<TContract, TResult>(TContract channel, Func<TContract, TResult> operation)
+        where TContract : class
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var communicationObject = (ICommunicationObject)channel;
+        TResult result;
+        bool isAnswered = false;
+        try
+        {
+            result = operation(channel);
+            isAnswered = true;
+        }
+        finally
+        {
+            if (!isAnswered)
+            {
+                communicationObject.Abort();
+            }
+        }
+
+        CloseOrAbort(communicationObject);
+        return result;
     }
 
     public static void CloseOrAbort(ICommunicationObject channel)
