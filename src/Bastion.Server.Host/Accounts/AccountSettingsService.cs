@@ -8,7 +8,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -21,15 +20,21 @@ public sealed class AccountSettingsService : IAccountSettingsService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(AccountSettingsService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPasswordChangeService _passwordChangeService;
+    private readonly ILogoutService _logoutService;
     private readonly TimeProvider _timeProvider;
 
-    public AccountSettingsService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public AccountSettingsService(
+        IPasswordChangeService passwordChangeService,
+        ILogoutService logoutService,
+        TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(passwordChangeService);
+        ArgumentNullException.ThrowIfNull(logoutService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _passwordChangeService = passwordChangeService;
+        _logoutService = logoutService;
         _timeProvider = timeProvider;
     }
 
@@ -40,7 +45,7 @@ public sealed class AccountSettingsService : IAccountSettingsService
         PasswordChange change = AccountSettingsTranslator.RequireChange(form);
         try
         {
-            return ChangePasswordInRequestScope(attempt, change);
+            return _passwordChangeService.ChangePassword(attempt, change);
         }
         catch (InvalidSessionException ex)
         {
@@ -70,7 +75,7 @@ public sealed class AccountSettingsService : IAccountSettingsService
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         try
         {
-            LogOutInRequestScope(attempt);
+            _logoutService.LogOut(attempt);
         }
         catch (InvalidSessionException ex)
         {
@@ -92,20 +97,6 @@ public sealed class AccountSettingsService : IAccountSettingsService
         string ipAddress = CallerAddress.GetCurrent();
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
-    }
-
-    private int ChangePasswordInRequestScope(SessionAttempt attempt, PasswordChange change)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPasswordChangeService passwordChange = scope.ServiceProvider.GetRequiredService<IPasswordChangeService>();
-        return passwordChange.ChangePassword(attempt, change);
-    }
-
-    private void LogOutInRequestScope(SessionAttempt attempt)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ILogoutService logout = scope.ServiceProvider.GetRequiredService<ILogoutService>();
-        logout.LogOut(attempt);
     }
 
     private static FaultException LogServerFailure(string operationName, string failureReason, Exception exception)
