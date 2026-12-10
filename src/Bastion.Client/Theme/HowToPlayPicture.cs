@@ -1,4 +1,4 @@
-namespace Bastion.Client.Screens.MainMenu.HowToPlay;
+namespace Bastion.Client.Theme;
 
 public enum HowToPlayPicture
 {

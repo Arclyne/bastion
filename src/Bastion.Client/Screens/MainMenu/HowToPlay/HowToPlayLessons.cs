@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Bastion.Client.Localization;
+using Bastion.Client.Theme;
 
 namespace Bastion.Client.Screens.MainMenu.HowToPlay;
 

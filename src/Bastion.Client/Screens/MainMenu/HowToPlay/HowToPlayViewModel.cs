@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Client.Localization;
+using Bastion.Client.Theme;
 using Gum.Mvvm;
 
 namespace Bastion.Client.Screens.MainMenu.HowToPlay;
