@@ -15,17 +15,20 @@ public static class AvatarTextures
     private const string IconFileNameFormat = "avatar_{0:00}.png";
     private const int IconCount = ProfilePolicy.LastIconId;
     private const int NoIcons = 0;
+    private const int PhotoCacheCapacity = 64;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(AvatarTextures));
 
     private static Texture2D[] _icons = [];
     private static GraphicsDevice? _graphicsDevice;
+    private static RecentPhotoCache<Texture2D>? _photos;
 
     public static void Initialize(Game game)
     {
         ArgumentNullException.ThrowIfNull(game);
 
         _graphicsDevice = game.GraphicsDevice;
+        _photos = new RecentPhotoCache<Texture2D>(PhotoCacheCapacity, DecodePhoto);
         string avatarsPath = Path.Combine(AppContext.BaseDirectory, game.Content.RootDirectory, AvatarsDirectory);
         var icons = new Texture2D[IconCount];
         for (int iconIndex = 0; iconIndex < IconCount; iconIndex++)
@@ -49,10 +52,20 @@ public static class AvatarTextures
         return _icons[shownIconId - ProfilePolicy.FirstIconId];
     }
 
-    public static Lookup<Texture2D> DecodePhoto(byte[] png)
+    public static Lookup<Texture2D> GetPhoto(byte[] png)
     {
         ArgumentNullException.ThrowIfNull(png);
 
+        if (_photos is null)
+        {
+            throw new InvalidOperationException("The avatar textures were not initialized.");
+        }
+
+        return _photos.GetPhoto(png);
+    }
+
+    private static Lookup<Texture2D> DecodePhoto(byte[] png)
+    {
         if (_graphicsDevice is null)
         {
             throw new InvalidOperationException("The avatar textures were not initialized.");
