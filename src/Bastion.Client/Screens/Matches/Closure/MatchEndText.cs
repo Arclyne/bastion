@@ -147,7 +147,7 @@ public static class MatchEndText
             return Strings.MatchOverTitle;
         }
 
-        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndPlacementFormat, ownStanding.Placement.Value);
+        return PlacementText.Show(ownStanding.Placement.Value);
     }
 
     private static string FindRivalReasonFormat(EndedMatchReason endReason)

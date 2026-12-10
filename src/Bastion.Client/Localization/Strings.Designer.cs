@@ -913,7 +913,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Username or friend code.
+        ///   Looks up a localized string similar to Username or code.
         /// </summary>
         internal static string FriendsSearchPlaceholder {
             get {
@@ -1183,7 +1183,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Username or friend code.
+        ///   Looks up a localized string similar to Username or code.
         /// </summary>
         internal static string LeaderboardSearchPlaceholder {
             get {
@@ -1269,6 +1269,60 @@ namespace Bastion.Client.Localization {
         internal static string LoginSessionEnded {
             get {
                 return ResourceManager.GetString("LoginSessionEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1st place.
+        /// </summary>
+        internal static string PlacementFirst {
+            get {
+                return ResourceManager.GetString("PlacementFirst", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 4th place.
+        /// </summary>
+        internal static string PlacementFourth {
+            get {
+                return ResourceManager.GetString("PlacementFourth", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 2nd place.
+        /// </summary>
+        internal static string PlacementSecond {
+            get {
+                return ResourceManager.GetString("PlacementSecond", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 3rd place.
+        /// </summary>
+        internal static string PlacementThird {
+            get {
+                return ResourceManager.GetString("PlacementThird", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Add friend.
+        /// </summary>
+        internal static string PlayerCardAddFriend {
+            get {
+                return ResourceManager.GetString("PlayerCardAddFriend", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 match · {0}% wins.
+        /// </summary>
+        internal static string PlayerCardOneMatchSummaryFormat {
+            get {
+                return ResourceManager.GetString("PlayerCardOneMatchSummaryFormat", resourceCulture);
             }
         }
         
@@ -2050,15 +2104,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Place {0}.
-        /// </summary>
-        internal static string MatchEndPlacementFormat {
-            get {
-                return ResourceManager.GetString("MatchEndPlacementFormat", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to You reached the goal..
         /// </summary>
         internal static string MatchEndOwnGoal {
@@ -2302,7 +2347,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You take place {0} and your pawn leaves the board; your walls stay. The match goes on for the other {1} players..
+        ///   Looks up a localized string similar to You take {0} and your pawn leaves the board; your walls stay. The match goes on for the other {1} players..
         /// </summary>
         internal static string MatchAbandonConfirmGroupFormat {
             get {
@@ -2311,7 +2356,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You take place {0} and the match ends..
+        ///   Looks up a localized string similar to You take {0} and the match ends..
         /// </summary>
         internal static string MatchAbandonConfirmGroupEndFormat {
             get {

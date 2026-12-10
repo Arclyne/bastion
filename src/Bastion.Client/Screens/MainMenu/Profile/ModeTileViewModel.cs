@@ -10,6 +10,7 @@ namespace Bastion.Client.Screens.MainMenu.Profile;
 public sealed class ModeTileViewModel : ViewModel
 {
     private const int NoMatches = 0;
+    private const int OneMatch = 1;
     private const double FullPercentage = 100;
 
     public ModeTileViewModel(RankingGameMode gameMode, string titleKey)
@@ -68,6 +69,11 @@ public sealed class ModeTileViewModel : ViewModel
         double playedMatches = matches.Played;
         double winShare = matches.Won / playedMatches;
         double winPercentage = Math.Round(winShare * FullPercentage, MidpointRounding.AwayFromZero);
+        if (matches.Played == OneMatch)
+        {
+            return string.Format(CultureInfo.CurrentCulture, Strings.PlayerCardOneMatchSummaryFormat, winPercentage);
+        }
+
         return string.Format(
             CultureInfo.CurrentCulture,
             Strings.PlayerCardMatchSummaryFormat,

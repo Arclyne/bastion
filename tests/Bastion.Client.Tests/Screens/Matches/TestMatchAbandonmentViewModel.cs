@@ -200,7 +200,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupFormat,
-            LastOfFourPlacement,
+            Strings.PlacementFourth,
             ThreePlayersLeft);
 
         await _viewModel.OpenConfirmation();
@@ -256,7 +256,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchAbandonConfirmGroupEndFormat,
-            SecondOfFourPlacement);
+            Strings.PlacementSecond);
 
         await _viewModel.OpenConfirmation();
 

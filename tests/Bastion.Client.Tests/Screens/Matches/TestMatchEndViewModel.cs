@@ -385,10 +385,7 @@ public sealed class TestMatchEndViewModel : IDisposable
     [Fact]
     public void OwnParticipationEnded_SecondPlace_ShowsPlacementTitle()
     {
-        string expectedText = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.MatchEndPlacementFormat,
-            MatchEndSampleFactory.SecondPlacement);
+        string expectedText = Strings.PlacementSecond;
         MatchEndViewModel viewModel = CreateFourPlayerViewModel();
         ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace();
 

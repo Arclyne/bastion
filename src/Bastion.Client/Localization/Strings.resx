@@ -226,7 +226,7 @@
     <value>Back</value>
   </data>
   <data name="FriendsSearchPlaceholder" xml:space="preserve">
-    <value>Username or friend code</value>
+    <value>Username or code</value>
   </data>
   <data name="FriendsSearch" xml:space="preserve">
     <value>Search</value>
@@ -606,9 +606,6 @@
   <data name="MatchEndDrawTitle" xml:space="preserve">
     <value>Draw</value>
   </data>
-  <data name="MatchEndPlacementFormat" xml:space="preserve">
-    <value>Place {0}</value>
-  </data>
   <data name="MatchEndOwnGoal" xml:space="preserve">
     <value>You reached the goal.</value>
   </data>
@@ -691,10 +688,10 @@
     <value>It counts as a loss and {0} wins the match. Your clock keeps running while you decide.</value>
   </data>
   <data name="MatchAbandonConfirmGroupFormat" xml:space="preserve">
-    <value>You take place {0} and your pawn leaves the board; your walls stay. The match goes on for the other {1} players.</value>
+    <value>You take {0} and your pawn leaves the board; your walls stay. The match goes on for the other {1} players.</value>
   </data>
   <data name="MatchAbandonConfirmGroupEndFormat" xml:space="preserve">
-    <value>You take place {0} and the match ends.</value>
+    <value>You take {0} and the match ends.</value>
   </data>
   <data name="MatchAbandonConfirmPending" xml:space="preserve">
     <value>It counts as a loss. Your clock keeps running while you decide.</value>
@@ -1177,7 +1174,7 @@
     <value>Quick</value>
   </data>
   <data name="LeaderboardSearchPlaceholder" xml:space="preserve">
-    <value>Username or friend code</value>
+    <value>Username or code</value>
   </data>
   <data name="LeaderboardSearch" xml:space="preserve">
     <value>Search</value>
@@ -2183,5 +2180,23 @@
   </data>
   <data name="HowToPlayFourText" xml:space="preserve">
     <value>Each player starts on one side of the board and wins by reaching the opposite side. Everyone has 5 walls.</value>
+  </data>
+  <data name="PlacementFirst" xml:space="preserve">
+    <value>1st place</value>
+  </data>
+  <data name="PlacementSecond" xml:space="preserve">
+    <value>2nd place</value>
+  </data>
+  <data name="PlacementThird" xml:space="preserve">
+    <value>3rd place</value>
+  </data>
+  <data name="PlacementFourth" xml:space="preserve">
+    <value>4th place</value>
+  </data>
+  <data name="PlayerCardOneMatchSummaryFormat" xml:space="preserve">
+    <value>1 match · {0}% wins</value>
+  </data>
+  <data name="PlayerCardAddFriend" xml:space="preserve">
+    <value>Add friend</value>
   </data>
 </root>
