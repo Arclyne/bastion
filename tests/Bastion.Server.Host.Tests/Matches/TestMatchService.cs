@@ -239,16 +239,6 @@ public sealed class TestMatchService
     }
 
     [Fact]
-    public void AbandonMatch_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchAbandonmentService.Failure = new MatchRepositoryException();
-
-        Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
-
-        Assert.Throws<FaultException>(abandonMatch);
-    }
-
-    [Fact]
     public void AbandonMatch_ClosurePending_ThrowsUntypedFault()
     {
         _matchAbandonmentService.Failure = new MatchClosurePendingException(IncidentId);
@@ -270,24 +260,13 @@ public sealed class TestMatchService
     }
 
     [Fact]
-    public void AbandonMatch_DatabaseFailure_ThrowsUntypedFault()
+    public void AbandonMatch_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _matchAbandonmentService.Failure = new FakeDbException();
 
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
-        Assert.Throws<FaultException>(abandonMatch);
-    }
-
-    [Fact]
-    public void AbandonMatch_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _matchAbandonmentService.Failure = new FakeDbException();
-        Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
-
-        Exception? exception = Record.Exception(abandonMatch);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(abandonMatch);
     }
 
     [Fact]
@@ -332,16 +311,6 @@ public sealed class TestMatchService
         Action previewAbandonment = () => _matchService.PreviewAbandonment(SessionToken, MatchId);
 
         Assert.Throws<FaultException<MatchNotJoinedFault>>(previewAbandonment);
-    }
-
-    [Fact]
-    public void PreviewAbandonment_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchAbandonmentService.Failure = new MatchRepositoryException();
-
-        Action previewAbandonment = () => _matchService.PreviewAbandonment(SessionToken, MatchId);
-
-        Assert.Throws<FaultException>(previewAbandonment);
     }
 
     [Fact]
@@ -446,16 +415,6 @@ public sealed class TestMatchService
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
         Assert.Throws<FaultException<IllegalMoveFault>>(movePawn);
-    }
-
-    [Fact]
-    public void MovePawn_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchMoveService.Failure = new MatchRepositoryException();
-
-        Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
-
-        Assert.Throws<FaultException>(movePawn);
     }
 
     [Fact]
@@ -597,16 +556,6 @@ public sealed class TestMatchService
     }
 
     [Fact]
-    public void PlaceWall_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchMoveService.Failure = new MatchRepositoryException();
-
-        Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
-
-        Assert.Throws<FaultException>(placeWall);
-    }
-
-    [Fact]
     public void FindOngoingMatch_SessionToken_FindsWithSameTokenAndClockTime()
     {
         _matchService.FindOngoingMatch(SessionToken);
@@ -638,16 +587,6 @@ public sealed class TestMatchService
         Action findOngoingMatch = () => _matchService.FindOngoingMatch(SessionToken);
 
         Assert.Throws<FaultException<InvalidSessionFault>>(findOngoingMatch);
-    }
-
-    [Fact]
-    public void FindOngoingMatch_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchConnectionService.Failure = new MatchRepositoryException();
-
-        Action findOngoingMatch = () => _matchService.FindOngoingMatch(SessionToken);
-
-        Assert.Throws<FaultException>(findOngoingMatch);
     }
 
     [Fact]
@@ -710,16 +649,6 @@ public sealed class TestMatchService
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
         Assert.Throws<FaultException<MatchNotJoinedFault>>(rejoinMatch);
-    }
-
-    [Fact]
-    public void RejoinMatch_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchConnectionService.Failure = new MatchRepositoryException();
-
-        Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
-
-        Assert.Throws<FaultException>(rejoinMatch);
     }
 
     [Fact]
@@ -1111,16 +1040,6 @@ public sealed class TestMatchService
     }
 
     [Fact]
-    public void OfferDraw_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchDrawService.Failure = new MatchRepositoryException();
-
-        Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
-
-        Assert.Throws<FaultException>(offerDraw);
-    }
-
-    [Fact]
     public void OfferDraw_ClosurePending_ThrowsUntypedFault()
     {
         _matchDrawService.Failure = new MatchClosurePendingException(IncidentId);
@@ -1186,16 +1105,6 @@ public sealed class TestMatchService
         Action respondToDraw = () => _matchService.RespondToDraw(SessionToken, MatchId, isAccepted: true);
 
         Assert.Throws<FaultException<DrawNotPendingFault>>(respondToDraw);
-    }
-
-    [Fact]
-    public void RespondToDraw_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchDrawService.Failure = new MatchRepositoryException();
-
-        Action respondToDraw = () => _matchService.RespondToDraw(SessionToken, MatchId, isAccepted: true);
-
-        Assert.Throws<FaultException>(respondToDraw);
     }
 
     private static DomainMatch StartClassicMatch()

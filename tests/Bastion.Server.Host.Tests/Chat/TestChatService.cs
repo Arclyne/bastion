@@ -4,7 +4,6 @@ using Bastion.Contracts.Chat;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Chat;
 using Bastion.Server.Application.Chat;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Chat;
 using Bastion.Server.Host.Tests.Fakes;
@@ -139,27 +138,6 @@ public sealed class TestChatService
     }
 
     [Fact]
-    public void SendChatMessage_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _lobbyChatService.Failure = new FakeDbException();
-
-        Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
-
-        Assert.Throws<FaultException>(sendChatMessage);
-    }
-
-    [Fact]
-    public void SendChatMessage_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _lobbyChatService.Failure = new FakeDbException();
-        Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
-
-        Exception? exception = Record.Exception(sendChatMessage);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
-    }
-
-    [Fact]
     public void SendChatMessage_PostedLine_ReturnsSameIdAndSendTime()
     {
         _lobbyChatService.PostedLineAnswer = _ownLine;
@@ -206,13 +184,13 @@ public sealed class TestChatService
     }
 
     [Fact]
-    public void OpenLobbyChat_DatabaseFailure_ThrowsUntypedFault()
+    public void OpenLobbyChat_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _lobbyChatService.Failure = new FakeDbException();
 
         Action openLobbyChat = () => _chatService.OpenLobbyChat(SessionToken);
 
-        Assert.Throws<FaultException>(openLobbyChat);
+        Assert.Throws<FakeDbException>(openLobbyChat);
     }
 
     [Fact]
@@ -296,26 +274,6 @@ public sealed class TestChatService
         Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
         Assert.Equal(ChatRejectionReason.BannedTerm, RecordRejectionReason(sendMatchChatMessage));
-    }
-
-    [Fact]
-    public void SendMatchChatMessage_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchChatService.Failure = new MatchRepositoryException();
-
-        Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
-
-        Assert.Throws<FaultException>(sendMatchChatMessage);
-    }
-
-    [Fact]
-    public void SendMatchChatMessage_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _matchChatService.Failure = new FakeDbException();
-
-        Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
-
-        Assert.Throws<FaultException>(sendMatchChatMessage);
     }
 
     [Fact]

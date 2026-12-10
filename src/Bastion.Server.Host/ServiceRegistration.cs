@@ -34,6 +34,7 @@ using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Chat;
+using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
@@ -47,6 +48,7 @@ using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using CoreWCF.Configuration;
+using CoreWCF.Description;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host;
@@ -111,6 +113,7 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<IServiceBehavior, ServiceFailureHandler>();
         services.AddSingleton<IFriendPresenceReporter, FriendPresenceReporter>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(GetChannelRegistry);

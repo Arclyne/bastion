@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using Bastion.Contracts.Leaderboards;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
@@ -15,9 +13,6 @@ namespace Bastion.Server.Host.Leaderboards;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class LeaderboardService : ILeaderboardService
 {
-    private const string ServerFailureReason = "The server could not read the leaderboard.";
-    private const string IncidentIdFormat = "N";
-
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LeaderboardService));
 
     private readonly IRankingService _rankingService;
@@ -39,7 +34,7 @@ public sealed class LeaderboardService : ILeaderboardService
         RankingSelection rankingSelection = RequireSelection(selection);
         Func<LeaderboardPage> listLeaderboardPage =
             () => ListLeaderboardPageThroughApplication(token, rankingSelection);
-        return TranslateLeaderboardFailures(nameof(ListLeaderboardPage), listLeaderboardPage);
+        return TranslateLeaderboardFailures(listLeaderboardPage);
     }
 
     /// <inheritdoc/>
@@ -50,7 +45,7 @@ public sealed class LeaderboardService : ILeaderboardService
         Func<LeaderboardEntry[]> searchLeaderboardPlayers = () => SearchLeaderboardPlayersThroughApplication(
             token,
             rankingSearchTerm);
-        return TranslateLeaderboardFailures(nameof(SearchLeaderboardPlayers), searchLeaderboardPlayers);
+        return TranslateLeaderboardFailures(searchLeaderboardPlayers);
     }
 
     private static RankingSelection RequireSelection(LeaderboardSelection? selection)
@@ -92,7 +87,7 @@ public sealed class LeaderboardService : ILeaderboardService
         return LeaderboardTranslator.ToLeaderboardEntries(entries);
     }
 
-    private static TResult TranslateLeaderboardFailures<TResult>(string operationName, Func<TResult> operation)
+    private static TResult TranslateLeaderboardFailures<TResult>(Func<TResult> operation)
     {
         try
         {
@@ -110,23 +105,6 @@ public sealed class LeaderboardService : ILeaderboardService
         {
             throw LeaderboardTranslator.ToFault(ex);
         }
-        catch (MatchRepositoryException ex)
-        {
-            throw ReportServerFailure(operationName, ex);
-        }
-        catch (DbException ex)
-        {
-            throw ReportServerFailure(operationName, ex);
-        }
-    }
-
-    private static FaultException ReportServerFailure(string operationName, Exception cause)
-    {
-        var incidentGuid = Guid.NewGuid();
-        string incidentId = incidentGuid.ToString(IncidentIdFormat);
-        _logger.Error($"The leaderboard could not be read. Operation={operationName}; IncidentId={incidentId}", cause);
-        string reason = $"{ServerFailureReason} IncidentId={incidentId}";
-        return new FaultException(reason);
     }
 
     private DateTime GetUtcNow()

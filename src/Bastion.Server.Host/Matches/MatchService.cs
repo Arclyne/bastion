@@ -1,5 +1,4 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Matches;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Matches;
@@ -189,16 +188,6 @@ public sealed class MatchService : IMatchService
                 "A match change was refused because the match closure is pending. "
                 + $"Operation={operationName}; MatchId={matchId}; IncidentId={ex.IncidentId}");
             throw new FaultException($"{ServerFailureReason} IncidentId={ex.IncidentId}");
-        }
-        catch (MatchRepositoryException ex)
-        {
-            _logger.Error($"The match repository could not be used. Operation={operationName}; MatchId={matchId}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}; MatchId={matchId}", ex);
-            throw new FaultException(ServerFailureReason);
         }
     }
 

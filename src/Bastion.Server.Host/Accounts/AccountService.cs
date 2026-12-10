@@ -1,5 +1,4 @@
 using System;
-using System.Data.Common;
 using System.Security.Cryptography;
 using Bastion.Contracts.Accounts;
 using Bastion.Domain.Auditing;
@@ -9,7 +8,6 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -80,8 +78,7 @@ public sealed class AccountService : IAccountService
 
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Action abandonLogIn = () => _loginService.AbandonLogIn(verificationToken, connection, now);
-        LogOneWayFailures(nameof(AbandonLogIn), abandonLogIn);
+        _loginService.AbandonLogIn(verificationToken, connection, now);
     }
 
     /// <inheritdoc/>
@@ -150,16 +147,6 @@ public sealed class AccountService : IAccountService
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The login could not be saved. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
     }
 
     private PlayerSession CompleteLogInThroughApplication(
@@ -169,22 +156,6 @@ public sealed class AccountService : IAccountService
     {
         LoggedInPlayer player = _loginService.CompleteLogIn(answer, connection, now);
         return LoginTranslator.ToSession(player);
-    }
-
-    private static void LogOneWayFailures(string operationName, Action operation)
-    {
-        try
-        {
-            operation();
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The login abandonment could not be saved. Operation={operationName}", ex);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-        }
     }
 
     private PlayerSession EnterAsGuestThroughApplication(ClientConnection connection, DateTime now)

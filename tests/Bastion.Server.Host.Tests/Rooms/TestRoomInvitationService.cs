@@ -4,7 +4,6 @@ using Bastion.Contracts.Rooms;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Rooms;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Rooms;
@@ -223,44 +222,13 @@ public sealed class TestRoomInvitationService
     }
 
     [Fact]
-    public void InviteFriend_RoomRepositoryFailure_ThrowsUntypedFault()
-    {
-        _friendInvitationService.Failure = new RoomRepositoryException();
-
-        Action inviteFriend = () => _roomInvitationService.InviteFriend(SessionToken, _challenge);
-
-        Assert.Throws<FaultException>(inviteFriend);
-    }
-
-    [Fact]
-    public void InviteFriend_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _friendInvitationService.Failure = new MatchRepositoryException();
-
-        Action inviteFriend = () => _roomInvitationService.InviteFriend(SessionToken, _challenge);
-
-        Assert.Throws<FaultException>(inviteFriend);
-    }
-
-    [Fact]
-    public void InviteFriend_DatabaseFailure_ThrowsUntypedFault()
+    public void InviteFriend_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _friendInvitationService.Failure = new FakeDbException();
 
         Action inviteFriend = () => _roomInvitationService.InviteFriend(SessionToken, _challenge);
 
-        Assert.Throws<FaultException>(inviteFriend);
-    }
-
-    [Fact]
-    public void InviteFriend_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _friendInvitationService.Failure = new FakeDbException();
-        Action inviteFriend = () => _roomInvitationService.InviteFriend(SessionToken, _challenge);
-
-        Exception? exception = Record.Exception(inviteFriend);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(inviteFriend);
     }
 
     [Fact]

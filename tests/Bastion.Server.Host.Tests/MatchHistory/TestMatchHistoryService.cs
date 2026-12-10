@@ -198,26 +198,14 @@ public sealed class TestMatchHistoryService
     }
 
     [Fact]
-    public void ListMatchHistory_DatabaseFailure_ThrowsUntypedFault()
+    public void ListMatchHistory_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _playedMatchService.Failure = new FakeDbException();
         var selection = new MatchHistorySelection();
 
         Action listMatchHistory = () => _matchHistoryService.ListMatchHistory(SessionToken, selection);
 
-        Assert.Throws<FaultException>(listMatchHistory);
-    }
-
-    [Fact]
-    public void ListMatchHistory_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _playedMatchService.Failure = new FakeDbException();
-        var selection = new MatchHistorySelection();
-        Action listMatchHistory = () => _matchHistoryService.ListMatchHistory(SessionToken, selection);
-
-        Exception? exception = Record.Exception(listMatchHistory);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(listMatchHistory);
     }
 
     [Fact]

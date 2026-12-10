@@ -115,27 +115,6 @@ public sealed class TestFriendshipService
     }
 
     [Fact]
-    public void ListFriends_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _friendListService.Failure = new FakeDbException();
-
-        Action listFriends = () => _friendshipService.ListFriends(SessionToken);
-
-        Assert.Throws<FaultException>(listFriends);
-    }
-
-    [Fact]
-    public void ListFriends_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _friendListService.Failure = new FakeDbException();
-        Action listFriends = () => _friendshipService.ListFriends(SessionToken);
-
-        Exception? exception = Record.Exception(listFriends);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
-    }
-
-    [Fact]
     public void ListFriends_Roster_ReturnsSameOwnCodeAndListTime()
     {
         _friendListService.RosterAnswer = new FriendRoster(OwnFriendCode, [], _now);
@@ -208,16 +187,6 @@ public sealed class TestFriendshipService
         Action searchPlayers = () => _friendshipService.SearchPlayers(SessionToken, SearchText);
 
         Assert.Equal(FriendshipRejectionReason.GuestAccount, RecordRejectionReason(searchPlayers));
-    }
-
-    [Fact]
-    public void SearchPlayers_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new FakeDbException();
-
-        Action searchPlayers = () => _friendshipService.SearchPlayers(SessionToken, SearchText);
-
-        Assert.Throws<FaultException>(searchPlayers);
     }
 
     [Theory]
@@ -325,26 +294,6 @@ public sealed class TestFriendshipService
         Assert.Throws<ArgumentOutOfRangeException>(sendFriendRequest);
     }
 
-    [Fact]
-    public void SendFriendRequest_SaveFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new DbUpdateException();
-
-        Action sendFriendRequest = () => _friendshipService.SendFriendRequest(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(sendFriendRequest);
-    }
-
-    [Fact]
-    public void SendFriendRequest_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new FakeDbException();
-
-        Action sendFriendRequest = () => _friendshipService.SendFriendRequest(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(sendFriendRequest);
-    }
-
     [Theory]
     [MemberData(nameof(Outcomes))]
     public void SendFriendRequest_Outcome_ReturnsSameResult(FriendRequestOutcome outcome, FriendRequestResult expectedResult)
@@ -390,16 +339,6 @@ public sealed class TestFriendshipService
         Action listFriendRequests = () => _friendshipService.ListFriendRequests(SessionToken);
 
         Assert.Equal(FriendshipRejectionReason.GuestAccount, RecordRejectionReason(listFriendRequests));
-    }
-
-    [Fact]
-    public void ListFriendRequests_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new FakeDbException();
-
-        Action listFriendRequests = () => _friendshipService.ListFriendRequests(SessionToken);
-
-        Assert.Throws<FaultException>(listFriendRequests);
     }
 
     [Fact]
@@ -483,13 +422,13 @@ public sealed class TestFriendshipService
     }
 
     [Fact]
-    public void AcceptFriendRequest_SaveFailure_ThrowsUntypedFault()
+    public void AcceptFriendRequest_SaveFailure_LeavesFailureToFaultHandler()
     {
         _friendRequestService.Failure = new DbUpdateException();
 
         Action acceptFriendRequest = () => _friendshipService.AcceptFriendRequest(SessionToken, FriendCode);
 
-        Assert.Throws<FaultException>(acceptFriendRequest);
+        Assert.Throws<DbUpdateException>(acceptFriendRequest);
     }
 
     [Fact]
@@ -527,16 +466,6 @@ public sealed class TestFriendshipService
     }
 
     [Fact]
-    public void RejectFriendRequest_SaveFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new DbUpdateException();
-
-        Action rejectFriendRequest = () => _friendshipService.RejectFriendRequest(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(rejectFriendRequest);
-    }
-
-    [Fact]
     public void CancelFriendRequest_FriendCode_CancelsWithSameTokenCodeAndClockTime()
     {
         _friendshipService.CancelFriendRequest(SessionToken, FriendCode);
@@ -568,16 +497,6 @@ public sealed class TestFriendshipService
         Action cancelFriendRequest = () => _friendshipService.CancelFriendRequest(SessionToken, FriendCode);
 
         Assert.Equal(FriendshipRejectionReason.RequestNotFound, RecordRejectionReason(cancelFriendRequest));
-    }
-
-    [Fact]
-    public void CancelFriendRequest_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _friendRequestService.Failure = new FakeDbException();
-
-        Action cancelFriendRequest = () => _friendshipService.CancelFriendRequest(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(cancelFriendRequest);
     }
 
     [Fact]
@@ -622,16 +541,6 @@ public sealed class TestFriendshipService
         Action removeFriend = () => _friendshipService.RemoveFriend(SessionToken, FriendCode);
 
         Assert.Equal(FriendshipRejectionReason.GuestAccount, RecordRejectionReason(removeFriend));
-    }
-
-    [Fact]
-    public void RemoveFriend_SaveFailure_ThrowsUntypedFault()
-    {
-        _friendListService.Failure = new DbUpdateException();
-
-        Action removeFriend = () => _friendshipService.RemoveFriend(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(removeFriend);
     }
 
     private static FriendRequestBoard CreateBoard()

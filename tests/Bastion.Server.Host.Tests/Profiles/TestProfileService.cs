@@ -142,24 +142,13 @@ public sealed class TestProfileService
     }
 
     [Fact]
-    public void GetEditableProfile_DatabaseFailure_ThrowsUntypedFault()
+    public void GetEditableProfile_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _profileEditService.Failure = new FakeDbException();
 
         Action getEditableProfile = () => _profileService.GetEditableProfile(SessionToken);
 
-        Assert.Throws<FaultException>(getEditableProfile);
-    }
-
-    [Fact]
-    public void GetEditableProfile_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _profileEditService.Failure = new FakeDbException();
-        Action getEditableProfile = () => _profileService.GetEditableProfile(SessionToken);
-
-        Exception? exception = Record.Exception(getEditableProfile);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(getEditableProfile);
     }
 
     [Fact]
@@ -285,16 +274,6 @@ public sealed class TestProfileService
     }
 
     [Fact]
-    public void SaveProfile_SaveFailure_ThrowsUntypedFault()
-    {
-        _profileEditService.Failure = new DbUpdateException();
-
-        Action saveProfile = () => _profileService.SaveProfile(SessionToken, _content);
-
-        Assert.Throws<FaultException>(saveProfile);
-    }
-
-    [Fact]
     public void SaveProfile_SavedProfile_ReturnsSavedIconAndPhoto()
     {
         _profileEditService.ProfileAnswer = new EditableProfile(SavedIconId, _links) { PhotoId = SavedPhotoId };
@@ -356,16 +335,6 @@ public sealed class TestProfileService
         Action getProfile = () => _profileService.GetProfile(SessionToken, Nickname);
 
         Assert.Equal(ProfileRejectionReason.PlayerNotFound, RecordRejectionReason(getProfile));
-    }
-
-    [Fact]
-    public void GetProfile_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _profileQueryService.Failure = new FakeDbException();
-
-        Action getProfile = () => _profileService.GetProfile(SessionToken, Nickname);
-
-        Assert.Throws<FaultException>(getProfile);
     }
 
     [Fact]
@@ -563,16 +532,6 @@ public sealed class TestProfileService
     }
 
     [Fact]
-    public void UploadPhoto_SaveFailure_ThrowsUntypedFault()
-    {
-        _profilePhotoService.Failure = new DbUpdateException();
-
-        Action uploadPhoto = () => _profileService.UploadPhoto(SessionToken, _photo);
-
-        Assert.Throws<FaultException>(uploadPhoto);
-    }
-
-    [Fact]
     public void UploadPhoto_SavedPhoto_ReturnsSamePhotoId()
     {
         _profilePhotoService.PhotoIdAnswer = PhotoId;
@@ -616,16 +575,6 @@ public sealed class TestProfileService
         Action removePhoto = () => _profileService.RemovePhoto(SessionToken);
 
         Assert.Equal(ProfileRejectionReason.GuestAccount, RecordRejectionReason(removePhoto));
-    }
-
-    [Fact]
-    public void RemovePhoto_SaveFailure_ThrowsUntypedFault()
-    {
-        _profilePhotoService.Failure = new DbUpdateException();
-
-        Action removePhoto = () => _profileService.RemovePhoto(SessionToken);
-
-        Assert.Throws<FaultException>(removePhoto);
     }
 
     [Fact]

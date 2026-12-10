@@ -1,7 +1,5 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Rooms;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
@@ -119,21 +117,6 @@ public sealed class RoomInvitationService : IRoomInvitationService
         catch (RoomCodeUnavailableException ex)
         {
             _logger.Error($"No free room code was found for an invitation. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (RoomRepositoryException ex)
-        {
-            _logger.Error($"The room repository failed during an invitation. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (MatchRepositoryException ex)
-        {
-            _logger.Error($"The match repository failed during an invitation. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed during an invitation. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
     }

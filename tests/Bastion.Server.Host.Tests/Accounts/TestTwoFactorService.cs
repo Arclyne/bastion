@@ -8,7 +8,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
-using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -99,16 +98,6 @@ public sealed class TestTwoFactorService
         Assert.Equal(TwoFactorRejectionReason.GuestAccount, RecordRejectionReason(isTwoFactorEnabled));
     }
 
-    [Fact]
-    public void IsTwoFactorEnabled_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
-
-        Action isTwoFactorEnabled = () => _twoFactorService.IsTwoFactorEnabled(SessionToken);
-
-        Assert.Throws<FaultException>(isTwoFactorEnabled);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -196,16 +185,6 @@ public sealed class TestTwoFactorService
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
         Assert.Throws<FaultException<AccountRestrictedFault>>(startEnabling);
-    }
-
-    [Fact]
-    public void StartEnablingTwoFactor_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
-
-        Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
-
-        Assert.Throws<FaultException>(startEnabling);
     }
 
     [Fact]
@@ -331,37 +310,6 @@ public sealed class TestTwoFactorService
     }
 
     [Fact]
-    public void CompleteEnablingTwoFactor_SaveFailure_ThrowsUntypedFault()
-    {
-        _twoFactorSettingsService.Failure = new DbUpdateException();
-
-        Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
-
-        Assert.Throws<FaultException>(completeEnabling);
-    }
-
-    [Fact]
-    public void CompleteEnablingTwoFactor_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
-
-        Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
-
-        Assert.Throws<FaultException>(completeEnabling);
-    }
-
-    [Fact]
-    public void CompleteEnablingTwoFactor_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
-        Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
-
-        Exception? exception = Record.Exception(completeEnabling);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
-    }
-
-    [Fact]
     public void AbandonEnablingTwoFactor_VerificationToken_AsksWithSameAttemptAndToken()
     {
         _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
@@ -400,28 +348,6 @@ public sealed class TestTwoFactorService
     public void AbandonEnablingTwoFactor_GuestAccount_ThrowsNothing()
     {
         _twoFactorSettingsService.Failure = new GuestAccountException();
-        Action abandonEnabling = () => _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
-
-        Exception? exception = Record.Exception(abandonEnabling);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void AbandonEnablingTwoFactor_SaveFailure_ThrowsNothing()
-    {
-        _twoFactorSettingsService.Failure = new DbUpdateException();
-        Action abandonEnabling = () => _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
-
-        Exception? exception = Record.Exception(abandonEnabling);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void AbandonEnablingTwoFactor_DatabaseFailure_ThrowsNothing()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
         Action abandonEnabling = () => _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonEnabling);
@@ -491,16 +417,6 @@ public sealed class TestTwoFactorService
         Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
         Assert.Throws<FaultException<AccountRestrictedFault>>(startDisabling);
-    }
-
-    [Fact]
-    public void StartDisablingTwoFactor_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
-
-        Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
-
-        Assert.Throws<FaultException>(startDisabling);
     }
 
     [Fact]
@@ -600,13 +516,13 @@ public sealed class TestTwoFactorService
     }
 
     [Fact]
-    public void CompleteDisablingTwoFactor_DatabaseFailure_ThrowsUntypedFault()
+    public void CompleteDisablingTwoFactor_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _twoFactorSettingsService.Failure = new FakeDbException();
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
-        Assert.Throws<FaultException>(completeDisabling);
+        Assert.Throws<FakeDbException>(completeDisabling);
     }
 
     [Fact]
@@ -648,17 +564,6 @@ public sealed class TestTwoFactorService
     public void AbandonDisablingTwoFactor_GuestAccount_ThrowsNothing()
     {
         _twoFactorSettingsService.Failure = new GuestAccountException();
-        Action abandonDisabling = () => _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
-
-        Exception? exception = Record.Exception(abandonDisabling);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void AbandonDisablingTwoFactor_DatabaseFailure_ThrowsNothing()
-    {
-        _twoFactorSettingsService.Failure = new FakeDbException();
         Action abandonDisabling = () => _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonDisabling);

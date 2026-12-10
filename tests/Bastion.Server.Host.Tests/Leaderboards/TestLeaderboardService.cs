@@ -4,7 +4,6 @@ using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Leaderboards;
@@ -204,34 +203,13 @@ public sealed class TestLeaderboardService
     }
 
     [Fact]
-    public void ListLeaderboardPage_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _rankingService.Failure = new MatchRepositoryException();
-
-        Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
-
-        Assert.Throws<FaultException>(listPage);
-    }
-
-    [Fact]
-    public void ListLeaderboardPage_DatabaseFailure_ThrowsUntypedFault()
+    public void ListLeaderboardPage_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _rankingService.Failure = new FakeDbException();
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
-        Assert.Throws<FaultException>(listPage);
-    }
-
-    [Fact]
-    public void ListLeaderboardPage_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _rankingService.Failure = new FakeDbException();
-        Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
-
-        Exception? exception = Record.Exception(listPage);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(listPage);
     }
 
     [Fact]
@@ -337,26 +315,6 @@ public sealed class TestLeaderboardService
         Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
         Assert.Equal(LeaderboardRejectionReason.GameModeUnavailable, RecordRejectionReason(search));
-    }
-
-    [Fact]
-    public void SearchLeaderboardPlayers_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _rankingService.Failure = new MatchRepositoryException();
-
-        Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
-
-        Assert.Throws<FaultException>(search);
-    }
-
-    [Fact]
-    public void SearchLeaderboardPlayers_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _rankingService.Failure = new FakeDbException();
-
-        Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
-
-        Assert.Throws<FaultException>(search);
     }
 
     [Fact]

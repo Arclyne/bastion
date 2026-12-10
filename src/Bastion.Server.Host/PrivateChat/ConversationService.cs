@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using Bastion.Contracts.Chat;
 using Bastion.Contracts.PrivateChat;
 using Bastion.Domain.Chat;
@@ -10,8 +9,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Chat;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
-using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.PrivateChat;
 
@@ -19,10 +16,6 @@ namespace Bastion.Server.Host.PrivateChat;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class ConversationService : IConversationService
 {
-    private const string ServerFailureReason = "The server could not complete the conversation operation.";
-
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(ConversationService));
-
     private readonly IPrivateChatService _privateChatService;
     private readonly TimeProvider _timeProvider;
 
@@ -40,7 +33,7 @@ public sealed class ConversationService : IConversationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         Func<ConversationEntry[]> listConversations = () => ListConversationsThroughApplication(token);
-        return TranslateConversationFailures(nameof(ListConversations), listConversations);
+        return TranslateConversationFailures(listConversations);
     }
 
     /// <inheritdoc/>
@@ -49,7 +42,7 @@ public sealed class ConversationService : IConversationService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string partnerCode = RequireFriendCode(friendCode);
         Func<PrivateConversationLog> openConversation = () => OpenConversationThroughApplication(token, partnerCode);
-        return TranslateConversationFailures(nameof(OpenConversation), openConversation);
+        return TranslateConversationFailures(openConversation);
     }
 
     /// <inheritdoc/>
@@ -60,7 +53,7 @@ public sealed class ConversationService : IConversationService
         string messageText = ChatTranslator.RequireText(text);
         var draft = new PrivateMessageDraft(recipientCode, messageText);
         Func<ChatMessageReceipt> sendPrivateMessage = () => SendPrivateMessageThroughApplication(token, draft);
-        return TranslateConversationFailures(nameof(SendPrivateMessage), sendPrivateMessage);
+        return TranslateConversationFailures(sendPrivateMessage);
     }
 
     /// <inheritdoc/>
@@ -69,7 +62,7 @@ public sealed class ConversationService : IConversationService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string partnerCode = RequireFriendCode(friendCode);
         Action markConversationRead = () => _privateChatService.MarkConversationRead(token, partnerCode, GetUtcNow());
-        TranslateConversationFailures(nameof(MarkConversationRead), markConversationRead);
+        TranslateConversationFailures(markConversationRead);
     }
 
     private ConversationEntry[] ListConversationsThroughApplication(string token)
@@ -101,7 +94,7 @@ public sealed class ConversationService : IConversationService
         return PrivateChatTranslator.ToReceipt(message);
     }
 
-    private static TResult TranslateConversationFailures<TResult>(string operationName, Func<TResult> operation)
+    private static TResult TranslateConversationFailures<TResult>(Func<TResult> operation)
     {
         try
         {
@@ -119,22 +112,12 @@ public sealed class ConversationService : IConversationService
         {
             throw ChatTranslator.ToFault(ex);
         }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The conversation could not be saved. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
     }
 
-    private static void TranslateConversationFailures(string operationName, Action operation)
+    private static void TranslateConversationFailures(Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
-        TranslateConversationFailures(operationName, completeOperation);
+        TranslateConversationFailures(completeOperation);
     }
 
     private static bool CompleteOperation(Action operation)

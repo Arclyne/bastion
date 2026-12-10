@@ -65,23 +65,12 @@ public sealed class TestSessionService
     }
 
     [Fact]
-    public void Subscribe_DatabaseFailure_ThrowsUntypedFault()
+    public void Subscribe_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _sessionVerifier.Failure = new FakeDbException();
 
         Action subscribe = () => _sessionService.Subscribe(SessionToken);
 
-        Assert.Throws<FaultException>(subscribe);
-    }
-
-    [Fact]
-    public void Subscribe_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _sessionVerifier.Failure = new FakeDbException();
-        Action subscribe = () => _sessionService.Subscribe(SessionToken);
-
-        Exception? exception = Record.Exception(subscribe);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(subscribe);
     }
 }

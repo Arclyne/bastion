@@ -1,5 +1,4 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Profiles;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Profiles;
@@ -8,7 +7,6 @@ using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.Profiles;
 
@@ -134,14 +132,6 @@ public sealed class ProfileService : IProfileService
         catch (ProfileRejectedException ex)
         {
             throw ProfileTranslator.ToFault(ex);
-        }
-        catch (DbUpdateException ex)
-        {
-            throw ReportServerFailure(operationName, ex);
-        }
-        catch (DbException ex)
-        {
-            throw ReportServerFailure(operationName, ex);
         }
         catch (ProfilePhotoFolderException ex)
         {

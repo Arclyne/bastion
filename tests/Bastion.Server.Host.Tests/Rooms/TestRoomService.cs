@@ -219,47 +219,6 @@ public sealed class TestRoomService
     }
 
     [Fact]
-    public void CreateRoom_RoomRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new RoomRepositoryException();
-
-        Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
-
-        Assert.Throws<FaultException>(createRoom);
-    }
-
-    [Fact]
-    public void CreateRoom_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new MatchRepositoryException();
-
-        Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
-
-        Assert.Throws<FaultException>(createRoom);
-    }
-
-    [Fact]
-    public void CreateRoom_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new FakeDbException();
-
-        Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
-
-        Assert.Throws<FaultException>(createRoom);
-    }
-
-    [Fact]
-    public void CreateRoom_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _privateRoomService.Failure = new FakeDbException();
-        Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
-
-        Exception? exception = Record.Exception(createRoom);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
-    }
-
-    [Fact]
     public void CreateRoom_OpenedRoom_ReturnsSameCodeOptionsAndSeatCount()
     {
         _privateRoomService.RoomAnswer = CreateRoomWithMembers();
@@ -364,26 +323,6 @@ public sealed class TestRoomService
         Action joinRoom = () => _roomService.JoinRoom(SessionToken, RoomCode);
 
         Assert.Equal(RoomRejectionReason.RoomNotFound, RecordRejectionReason(joinRoom));
-    }
-
-    [Fact]
-    public void JoinRoom_RoomRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new RoomRepositoryException();
-
-        Action joinRoom = () => _roomService.JoinRoom(SessionToken, RoomCode);
-
-        Assert.Throws<FaultException>(joinRoom);
-    }
-
-    [Fact]
-    public void JoinRoom_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new MatchRepositoryException();
-
-        Action joinRoom = () => _roomService.JoinRoom(SessionToken, RoomCode);
-
-        Assert.Throws<FaultException>(joinRoom);
     }
 
     [Fact]
@@ -499,23 +438,13 @@ public sealed class TestRoomService
     }
 
     [Fact]
-    public void ChangeOptions_RoomRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new RoomRepositoryException();
-
-        Action changeOptions = () => _roomService.ChangeOptions(SessionToken, _options);
-
-        Assert.Throws<FaultException>(changeOptions);
-    }
-
-    [Fact]
-    public void ChangeOptions_MatchRepositoryFailure_ThrowsUntypedFault()
+    public void ChangeOptions_MatchRepositoryFailure_LeavesFailureToFaultHandler()
     {
         _privateRoomService.Failure = new MatchRepositoryException();
 
         Action changeOptions = () => _roomService.ChangeOptions(SessionToken, _options);
 
-        Assert.Throws<FaultException>(changeOptions);
+        Assert.Throws<MatchRepositoryException>(changeOptions);
     }
 
     [Fact]
@@ -562,26 +491,6 @@ public sealed class TestRoomService
         Action startMatch = () => _roomService.StartMatch(SessionToken);
 
         Assert.Equal(RoomRejectionReason.NotReadyToStart, RecordRejectionReason(startMatch));
-    }
-
-    [Fact]
-    public void StartMatch_RoomRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new RoomRepositoryException();
-
-        Action startMatch = () => _roomService.StartMatch(SessionToken);
-
-        Assert.Throws<FaultException>(startMatch);
-    }
-
-    [Fact]
-    public void StartMatch_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _privateRoomService.Failure = new MatchRepositoryException();
-
-        Action startMatch = () => _roomService.StartMatch(SessionToken);
-
-        Assert.Throws<FaultException>(startMatch);
     }
 
     [Fact]
@@ -658,28 +567,6 @@ public sealed class TestRoomService
     public void LeaveRoom_InvalidSession_ThrowsNothing()
     {
         _privateRoomService.Failure = new InvalidSessionException();
-        Action leaveRoom = () => _roomService.LeaveRoom(SessionToken);
-
-        Exception? exception = Record.Exception(leaveRoom);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void LeaveRoom_RoomRepositoryFailure_ThrowsNothing()
-    {
-        _privateRoomService.Failure = new RoomRepositoryException();
-        Action leaveRoom = () => _roomService.LeaveRoom(SessionToken);
-
-        Exception? exception = Record.Exception(leaveRoom);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void LeaveRoom_DatabaseFailure_ThrowsNothing()
-    {
-        _privateRoomService.Failure = new FakeDbException();
         Action leaveRoom = () => _roomService.LeaveRoom(SessionToken);
 
         Exception? exception = Record.Exception(leaveRoom);

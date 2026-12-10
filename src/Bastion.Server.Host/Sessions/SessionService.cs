@@ -13,8 +13,6 @@ namespace Bastion.Server.Host.Sessions;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class SessionService : ISessionService
 {
-    private const string ServerFailureReason = "The server could not open the notification channel.";
-
     private static readonly ILog _logger = LogManager.GetLogger(typeof(SessionService));
 
     private readonly ISessionVerifier _sessionVerifier;
@@ -49,7 +47,7 @@ public sealed class SessionService : ISessionService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         Action subscribe = () => SubscribeThroughApplication(token);
-        TranslateSessionFailures(nameof(Subscribe), subscribe);
+        TranslateSessionFailures(subscribe);
     }
 
     private void SubscribeThroughApplication(string token)
@@ -73,7 +71,7 @@ public sealed class SessionService : ISessionService
         }
     }
 
-    private static void TranslateSessionFailures(string operationName, Action operation)
+    private static void TranslateSessionFailures(Action operation)
     {
         try
         {
@@ -82,11 +80,6 @@ public sealed class SessionService : ISessionService
         catch (InvalidSessionException ex)
         {
             throw SessionTranslator.ToFault(ex);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
         }
     }
 }
