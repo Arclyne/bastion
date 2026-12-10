@@ -1,11 +1,13 @@
 using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
+using System.Collections.ObjectModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
+using Gum.Forms;
 using Gum.Forms.Controls;
+using Gum.Forms.DefaultVisuals.V3;
+using Gum.Wireframe;
 using log4net;
 
 namespace Bastion.Client.Screens.MainMenu.Friends;
@@ -21,8 +23,6 @@ public sealed class FriendListView : StackPanel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(FriendListView));
 
     private readonly FriendsPanelViewModel _friendsPanelViewModel;
-    private readonly StackPanel _connectedRowsStackPanel = new();
-    private readonly StackPanel _offlineRowsStackPanel = new();
 
     public FriendListView(FriendsPanelViewModel viewModel)
     {
@@ -46,9 +46,6 @@ public sealed class FriendListView : StackPanel
         AddChild(emptyLabel);
         AddChild(noMatchLabel);
         AddChild(loadFailureStackPanel);
-
-        _friendsPanelViewModel.ConnectedFriends.CollectionChanged += HandleConnectedFriendsChanged;
-        _friendsPanelViewModel.OfflineFriends.CollectionChanged += HandleOfflineFriendsChanged;
     }
 
     private StackPanel CreateFilterRow()
@@ -94,11 +91,35 @@ public sealed class FriendListView : StackPanel
             nameof(FriendsPanelViewModel.OfflineGroupTitle),
             nameof(FriendsPanelViewModel.HasOfflineFriends),
             TextStyleCatalog.SectionLabel);
+        ItemsControl connectedRowsItemsControl = CreateRows(_friendsPanelViewModel.ConnectedFriends);
+        ItemsControl offlineRowsItemsControl = CreateRows(_friendsPanelViewModel.OfflineFriends);
         groupsScrollViewer.InnerPanel.AddChild(connectedTitleLabel.Visual);
-        groupsScrollViewer.InnerPanel.AddChild(_connectedRowsStackPanel.Visual);
+        groupsScrollViewer.InnerPanel.AddChild(connectedRowsItemsControl.Visual);
         groupsScrollViewer.InnerPanel.AddChild(offlineTitleLabel.Visual);
-        groupsScrollViewer.InnerPanel.AddChild(_offlineRowsStackPanel.Visual);
+        groupsScrollViewer.InnerPanel.AddChild(offlineRowsItemsControl.Visual);
         return groupsScrollViewer;
+    }
+
+    private ItemsControl CreateRows(ObservableCollection<FriendRowViewModel> friends)
+    {
+        var rowsItemsControl = new ItemsControl
+        {
+            Width = ListWidth,
+            WidthUnits = DimensionUnitType.Absolute,
+        };
+        ShapeFactory.HideDefaultParts(rowsItemsControl);
+        var rowsVisual = (ScrollViewerVisual)rowsItemsControl.Visual;
+        rowsVisual.MakeSizedToChildren();
+        rowsItemsControl.VisualTemplate = new VisualTemplate(CreateRowVisual);
+        rowsItemsControl.Items = friends;
+        return rowsItemsControl;
+    }
+
+    private GraphicalUiElement CreateRowVisual(object? item)
+    {
+        FriendRowViewModel friend = ViewFactory.RequireRow<FriendRowViewModel>(item);
+        var friendRowView = new FriendRowView(friend, _friendsPanelViewModel.Actions);
+        return friendRowView.Visual;
     }
 
     private static Label CreateNoMatchLabel()
@@ -129,25 +150,5 @@ public sealed class FriendListView : StackPanel
         {
             _logger.Warn("The friend list could not be reloaded because the connection is closed.", ex);
         }
-    }
-
-    private void HandleConnectedFriendsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        RebuildRows(_connectedRowsStackPanel, _friendsPanelViewModel.ConnectedFriends);
-    }
-
-    private void RebuildRows(StackPanel rowsStackPanel, IEnumerable<FriendRowViewModel> friends)
-    {
-        ViewFactory.ClearRows(rowsStackPanel.Visual);
-        foreach (FriendRowViewModel friend in friends)
-        {
-            var friendRowView = new FriendRowView(friend, _friendsPanelViewModel.Actions);
-            rowsStackPanel.AddChild(friendRowView);
-        }
-    }
-
-    private void HandleOfflineFriendsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        RebuildRows(_offlineRowsStackPanel, _friendsPanelViewModel.OfflineFriends);
     }
 }

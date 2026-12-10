@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.Reports;
@@ -56,7 +55,6 @@ public sealed class PlayerCardView : DialogCard
 
     private readonly PlayerCardViewModel _viewModel;
     private readonly ReportDialogViewModel _reportDialog;
-    private readonly AvatarView _avatarView;
 
     public PlayerCardView(
         PlayerCardViewModel viewModel,
@@ -69,7 +67,6 @@ public sealed class PlayerCardView : DialogCard
 
         _viewModel = viewModel;
         _reportDialog = reportDialog;
-        _avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
         BindingContext = viewModel;
         Width = CardWidth;
         Anchor(Gum.Wireframe.Anchor.Center);
@@ -100,9 +97,9 @@ public sealed class PlayerCardView : DialogCard
 
     private Panel CreateHeader()
     {
-        _avatarView.IconId = _viewModel.IconId;
-        _avatarView.Photo = _viewModel.PhotoBytes;
-        _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+        var avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
+        avatarView.SetBinding(nameof(AvatarView.IconId), nameof(PlayerCardViewModel.IconId));
+        avatarView.SetBinding(nameof(AvatarView.Photo), nameof(PlayerCardViewModel.PhotoBytes));
         Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
             nameof(PlayerCardViewModel.Nickname),
             TextStyleCatalog.RoomTitle);
@@ -112,7 +109,7 @@ public sealed class PlayerCardView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = HeaderSpacing,
         };
-        identityStackPanel.AddChild(_avatarView);
+        identityStackPanel.AddChild(avatarView);
         identityStackPanel.AddChild(nicknameLabel);
         Button closeButton = ViewFactory.CreateButton(
             nameof(Strings.PlayerCardCloseButton),
@@ -132,18 +129,6 @@ public sealed class PlayerCardView : DialogCard
         return headerPanel;
     }
 
-    private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(PlayerCardViewModel.IconId))
-        {
-            _avatarView.IconId = _viewModel.IconId;
-        }
-
-        if (e.PropertyName == nameof(PlayerCardViewModel.PhotoBytes))
-        {
-            _avatarView.Photo = _viewModel.PhotoBytes;
-        }
-    }
 
     private void HandleCloseClick(object? sender, EventArgs e)
     {

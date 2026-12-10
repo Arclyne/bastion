@@ -39,7 +39,8 @@ public sealed class RoomCodeBoxes : StackPanel
 
         for (int boxIndex = 0; boxIndex < _letterLabels.Count; boxIndex++)
         {
-            _letterLabels[boxIndex].Text = boxIndex < code.Length ? code[boxIndex].ToString() : string.Empty;
+            string letter = boxIndex < code.Length ? code[boxIndex].ToString() : string.Empty;
+            _letterLabels[boxIndex].SetTextNoTranslate(letter);
         }
     }
 

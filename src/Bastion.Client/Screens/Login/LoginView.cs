@@ -28,15 +28,12 @@ public sealed class LoginView : ScreenView
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginView));
 
     private readonly LoginViewModel _viewModel;
-    private readonly ILanguageService _languages;
 
-    public LoginView(LoginViewModel viewModel, ILanguageService languages)
+    public LoginView(LoginViewModel viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
-        ArgumentNullException.ThrowIfNull(languages);
 
         _viewModel = viewModel;
-        _languages = languages;
         BindingContext = viewModel;
         StackPanel columnStackPanel = CreateColumn();
         LanguagePicker languagePicker = CreateLanguagePicker();
@@ -110,9 +107,9 @@ public sealed class LoginView : ScreenView
         return brandPanel;
     }
 
-    private LanguagePicker CreateLanguagePicker()
+    private static LanguagePicker CreateLanguagePicker()
     {
-        var languagePicker = new LanguagePicker(_languages, LanguagePickerWidth, LanguagePickerHeight);
+        var languagePicker = new LanguagePicker(LanguagePickerWidth, LanguagePickerHeight);
         languagePicker.SetBinding(nameof(LanguagePicker.Items), nameof(LoginViewModel.Languages));
         languagePicker.SetBinding(nameof(LanguagePicker.SelectedObject), nameof(LoginViewModel.SelectedLanguage));
         BindEnabledToIdle(languagePicker);

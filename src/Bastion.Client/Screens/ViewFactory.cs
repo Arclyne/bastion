@@ -120,8 +120,7 @@ public static class ViewFactory
         ArgumentNullException.ThrowIfNull(style);
 
         Label label = CreateLabel(string.Empty, style);
-        DisableTranslation(label);
-        label.Text = text;
+        label.SetTextNoTranslate(text);
         return label;
     }
 
@@ -162,8 +161,7 @@ public static class ViewFactory
         ArgumentNullException.ThrowIfNull(text);
 
         Button button = CreateButton(string.Empty, width, height);
-        DisableTranslation(button);
-        button.Text = text;
+        button.SetTextNoTranslate(text);
         return button;
     }
 
