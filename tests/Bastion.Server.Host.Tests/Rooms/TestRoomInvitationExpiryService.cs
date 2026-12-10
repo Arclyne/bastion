@@ -1,7 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Server.Application.Rooms;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Rooms;
@@ -9,12 +11,11 @@ namespace Bastion.Server.Host.Tests.Rooms;
 public sealed class TestRoomInvitationExpiryService : IDisposable
 {
     private const int ReviewSeconds = 1;
-    private const int NoCalls = 0;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromSeconds(ReviewSeconds);
 
-    private readonly FakeRoomKeeper _roomKeeper = new();
+    private readonly IRoomKeeper _roomKeeper = Substitute.For<IRoomKeeper>();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly RoomInvitationExpiryService _expiryService;
 
@@ -36,7 +37,7 @@ public sealed class TestRoomInvitationExpiryService : IDisposable
         timer.Fire();
         await HostedServiceStopper.StopAsync(_expiryService);
 
-        Assert.Equal(_now, _roomKeeper.ReceivedExpiryNow);
+        _roomKeeper.Received(1).ExpireInvitations(_now);
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class TestRoomInvitationExpiryService : IDisposable
 
         await HostedServiceStopper.StopAsync(_expiryService);
 
-        Assert.Equal(NoCalls, _roomKeeper.ExpiryCallCount);
+        _roomKeeper.DidNotReceiveWithAnyArgs().ExpireInvitations(default);
     }
 
     [Fact]

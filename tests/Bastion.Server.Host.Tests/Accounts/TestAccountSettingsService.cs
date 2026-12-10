@@ -7,6 +7,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -30,8 +32,8 @@ public sealed class TestAccountSettingsService
         NewPassword = NewPassword,
     };
 
-    private readonly FakePasswordChangeService _passwordChangeService = new();
-    private readonly FakeLogoutService _logoutService = new();
+    private readonly IPasswordChangeService _passwordChangeService = Substitute.For<IPasswordChangeService>();
+    private readonly ILogoutService _logoutService = Substitute.For<ILogoutService>();
     private readonly AccountSettingsService _accountSettingsService;
 
     public TestAccountSettingsService()
@@ -55,7 +57,7 @@ public sealed class TestAccountSettingsService
 
         _accountSettingsService.ChangePassword(SessionToken, _form);
 
-        Assert.Equal((_sessionAttempt, expectedChange), SummarizePasswordChange());
+        _passwordChangeService.Received(1).ChangePassword(_sessionAttempt, expectedChange);
     }
 
     [Fact]
@@ -66,7 +68,7 @@ public sealed class TestAccountSettingsService
 
         _accountSettingsService.ChangePassword(SessionToken, form);
 
-        Assert.Equal(expectedChange, _passwordChangeService.ReceivedChange);
+        _passwordChangeService.Received(1).ChangePassword(Arg.Any<SessionAttempt>(), expectedChange);
     }
 
     [Fact]
@@ -88,7 +90,7 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void ChangePassword_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _passwordChangeService.Failure = new InvalidSessionException();
+        _passwordChangeService.ChangePassword(default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -101,7 +103,8 @@ public sealed class TestAccountSettingsService
         PasswordChangeRejection rejection,
         PasswordChangeRejectionReason expectedReason)
     {
-        _passwordChangeService.Failure = new PasswordChangeRejectedException(rejection);
+        _passwordChangeService.ChangePassword(default!, default!)
+            .ThrowsForAnyArgs(new PasswordChangeRejectedException(rejection));
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -111,7 +114,8 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void ChangePassword_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _passwordChangeService.Failure = new PasswordChangeRejectedException(UnknownRejection);
+        _passwordChangeService.ChangePassword(default!, default!)
+            .ThrowsForAnyArgs(new PasswordChangeRejectedException(UnknownRejection));
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -121,7 +125,8 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void ChangePassword_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _passwordChangeService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _passwordChangeService.ChangePassword(default!, default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -131,7 +136,7 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void ChangePassword_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _passwordChangeService.Failure = new FakeDbException();
+        _passwordChangeService.ChangePassword(default!, default!).ThrowsForAnyArgs(new FakeDbException());
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -141,7 +146,7 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void ChangePassword_ClosedSessions_ReturnsSameCount()
     {
-        _passwordChangeService.ClosedSessionCountAnswer = TwoClosedSessions;
+        _passwordChangeService.ChangePassword(default!, default!).ReturnsForAnyArgs(TwoClosedSessions);
 
         int closedSessionCount = _accountSettingsService.ChangePassword(SessionToken, _form);
 
@@ -153,7 +158,7 @@ public sealed class TestAccountSettingsService
     {
         _accountSettingsService.LogOut(SessionToken);
 
-        Assert.Equal(_sessionAttempt, _logoutService.ReceivedAttempt);
+        _logoutService.Received(1).LogOut(_sessionAttempt);
     }
 
     [Fact]
@@ -167,7 +172,7 @@ public sealed class TestAccountSettingsService
     [Fact]
     public void LogOut_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _logoutService.Failure = new InvalidSessionException();
+        _logoutService.WhenForAnyArgs(service => service.LogOut(default!)).Throw(new InvalidSessionException());
 
         Action logOut = () => _accountSettingsService.LogOut(SessionToken);
 
@@ -179,10 +184,5 @@ public sealed class TestAccountSettingsService
         Exception? exception = Record.Exception(changePassword);
         var rejection = exception as FaultException<PasswordChangeRejectedFault>;
         return rejection?.Detail.Reason;
-    }
-
-    private (SessionAttempt, PasswordChange) SummarizePasswordChange()
-    {
-        return (_passwordChangeService.ReceivedAttempt, _passwordChangeService.ReceivedChange);
     }
 }

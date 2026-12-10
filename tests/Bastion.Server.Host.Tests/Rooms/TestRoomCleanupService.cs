@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Rooms;
@@ -10,12 +12,11 @@ namespace Bastion.Server.Host.Tests.Rooms;
 public sealed class TestRoomCleanupService
 {
     private const int DisconnectedAccountId = 7;
-    private const int NoCalls = 0;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeNotificationChannelRegistry _channelRegistry = new();
-    private readonly FakeRoomKeeper _roomKeeper = new();
+    private readonly IRoomKeeper _roomKeeper = Substitute.For<IRoomKeeper>();
     private readonly RoomCleanupService _cleanupService;
 
     public TestRoomCleanupService()
@@ -29,13 +30,13 @@ public sealed class TestRoomCleanupService
     {
         await _cleanupService.StartAsync(TestContext.Current.CancellationToken);
 
-        Assert.Equal(_now, _roomKeeper.ReceivedCloseNow);
+        _roomKeeper.Received(1).CloseRoomsLeftOpen(_now);
     }
 
     [Fact]
     public async Task StartAsync_RoomsCannotBeClosed_DoesNotThrow()
     {
-        _roomKeeper.CloseFailure = new RoomRepositoryException();
+        _roomKeeper.CloseRoomsLeftOpen(default).ThrowsForAnyArgs(new RoomRepositoryException());
 
         Exception? exception = await Record.ExceptionAsync(StartAsync);
 
@@ -45,12 +46,12 @@ public sealed class TestRoomCleanupService
     [Fact]
     public async Task StartAsync_RoomsCannotBeClosed_StillWatchesDisconnections()
     {
-        _roomKeeper.CloseFailure = new RoomRepositoryException();
+        _roomKeeper.CloseRoomsLeftOpen(default).ThrowsForAnyArgs(new RoomRepositoryException());
         await StartAsync();
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(DisconnectedAccountId, _roomKeeper.ReceivedLeavingAccountId);
+        _roomKeeper.Received(1).Leave(DisconnectedAccountId, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class TestRoomCleanupService
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(DisconnectedAccountId, _roomKeeper.ReceivedEndedInviteeAccountId);
+        _roomKeeper.Received(1).EndInvitationsTo(DisconnectedAccountId);
     }
 
     [Fact]
@@ -70,13 +71,13 @@ public sealed class TestRoomCleanupService
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal((DisconnectedAccountId, _now), (_roomKeeper.ReceivedLeavingAccountId, _roomKeeper.ReceivedNow));
+        _roomKeeper.Received(1).Leave(DisconnectedAccountId, _now);
     }
 
     [Fact]
     public async Task PlayerDisconnected_RoomCannotBeClosed_DoesNotThrow()
     {
-        _roomKeeper.Failure = new RoomRepositoryException();
+        _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new RoomRepositoryException());
         await StartAsync();
         Action raiseDisconnection = () => _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
@@ -93,7 +94,7 @@ public sealed class TestRoomCleanupService
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(NoCalls, _roomKeeper.LeaveCallCount);
+        _roomKeeper.DidNotReceiveWithAnyArgs().Leave(default, default);
     }
 
     private Task StartAsync()

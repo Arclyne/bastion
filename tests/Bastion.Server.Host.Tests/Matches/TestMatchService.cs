@@ -6,6 +6,7 @@ using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Abandonment;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
 using Bastion.Server.Application.Matches.Moves;
@@ -13,6 +14,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using DepartureSummary = (int MatchId, Bastion.Contracts.Matches.MatchEndReason EndReason, byte DepartingTurnOrder, int ActivePlayerCount, bool IsRanked, byte NextTurnOrder, short NextMoveNumber, int MoveCount, int PlayedSeconds, System.DateTime OccurredAt);
 using DomainAbandonmentPreview = Bastion.Domain.Matches.AbandonmentPreview;
@@ -32,6 +35,7 @@ using DomainWallPlacement = Bastion.Domain.Matches.WallPlacement;
 using DomainWallRejectionReason = Bastion.Domain.Matches.WallRejectionReason;
 using EndingSummary = (int MatchId, Bastion.Contracts.Matches.MatchEndReason EndReason, byte DecidingTurnOrder, bool IsRanked, int MoveCount, int PlayedSeconds, System.DateTime OccurredAt);
 using FormatSummary = (int MatchId, byte BoardSize, byte WallsPerPlayer, byte ClockMinutes);
+using IMatchConnectionService = Bastion.Server.Application.Matches.Connection.IMatchConnectionService;
 using MoveSummary = (short MoveNumber, byte TurnOrder, bool IsWall, string? Groove, Bastion.Contracts.Matches.WallOrientation Orientation);
 using PlayerSummary = (byte TurnOrder, string? Nickname, short? EloRating, string? Square, byte RemainingWalls, int? RemainingClockMilliseconds, bool HasEnded, bool IsConnected, int DisconnectedMilliseconds);
 using PreviewSummary = (bool IsRanked, short? InitialElo, short? FinalElo, byte? Placement, int ActivePlayerCount);
@@ -132,15 +136,28 @@ public sealed class TestMatchService
         Orientation = WallOrientation.Vertical,
     };
 
-    private readonly FakeMatchAbandonmentService _matchAbandonmentService = new();
-    private readonly FakeMatchMoveService _matchMoveService = new();
-    private readonly FakeMatchConnectionService _matchConnectionService = new();
-    private readonly FakeMatchDrawService _matchDrawService = new();
+    private readonly IMatchAbandonmentService _matchAbandonmentService = Substitute.For<IMatchAbandonmentService>();
+    private readonly IMatchMoveService _matchMoveService = Substitute.For<IMatchMoveService>();
+    private readonly IMatchConnectionService _matchConnectionService = Substitute.For<IMatchConnectionService>();
+    private readonly IMatchDrawService _matchDrawService = Substitute.For<IMatchDrawService>();
     private readonly FakeMatchGate _matchGate = new();
     private readonly MatchService _matchService;
 
     public TestMatchService()
     {
+        var noPreview = new DomainAbandonmentPreview
+        {
+            IsRanked = false,
+            InitialElo = null,
+            FinalElo = null,
+            Placement = null,
+            ActivePlayerCount = ThreeActivePlayers,
+        };
+        _matchAbandonmentService.PreviewAbandonment(default!, default, default).ReturnsForAnyArgs(noPreview);
+        _matchConnectionService.FindOngoingMatch(default!, default)
+            .ReturnsForAnyArgs(Lookup.Missing<DomainMatchSnapshot>(nameof(DomainMatchSnapshot)));
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
         var clock = new FixedTimeProvider(_now);
         _matchService = new MatchService(
             _matchAbandonmentService,
@@ -199,7 +216,7 @@ public sealed class TestMatchService
     {
         _matchService.AbandonMatch(SessionToken, MatchId);
 
-        Assert.Equal((SessionToken, MatchId, _now, OneCall), SummarizeAbandonmentRequest(_matchAbandonmentService.AbandonCallCount));
+        _matchAbandonmentService.Received(1).AbandonMatch(SessionToken, MatchId, _now);
     }
 
     [Fact]
@@ -221,7 +238,9 @@ public sealed class TestMatchService
     [Fact]
     public void AbandonMatch_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchAbandonmentService.Failure = new InvalidSessionException();
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonMatch(default!, default, default))
+            .Throw(new InvalidSessionException());
 
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
@@ -231,7 +250,9 @@ public sealed class TestMatchService
     [Fact]
     public void AbandonMatch_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchAbandonmentService.Failure = new MatchNotJoinedException();
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonMatch(default!, default, default))
+            .Throw(new MatchNotJoinedException());
 
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
@@ -241,7 +262,9 @@ public sealed class TestMatchService
     [Fact]
     public void AbandonMatch_ClosurePending_ThrowsUntypedFault()
     {
-        _matchAbandonmentService.Failure = new MatchClosurePendingException(IncidentId);
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonMatch(default!, default, default))
+            .Throw(new MatchClosurePendingException(IncidentId));
 
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
@@ -251,7 +274,9 @@ public sealed class TestMatchService
     [Fact]
     public void AbandonMatch_ClosurePending_ShowsIncidentId()
     {
-        _matchAbandonmentService.Failure = new MatchClosurePendingException(IncidentId);
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonMatch(default!, default, default))
+            .Throw(new MatchClosurePendingException(IncidentId));
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
         Exception? exception = Record.Exception(abandonMatch);
@@ -262,7 +287,9 @@ public sealed class TestMatchService
     [Fact]
     public void AbandonMatch_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _matchAbandonmentService.Failure = new FakeDbException();
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonMatch(default!, default, default))
+            .Throw(new FakeDbException());
 
         Action abandonMatch = () => _matchService.AbandonMatch(SessionToken, MatchId);
 
@@ -274,7 +301,7 @@ public sealed class TestMatchService
     {
         _matchService.PreviewAbandonment(SessionToken, MatchId);
 
-        Assert.Equal((SessionToken, MatchId, _now, OneCall), SummarizeAbandonmentRequest(_matchAbandonmentService.PreviewCallCount));
+        _matchAbandonmentService.Received(1).PreviewAbandonment(SessionToken, MatchId, _now);
     }
 
     [Fact]
@@ -296,7 +323,8 @@ public sealed class TestMatchService
     [Fact]
     public void PreviewAbandonment_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchAbandonmentService.Failure = new InvalidSessionException();
+        _matchAbandonmentService.PreviewAbandonment(default!, default, default)
+            .ThrowsForAnyArgs(new InvalidSessionException());
 
         Action previewAbandonment = () => _matchService.PreviewAbandonment(SessionToken, MatchId);
 
@@ -306,7 +334,8 @@ public sealed class TestMatchService
     [Fact]
     public void PreviewAbandonment_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchAbandonmentService.Failure = new MatchNotJoinedException();
+        _matchAbandonmentService.PreviewAbandonment(default!, default, default)
+            .ThrowsForAnyArgs(new MatchNotJoinedException());
 
         Action previewAbandonment = () => _matchService.PreviewAbandonment(SessionToken, MatchId);
 
@@ -316,7 +345,7 @@ public sealed class TestMatchService
     [Fact]
     public void PreviewAbandonment_RankedPreview_ReturnsSameEloPlacementAndPlayers()
     {
-        _matchAbandonmentService.PreviewAnswer = new DomainAbandonmentPreview
+        var rankedPreview = new DomainAbandonmentPreview
         {
             IsRanked = true,
             InitialElo = FirstElo,
@@ -324,6 +353,7 @@ public sealed class TestMatchService
             Placement = SecondPlacement,
             ActivePlayerCount = ThreeActivePlayers,
         };
+        _matchAbandonmentService.PreviewAbandonment(default!, default, default).ReturnsForAnyArgs(rankedPreview);
         var expectedPreview = new PreviewSummary(true, FirstElo, FinalFirstElo, SecondPlacement, ThreeActivePlayers);
 
         AbandonmentPreview preview = _matchService.PreviewAbandonment(SessionToken, MatchId);
@@ -338,7 +368,7 @@ public sealed class TestMatchService
 
         _matchService.MovePawn(SessionToken, _pawnMove);
 
-        Assert.Equal((SessionToken, expectedMove, _now, OneCall), SummarizePawnRequest());
+        _matchMoveService.Received(1).MovePawn(SessionToken, expectedMove, _now);
     }
 
     [Fact]
@@ -348,7 +378,10 @@ public sealed class TestMatchService
 
         _matchService.MovePawn(SessionToken, pawnMove);
 
-        Assert.Equal(string.Empty, _matchMoveService.ReceivedPawnMove.DestinationSquare);
+        _matchMoveService.Received(1).MovePawn(
+            SessionToken,
+            Arg.Is<ChosenPawnMove>(move => move.DestinationSquare == string.Empty),
+            _now);
     }
 
     [Fact]
@@ -378,7 +411,9 @@ public sealed class TestMatchService
     [Fact]
     public void MovePawn_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchMoveService.Failure = new InvalidSessionException();
+        _matchMoveService
+            .WhenForAnyArgs(service => service.MovePawn(default!, default!, default))
+            .Throw(new InvalidSessionException());
 
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
@@ -388,7 +423,9 @@ public sealed class TestMatchService
     [Fact]
     public void MovePawn_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchMoveService.Failure = new MatchNotJoinedException();
+        _matchMoveService
+            .WhenForAnyArgs(service => service.MovePawn(default!, default!, default))
+            .Throw(new MatchNotJoinedException());
 
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
@@ -398,7 +435,9 @@ public sealed class TestMatchService
     [Fact]
     public void MovePawn_NotYourTurn_ThrowsSameTurnAndMoveNumber()
     {
-        _matchMoveService.Failure = new NotYourTurnException(SecondTurnOrder, NextMoveNumber);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.MovePawn(default!, default!, default))
+            .Throw(new NotYourTurnException(SecondTurnOrder, NextMoveNumber));
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
         Exception? exception = Record.Exception(movePawn);
@@ -410,7 +449,9 @@ public sealed class TestMatchService
     [Fact]
     public void MovePawn_IllegalMove_ThrowsIllegalMoveFault()
     {
-        _matchMoveService.Failure = new IllegalMoveException();
+        _matchMoveService
+            .WhenForAnyArgs(service => service.MovePawn(default!, default!, default))
+            .Throw(new IllegalMoveException());
 
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
@@ -420,7 +461,9 @@ public sealed class TestMatchService
     [Fact]
     public void MovePawn_ClosurePending_ThrowsUntypedFault()
     {
-        _matchMoveService.Failure = new MatchClosurePendingException(IncidentId);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.MovePawn(default!, default!, default))
+            .Throw(new MatchClosurePendingException(IncidentId));
 
         Action movePawn = () => _matchService.MovePawn(SessionToken, _pawnMove);
 
@@ -437,7 +480,10 @@ public sealed class TestMatchService
 
         _matchService.PlaceWall(SessionToken, wall);
 
-        Assert.Equal(expectedOrientation, _matchMoveService.ReceivedWall.Orientation);
+        _matchMoveService.Received(1).PlaceWall(
+            Arg.Any<string>(),
+            Arg.Is<ChosenWall>(wall => wall.Orientation == expectedOrientation),
+            Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -453,7 +499,7 @@ public sealed class TestMatchService
 
         _matchService.PlaceWall(SessionToken, _wall);
 
-        Assert.Equal((SessionToken, expectedWall, _now, OneCall), SummarizeWallRequest());
+        _matchMoveService.Received(1).PlaceWall(SessionToken, expectedWall, _now);
     }
 
     [Fact]
@@ -463,7 +509,10 @@ public sealed class TestMatchService
 
         _matchService.PlaceWall(SessionToken, wall);
 
-        Assert.Equal(string.Empty, _matchMoveService.ReceivedWall.Groove);
+        _matchMoveService.Received(1).PlaceWall(
+            SessionToken,
+            Arg.Is<ChosenWall>(wall => wall.Groove == string.Empty),
+            _now);
     }
 
     [Fact]
@@ -503,7 +552,9 @@ public sealed class TestMatchService
     [Fact]
     public void PlaceWall_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchMoveService.Failure = new InvalidSessionException();
+        _matchMoveService
+            .WhenForAnyArgs(service => service.PlaceWall(default!, default!, default))
+            .Throw(new InvalidSessionException());
 
         Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
 
@@ -513,7 +564,9 @@ public sealed class TestMatchService
     [Fact]
     public void PlaceWall_NotYourTurn_ThrowsNotYourTurnFault()
     {
-        _matchMoveService.Failure = new NotYourTurnException(SecondTurnOrder, NextMoveNumber);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.PlaceWall(default!, default!, default))
+            .Throw(new NotYourTurnException(SecondTurnOrder, NextMoveNumber));
 
         Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
 
@@ -526,7 +579,9 @@ public sealed class TestMatchService
         DomainWallRejectionReason reason,
         WallRejectionReason expectedReason)
     {
-        _matchMoveService.Failure = new IllegalWallException(reason, blockedTurnOrder: null);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.PlaceWall(default!, default!, default))
+            .Throw(new IllegalWallException(reason, blockedTurnOrder: null));
 
         Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
 
@@ -536,7 +591,9 @@ public sealed class TestMatchService
     [Fact]
     public void PlaceWall_WallWouldBlockPlayer_ThrowsBlockedTurnOrder()
     {
-        _matchMoveService.Failure = new IllegalWallException(DomainWallRejectionReason.WouldBlockPlayer, SecondTurnOrder);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.PlaceWall(default!, default!, default))
+            .Throw(new IllegalWallException(DomainWallRejectionReason.WouldBlockPlayer, SecondTurnOrder));
         Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
 
         Exception? exception = Record.Exception(placeWall);
@@ -548,7 +605,9 @@ public sealed class TestMatchService
     [Fact]
     public void PlaceWall_UnknownWallRejection_ThrowsArgumentOutOfRangeException()
     {
-        _matchMoveService.Failure = new IllegalWallException(UnknownWallRejection, blockedTurnOrder: null);
+        _matchMoveService
+            .WhenForAnyArgs(service => service.PlaceWall(default!, default!, default))
+            .Throw(new IllegalWallException(UnknownWallRejection, blockedTurnOrder: null));
 
         Action placeWall = () => _matchService.PlaceWall(SessionToken, _wall);
 
@@ -560,7 +619,7 @@ public sealed class TestMatchService
     {
         _matchService.FindOngoingMatch(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeFindRequest());
+        _matchConnectionService.Received(1).FindOngoingMatch(SessionToken, _now);
     }
 
     [Fact]
@@ -582,7 +641,7 @@ public sealed class TestMatchService
     [Fact]
     public void FindOngoingMatch_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchConnectionService.Failure = new InvalidSessionException();
+        _matchConnectionService.FindOngoingMatch(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action findOngoingMatch = () => _matchService.FindOngoingMatch(SessionToken);
 
@@ -600,7 +659,8 @@ public sealed class TestMatchService
     [Fact]
     public void FindOngoingMatch_OngoingMatch_ReturnsFoundWithSameMatchId()
     {
-        _matchConnectionService.OngoingAnswer = Lookup.Found(CreateSnapshot(StartClassicMatch()));
+        _matchConnectionService.FindOngoingMatch(default!, default)
+            .ReturnsForAnyArgs(Lookup.Found(CreateSnapshot(StartClassicMatch())));
 
         OngoingMatch ongoingMatch = _matchService.FindOngoingMatch(SessionToken);
 
@@ -612,7 +672,7 @@ public sealed class TestMatchService
     {
         _matchService.RejoinMatch(SessionToken, MatchId);
 
-        Assert.Equal((SessionToken, MatchId, _now, OneCall), SummarizeRejoinRequest());
+        _matchConnectionService.Received(1).RejoinMatch(SessionToken, MatchId, _now);
     }
 
     [Fact]
@@ -634,7 +694,7 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchConnectionService.Failure = new InvalidSessionException();
+        _matchConnectionService.RejoinMatch(default!, default, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -644,7 +704,7 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchConnectionService.Failure = new MatchNotJoinedException();
+        _matchConnectionService.RejoinMatch(default!, default, default).ThrowsForAnyArgs(new MatchNotJoinedException());
 
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -654,7 +714,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_ClosurePending_ThrowsUntypedFault()
     {
-        _matchConnectionService.Failure = new MatchClosurePendingException(IncidentId);
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ThrowsForAnyArgs(new MatchClosurePendingException(IncidentId));
 
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -664,7 +725,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_PlayedMatch_ReturnsSameMatchBoardAndFormat()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(PlayOpening());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(PlayOpening()));
         var expectedFormat = new FormatSummary(MatchId, FakeGameModes.ClassicBoardSize, ClassicWalls, ClockMinutes);
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
@@ -675,7 +737,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_PlayedMatch_ReturnsPlayersInTurnOrder()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(PlayOpening());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(PlayOpening()));
         PlayerSummary[] expectedPlayers =
         [
             (FirstTurnOrder, FirstNickname, FirstElo, FirstSquareAfterOpening, WallsAfterOneWall, FirstClockAfterOpening, false, true, NoTime),
@@ -690,7 +753,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_PlayedMatch_ReturnsMovesInOrder()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(PlayOpening());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(PlayOpening()));
         MoveSummary[] expectedMoves =
         [
             (FirstMoveNumber, FirstTurnOrder, false, null, WallOrientation.Horizontal),
@@ -706,7 +770,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_PlayedMatch_ReturnsTurnAndElapsedTime()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(PlayOpening());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(PlayOpening()));
         var expectedTurn = new TurnSummary(SecondTurnOrder, MoveNumberAfterOpening, TurnElapsedAfterOpening);
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
@@ -717,7 +782,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_PendingDrawOffer_ReturnsOffererAndOwnMovesLeft()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(PlayOpening());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(PlayOpening()));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -727,7 +793,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_NoDrawOffer_ReturnsNoOffererAndNoMovesLeft()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -742,7 +809,7 @@ public sealed class TestMatchService
     {
         DomainMatch match = StartClassicMatch();
         PlaceFirstWall(match, orientation);
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -753,7 +820,8 @@ public sealed class TestMatchService
     public void RejoinMatch_SnapshotBeforeTurnStart_ReturnsNoElapsedTime()
     {
         DateTime earlyTakenAt = _startedAt.AddSeconds(-EarlySnapshotSeconds);
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { TakenAt = earlyTakenAt };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { TakenAt = earlyTakenAt });
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -765,7 +833,7 @@ public sealed class TestMatchService
     {
         DomainMatch match = StartClassicMatch();
         match.Abandon(FirstAccountId, _startedAt.AddSeconds(AbandonmentSecond));
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -777,7 +845,7 @@ public sealed class TestMatchService
     {
         DomainMatch match = StartClassicMatch();
         match.Disconnect(SecondAccountId, _startedAt.AddSeconds(LateDisconnectionSecond));
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -790,7 +858,7 @@ public sealed class TestMatchService
         DomainMatch match = StartClassicMatch();
         match.Disconnect(SecondAccountId, _startedAt.AddSeconds(DisconnectionSecond));
         match.Reconnect(SecondAccountId);
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -802,7 +870,7 @@ public sealed class TestMatchService
     {
         DomainMatch match = StartClassicMatch();
         PlaceFirstWall(match, DomainWallOrientation.Vertical);
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -815,7 +883,7 @@ public sealed class TestMatchService
         DomainMatch match = StartClassicMatch();
         match.OfferDraw(FirstAccountId, _startedAt.AddSeconds(FirstMoveSecond));
         match.Abandon(FirstAccountId, _startedAt.AddSeconds(AbandonmentSecond));
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(match);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -826,7 +894,8 @@ public sealed class TestMatchService
     public void RejoinMatch_UnknownNickname_ReturnsEmptyNickname()
     {
         var nicknames = new Dictionary<int, string> { [FirstAccountId] = FirstNickname };
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { NicknamesByAccountId = nicknames };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { NicknamesByAccountId = nicknames });
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -836,7 +905,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_OngoingMatch_ReturnsNoEndingOrDeparture()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch());
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -846,7 +916,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_EndedMatch_ReturnsSameEnding()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(DomainEndReason.Goal) };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(DomainEndReason.Goal) });
         var expectedEnding = new EndingSummary(MatchId, MatchEndReason.Goal, FirstTurnOrder, true, EndedMoveCount, EndedPlayedSeconds, _takenAt);
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
@@ -857,7 +928,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_EndedMatch_ReturnsSameStandingsInOrder()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(DomainEndReason.Goal) };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(DomainEndReason.Goal) });
         StandingSummary[] expectedStandings =
         [
             (FirstTurnOrder, ParticipationResult.Won, FirstPlacement, null, FirstElo, FinalFirstElo, ThreeWallsLeft),
@@ -874,7 +946,8 @@ public sealed class TestMatchService
     {
         PlayerStanding standing = CreateStanding(FirstTurnOrder, null) with { EndReason = null };
         MatchEndNotice ending = CreateEnding(DomainEndReason.Goal) with { Standings = [standing] };
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = ending };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = ending });
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -886,7 +959,8 @@ public sealed class TestMatchService
     [MemberData(nameof(EndReasons))]
     public void RejoinMatch_EndReason_ReturnsSameEndReason(DomainEndReason endReason, MatchEndReason expectedReason)
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(endReason) };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(endReason) });
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -898,7 +972,8 @@ public sealed class TestMatchService
     public void RejoinMatch_Result_ReturnsSameResult(DomainResult result, ParticipationResult expectedResult)
     {
         MatchEndNotice ending = CreateEnding(DomainEndReason.Goal) with { Standings = [CreateStanding(FirstTurnOrder, result)] };
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = ending };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = ending });
 
         MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -908,7 +983,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_UnknownEndReason_ThrowsArgumentOutOfRangeException()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(UnknownEndReason) };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = CreateEnding(UnknownEndReason) });
 
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -919,7 +995,8 @@ public sealed class TestMatchService
     public void RejoinMatch_UnknownResult_ThrowsArgumentOutOfRangeException()
     {
         MatchEndNotice ending = CreateEnding(DomainEndReason.Goal) with { Standings = [CreateStanding(FirstTurnOrder, UnknownResult)] };
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { Ending = ending };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { Ending = ending });
 
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
@@ -929,7 +1006,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_DepartedPlayer_ReturnsSameOwnDeparture()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { OwnDeparture = CreateDeparture() };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { OwnDeparture = CreateDeparture() });
         DepartureSummary expectedDeparture = (
             MatchId,
             MatchEndReason.Abandonment,
@@ -950,7 +1028,8 @@ public sealed class TestMatchService
     [Fact]
     public void RejoinMatch_DepartedPlayer_ReturnsSameDepartureStandings()
     {
-        _matchConnectionService.RejoinAnswer = CreateSnapshot(StartClassicMatch()) with { OwnDeparture = CreateDeparture() };
+        _matchConnectionService.RejoinMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()) with { OwnDeparture = CreateDeparture() });
         StandingSummary[] expectedStandings =
         [
             (ThirdTurnOrder, ParticipationResult.Lost, null, MatchEndReason.Abandonment, FirstElo, FinalFirstElo, ThreeWallsLeft),
@@ -966,7 +1045,7 @@ public sealed class TestMatchService
     {
         _matchService.OfferDraw(SessionToken, MatchId);
 
-        Assert.Equal((SessionToken, MatchId, _now, OneCall), SummarizeOfferRequest());
+        _matchDrawService.Received(1).OfferDraw(SessionToken, MatchId, _now);
     }
 
     [Fact]
@@ -988,7 +1067,9 @@ public sealed class TestMatchService
     [Fact]
     public void OfferDraw_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchDrawService.Failure = new InvalidSessionException();
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new InvalidSessionException());
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -998,7 +1079,9 @@ public sealed class TestMatchService
     [Fact]
     public void OfferDraw_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchDrawService.Failure = new MatchNotJoinedException();
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new MatchNotJoinedException());
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -1011,7 +1094,9 @@ public sealed class TestMatchService
         DomainDrawRejectionReason reason,
         DrawOfferRejectionReason expectedReason)
     {
-        _matchDrawService.Failure = new DrawOfferRejectedException(new DomainDrawRejection(reason, NoMovesLeft));
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new DrawOfferRejectedException(new DomainDrawRejection(reason, NoMovesLeft)));
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -1022,7 +1107,9 @@ public sealed class TestMatchService
     public void OfferDraw_TooSoon_ThrowsSameMovesLeft()
     {
         var rejection = new DomainDrawRejection(DomainDrawRejectionReason.TooSoon, MovesLeftBeforeOffer);
-        _matchDrawService.Failure = new DrawOfferRejectedException(rejection);
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new DrawOfferRejectedException(rejection));
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -1032,7 +1119,9 @@ public sealed class TestMatchService
     [Fact]
     public void OfferDraw_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _matchDrawService.Failure = new DrawOfferRejectedException(new DomainDrawRejection(UnknownDrawRejection, NoMovesLeft));
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new DrawOfferRejectedException(new DomainDrawRejection(UnknownDrawRejection, NoMovesLeft)));
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -1042,7 +1131,9 @@ public sealed class TestMatchService
     [Fact]
     public void OfferDraw_ClosurePending_ThrowsUntypedFault()
     {
-        _matchDrawService.Failure = new MatchClosurePendingException(IncidentId);
+        _matchDrawService
+            .WhenForAnyArgs(service => service.OfferDraw(default!, default, default))
+            .Throw(new MatchClosurePendingException(IncidentId));
 
         Action offerDraw = () => _matchService.OfferDraw(SessionToken, MatchId);
 
@@ -1058,7 +1149,7 @@ public sealed class TestMatchService
 
         _matchService.RespondToDraw(SessionToken, MatchId, isAccepted);
 
-        Assert.Equal((SessionToken, expectedResponse, _now, OneCall), SummarizeResponseRequest());
+        _matchDrawService.Received(1).RespondToDraw(SessionToken, expectedResponse, _now);
     }
 
     [Fact]
@@ -1080,7 +1171,9 @@ public sealed class TestMatchService
     [Fact]
     public void RespondToDraw_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchDrawService.Failure = new InvalidSessionException();
+        _matchDrawService
+            .WhenForAnyArgs(service => service.RespondToDraw(default!, default!, default))
+            .Throw(new InvalidSessionException());
 
         Action respondToDraw = () => _matchService.RespondToDraw(SessionToken, MatchId, isAccepted: true);
 
@@ -1090,7 +1183,9 @@ public sealed class TestMatchService
     [Fact]
     public void RespondToDraw_MatchNotJoined_ThrowsMatchNotJoinedFault()
     {
-        _matchDrawService.Failure = new MatchNotJoinedException();
+        _matchDrawService
+            .WhenForAnyArgs(service => service.RespondToDraw(default!, default!, default))
+            .Throw(new MatchNotJoinedException());
 
         Action respondToDraw = () => _matchService.RespondToDraw(SessionToken, MatchId, isAccepted: true);
 
@@ -1100,7 +1195,9 @@ public sealed class TestMatchService
     [Fact]
     public void RespondToDraw_DrawNotPending_ThrowsDrawNotPendingFault()
     {
-        _matchDrawService.Failure = new DrawNotPendingException();
+        _matchDrawService
+            .WhenForAnyArgs(service => service.RespondToDraw(default!, default!, default))
+            .Throw(new DrawNotPendingException());
 
         Action respondToDraw = () => _matchService.RespondToDraw(SessionToken, MatchId, isAccepted: true);
 
@@ -1288,40 +1385,5 @@ public sealed class TestMatchService
     private (int, int) SummarizeGate()
     {
         return (_matchGate.ReceivedMatchId, _matchGate.RunCallCount);
-    }
-
-    private (string, int, DateTime, int) SummarizeAbandonmentRequest(int callCount)
-    {
-        return (_matchAbandonmentService.ReceivedSessionToken, _matchAbandonmentService.ReceivedMatchId, _matchAbandonmentService.ReceivedNow, callCount);
-    }
-
-    private (string, ChosenPawnMove, DateTime, int) SummarizePawnRequest()
-    {
-        return (_matchMoveService.ReceivedSessionToken, _matchMoveService.ReceivedPawnMove, _matchMoveService.ReceivedNow, _matchMoveService.PawnCallCount);
-    }
-
-    private (string, ChosenWall, DateTime, int) SummarizeWallRequest()
-    {
-        return (_matchMoveService.ReceivedSessionToken, _matchMoveService.ReceivedWall, _matchMoveService.ReceivedNow, _matchMoveService.WallCallCount);
-    }
-
-    private (string, DateTime, int) SummarizeFindRequest()
-    {
-        return (_matchConnectionService.ReceivedSessionToken, _matchConnectionService.ReceivedNow, _matchConnectionService.FindCallCount);
-    }
-
-    private (string, int, DateTime, int) SummarizeRejoinRequest()
-    {
-        return (_matchConnectionService.ReceivedSessionToken, _matchConnectionService.ReceivedMatchId, _matchConnectionService.ReceivedNow, _matchConnectionService.RejoinCallCount);
-    }
-
-    private (string, int, DateTime, int) SummarizeOfferRequest()
-    {
-        return (_matchDrawService.ReceivedSessionToken, _matchDrawService.ReceivedMatchId, _matchDrawService.ReceivedNow, _matchDrawService.OfferCallCount);
-    }
-
-    private (string, DrawResponse, DateTime, int) SummarizeResponseRequest()
-    {
-        return (_matchDrawService.ReceivedSessionToken, _matchDrawService.ReceivedResponse, _matchDrawService.ReceivedNow, _matchDrawService.RespondCallCount);
     }
 }

@@ -1,7 +1,9 @@
 using System;
 using System.Threading.Tasks;
+using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Matchmaking;
@@ -9,12 +11,11 @@ namespace Bastion.Server.Host.Tests.Matchmaking;
 public sealed class TestMatchmakingBackgroundService : IDisposable
 {
     private const int ReviewSeconds = 1;
-    private const int NoCalls = 0;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromSeconds(ReviewSeconds);
 
-    private readonly FakeMatchmakingDispatcher _matchmakingDispatcher = new();
+    private readonly IMatchmakingDispatcher _matchmakingDispatcher = Substitute.For<IMatchmakingDispatcher>();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly MatchmakingBackgroundService _matchmakingService;
 
@@ -36,7 +37,7 @@ public sealed class TestMatchmakingBackgroundService : IDisposable
         timer.Fire();
         await HostedServiceStopper.StopAsync(_matchmakingService);
 
-        Assert.Equal(_now, _matchmakingDispatcher.ReceivedNow);
+        _matchmakingDispatcher.Received(1).ReviewAndNotify(_now);
     }
 
     [Fact]
@@ -46,7 +47,7 @@ public sealed class TestMatchmakingBackgroundService : IDisposable
 
         await HostedServiceStopper.StopAsync(_matchmakingService);
 
-        Assert.Equal(NoCalls, _matchmakingDispatcher.ReviewCallCount);
+        _matchmakingDispatcher.DidNotReceiveWithAnyArgs().ReviewAndNotify(default);
     }
 
     [Fact]

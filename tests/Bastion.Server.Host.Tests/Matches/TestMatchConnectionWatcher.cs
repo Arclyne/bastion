@@ -4,6 +4,7 @@ using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Connection;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Matches;
@@ -11,14 +12,13 @@ namespace Bastion.Server.Host.Tests.Matches;
 public sealed class TestMatchConnectionWatcher
 {
     private const int DisconnectedAccountId = 7;
-    private const int NoAccountId = 0;
     private const int OneScope = 1;
     private const int TwoScopes = 2;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeNotificationChannelRegistry _channelRegistry = new();
-    private readonly FakeMatchConnectionService _connectionService = new();
+    private readonly IMatchConnectionService _connectionService = Substitute.For<IMatchConnectionService>();
     private readonly FakeServiceScopeFactory _scopeFactory;
     private readonly MatchConnectionWatcher _connectionWatcher;
 
@@ -34,7 +34,7 @@ public sealed class TestMatchConnectionWatcher
     {
         await StartAsync();
 
-        Assert.Equal(_now, _connectionService.ReceivedRestartedAt);
+        _connectionService.Received(1).RecoverMatchesAfterRestart(_now);
     }
 
     [Fact]
@@ -48,7 +48,8 @@ public sealed class TestMatchConnectionWatcher
     [Fact]
     public async Task StartAsync_MatchesCannotBeRecovered_DoesNotThrow()
     {
-        _connectionService.RecoveryFailure = new MatchRepositoryException();
+        _connectionService.WhenForAnyArgs(service => service.RecoverMatchesAfterRestart(default))
+            .Throw(new MatchRepositoryException());
 
         Exception? exception = await Record.ExceptionAsync(StartAsync);
 
@@ -58,12 +59,13 @@ public sealed class TestMatchConnectionWatcher
     [Fact]
     public async Task StartAsync_MatchesCannotBeRecovered_StillWatchesDisconnections()
     {
-        _connectionService.RecoveryFailure = new MatchRepositoryException();
+        _connectionService.WhenForAnyArgs(service => service.RecoverMatchesAfterRestart(default))
+            .Throw(new MatchRepositoryException());
         await StartAsync();
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(DisconnectedAccountId, _connectionService.ReceivedDisconnectedAccountId);
+        _connectionService.Received(1).MarkDisconnected(DisconnectedAccountId, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -73,9 +75,7 @@ public sealed class TestMatchConnectionWatcher
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(
-            (DisconnectedAccountId, _now),
-            (_connectionService.ReceivedDisconnectedAccountId, _connectionService.ReceivedNow));
+        _connectionService.Received(1).MarkDisconnected(DisconnectedAccountId, _now);
     }
 
     [Fact]
@@ -91,7 +91,8 @@ public sealed class TestMatchConnectionWatcher
     [Fact]
     public async Task PlayerDisconnected_DisconnectionCannotBeSaved_DoesNotThrow()
     {
-        _connectionService.Failure = new MatchRepositoryException();
+        _connectionService.WhenForAnyArgs(service => service.MarkDisconnected(default, default))
+            .Throw(new MatchRepositoryException());
         await StartAsync();
         Action raiseDisconnection = () => _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
@@ -108,7 +109,7 @@ public sealed class TestMatchConnectionWatcher
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        Assert.Equal(NoAccountId, _connectionService.ReceivedDisconnectedAccountId);
+        _connectionService.DidNotReceiveWithAnyArgs().MarkDisconnected(default, default);
     }
 
     private Task StartAsync()

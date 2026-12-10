@@ -4,6 +4,7 @@ using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Matches;
@@ -11,13 +12,12 @@ namespace Bastion.Server.Host.Tests.Matches;
 public sealed class TestMatchClockBackgroundService : IDisposable
 {
     private const int ReviewSeconds = 1;
-    private const int NoCalls = 0;
     private const int OneScope = 1;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromSeconds(ReviewSeconds);
 
-    private readonly FakeMatchClockService _clockService = new();
+    private readonly IMatchClockService _clockService = Substitute.For<IMatchClockService>();
     private readonly FakeServiceScopeFactory _scopeFactory;
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly MatchClockBackgroundService _clockBackgroundService;
@@ -41,7 +41,7 @@ public sealed class TestMatchClockBackgroundService : IDisposable
         timer.Fire();
         await HostedServiceStopper.StopAsync(_clockBackgroundService);
 
-        Assert.Equal(_now, _clockService.ReceivedExpiryNow);
+        _clockService.Received(1).ExpireRunOutClocks(_now);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class TestMatchClockBackgroundService : IDisposable
 
         await HostedServiceStopper.StopAsync(_clockBackgroundService);
 
-        Assert.Equal(NoCalls, _clockService.ExpiryCallCount);
+        _clockService.DidNotReceiveWithAnyArgs().ExpireRunOutClocks(default);
     }
 
     [Fact]
@@ -81,13 +81,14 @@ public sealed class TestMatchClockBackgroundService : IDisposable
         timer.Fire();
         await HostedServiceStopper.StopAsync(_clockBackgroundService);
 
-        Assert.Equal(_now, _clockService.ReceivedAbsenceNow);
+        _clockService.Received(1).ResolveAbsences(_now);
     }
 
     [Fact]
     public async Task StartAsync_ClocksCannotBeReviewed_KeepsReviewingUntilStopped()
     {
-        _clockService.Failure = new MatchRepositoryException();
+        _clockService.WhenForAnyArgs(service => service.ExpireRunOutClocks(default))
+            .Throw(new MatchRepositoryException());
         ManualTimer timer = await StartTimerAsync();
 
         timer.Fire();

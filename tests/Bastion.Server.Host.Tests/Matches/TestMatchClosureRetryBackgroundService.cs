@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Host.Matches;
 using Bastion.Server.Host.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Matches;
@@ -10,13 +11,12 @@ namespace Bastion.Server.Host.Tests.Matches;
 public sealed class TestMatchClosureRetryBackgroundService : IDisposable
 {
     private const int ReviewSeconds = 1;
-    private const int NoCalls = 0;
     private const int OneScope = 1;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromSeconds(ReviewSeconds);
 
-    private readonly FakeMatchClosureRetryService _retryService = new();
+    private readonly IMatchClosureRetryService _retryService = Substitute.For<IMatchClosureRetryService>();
     private readonly FakeServiceScopeFactory _scopeFactory;
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly MatchClosureRetryBackgroundService _retryBackgroundService;
@@ -40,7 +40,7 @@ public sealed class TestMatchClosureRetryBackgroundService : IDisposable
         timer.Fire();
         await HostedServiceStopper.StopAsync(_retryBackgroundService);
 
-        Assert.Equal(_now, _retryService.ReceivedNow);
+        _retryService.Received(1).RetryDueClosures(_now);
     }
 
     [Fact]
@@ -50,7 +50,7 @@ public sealed class TestMatchClosureRetryBackgroundService : IDisposable
 
         await HostedServiceStopper.StopAsync(_retryBackgroundService);
 
-        Assert.Equal(NoCalls, _retryService.RetryCallCount);
+        _retryService.DidNotReceiveWithAnyArgs().RetryDueClosures(default);
     }
 
     [Fact]
