@@ -83,15 +83,7 @@ public sealed class NotificationChannelRegistry
         }
 
         var outbox = new NotificationOutbox(player.AccountId, callback, _deliveryScheduler, AbortFailedChannel);
-        NotificationOutbox? replacedOutbox = null;
-        _outboxesByAccountId.AddOrUpdate(
-            player.AccountId,
-            outbox,
-            (_, previousOutbox) =>
-            {
-                replacedOutbox = previousOutbox;
-                return outbox;
-            });
+        NotificationOutbox? replacedOutbox = ReplaceOutbox(player.AccountId, outbox);
         var callbackChannel = (ICommunicationObject)callback;
         EventHandler unregisterChannel = (_, _) => UnregisterChannel(player.AccountId, outbox);
         callbackChannel.Closed += unregisterChannel;
@@ -374,6 +366,24 @@ public sealed class NotificationChannelRegistry
 
         var notification = ReportTranslator.ToSanctionAppliedNotification(sanction, GetUtcNow());
         NotifyPlayer(sanction.AccountId, notification);
+    }
+
+    private NotificationOutbox? ReplaceOutbox(int accountId, NotificationOutbox outbox)
+    {
+        while (true)
+        {
+            if (_outboxesByAccountId.TryGetValue(accountId, out NotificationOutbox? currentOutbox))
+            {
+                if (_outboxesByAccountId.TryUpdate(accountId, outbox, currentOutbox))
+                {
+                    return currentOutbox;
+                }
+            }
+            else if (_outboxesByAccountId.TryAdd(accountId, outbox))
+            {
+                return null;
+            }
+        }
     }
 
     private void TakeOverChannel(int accountId, NotificationOutbox replacedOutbox)
