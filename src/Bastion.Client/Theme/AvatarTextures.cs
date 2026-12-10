@@ -61,7 +61,7 @@ public static class AvatarTextures
         try
         {
             using var pngStream = new MemoryStream(png);
-            var photo = Texture2D.FromStream(_graphicsDevice, pngStream, DefaultColorProcessors.PremultiplyAlpha);
+            var photo = Texture2D.FromStream(_graphicsDevice, pngStream);
             return Lookup.Found(photo);
         }
         catch (InvalidOperationException ex)
