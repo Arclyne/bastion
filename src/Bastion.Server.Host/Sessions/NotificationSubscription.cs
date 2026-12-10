@@ -105,7 +105,7 @@ public sealed class NotificationSubscription
     {
         try
         {
-            Callback.ReceiveNotification(notification);
+            Callback.Notify(notification);
             return true;
         }
         catch (CommunicationException ex)

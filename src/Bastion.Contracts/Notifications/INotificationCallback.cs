@@ -3,16 +3,16 @@ using System.ServiceModel;
 namespace Bastion.Contracts.Notifications;
 
 /// <summary>
-/// Receives on the client the notifications that the server sends through the duplex channel opened with
-/// <see cref="Sessions.ISessionService.Subscribe"/>.
+/// Tells a player what happens in the game while they are not asking: moves, messages, invitations and the like. The
+/// player subscribes with <see cref="Sessions.ISessionService.Subscribe"/>.
 /// </summary>
 [ServiceContract]
 public interface INotificationCallback
 {
     /// <summary>
-    /// Receives one notification. The call is one-way, so the server does not wait for the client.
+    /// Tells the player about one event. The call is one-way, so the game goes on without waiting for the player.
     /// </summary>
     /// <param name="notification">The notification, of one of the types that <see cref="Notification"/> knows.</param>
     [OperationContract(IsOneWay = true)]
-    void ReceiveNotification(Notification? notification);
+    void Notify(Notification? notification);
 }

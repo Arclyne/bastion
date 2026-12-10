@@ -114,7 +114,7 @@ public sealed class NotificationCallback : INotificationCallback
     public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
 
     /// <inheritdoc/>
-    public void ReceiveNotification(Notification? notification)
+    public void Notify(Notification? notification)
     {
         if (notification is null)
         {
