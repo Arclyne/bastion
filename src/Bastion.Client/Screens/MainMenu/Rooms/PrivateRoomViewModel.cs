@@ -9,8 +9,10 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications.Rooms;
+using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms.Invitations;
 using Bastion.Client.Screens.MainMenu.Rooms.Settings;
 using Bastion.Domain.Common;
@@ -30,6 +32,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private readonly IRoomClient _rooms;
     private readonly IRoomInvitationClient _invitations;
     private readonly IClipboard _clipboard;
+    private readonly ProfilePhotoCache _photos;
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _copiedTimer;
     private PrivateRoom? _room;
@@ -41,18 +44,21 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IRoomClient rooms,
         IRoomInvitationClient invitations,
         IClipboard clipboard,
+        ProfilePhotoCache photos,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(rooms);
         ArgumentNullException.ThrowIfNull(invitations);
         ArgumentNullException.ThrowIfNull(clipboard);
+        ArgumentNullException.ThrowIfNull(photos);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _rooms = rooms;
         _invitations = invitations;
         _clipboard = clipboard;
+        _photos = photos;
         _copiedTimer = timeProvider.CreateTimer(HandleCopiedTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         Sheet = new RoomSettingsSheetViewModel();
@@ -751,6 +757,18 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             Strings.RoomPlayersFormat,
             room.Members.Count,
             room.SeatCount);
+        _ = ShowSeatPhotos();
+    }
+
+    private async Task ShowSeatPhotos()
+    {
+        List<RoomSeatViewModel> seatsWithPhoto = [.. Seats.Where(seat => seat.Avatar.HasPhoto)];
+        foreach (RoomSeatViewModel seat in seatsWithPhoto)
+        {
+            PlayerAvatar avatar = seat.Avatar;
+            byte[] photo = await _photos.ReadPhoto(seat.Nickname, avatar);
+            seat.ShowPhoto(avatar, photo);
+        }
     }
 
     private void ShowFooter(PrivateRoom room)

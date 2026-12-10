@@ -12,6 +12,7 @@ using Bastion.Domain.Chat;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Walls;
 using Bastion.Domain.Moderation;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
@@ -58,6 +59,8 @@ public sealed class TestNotificationChannelRegistry
     private const int MissingAccountId = 9;
     private const string PlayerNickname = "marta_muros";
     private const string FriendNickname = "pedro_paredes";
+    private const byte FriendIconId = 14;
+    private const string FriendPhotoId = "friend-photo";
     private const string PlayerFriendCode = "MARTA-4821";
     private const string FriendFriendCode = "PEDRO-1937";
     private const int MatchId = 1076;
@@ -117,7 +120,10 @@ public sealed class TestNotificationChannelRegistry
     private readonly FakeNotificationCallback _playerCallback = new();
     private readonly FakeNotificationCallback _friendCallback = new();
     private readonly ConnectedPlayer _player = new(PlayerAccountId, PlayerNickname);
-    private readonly ConnectedPlayer _friend = new(FriendAccountId, FriendNickname);
+    private readonly ConnectedPlayer _friend = new(FriendAccountId, FriendNickname)
+    {
+        Avatar = new ProfileAvatar(FriendIconId, FriendPhotoId),
+    };
     private readonly NotificationChannelRegistry _registry;
     private DisconnectionSummary _disconnection;
 
@@ -491,6 +497,17 @@ public sealed class TestNotificationChannelRegistry
         _registry.NotifyMatchFound(CreateMatch());
 
         Assert.Equal(_participants, ListParticipants(ReadNotification<MatchFoundNotification>(_playerCallback)));
+    }
+
+    [Fact]
+    public void NotifyMatchFound_ParticipantWithAvatar_SendsSameIconAndPhoto()
+    {
+        RegisterBothPlayers();
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        MatchFoundParticipant friend = ReadNotification<MatchFoundNotification>(_playerCallback).Participants![1];
+        Assert.Equal((FriendIconId, FriendPhotoId), (friend.IconId, friend.PhotoId));
     }
 
     [Fact]
@@ -1264,6 +1281,7 @@ public sealed class TestNotificationChannelRegistry
             AccountId = FriendAccountId,
             Nickname = FriendNickname,
             ExpiresAt = _invitationExpiresAt,
+            Avatar = ProfileAvatar.Default,
         };
     }
 

@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matchmaking;
+using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Domain.Matches;
 using Gum.Mvvm;
 
@@ -60,6 +62,18 @@ public sealed class VersusViewModel : ViewModel, IDisposable
 
     public event EventHandler? CountdownFinished;
 
+    public async Task ShowPhotos(ProfilePhotoCache photos)
+    {
+        ArgumentNullException.ThrowIfNull(photos);
+
+        List<VersusPlayer> players = [Own, .. Rivals];
+        foreach (VersusPlayer player in players.Where(candidate => candidate.Avatar.HasPhoto))
+        {
+            byte[] photo = await photos.ReadPhoto(player.Nickname, player.Avatar);
+            player.ShowPhoto(photo);
+        }
+    }
+
     public void SkipCountdown()
     {
         if (!_isCountingDown)
@@ -80,7 +94,7 @@ public sealed class VersusViewModel : ViewModel, IDisposable
     {
         string eloText = MatchScreenText.FormatElo(participant.EloRating);
         PawnSymbol pawnSymbol = Participation.GetPawnSymbol(participant.TurnOrder);
-        return new VersusPlayer(participant.Nickname, eloText, pawnSymbol);
+        return new VersusPlayer(participant.Nickname, eloText, pawnSymbol, participant.Avatar);
     }
 
     private static string DescribeMode(int seatCount, FoundMatchFormat format, bool isFreeForAll)

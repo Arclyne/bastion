@@ -3,6 +3,7 @@ using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matchmaking;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
@@ -28,8 +29,11 @@ public sealed class TestRankedMatchCreator
     private const string FourthNickname = "rui_torre";
     private const byte TenMinutes = 10;
     private const int FourParticipants = 4;
+    private const byte SecondIconId = 12;
+    private const string SecondPhotoId = "leo-photo";
 
     private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly ProfileAvatar _secondAvatar = new(SecondIconId, SecondPhotoId);
 
     private static readonly SearchChoice _classicChoice =
         new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
@@ -74,6 +78,17 @@ public sealed class TestRankedMatchCreator
 
         CreatedMatchParticipant firstPlayer = FindParticipant(Match.FirstTurnOrder);
         Assert.Equal(SecondNickname, firstPlayer.Player.Nickname);
+    }
+
+    [Fact]
+    public void CreateMatch_SearchWithAvatar_GivesParticipantSameAvatar()
+    {
+        _turnOrderShuffler.ShouldReverseOrder = true;
+
+        _rankedMatchCreator.CreateMatch(_pairing, _startedAt);
+
+        CreatedMatchParticipant firstPlayer = FindParticipant(Match.FirstTurnOrder);
+        Assert.Equal(_secondAvatar, firstPlayer.Player.Avatar);
     }
 
     [Theory]
@@ -182,7 +197,10 @@ public sealed class TestRankedMatchCreator
     private static MatchPairing CreatePairing(string firstNickname)
     {
         var firstSearch = new MatchSearch(FirstAccountId, firstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
+        var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt)
+        {
+            Avatar = _secondAvatar,
+        };
         MatchSearch[] players = [firstSearch, secondSearch];
         return new MatchPairing(_classicChoice, players);
     }

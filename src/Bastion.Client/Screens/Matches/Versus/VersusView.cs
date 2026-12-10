@@ -1,4 +1,5 @@
 using System;
+using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
@@ -90,7 +91,12 @@ public sealed class VersusView : ScreenView
     private static StackPanel CreatePlayerCard(VersusPlayer player)
     {
         Color ringColor = Palette.GetPawnColor(player.PawnSymbol);
-        Panel avatarPanel = ShapeFactory.CreateAvatar(AvatarSize, ringColor, AvatarRingWidth);
+        var avatarView = new AvatarView(AvatarSize, ringColor, AvatarRingWidth)
+        {
+            BindingContext = player,
+        };
+        avatarView.SetBinding(nameof(AvatarView.IconId), nameof(VersusPlayer.IconId));
+        avatarView.SetBinding(nameof(AvatarView.Photo), nameof(VersusPlayer.PhotoBytes));
 
         var cardStackPanel = new StackPanel
         {
@@ -101,7 +107,7 @@ public sealed class VersusView : ScreenView
         string playerName = PlayerNameText.Show(player.Nickname);
         Label nicknameLabel = ViewFactory.CreateUntranslatedLabel(playerName, TextStyleCatalog.IdentityName);
         Label eloLabel = ViewFactory.CreateUntranslatedLabel(player.EloText, TextStyleCatalog.IdentityDetail);
-        cardStackPanel.AddChild(avatarPanel);
+        cardStackPanel.AddChild(avatarView);
         cardStackPanel.AddChild(nicknameLabel);
         cardStackPanel.AddChild(eloLabel);
         return cardStackPanel;

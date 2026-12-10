@@ -82,6 +82,8 @@ public class Account
 
     public string PhotoId => PhotoFileName is null ? string.Empty : ProfilePhotoPolicy.ToPhotoId(PhotoFileName);
 
+    public ProfileAvatar Avatar => new(IconId, PhotoId);
+
     public DateTime? LastSeenAt { get; private set; }
 
     public DateOnly? BirthDate { get; private set; }

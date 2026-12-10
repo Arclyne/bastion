@@ -218,11 +218,13 @@ public sealed class Navigator : INavigator, IDisposable
 
     private MainMenuScreen OpenMainMenu(LoggedInSession session)
     {
+        var profilePhotos = new ProfilePhotoCache(session, _connection.Profiles);
         var privateRoomViewModel = new PrivateRoomViewModel(
             session,
             _connection.Rooms,
             _connection.RoomInvitations,
             _clipboard,
+            profilePhotos,
             _timeProvider);
         EventHandler<ChallengeRequestedEventArgs> challengeFriend = (_, e) => ChallengeFriend(privateRoomViewModel, e.Friend);
         var settingsViewModel = new SettingsViewModel(
@@ -235,7 +237,6 @@ public sealed class Navigator : INavigator, IDisposable
             _languages);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
-        var profilePhotos = new ProfilePhotoCache(session, _connection.Profiles);
         var ownAvatarViewModel = new OwnAvatarViewModel(
             session,
             _connection.Profiles,
@@ -418,6 +419,8 @@ public sealed class Navigator : INavigator, IDisposable
         JoinedMatchViewModelSet joinedMatchViewModels = CreateJoinedMatchViewModels(joinedMatch);
         var versusViewModel = new VersusViewModel(joinedMatch, _timeProvider);
         versusViewModel.CountdownFinished += HandleCountdownFinished;
+        var profilePhotos = new ProfilePhotoCache(joinedMatch.Session, _connection.Profiles);
+        _ = RunSafely(versusViewModel.ShowPhotos(profilePhotos));
         var versusView = new VersusView(versusViewModel);
         ShowScreen(
             versusView,

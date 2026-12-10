@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
@@ -56,7 +57,10 @@ public sealed class FriendInvitationService : IFriendInvitationService
             _roomKeeper.Open(host, settings, now);
         }
 
-        var invitee = new RoomMember(friend.AccountId, friend.Nickname);
+        var invitee = new RoomMember(friend.AccountId, friend.Nickname)
+        {
+            Avatar = new ProfileAvatar(friend.IconId, friend.PhotoId),
+        };
         return _roomKeeper.Invite(inviter.AccountId, invitee, now);
     }
 

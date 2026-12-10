@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Server.Application.Sessions;
 
@@ -15,4 +16,6 @@ public sealed record ConnectedPlayer
     public int AccountId { get; }
 
     public string Nickname { get; }
+
+    public ProfileAvatar Avatar { get; init; } = ProfileAvatar.Default;
 }

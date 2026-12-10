@@ -13,4 +13,10 @@ public sealed class MatchFoundParticipant
 
     [DataMember]
     public byte TurnOrder { get; set; }
+
+    [DataMember]
+    public byte IconId { get; set; }
+
+    [DataMember]
+    public string? PhotoId { get; set; }
 }

@@ -49,7 +49,10 @@ public sealed class RoomKeeper : IRoomKeeper
         var storedRoom = Room.Open(opening, settings);
         int roomId = _roomRepository.AddRoom(storedRoom);
         var identity = new RoomIdentity(roomId, code);
-        var hostMember = new RoomMember(host.AccountId, host.Nickname);
+        var hostMember = new RoomMember(host.AccountId, host.Nickname)
+        {
+            Avatar = host.Avatar,
+        };
         var room = new WaitingRoom(identity, settings, hostMember);
         var openedRoom = RoomSnapshot.Capture(room);
         if (!_roomRegistry.TryOpen(room))
@@ -67,7 +70,10 @@ public sealed class RoomKeeper : IRoomKeeper
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(code);
 
-        var member = new RoomMember(player.AccountId, player.Nickname);
+        var member = new RoomMember(player.AccountId, player.Nickname)
+        {
+            Avatar = player.Avatar,
+        };
         RoomSnapshot room = AdmitToOpenRoom(member, code, now);
         _roomNotifier.NotifyRoomUpdated(room, player.AccountId);
         EndInvitationsTo(player.AccountId);

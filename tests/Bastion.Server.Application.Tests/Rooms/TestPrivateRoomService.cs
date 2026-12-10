@@ -5,6 +5,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matchmaking;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matchmaking.Creation;
@@ -24,6 +25,8 @@ public sealed class TestPrivateRoomService
     private const string HostToken = "marta-token";
     private const int GuestAccountId = 8;
     private const string GuestNickname = "pedro_peon";
+    private const byte GuestIconId = 7;
+    private const string GuestPhotoId = "guest-photo";
     private const string GuestToken = "pedro-token";
     private const int ThirdAccountId = 9;
     private const string ThirdNickname = "luis_quo";
@@ -41,7 +44,12 @@ public sealed class TestPrivateRoomService
 
     private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ConnectedPlayer _host = new(HostAccountId, HostNickname);
-    private static readonly ConnectedPlayer _guest = new(GuestAccountId, GuestNickname);
+    private static readonly ProfileAvatar _guestAvatar = new(GuestIconId, GuestPhotoId);
+
+    private static readonly ConnectedPlayer _guest = new(GuestAccountId, GuestNickname)
+    {
+        Avatar = _guestAvatar,
+    };
     private static readonly ConnectedPlayer _third = new(ThirdAccountId, ThirdNickname);
 
     private static readonly SearchChoice _classicChoice =
@@ -187,6 +195,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = FirstSeatIndex,
             IsReady = true,
             IsHost = true,
+            Avatar = ProfileAvatar.Default,
         };
 
         RoomSnapshot room = _privateRoomService.CreateRoom(HostToken, settings, _now);
@@ -272,6 +281,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = SecondSeatIndex,
             IsReady = false,
             IsHost = false,
+            Avatar = _guestAvatar,
         };
 
         RoomSnapshot room = _privateRoomService.JoinRoom(GuestToken, LowercaseFirstCode, _now);

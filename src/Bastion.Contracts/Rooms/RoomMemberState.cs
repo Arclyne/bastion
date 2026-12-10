@@ -16,4 +16,10 @@ public sealed class RoomMemberState
 
     [DataMember]
     public bool IsHost { get; set; }
+
+    [DataMember]
+    public byte IconId { get; set; }
+
+    [DataMember]
+    public string? PhotoId { get; set; }
 }
