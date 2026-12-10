@@ -259,6 +259,71 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
+    public void Disconnected_ChannelClosedByServer_RaisesDisconnected()
+    {
+        _notificationClient.Disconnected += RecordEvent;
+        _notificationClient.Connect(SessionToken);
+
+        _channelFactory.Channel.RaiseClosed();
+
+        Assert.Same(EventArgs.Empty, _receivedEventArgs);
+    }
+
+    [Fact]
+    public void Disconnected_ChannelClosedByServer_StopsKeepAlive()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _channelFactory.Channel.RaiseClosed();
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Disconnected_ClosedByDisconnect_DoesNotRaiseDisconnected()
+    {
+        _notificationClient.Disconnected += RecordEvent;
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.Disconnect();
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void Disconnected_FaultDuringSubscribe_DoesNotRaiseDisconnected()
+    {
+        _notificationClient.Disconnected += RecordEvent;
+        _channelFactory.Channel.DuringSubscribe = _channelFactory.Channel.RaiseFaulted;
+        _channelFactory.Channel.Failure = new CommunicationException();
+        Action connect = () => _notificationClient.Connect(SessionToken);
+
+        Assert.Throws<ConnectionLostException>(connect);
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void Connect_DisconnectedWhileSubscribing_ClosesTheNewChannel()
+    {
+        _channelFactory.Channel.DuringSubscribe = _notificationClient.Disconnect;
+
+        _notificationClient.Connect(SessionToken);
+
+        Assert.True(_channelFactory.Channel.IsClosed);
+    }
+
+    [Fact]
+    public void Connect_DisconnectedWhileSubscribing_SchedulesNoKeepAlive()
+    {
+        _channelFactory.Channel.DuringSubscribe = _notificationClient.Disconnect;
+
+        _notificationClient.Connect(SessionToken);
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
     public void Disconnected_FaultAfterDisconnect_IgnoresTheFault()
     {
         _notificationClient.Disconnected += RecordEvent;

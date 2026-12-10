@@ -17,7 +17,9 @@ public sealed class NotificationClient : INotificationClient, IDisposable
     private readonly NotificationCallback _notificationCallback;
     private readonly ISessionChannelFactory _sessionChannelFactory;
     private readonly ITimer _keepAliveTimer;
+    private readonly Lock _channelLock = new();
     private ISessionService? _sessionChannel;
+    private int _connectionNumber;
     private bool _isKeepingAlive;
 
     public NotificationClient(
@@ -184,40 +186,34 @@ public sealed class NotificationClient : INotificationClient, IDisposable
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        Disconnect();
+        int connectionNumber = ReleaseCurrentChannel();
         ISessionService channel = _sessionChannelFactory.CreateChannel();
+        var communicationObject = (ICommunicationObject)channel;
+        communicationObject.Faulted += HandleChannelLost;
+        communicationObject.Closed += HandleChannelLost;
         try
         {
             channel.Subscribe(sessionToken);
         }
         catch (CommunicationException ex)
         {
-            throw AbortAndTranslate(channel, ex);
+            throw AbortAndTranslate(communicationObject, ex);
         }
         catch (TimeoutException ex)
         {
-            throw AbortAndTranslate(channel, ex);
+            throw AbortAndTranslate(communicationObject, ex);
         }
 
-        var communicationObject = (ICommunicationObject)channel;
-        communicationObject.Faulted += HandleChannelFaulted;
-        _sessionChannel = channel;
-        Volatile.Write(ref _isKeepingAlive, true);
-        _keepAliveTimer.Change(_keepAliveInterval, _keepAliveInterval);
+        bool isKept = TryKeepChannel(channel, connectionNumber);
+        if (!isKept)
+        {
+            Release(communicationObject);
+        }
     }
 
     public void Disconnect()
     {
-        TryStopKeepAlive();
-        if (_sessionChannel is null)
-        {
-            return;
-        }
-
-        var communicationObject = (ICommunicationObject)_sessionChannel;
-        communicationObject.Faulted -= HandleChannelFaulted;
-        _sessionChannel = null;
-        ChannelLifecycle.CloseOrAbort(communicationObject);
+        ReleaseCurrentChannel();
     }
 
     public void Dispose()
@@ -238,16 +234,65 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         return true;
     }
 
-    private static Exception AbortAndTranslate(ISessionService channel, Exception cause)
+    private int ReleaseCurrentChannel()
     {
-        var communicationObject = (ICommunicationObject)channel;
-        communicationObject.Abort();
+        ISessionService? channel;
+        int connectionNumber;
+        lock (_channelLock)
+        {
+            _connectionNumber++;
+            connectionNumber = _connectionNumber;
+            channel = _sessionChannel;
+            _sessionChannel = null;
+        }
+
+        TryStopKeepAlive();
+        if (channel is not null)
+        {
+            Release((ICommunicationObject)channel);
+        }
+
+        return connectionNumber;
+    }
+
+    private bool TryKeepChannel(ISessionService channel, int connectionNumber)
+    {
+        lock (_channelLock)
+        {
+            if (connectionNumber != _connectionNumber)
+            {
+                return false;
+            }
+
+            _sessionChannel = channel;
+            Volatile.Write(ref _isKeepingAlive, true);
+            _keepAliveTimer.Change(_keepAliveInterval, _keepAliveInterval);
+            return true;
+        }
+    }
+
+    private void Release(ICommunicationObject channel)
+    {
+        StopWatching(channel);
+        ChannelLifecycle.CloseOrAbort(channel);
+    }
+
+    private Exception AbortAndTranslate(ICommunicationObject channel, Exception cause)
+    {
+        StopWatching(channel);
+        channel.Abort();
         return ServiceFailureTranslator.ToServiceCallException(cause);
     }
 
-    private void HandleChannelFaulted(object? sender, EventArgs e)
+    private void StopWatching(ICommunicationObject channel)
     {
-        _logger.Error("The notification channel faulted.");
+        channel.Faulted -= HandleChannelLost;
+        channel.Closed -= HandleChannelLost;
+    }
+
+    private void HandleChannelLost(object? sender, EventArgs e)
+    {
+        _logger.Error("The notification channel faulted or was closed by the server.");
         OnDisconnected();
     }
 
