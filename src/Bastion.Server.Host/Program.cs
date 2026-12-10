@@ -42,7 +42,6 @@ public static class Program
             ContentRootPath = AppContext.BaseDirectory,
         };
         WebApplicationBuilder builder = WebApplication.CreateBuilder(options);
-        builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
 
         string connectionString = GetConnectionString(builder.Configuration);
         int netTcpPort = GetNetTcpPort(builder.Configuration);
