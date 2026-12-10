@@ -53,7 +53,7 @@ public sealed class TestRecentPhotoCache
 
     private RecentPhotoCache<FakePhoto> CreateCache(int capacity, bool isReadable = true)
     {
-        return new RecentPhotoCache<FakePhoto>(capacity, png => Decode(isReadable));
+        return new RecentPhotoCache<FakePhoto>(capacity, _ => Decode(isReadable));
     }
 
     private Lookup<FakePhoto> Decode(bool isReadable)
