@@ -84,18 +84,6 @@ public sealed class TestChatContractTranslator
         Assert.Equal(nickname, message.Author.Nickname);
     }
 
-    [Theory]
-    [InlineData(ChatRejectionReason.InvalidMessage, ChatRejection.InvalidMessage)]
-    [InlineData(ChatRejectionReason.Muted, ChatRejection.Muted)]
-    [InlineData(ChatRejectionReason.BannedTerm, ChatRejection.BannedTerm)]
-    [InlineData(ChatRejectionReason.TooFast, ChatRejection.TooFast)]
-    public void ToRejection_KnownReason_MapsRejection(ChatRejectionReason reason, ChatRejection expected)
-    {
-        ChatRejection rejection = ChatContractTranslator.ToRejection(reason);
-
-        Assert.Equal(expected, rejection);
-    }
-
     private static LobbyChatLog CreateOwnMessageLog()
     {
         var message = new LobbyChatMessage

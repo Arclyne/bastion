@@ -7,7 +7,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Rooms;
 
@@ -19,15 +18,15 @@ public sealed class RoomInvitationService : IRoomInvitationService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RoomInvitationService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IFriendInvitationService _friendInvitationService;
     private readonly TimeProvider _timeProvider;
 
-    public RoomInvitationService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public RoomInvitationService(IFriendInvitationService friendInvitationService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(friendInvitationService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _friendInvitationService = friendInvitationService;
         _timeProvider = timeProvider;
     }
 
@@ -36,7 +35,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RequestedInvitation invitation = RequireChallenge(challenge);
-        Func<RoomState> inviteFriend = () => InviteFriendInRequestScope(token, invitation);
+        Func<RoomState> inviteFriend = () => InviteFriendThroughApplication(token, invitation);
         return TranslateInvitationFailures(nameof(InviteFriend), inviteFriend);
     }
 
@@ -45,7 +44,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string nickname = hostNickname ?? string.Empty;
-        Func<RoomState> acceptInvitation = () => AcceptInvitationInRequestScope(token, nickname);
+        Func<RoomState> acceptInvitation = () => AcceptInvitationThroughApplication(token, nickname);
         return TranslateInvitationFailures(nameof(AcceptInvitation), acceptInvitation);
     }
 
@@ -54,7 +53,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string nickname = hostNickname ?? string.Empty;
-        Func<bool> declineInvitation = () => DeclineInvitationInRequestScope(token, nickname);
+        Func<bool> declineInvitation = () => DeclineInvitationThroughApplication(token, nickname);
         TranslateInvitationFailures(nameof(DeclineInvitation), declineInvitation);
     }
 
@@ -74,33 +73,24 @@ public sealed class RoomInvitationService : IRoomInvitationService
         return new RequestedInvitation(challenge.FriendCode, requestedSettings);
     }
 
-    private RoomState InviteFriendInRequestScope(string token, RequestedInvitation invitation)
+    private RoomState InviteFriendThroughApplication(string token, RequestedInvitation invitation)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendInvitationService invitationService =
-            scope.ServiceProvider.GetRequiredService<IFriendInvitationService>();
         DateTime now = GetUtcNow();
-        RoomSnapshot room = invitationService.InviteFriend(token, invitation, now);
+        RoomSnapshot room = _friendInvitationService.InviteFriend(token, invitation, now);
         _logger.Info($"A player invited a friend to a room. RoomId={room.Identity.RoomId}");
         return RoomTranslator.ToState(room, now);
     }
 
-    private RoomState AcceptInvitationInRequestScope(string token, string hostNickname)
+    private RoomState AcceptInvitationThroughApplication(string token, string hostNickname)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendInvitationService invitationService =
-            scope.ServiceProvider.GetRequiredService<IFriendInvitationService>();
         DateTime now = GetUtcNow();
-        RoomSnapshot room = invitationService.AcceptInvitation(token, hostNickname, now);
+        RoomSnapshot room = _friendInvitationService.AcceptInvitation(token, hostNickname, now);
         return RoomTranslator.ToState(room, now);
     }
 
-    private bool DeclineInvitationInRequestScope(string token, string hostNickname)
+    private bool DeclineInvitationThroughApplication(string token, string hostNickname)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendInvitationService invitationService =
-            scope.ServiceProvider.GetRequiredService<IFriendInvitationService>();
-        invitationService.DeclineInvitation(token, hostNickname, GetUtcNow());
+        _friendInvitationService.DeclineInvitation(token, hostNickname, GetUtcNow());
         return true;
     }
 

@@ -12,7 +12,6 @@ using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
 using ContractVerificationCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
 using DomainRegistrationField = Bastion.Server.Application.Registrations.RegistrationField;
@@ -46,15 +45,15 @@ public sealed class RegistrationService : IRegistrationService
         _allFields,
         _noSuggestions);
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IAccountRegistrationService _accountRegistrationService;
     private readonly TimeProvider _timeProvider;
 
-    public RegistrationService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public RegistrationService(IAccountRegistrationService accountRegistrationService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(accountRegistrationService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _accountRegistrationService = accountRegistrationService;
         _timeProvider = timeProvider;
     }
 
@@ -70,7 +69,7 @@ public sealed class RegistrationService : IRegistrationService
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(form.Email, connection, GetUtcNow());
         DomainRegistrationForm registrationForm = RegistrationTranslator.ToForm(form);
-        Func<ContractVerificationCodeDelivery> register = () => RegisterInRequestScope(attempt, registrationForm);
+        Func<ContractVerificationCodeDelivery> register = () => RegisterThroughApplication(attempt, registrationForm);
         return TranslateRegistrationFailures(nameof(Register), connection.IpAddress, register);
     }
 
@@ -80,7 +79,7 @@ public sealed class RegistrationService : IRegistrationService
         ClientConnection connection = RequireConnection(device);
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(identifier, connection, GetUtcNow());
         string enteredCode = code ?? string.Empty;
-        Action verifyEmail = () => VerifyEmailInRequestScope(attempt, enteredCode);
+        Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, enteredCode);
         TranslateRegistrationFailures(nameof(VerifyEmail), connection.IpAddress, verifyEmail);
     }
 
@@ -89,19 +88,18 @@ public sealed class RegistrationService : IRegistrationService
     {
         ClientConnection connection = RequireConnection(device);
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(identifier, connection, GetUtcNow());
-        Func<ContractVerificationCodeDelivery> resendVerificationCode = () => ResendInRequestScope(attempt);
+        Func<ContractVerificationCodeDelivery> resendVerificationCode = () => ResendThroughApplication(attempt);
         return TranslateRegistrationFailures(
             nameof(ResendVerificationCode),
             connection.IpAddress,
             resendVerificationCode);
     }
 
-    private ContractVerificationCodeDelivery RegisterInRequestScope(AccessAttempt attempt, DomainRegistrationForm form)
+    private ContractVerificationCodeDelivery RegisterThroughApplication(
+        AccessAttempt attempt,
+        DomainRegistrationForm form)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IAccountRegistrationService accountRegistrationService =
-            scope.ServiceProvider.GetRequiredService<IAccountRegistrationService>();
-        DomainVerificationCodeDelivery delivery = accountRegistrationService.Register(attempt, form);
+        DomainVerificationCodeDelivery delivery = _accountRegistrationService.Register(attempt, form);
         return RegistrationTranslator.ToContractDelivery(delivery);
     }
 
@@ -116,20 +114,9 @@ public sealed class RegistrationService : IRegistrationService
         return LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
     }
 
-    private void VerifyEmailInRequestScope(AccessAttempt attempt, string enteredCode)
+    private ContractVerificationCodeDelivery ResendThroughApplication(AccessAttempt attempt)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IAccountRegistrationService accountRegistrationService =
-            scope.ServiceProvider.GetRequiredService<IAccountRegistrationService>();
-        accountRegistrationService.VerifyEmail(attempt, enteredCode);
-    }
-
-    private ContractVerificationCodeDelivery ResendInRequestScope(AccessAttempt attempt)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IAccountRegistrationService accountRegistrationService =
-            scope.ServiceProvider.GetRequiredService<IAccountRegistrationService>();
-        DomainVerificationCodeDelivery delivery = accountRegistrationService.ResendVerificationCode(attempt);
+        DomainVerificationCodeDelivery delivery = _accountRegistrationService.ResendVerificationCode(attempt);
         return RegistrationTranslator.ToContractDelivery(delivery);
     }
 

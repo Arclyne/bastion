@@ -8,7 +8,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Matchmaking;
 
@@ -20,15 +19,15 @@ public sealed class MatchmakingService : IMatchmakingService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchmakingService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IMatchSearchService _matchSearchService;
     private readonly TimeProvider _timeProvider;
 
-    public MatchmakingService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public MatchmakingService(IMatchSearchService matchSearchService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(matchSearchService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _matchSearchService = matchSearchService;
         _timeProvider = timeProvider;
     }
 
@@ -37,21 +36,21 @@ public sealed class MatchmakingService : IMatchmakingService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         SearchChoice choice = RequireChoice(options);
-        Action startSearch = () => StartSearchInRequestScope(token, choice);
+        Action startSearch = () => _matchSearchService.StartSearch(token, choice, GetUtcNow());
         TranslateMatchmakingFailures(nameof(StartSearch), startSearch);
     }
 
     /// <inheritdoc/>
     public void CancelSearch(string? sessionToken)
     {
-        Action<string> cancelSearch = CancelSearchInRequestScope;
+        Action<string> cancelSearch = token => _matchSearchService.CancelSearch(token, GetUtcNow());
         LogOneWayFailures(nameof(CancelSearch), sessionToken, cancelSearch);
     }
 
     /// <inheritdoc/>
     public void ConfirmPresence(string? sessionToken)
     {
-        Action<string> confirmPresence = ConfirmPresenceInRequestScope;
+        Action<string> confirmPresence = token => _matchSearchService.ConfirmPresence(token, GetUtcNow());
         LogOneWayFailures(nameof(ConfirmPresence), sessionToken, confirmPresence);
     }
 
@@ -65,13 +64,6 @@ public sealed class MatchmakingService : IMatchmakingService
         }
 
         return MatchmakingTranslator.ToSearchChoice(options);
-    }
-
-    private void StartSearchInRequestScope(string token, SearchChoice choice)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchSearchService matchSearch = scope.ServiceProvider.GetRequiredService<IMatchSearchService>();
-        matchSearch.StartSearch(token, choice, GetUtcNow());
     }
 
     private static void TranslateMatchmakingFailures(string operationName, Action operation)
@@ -104,13 +96,6 @@ public sealed class MatchmakingService : IMatchmakingService
         }
     }
 
-    private void CancelSearchInRequestScope(string token)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchSearchService matchSearch = scope.ServiceProvider.GetRequiredService<IMatchSearchService>();
-        matchSearch.CancelSearch(token, GetUtcNow());
-    }
-
     private static void LogOneWayFailures(string operationName, string? sessionToken, Action<string> operation)
     {
         if (sessionToken is null)
@@ -135,13 +120,6 @@ public sealed class MatchmakingService : IMatchmakingService
                 $"A database command failed during a one-way matchmaking request. Operation={operationName}",
                 ex);
         }
-    }
-
-    private void ConfirmPresenceInRequestScope(string token)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IMatchSearchService matchSearch = scope.ServiceProvider.GetRequiredService<IMatchSearchService>();
-        matchSearch.ConfirmPresence(token, GetUtcNow());
     }
 
     private DateTime GetUtcNow()

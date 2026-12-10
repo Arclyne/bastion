@@ -16,7 +16,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Reports;
 
@@ -29,26 +28,30 @@ public sealed class ReportService : IReportService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ReportService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPlayerReportService _playerReportService;
+    private readonly IMatchAbandonmentService _matchAbandonmentService;
     private readonly IRoomKeeper _roomKeeper;
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly ISanctionNotifier _sanctionNotifier;
     private readonly TimeProvider _timeProvider;
 
     public ReportService(
-        IServiceScopeFactory scopeFactory,
+        IPlayerReportService playerReportService,
+        IMatchAbandonmentService matchAbandonmentService,
         IRoomKeeper roomKeeper,
         IMatchmakingPool matchmakingPool,
         ISanctionNotifier sanctionNotifier,
         TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(playerReportService);
+        ArgumentNullException.ThrowIfNull(matchAbandonmentService);
         ArgumentNullException.ThrowIfNull(roomKeeper);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(sanctionNotifier);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _playerReportService = playerReportService;
+        _matchAbandonmentService = matchAbandonmentService;
         _roomKeeper = roomKeeper;
         _matchmakingPool = matchmakingPool;
         _sanctionNotifier = sanctionNotifier;
@@ -81,7 +84,7 @@ public sealed class ReportService : IReportService
     {
         try
         {
-            return SaveReportInRequestScope(attempt, report);
+            return _playerReportService.ReportPlayer(attempt, report);
         }
         catch (InvalidSessionException ex)
         {
@@ -106,13 +109,6 @@ public sealed class ReportService : IReportService
         {
             throw ReportServerFailure(ex);
         }
-    }
-
-    private Lookup<Sanction> SaveReportInRequestScope(SessionAttempt attempt, PlayerReport report)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPlayerReportService reports = scope.ServiceProvider.GetRequiredService<IPlayerReportService>();
-        return reports.ReportPlayer(attempt, report);
     }
 
     private void TakeOutOfPlay(int accountId, DateTime now)
@@ -156,10 +152,7 @@ public sealed class ReportService : IReportService
     {
         try
         {
-            using IServiceScope scope = _scopeFactory.CreateScope();
-            IMatchAbandonmentService abandonmentService =
-                scope.ServiceProvider.GetRequiredService<IMatchAbandonmentService>();
-            abandonmentService.AbandonForSanction(accountId, now);
+            _matchAbandonmentService.AbandonForSanction(accountId, now);
         }
         catch (MatchClosurePendingException ex)
         {
