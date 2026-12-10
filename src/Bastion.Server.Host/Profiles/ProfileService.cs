@@ -1,6 +1,5 @@
 using System;
 using Bastion.Contracts.Profiles;
-using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
@@ -45,8 +44,9 @@ public sealed class ProfileService : IProfileService
     public ProfileContent GetEditableProfile(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ProfileContent> getEditableProfile = () => GetEditableProfileThroughApplication(token);
-        return TranslateProfileFailures(nameof(GetEditableProfile), getEditableProfile);
+        Func<EditableProfile> getEditableProfile = () => _profileEditService.GetEditableProfile(token, GetUtcNow());
+        EditableProfile profile = TranslateProfileFailures(nameof(GetEditableProfile), getEditableProfile);
+        return ProfileTranslator.ToProfileContent(profile);
     }
 
     /// <inheritdoc/>
@@ -56,8 +56,9 @@ public sealed class ProfileService : IProfileService
         EditableProfile editableProfile = ProfileTranslator.RequireProfile(profile);
         string ipAddress = CallerAddress.GetCurrent();
         var attempt = SessionTranslator.ToSessionAttempt(token, ipAddress, GetUtcNow());
-        Func<ProfileContent> saveProfile = () => SaveProfileThroughApplication(attempt, editableProfile);
-        return TranslateProfileFailures(nameof(SaveProfile), saveProfile);
+        Func<EditableProfile> saveProfile = () => _profileEditService.SaveProfile(attempt, editableProfile);
+        EditableProfile savedProfile = TranslateProfileFailures(nameof(SaveProfile), saveProfile);
+        return ProfileTranslator.ToProfileContent(savedProfile);
     }
 
     /// <inheritdoc/>
@@ -65,8 +66,9 @@ public sealed class ProfileService : IProfileService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string shownNickname = ProfileTranslator.RequireNickname(nickname);
-        Func<PlayerProfileCard> getProfile = () => GetProfileThroughApplication(token, shownNickname);
-        return TranslateProfileFailures(nameof(GetProfile), getProfile);
+        Func<PlayerProfile> getProfile = () => _profileQueryService.GetProfile(token, shownNickname, GetUtcNow());
+        PlayerProfile profile = TranslateProfileFailures(nameof(GetProfile), getProfile);
+        return ProfileTranslator.ToProfileCard(profile);
     }
 
     /// <inheritdoc/>
@@ -95,24 +97,6 @@ public sealed class ProfileService : IProfileService
         string shownNickname = ProfileTranslator.RequireNickname(nickname);
         Func<byte[]> getPhoto = () => _profilePhotoService.GetPhoto(token, shownNickname, GetUtcNow());
         return TranslateProfileFailures(nameof(GetPhoto), getPhoto);
-    }
-
-    private ProfileContent GetEditableProfileThroughApplication(string token)
-    {
-        EditableProfile profile = _profileEditService.GetEditableProfile(token, GetUtcNow());
-        return ProfileTranslator.ToProfileContent(profile);
-    }
-
-    private ProfileContent SaveProfileThroughApplication(SessionAttempt attempt, EditableProfile profile)
-    {
-        EditableProfile savedProfile = _profileEditService.SaveProfile(attempt, profile);
-        return ProfileTranslator.ToProfileContent(savedProfile);
-    }
-
-    private PlayerProfileCard GetProfileThroughApplication(string token, string nickname)
-    {
-        PlayerProfile profile = _profileQueryService.GetProfile(token, nickname, GetUtcNow());
-        return ProfileTranslator.ToProfileCard(profile);
     }
 
     private static TResult TranslateProfileFailures<TResult>(string operationName, Func<TResult> operation)

@@ -34,8 +34,11 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RequestedInvitation invitation = RequireChallenge(challenge);
-        Func<RoomState> inviteFriend = () => InviteFriendThroughApplication(token, invitation);
-        return TranslateInvitationFailures(nameof(InviteFriend), inviteFriend);
+        DateTime now = GetUtcNow();
+        Func<RoomSnapshot> inviteFriend = () => _friendInvitationService.InviteFriend(token, invitation, now);
+        RoomSnapshot room = TranslateInvitationFailures(nameof(InviteFriend), inviteFriend);
+        _logger.Info($"A player invited a friend to a room. RoomId={room.Identity.RoomId}");
+        return RoomTranslator.ToState(room, now);
     }
 
     /// <inheritdoc/>
@@ -43,8 +46,10 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string nickname = hostNickname ?? string.Empty;
-        Func<RoomState> acceptInvitation = () => AcceptInvitationThroughApplication(token, nickname);
-        return TranslateInvitationFailures(nameof(AcceptInvitation), acceptInvitation);
+        DateTime now = GetUtcNow();
+        Func<RoomSnapshot> acceptInvitation = () => _friendInvitationService.AcceptInvitation(token, nickname, now);
+        RoomSnapshot room = TranslateInvitationFailures(nameof(AcceptInvitation), acceptInvitation);
+        return RoomTranslator.ToState(room, now);
     }
 
     /// <inheritdoc/>
@@ -52,7 +57,7 @@ public sealed class RoomInvitationService : IRoomInvitationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string nickname = hostNickname ?? string.Empty;
-        Func<bool> declineInvitation = () => DeclineInvitationThroughApplication(token, nickname);
+        Action declineInvitation = () => _friendInvitationService.DeclineInvitation(token, nickname, GetUtcNow());
         TranslateInvitationFailures(nameof(DeclineInvitation), declineInvitation);
     }
 
@@ -70,27 +75,6 @@ public sealed class RoomInvitationService : IRoomInvitationService
 
         RequestedRoomSettings requestedSettings = RoomTranslator.ToRequestedSettings(challenge.Options);
         return new RequestedInvitation(challenge.FriendCode, requestedSettings);
-    }
-
-    private RoomState InviteFriendThroughApplication(string token, RequestedInvitation invitation)
-    {
-        DateTime now = GetUtcNow();
-        RoomSnapshot room = _friendInvitationService.InviteFriend(token, invitation, now);
-        _logger.Info($"A player invited a friend to a room. RoomId={room.Identity.RoomId}");
-        return RoomTranslator.ToState(room, now);
-    }
-
-    private RoomState AcceptInvitationThroughApplication(string token, string hostNickname)
-    {
-        DateTime now = GetUtcNow();
-        RoomSnapshot room = _friendInvitationService.AcceptInvitation(token, hostNickname, now);
-        return RoomTranslator.ToState(room, now);
-    }
-
-    private bool DeclineInvitationThroughApplication(string token, string hostNickname)
-    {
-        _friendInvitationService.DeclineInvitation(token, hostNickname, GetUtcNow());
-        return true;
     }
 
     private static TResult TranslateInvitationFailures<TResult>(string operationName, Func<TResult> operation)
@@ -120,6 +104,18 @@ public sealed class RoomInvitationService : IRoomInvitationService
             _logger.Error($"No free room code was found for an invitation. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
+    }
+
+    private static void TranslateInvitationFailures(string operationName, Action operation)
+    {
+        Func<bool> completeOperation = () => CompleteOperation(operation);
+        TranslateInvitationFailures(operationName, completeOperation);
+    }
+
+    private static bool CompleteOperation(Action operation)
+    {
+        operation();
+        return true;
     }
 
     private DateTime GetUtcNow()

@@ -51,8 +51,9 @@ public sealed class AccountService : IAccountService
         DateTime now = GetUtcNow();
         AccessAttempt attempt = LoginTranslator.ToAttempt(credentials, connection, now);
         string password = credentials.Password ?? string.Empty;
-        Func<PlayerSession> logIn = () => LogInThroughApplication(attempt, password);
-        return TranslateLoginFailures(nameof(LogIn), logIn);
+        Func<LoggedInPlayer> logIn = () => _loginService.LogIn(attempt, password);
+        LoggedInPlayer player = TranslateLoginFailures(nameof(LogIn), logIn);
+        return LoginTranslator.ToSession(player);
     }
 
     /// <inheritdoc/>
@@ -67,8 +68,9 @@ public sealed class AccountService : IAccountService
         VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireAnswer(answer);
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Func<PlayerSession> completeLogIn = () => CompleteLogInThroughApplication(verificationAnswer, connection, now);
-        return TranslateLoginFailures(nameof(CompleteLogIn), completeLogIn);
+        Func<LoggedInPlayer> completeLogIn = () => _loginService.CompleteLogIn(verificationAnswer, connection, now);
+        LoggedInPlayer player = TranslateLoginFailures(nameof(CompleteLogIn), completeLogIn);
+        return LoginTranslator.ToSession(player);
     }
 
     /// <inheritdoc/>
@@ -96,17 +98,12 @@ public sealed class AccountService : IAccountService
 
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        Func<PlayerSession> enterAsGuest = () => EnterAsGuestThroughApplication(connection, now);
-        return TranslateLoginFailures(nameof(EnterAsGuest), enterAsGuest);
+        Func<LoggedInPlayer> enterAsGuest = () => _guestEntryService.EnterAsGuest(connection, now);
+        LoggedInPlayer guest = TranslateLoginFailures(nameof(EnterAsGuest), enterAsGuest);
+        return LoginTranslator.ToSession(guest);
     }
 
-    private PlayerSession LogInThroughApplication(AccessAttempt attempt, string password)
-    {
-        LoggedInPlayer player = _loginService.LogIn(attempt, password);
-        return LoginTranslator.ToSession(player);
-    }
-
-    private static PlayerSession TranslateLoginFailures(string operationName, Func<PlayerSession> operation)
+    private static LoggedInPlayer TranslateLoginFailures(string operationName, Func<LoggedInPlayer> operation)
     {
         try
         {
@@ -151,21 +148,6 @@ public sealed class AccountService : IAccountService
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
-    }
-
-    private PlayerSession CompleteLogInThroughApplication(
-        VerificationAnswer answer,
-        ClientConnection connection,
-        DateTime now)
-    {
-        LoggedInPlayer player = _loginService.CompleteLogIn(answer, connection, now);
-        return LoginTranslator.ToSession(player);
-    }
-
-    private PlayerSession EnterAsGuestThroughApplication(ClientConnection connection, DateTime now)
-    {
-        LoggedInPlayer guest = _guestEntryService.EnterAsGuest(connection, now);
-        return LoginTranslator.ToSession(guest);
     }
 
     private DateTime GetUtcNow()

@@ -67,8 +67,10 @@ public sealed class RegistrationService : IRegistrationService
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(form.Email, connection, GetUtcNow());
         DomainRegistrationForm registrationForm = RegistrationTranslator.ToForm(form);
-        Func<ContractVerificationCodeDelivery> register = () => RegisterThroughApplication(attempt, registrationForm);
-        return TranslateRegistrationFailures(nameof(Register), register);
+        Func<DomainVerificationCodeDelivery> register =
+            () => _accountRegistrationService.Register(attempt, registrationForm);
+        DomainVerificationCodeDelivery delivery = TranslateRegistrationFailures(nameof(Register), register);
+        return RegistrationTranslator.ToContractDelivery(delivery);
     }
 
     /// <inheritdoc/>
@@ -94,15 +96,10 @@ public sealed class RegistrationService : IRegistrationService
     {
         ClientConnection connection = RequireConnection(device);
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(identifier, connection, GetUtcNow());
-        Func<ContractVerificationCodeDelivery> resendVerificationCode = () => ResendThroughApplication(attempt);
-        return TranslateRegistrationFailures(nameof(ResendVerificationCode), resendVerificationCode);
-    }
-
-    private ContractVerificationCodeDelivery RegisterThroughApplication(
-        AccessAttempt attempt,
-        DomainRegistrationForm form)
-    {
-        DomainVerificationCodeDelivery delivery = _accountRegistrationService.Register(attempt, form);
+        Func<DomainVerificationCodeDelivery> resendVerificationCode =
+            () => _accountRegistrationService.ResendVerificationCode(attempt);
+        DomainVerificationCodeDelivery delivery =
+            TranslateRegistrationFailures(nameof(ResendVerificationCode), resendVerificationCode);
         return RegistrationTranslator.ToContractDelivery(delivery);
     }
 
@@ -115,12 +112,6 @@ public sealed class RegistrationService : IRegistrationService
         }
 
         return LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
-    }
-
-    private ContractVerificationCodeDelivery ResendThroughApplication(AccessAttempt attempt)
-    {
-        DomainVerificationCodeDelivery delivery = _accountRegistrationService.ResendVerificationCode(attempt);
-        return RegistrationTranslator.ToContractDelivery(delivery);
     }
 
     private static TResult TranslateRegistrationFailures<TResult>(string operationName, Func<TResult> operation)
