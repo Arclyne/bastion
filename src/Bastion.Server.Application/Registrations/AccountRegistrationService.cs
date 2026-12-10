@@ -465,8 +465,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
             throw new VerificationRejectedException(VerificationRejection.Expired);
         }
 
-        Action activateAccount = () => ActivateAccount(account, pendingCode, attempt);
-        _unitOfWork.RunInTransaction(activateAccount);
+        ActivateAccount(account, pendingCode, attempt);
     }
 
     private void ActivateAccount(Account account, VerificationCode pendingCode, AccessAttempt attempt)

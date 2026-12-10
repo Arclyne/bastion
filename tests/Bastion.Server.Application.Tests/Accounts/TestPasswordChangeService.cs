@@ -21,6 +21,7 @@ public sealed class TestPasswordChangeService
     private const string PasswordWithNickname = Nickname + "#A1";
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
+    private const int ChangeAndAccessLogSaves = 2;
     private const int FailuresBeforeLock = 2;
     private const int FailuresThatLock = 3;
     private const byte OneFailure = 1;
@@ -122,13 +123,13 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
-    public void ChangePassword_RightPassword_SavesInOneTransaction()
+    public void ChangePassword_RightPassword_SavesChangeAndAccessLogSeparately()
     {
         AddActiveAccount();
 
         _passwordChangeService.ChangePassword(_attempt, _change);
 
-        Assert.Equal(1, _unitOfWork.TransactionCount);
+        Assert.Equal(ChangeAndAccessLogSaves, _unitOfWork.SaveCount);
     }
 
     [Fact]
