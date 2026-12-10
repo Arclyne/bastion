@@ -97,7 +97,7 @@ public sealed class BastionGame : Game
             _screenNavigator?.DismissTopmost();
         }
 
-        ForwardBoardInput();
+        ApplyBoardInput();
         base.Update(gameTime);
     }
 
@@ -187,7 +187,7 @@ public sealed class BastionGame : Game
         GumService.Default.Root.UpdateLayout();
     }
 
-    private void ForwardBoardInput()
+    private void ApplyBoardInput()
     {
         MatchViewModel? shownMatch = _screenNavigator?.ShownMatch;
         if (shownMatch is null || _boardScene is null)
@@ -195,18 +195,18 @@ public sealed class BastionGame : Game
             return;
         }
 
-        ForwardWallKeys(shownMatch.WallPlacement);
+        ApplyWallKeys(shownMatch.WallPlacement);
         ICursor cursor = GumService.Default.Cursor;
         if (shownMatch.WallPlacement.IsActive)
         {
-            ForwardWallCursor(_boardScene, shownMatch, cursor);
+            ApplyWallCursor(_boardScene, shownMatch, cursor);
             return;
         }
 
-        ForwardBoardClick(_boardScene, shownMatch, cursor);
+        ApplyBoardClick(_boardScene, shownMatch, cursor);
     }
 
-    private static void ForwardWallKeys(WallPlacementViewModel wallPlacement)
+    private static void ApplyWallKeys(WallPlacementViewModel wallPlacement)
     {
         if (InteractiveGue.CurrentInputReceiver is not null)
         {
@@ -241,7 +241,7 @@ public sealed class BastionGame : Game
         }
     }
 
-    private static void ForwardWallCursor(BoardScene boardScene, MatchViewModel shownMatch, ICursor cursor)
+    private static void ApplyWallCursor(BoardScene boardScene, MatchViewModel shownMatch, ICursor cursor)
     {
         WallPlacementViewModel wallPlacement = shownMatch.WallPlacement;
         if (cursor.SecondaryClick)
@@ -270,7 +270,7 @@ public sealed class BastionGame : Game
         return controlOver is FrameworkElement && controlOver is not ScreenView;
     }
 
-    private static void ForwardBoardClick(BoardScene boardScene, MatchViewModel shownMatch, ICursor cursor)
+    private static void ApplyBoardClick(BoardScene boardScene, MatchViewModel shownMatch, ICursor cursor)
     {
         if (!cursor.PrimaryClick || IsOverGumControl(cursor))
         {
