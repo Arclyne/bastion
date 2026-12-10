@@ -1273,6 +1273,33 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Out of time.
+        /// </summary>
+        internal static string MatchEndResultRanOutOfTime {
+            get {
+                return ResourceManager.GetString("MatchEndResultRanOutOfTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Out of time.
+        /// </summary>
+        internal static string MatchPlayerRanOutOfTime {
+            get {
+                return ResourceManager.GetString("MatchPlayerRanOutOfTime", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ran out of time..
+        /// </summary>
+        internal static string MatchPlayerRanOutOfTimeFormat {
+            get {
+                return ResourceManager.GetString("MatchPlayerRanOutOfTimeFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to 1st place.
         /// </summary>
         internal static string PlacementFirst {

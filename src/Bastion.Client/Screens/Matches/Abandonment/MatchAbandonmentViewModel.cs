@@ -18,21 +18,31 @@ namespace Bastion.Client.Screens.Matches.Abandonment;
 
 public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 {
+    private const int DepartureNoticeSeconds = 6;
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchAbandonmentViewModel));
+    private static readonly TimeSpan _departureNoticeDuration = TimeSpan.FromSeconds(DepartureNoticeSeconds);
 
     private readonly JoinedMatch _joinedMatch;
     private readonly IMatchClient _matches;
     private readonly SynchronizationContext? _uiContext;
     private readonly List<PlayerLeftEventArgs> _departures = [];
+    private readonly ITimer _departureNoticeTimer;
 
-    public MatchAbandonmentViewModel(JoinedMatch joinedMatch, IMatchClient matches)
+    public MatchAbandonmentViewModel(JoinedMatch joinedMatch, IMatchClient matches, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(matches);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _joinedMatch = joinedMatch;
         _matches = matches;
         _uiContext = SynchronizationContext.Current;
+        _departureNoticeTimer = timeProvider.CreateTimer(
+            HandleDepartureNoticeTimer,
+            state: null,
+            Timeout.InfiniteTimeSpan,
+            Timeout.InfiniteTimeSpan);
         StatusText = string.Empty;
         PlayerLeftText = string.Empty;
         ConsequenceText = string.Empty;
@@ -168,6 +178,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
+        _departureNoticeTimer.Dispose();
         _matches.ParticipationEnded -= HandleParticipationEnded;
     }
 
@@ -195,7 +206,18 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         string departureFormat = FindDepartureFormat(endReason);
         string playerName = PlayerNameText.Show(nickname);
         PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
+        _departureNoticeTimer.Change(_departureNoticeDuration, Timeout.InfiniteTimeSpan);
         OnPlayerLeft(departure);
+    }
+
+    private void HandleDepartureNoticeTimer(object? state)
+    {
+        UiThread.Run(_uiContext, HideDepartureNotice);
+    }
+
+    private void HideDepartureNotice()
+    {
+        PlayerLeftText = string.Empty;
     }
 
     private static string FindDepartureFormat(EndedMatchReason endReason)
@@ -204,7 +226,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         {
             EndedMatchReason.Goal => Strings.MatchPlayerReachedGoalFormat,
             EndedMatchReason.Disconnection => Strings.MatchPlayerLostConnectionFormat,
-            EndedMatchReason.Timeout or EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchPlayerLeftFormat,
+            EndedMatchReason.Timeout => Strings.MatchPlayerRanOutOfTimeFormat,
+            EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchPlayerLeftFormat,
             EndedMatchReason.Draw => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "A draw ends the whole match, so no single player leaves by it."),
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason."),
         };

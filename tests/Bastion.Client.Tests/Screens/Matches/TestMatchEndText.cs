@@ -12,6 +12,9 @@ public sealed class TestMatchEndText
     private const EndedMatchReason UnknownEndReason = (EndedMatchReason)99;
     private const int NoMoves = 0;
     private const int OneMove = 1;
+    private const byte ThirdTurnOrder = 3;
+    private const byte ThirdPlacement = 3;
+    private const byte NoWalls = 0;
 
     [Theory]
     [InlineData(EndedMatchReason.Goal, nameof(Strings.MatchEndOwnGoal))]
@@ -80,5 +83,24 @@ public sealed class TestMatchEndText
         string verdictText = MatchEndText.DescribeDisconnectionVerdict(ownResult, moveCount);
 
         Assert.Equal(expectedText, verdictText);
+    }
+
+    [Fact]
+    public void DescribeResult_LostOnTime_SaysRanOutOfTime()
+    {
+        var standing = new PlayerStanding
+        {
+            TurnOrder = ThirdTurnOrder,
+            Result = StandingResult.Lost,
+            Placement = ThirdPlacement,
+            EndReason = EndedMatchReason.Timeout,
+            InitialElo = null,
+            FinalElo = null,
+            RemainingWalls = NoWalls,
+        };
+
+        string resultText = MatchEndText.DescribeResult(standing, hasAbandoned: false);
+
+        Assert.Equal(Strings.MatchEndResultRanOutOfTime, resultText);
     }
 }

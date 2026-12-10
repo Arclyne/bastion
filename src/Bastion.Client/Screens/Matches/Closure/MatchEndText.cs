@@ -99,6 +99,11 @@ public static class MatchEndText
             return Strings.MatchEndResultGoal;
         }
 
+        if (standing.EndReason == EndedMatchReason.Timeout)
+        {
+            return Strings.MatchEndResultRanOutOfTime;
+        }
+
         return DescribeFinalResult(standing.Result);
     }
 

@@ -2199,4 +2199,13 @@
   <data name="PlayerCardAddFriend" xml:space="preserve">
     <value>Añadir amigo</value>
   </data>
+  <data name="MatchPlayerRanOutOfTime" xml:space="preserve">
+    <value>Sin reloj</value>
+  </data>
+  <data name="MatchEndResultRanOutOfTime" xml:space="preserve">
+    <value>Sin reloj</value>
+  </data>
+  <data name="MatchPlayerRanOutOfTimeFormat" xml:space="preserve">
+    <value>Se agotó el reloj de {0}.</value>
+  </data>
 </root>

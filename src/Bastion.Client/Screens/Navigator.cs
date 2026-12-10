@@ -372,7 +372,7 @@ public sealed class Navigator : INavigator, IDisposable
     private JoinedMatchViewModelSet CreateJoinedMatchViewModels(JoinedMatch joinedMatch)
     {
         var matchChatViewModel = new MatchChatViewModel(joinedMatch, _connection.Chat, _timeProvider);
-        var matchAbandonmentViewModel = new MatchAbandonmentViewModel(joinedMatch, _connection.Matches);
+        var matchAbandonmentViewModel = new MatchAbandonmentViewModel(joinedMatch, _connection.Matches, _timeProvider);
         matchAbandonmentViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
         matchAbandonmentViewModel.GameExitRequested += HandleGameExitRequested;
         var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _timeProvider);
