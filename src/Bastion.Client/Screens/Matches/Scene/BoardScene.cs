@@ -246,7 +246,7 @@ public sealed class BoardScene : IDisposable
     private void DrawWallGhost(byte boardSize, Wall hoveredWall, bool isValid)
     {
         Color ghostColor = isValid ? Palette.ValidWallGhost : Palette.InvalidWallGhost;
-        _graphicsDevice.BlendState = BlendState.NonPremultiplied;
+        _graphicsDevice.BlendState = BlendState.AlphaBlend;
         _graphicsDevice.DepthStencilState = DepthStencilState.DepthRead;
         _wallEffect.Alpha = GhostAlpha;
         DrawWall(boardSize, hoveredWall, ghostColor);
