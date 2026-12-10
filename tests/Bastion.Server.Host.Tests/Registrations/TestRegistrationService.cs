@@ -10,7 +10,6 @@ using Bastion.Server.Application.Registrations;
 using Bastion.Server.Host.Registrations;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
-using Microsoft.EntityFrameworkCore;
 using Xunit;
 using ContractRegistrationField = Bastion.Contracts.Registrations.RegistrationField;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
@@ -286,34 +285,13 @@ public sealed class TestRegistrationService
     }
 
     [Fact]
-    public void Register_SaveFailure_ThrowsUntypedFault()
-    {
-        _accountRegistrationService.Failure = new DbUpdateException();
-
-        Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
-
-        Assert.Throws<FaultException>(register);
-    }
-
-    [Fact]
-    public void Register_DatabaseFailure_ThrowsUntypedFault()
+    public void Register_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _accountRegistrationService.Failure = new FakeDbException();
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
-        Assert.Throws<FaultException>(register);
-    }
-
-    [Fact]
-    public void Register_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _accountRegistrationService.Failure = new FakeDbException();
-        Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
-
-        Exception? exception = Record.Exception(register);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(register);
     }
 
     [Theory]
@@ -389,26 +367,6 @@ public sealed class TestRegistrationService
     }
 
     [Fact]
-    public void VerifyEmail_SaveFailure_ThrowsUntypedFault()
-    {
-        _accountRegistrationService.Failure = new DbUpdateException();
-
-        Action verifyEmail = () => _registrationService.VerifyEmail(Email, VerificationCode, _device);
-
-        Assert.Throws<FaultException>(verifyEmail);
-    }
-
-    [Fact]
-    public void VerifyEmail_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _accountRegistrationService.Failure = new FakeDbException();
-
-        Action verifyEmail = () => _registrationService.VerifyEmail(Email, VerificationCode, _device);
-
-        Assert.Throws<FaultException>(verifyEmail);
-    }
-
-    [Fact]
     public void ResendVerificationCode_PaddedIdentifier_AsksWithTrimmedIdentifierConnectionAndClockTime()
     {
         var expectedAttempt = new AccessAttempt(Email, _connection, _now);
@@ -446,16 +404,6 @@ public sealed class TestRegistrationService
 
         var fault = exception as FaultException<EmailVerificationResendThrottledFault>;
         Assert.Equal(RetryAfterSeconds, fault?.Detail.RetryAfterSeconds);
-    }
-
-    [Fact]
-    public void ResendVerificationCode_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _accountRegistrationService.Failure = new FakeDbException();
-
-        Action resend = () => _registrationService.ResendVerificationCode(Email, _device);
-
-        Assert.Throws<FaultException>(resend);
     }
 
     [Theory]

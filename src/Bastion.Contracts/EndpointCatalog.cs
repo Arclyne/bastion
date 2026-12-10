@@ -8,6 +8,7 @@ public static class EndpointCatalog
     public const int DefaultPort = 8000;
     public const int FirstRegisteredPort = 1024;
     public const int LastRegisteredPort = 49151;
+    public const int LargeMessageByteCount = 512 * 1024;
     public const string AccountsPath = "accounts";
     public const string TwoFactorPath = "twofactor";
     public const string AccountSettingsPath = "accountsettings";

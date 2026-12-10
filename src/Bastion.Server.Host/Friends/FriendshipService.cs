@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
-using System.Data.Common;
 using Bastion.Contracts.Friends;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
-using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.Friends;
 
@@ -15,10 +12,6 @@ namespace Bastion.Server.Host.Friends;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class FriendshipService : IFriendshipService
 {
-    private const string ServerFailureReason = "The server could not complete the friend operation.";
-
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(FriendshipService));
-
     private readonly IFriendListService _friendListService;
     private readonly IFriendRequestService _friendRequestService;
     private readonly TimeProvider _timeProvider;
@@ -42,7 +35,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         Func<FriendList> listFriends = () => ListFriendsThroughApplication(token);
-        return TranslateFriendshipFailures(nameof(ListFriends), listFriends);
+        return TranslateFriendshipFailures(listFriends);
     }
 
     /// <inheritdoc/>
@@ -51,7 +44,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string searchText = text ?? string.Empty;
         Func<PlayerSearchEntry[]> searchPlayers = () => SearchPlayersThroughApplication(token, searchText);
-        return TranslateFriendshipFailures(nameof(SearchPlayers), searchPlayers);
+        return TranslateFriendshipFailures(searchPlayers);
     }
 
     /// <inheritdoc/>
@@ -60,7 +53,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string recipientCode = RequireFriendCode(friendCode, FriendshipRejection.PlayerNotFound);
         Func<FriendRequestResult> sendFriendRequest = () => SendFriendRequestThroughApplication(token, recipientCode);
-        return TranslateFriendshipFailures(nameof(SendFriendRequest), sendFriendRequest);
+        return TranslateFriendshipFailures(sendFriendRequest);
     }
 
     /// <inheritdoc/>
@@ -68,7 +61,7 @@ public sealed class FriendshipService : IFriendshipService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         Func<FriendRequestList> listFriendRequests = () => ListFriendRequestsThroughApplication(token);
-        return TranslateFriendshipFailures(nameof(ListFriendRequests), listFriendRequests);
+        return TranslateFriendshipFailures(listFriendRequests);
     }
 
     /// <inheritdoc/>
@@ -77,7 +70,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string requesterCode = RequireFriendCode(requesterFriendCode, FriendshipRejection.RequestNotFound);
         Action acceptFriendRequest = () => _friendRequestService.AcceptFriendRequest(token, requesterCode, GetUtcNow());
-        TranslateFriendshipFailures(nameof(AcceptFriendRequest), acceptFriendRequest);
+        TranslateFriendshipFailures(acceptFriendRequest);
     }
 
     /// <inheritdoc/>
@@ -86,7 +79,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string requesterCode = RequireFriendCode(requesterFriendCode, FriendshipRejection.RequestNotFound);
         Action rejectFriendRequest = () => _friendRequestService.RejectFriendRequest(token, requesterCode, GetUtcNow());
-        TranslateFriendshipFailures(nameof(RejectFriendRequest), rejectFriendRequest);
+        TranslateFriendshipFailures(rejectFriendRequest);
     }
 
     /// <inheritdoc/>
@@ -95,7 +88,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string recipientCode = RequireFriendCode(recipientFriendCode, FriendshipRejection.RequestNotFound);
         Action cancelFriendRequest = () => _friendRequestService.CancelFriendRequest(token, recipientCode, GetUtcNow());
-        TranslateFriendshipFailures(nameof(CancelFriendRequest), cancelFriendRequest);
+        TranslateFriendshipFailures(cancelFriendRequest);
     }
 
     /// <inheritdoc/>
@@ -104,7 +97,7 @@ public sealed class FriendshipService : IFriendshipService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string removedFriendCode = RequireFriendCode(friendCode, FriendshipRejection.NotFriends);
         Action removeFriend = () => _friendListService.RemoveFriend(token, removedFriendCode, GetUtcNow());
-        TranslateFriendshipFailures(nameof(RemoveFriend), removeFriend);
+        TranslateFriendshipFailures(removeFriend);
     }
 
     private FriendList ListFriendsThroughApplication(string token)
@@ -142,7 +135,7 @@ public sealed class FriendshipService : IFriendshipService
         return FriendshipTranslator.ToFriendRequestList(board);
     }
 
-    private static TResult TranslateFriendshipFailures<TResult>(string operationName, Func<TResult> operation)
+    private static TResult TranslateFriendshipFailures<TResult>(Func<TResult> operation)
     {
         try
         {
@@ -160,22 +153,12 @@ public sealed class FriendshipService : IFriendshipService
         {
             throw FriendshipTranslator.ToFault(ex);
         }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The friend operation could not be saved. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
     }
 
-    private static void TranslateFriendshipFailures(string operationName, Action operation)
+    private static void TranslateFriendshipFailures(Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
-        TranslateFriendshipFailures(operationName, completeOperation);
+        TranslateFriendshipFailures(completeOperation);
     }
 
     private static bool CompleteOperation(Action operation)

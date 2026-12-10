@@ -1,5 +1,4 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Registrations;
 using Bastion.Domain.Auditing;
@@ -11,7 +10,6 @@ using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using log4net;
-using Microsoft.EntityFrameworkCore;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
 using ContractVerificationCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
 using DomainRegistrationField = Bastion.Server.Application.Registrations.RegistrationField;
@@ -143,16 +141,6 @@ public sealed class RegistrationService : IRegistrationService
         catch (ConcurrentChangeException ex)
         {
             _logger.Error($"Another request changed the same rows. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The registration could not be saved. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
     }

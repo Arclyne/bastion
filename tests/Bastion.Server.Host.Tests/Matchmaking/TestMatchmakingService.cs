@@ -3,7 +3,6 @@ using Bastion.Contracts.Matchmaking;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Matchmaking;
@@ -142,34 +141,13 @@ public sealed class TestMatchmakingService
     }
 
     [Fact]
-    public void StartSearch_MatchRepositoryFailure_ThrowsUntypedFault()
-    {
-        _matchSearchService.Failure = new MatchRepositoryException();
-
-        Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
-
-        Assert.Throws<FaultException>(startSearch);
-    }
-
-    [Fact]
-    public void StartSearch_DatabaseFailure_ThrowsUntypedFault()
+    public void StartSearch_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _matchSearchService.Failure = new FakeDbException();
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
-        Assert.Throws<FaultException>(startSearch);
-    }
-
-    [Fact]
-    public void StartSearch_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _matchSearchService.Failure = new FakeDbException();
-        Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
-
-        Exception? exception = Record.Exception(startSearch);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(startSearch);
     }
 
     [Fact]
@@ -200,17 +178,6 @@ public sealed class TestMatchmakingService
     }
 
     [Fact]
-    public void CancelSearch_DatabaseFailure_ThrowsNothing()
-    {
-        _matchSearchService.Failure = new FakeDbException();
-        Action cancelSearch = () => _matchmakingService.CancelSearch(SessionToken);
-
-        Exception? exception = Record.Exception(cancelSearch);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
     public void ConfirmPresence_SessionToken_ConfirmsWithSameTokenAndClockTime()
     {
         _matchmakingService.ConfirmPresence(SessionToken);
@@ -230,17 +197,6 @@ public sealed class TestMatchmakingService
     public void ConfirmPresence_InvalidSession_ThrowsNothing()
     {
         _matchSearchService.Failure = new InvalidSessionException();
-        Action confirmPresence = () => _matchmakingService.ConfirmPresence(SessionToken);
-
-        Exception? exception = Record.Exception(confirmPresence);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void ConfirmPresence_DatabaseFailure_ThrowsNothing()
-    {
-        _matchSearchService.Failure = new FakeDbException();
         Action confirmPresence = () => _matchmakingService.ConfirmPresence(SessionToken);
 
         Exception? exception = Record.Exception(confirmPresence);

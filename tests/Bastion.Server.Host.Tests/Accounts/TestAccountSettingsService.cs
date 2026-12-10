@@ -7,7 +7,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
-using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -130,34 +129,13 @@ public sealed class TestAccountSettingsService
     }
 
     [Fact]
-    public void ChangePassword_SaveFailure_ThrowsUntypedFault()
-    {
-        _passwordChangeService.Failure = new DbUpdateException();
-
-        Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
-
-        Assert.Throws<FaultException>(changePassword);
-    }
-
-    [Fact]
-    public void ChangePassword_DatabaseFailure_ThrowsUntypedFault()
+    public void ChangePassword_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _passwordChangeService.Failure = new FakeDbException();
 
         Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
 
-        Assert.Throws<FaultException>(changePassword);
-    }
-
-    [Fact]
-    public void ChangePassword_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _passwordChangeService.Failure = new FakeDbException();
-        Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
-
-        Exception? exception = Record.Exception(changePassword);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(changePassword);
     }
 
     [Fact]
@@ -194,26 +172,6 @@ public sealed class TestAccountSettingsService
         Action logOut = () => _accountSettingsService.LogOut(SessionToken);
 
         Assert.Throws<FaultException<InvalidSessionFault>>(logOut);
-    }
-
-    [Fact]
-    public void LogOut_SaveFailure_ThrowsUntypedFault()
-    {
-        _logoutService.Failure = new DbUpdateException();
-
-        Action logOut = () => _accountSettingsService.LogOut(SessionToken);
-
-        Assert.Throws<FaultException>(logOut);
-    }
-
-    [Fact]
-    public void LogOut_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _logoutService.Failure = new FakeDbException();
-
-        Action logOut = () => _accountSettingsService.LogOut(SessionToken);
-
-        Assert.Throws<FaultException>(logOut);
     }
 
     private static PasswordChangeRejectionReason? RecordRejectionReason(Action changePassword)

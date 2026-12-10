@@ -1,4 +1,19 @@
 using System;
+using System.Threading.Tasks;
+using Bastion.Contracts;
+using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Chat;
+using Bastion.Contracts.Friends;
+using Bastion.Contracts.Leaderboards;
+using Bastion.Contracts.Matches;
+using Bastion.Contracts.MatchHistory;
+using Bastion.Contracts.Matchmaking;
+using Bastion.Contracts.PrivateChat;
+using Bastion.Contracts.Profiles;
+using Bastion.Contracts.Registrations;
+using Bastion.Contracts.Reports;
+using Bastion.Contracts.Rooms;
+using Bastion.Contracts.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Friends;
@@ -20,6 +35,7 @@ using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Chat;
+using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Matches;
@@ -31,13 +47,17 @@ using Bastion.Server.Host.Registrations;
 using Bastion.Server.Host.Reports;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Sessions;
+using CoreWCF;
 using CoreWCF.Configuration;
+using CoreWCF.Description;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host;
 
 public static class ServiceRegistration
 {
+    private const string EndpointAddressRoot = "/";
+
     public static IServiceCollection AddBastionApplication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -94,6 +114,8 @@ public static class ServiceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(TaskScheduler.Default);
+        services.AddSingleton<IServiceBehavior, ServiceFailureHandler>();
         services.AddSingleton<IFriendPresenceReporter, FriendPresenceReporter>();
         services.AddSingleton<NotificationChannelRegistry>();
         services.AddSingleton<INotificationChannelRegistry>(GetChannelRegistry);
@@ -138,27 +160,51 @@ public static class ServiceRegistration
     {
         ArgumentNullException.ThrowIfNull(serviceBuilder);
 
+        NetTcpBinding standardBinding = ServiceBindings.CreateStandardBinding();
+        NetTcpBinding largeMessageBinding = ServiceBindings.CreateLargeMessageBinding();
+        NetTcpBinding notificationBinding = ServiceBindings.CreateNotificationBinding();
         serviceBuilder.AddService<AccountService>();
+        serviceBuilder.AddServiceEndpoint<AccountService, IAccountService>(standardBinding, ToEndpointAddress(EndpointCatalog.AccountsPath));
         serviceBuilder.AddService<TwoFactorService>();
+        serviceBuilder.AddServiceEndpoint<TwoFactorService, ITwoFactorService>(standardBinding, ToEndpointAddress(EndpointCatalog.TwoFactorPath));
         serviceBuilder.AddService<AccountSettingsService>();
+        serviceBuilder.AddServiceEndpoint<AccountSettingsService, IAccountSettingsService>(standardBinding, ToEndpointAddress(EndpointCatalog.AccountSettingsPath));
         serviceBuilder.AddService<ProfileService>();
+        serviceBuilder.AddServiceEndpoint<ProfileService, IProfileService>(largeMessageBinding, ToEndpointAddress(EndpointCatalog.ProfilesPath));
         serviceBuilder.AddService<MatchHistoryService>();
+        serviceBuilder.AddServiceEndpoint<MatchHistoryService, IMatchHistoryService>(standardBinding, ToEndpointAddress(EndpointCatalog.MatchHistoryPath));
         serviceBuilder.AddService<ReportService>();
+        serviceBuilder.AddServiceEndpoint<ReportService, IReportService>(standardBinding, ToEndpointAddress(EndpointCatalog.ReportsPath));
         serviceBuilder.AddService<SessionService>();
+        serviceBuilder.AddServiceEndpoint<SessionService, ISessionService>(notificationBinding, ToEndpointAddress(EndpointCatalog.SessionsPath));
         serviceBuilder.AddService<ChatService>();
+        serviceBuilder.AddServiceEndpoint<ChatService, IChatService>(standardBinding, ToEndpointAddress(EndpointCatalog.ChatPath));
         serviceBuilder.AddService<MatchmakingService>();
+        serviceBuilder.AddServiceEndpoint<MatchmakingService, IMatchmakingService>(standardBinding, ToEndpointAddress(EndpointCatalog.MatchmakingPath));
         serviceBuilder.AddService<MatchService>();
+        serviceBuilder.AddServiceEndpoint<MatchService, IMatchService>(standardBinding, ToEndpointAddress(EndpointCatalog.MatchesPath));
         serviceBuilder.AddService<FriendshipService>();
+        serviceBuilder.AddServiceEndpoint<FriendshipService, IFriendshipService>(standardBinding, ToEndpointAddress(EndpointCatalog.FriendsPath));
         serviceBuilder.AddService<ConversationService>();
+        serviceBuilder.AddServiceEndpoint<ConversationService, IConversationService>(standardBinding, ToEndpointAddress(EndpointCatalog.ConversationsPath));
         serviceBuilder.AddService<RoomService>();
+        serviceBuilder.AddServiceEndpoint<RoomService, IRoomService>(standardBinding, ToEndpointAddress(EndpointCatalog.RoomsPath));
         serviceBuilder.AddService<RoomInvitationService>();
+        serviceBuilder.AddServiceEndpoint<RoomInvitationService, IRoomInvitationService>(standardBinding, ToEndpointAddress(EndpointCatalog.RoomInvitationsPath));
         serviceBuilder.AddService<LeaderboardService>();
+        serviceBuilder.AddServiceEndpoint<LeaderboardService, ILeaderboardService>(standardBinding, ToEndpointAddress(EndpointCatalog.LeaderboardPath));
         serviceBuilder.AddService<RegistrationService>();
+        serviceBuilder.AddServiceEndpoint<RegistrationService, IRegistrationService>(standardBinding, ToEndpointAddress(EndpointCatalog.RegistrationsPath));
         return serviceBuilder;
     }
 
     private static NotificationChannelRegistry GetChannelRegistry(IServiceProvider provider)
     {
         return provider.GetRequiredService<NotificationChannelRegistry>();
+    }
+
+    private static string ToEndpointAddress(string path)
+    {
+        return EndpointAddressRoot + path;
     }
 }

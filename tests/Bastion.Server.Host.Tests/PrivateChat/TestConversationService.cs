@@ -109,24 +109,13 @@ public sealed class TestConversationService
     }
 
     [Fact]
-    public void ListConversations_DatabaseFailure_ThrowsUntypedFault()
+    public void ListConversations_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _privateChatService.Failure = new FakeDbException();
 
         Action listConversations = () => _conversationService.ListConversations(SessionToken);
 
-        Assert.Throws<FaultException>(listConversations);
-    }
-
-    [Fact]
-    public void ListConversations_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _privateChatService.Failure = new FakeDbException();
-        Action listConversations = () => _conversationService.ListConversations(SessionToken);
-
-        Exception? exception = Record.Exception(listConversations);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(listConversations);
     }
 
     [Fact]
@@ -213,16 +202,6 @@ public sealed class TestConversationService
         Action openConversation = () => _conversationService.OpenConversation(SessionToken, FriendCode);
 
         Assert.Equal(ChatRejectionReason.PlayerNotFound, RecordRejectionReason(openConversation));
-    }
-
-    [Fact]
-    public void OpenConversation_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _privateChatService.Failure = new FakeDbException();
-
-        Action openConversation = () => _conversationService.OpenConversation(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(openConversation);
     }
 
     [Fact]
@@ -333,26 +312,6 @@ public sealed class TestConversationService
     }
 
     [Fact]
-    public void SendPrivateMessage_SaveFailure_ThrowsUntypedFault()
-    {
-        _privateChatService.Failure = new DbUpdateException();
-
-        Action sendPrivateMessage = () => _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
-
-        Assert.Throws<FaultException>(sendPrivateMessage);
-    }
-
-    [Fact]
-    public void SendPrivateMessage_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _privateChatService.Failure = new FakeDbException();
-
-        Action sendPrivateMessage = () => _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
-
-        Assert.Throws<FaultException>(sendPrivateMessage);
-    }
-
-    [Fact]
     public void SendPrivateMessage_SavedMessage_ReturnsSameIdAndSendTime()
     {
         _privateChatService.MessageAnswer = _ownMessage;
@@ -414,26 +373,6 @@ public sealed class TestConversationService
         Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
 
         Assert.Equal(ChatRejectionReason.PlayerNotFound, RecordRejectionReason(markRead));
-    }
-
-    [Fact]
-    public void MarkConversationRead_SaveFailure_ThrowsUntypedFault()
-    {
-        _privateChatService.Failure = new DbUpdateException();
-
-        Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(markRead);
-    }
-
-    [Fact]
-    public void MarkConversationRead_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _privateChatService.Failure = new FakeDbException();
-
-        Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
-
-        Assert.Throws<FaultException>(markRead);
     }
 
     private static ChatRejectionReason? RecordRejectionReason(Action operation)

@@ -1,13 +1,10 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Accounts;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
-using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -15,11 +12,6 @@ namespace Bastion.Server.Host.Accounts;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class AccountSettingsService : IAccountSettingsService
 {
-    private const string PasswordFailureReason = "The server could not change the password.";
-    private const string LogoutFailureReason = "The server could not close the session.";
-
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(AccountSettingsService));
-
     private readonly IPasswordChangeService _passwordChangeService;
     private readonly ILogoutService _logoutService;
     private readonly TimeProvider _timeProvider;
@@ -59,14 +51,6 @@ public sealed class AccountSettingsService : IAccountSettingsService
         {
             throw LoginTranslator.ToFault(ex);
         }
-        catch (DbUpdateException ex)
-        {
-            throw LogServerFailure(nameof(ChangePassword), PasswordFailureReason, ex);
-        }
-        catch (DbException ex)
-        {
-            throw LogServerFailure(nameof(ChangePassword), PasswordFailureReason, ex);
-        }
     }
 
     /// <inheritdoc/>
@@ -81,14 +65,6 @@ public sealed class AccountSettingsService : IAccountSettingsService
         {
             throw SessionTranslator.ToFault(ex);
         }
-        catch (DbUpdateException ex)
-        {
-            throw LogServerFailure(nameof(LogOut), LogoutFailureReason, ex);
-        }
-        catch (DbException ex)
-        {
-            throw LogServerFailure(nameof(LogOut), LogoutFailureReason, ex);
-        }
     }
 
     private SessionAttempt CreateSessionAttempt(string? sessionToken)
@@ -99,12 +75,4 @@ public sealed class AccountSettingsService : IAccountSettingsService
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
 
-    private static FaultException LogServerFailure(string operationName, string failureReason, Exception exception)
-    {
-        string incidentId = Guid.NewGuid().ToString("N");
-        _logger.Error(
-            $"An account setting could not be saved. Operation={operationName}; IncidentId={incidentId}",
-            exception);
-        return new FaultException($"{failureReason} IncidentId={incidentId}");
-    }
 }

@@ -1,8 +1,6 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Domain.Matchmaking;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
@@ -15,8 +13,6 @@ namespace Bastion.Server.Host.Matchmaking;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class MatchmakingService : IMatchmakingService
 {
-    private const string ServerFailureReason = "The server could not start the match search.";
-
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchmakingService));
 
     private readonly IMatchSearchService _matchSearchService;
@@ -37,7 +33,7 @@ public sealed class MatchmakingService : IMatchmakingService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         SearchChoice choice = RequireChoice(options);
         Action startSearch = () => _matchSearchService.StartSearch(token, choice, GetUtcNow());
-        TranslateMatchmakingFailures(nameof(StartSearch), startSearch);
+        TranslateMatchmakingFailures(startSearch);
     }
 
     /// <inheritdoc/>
@@ -66,7 +62,7 @@ public sealed class MatchmakingService : IMatchmakingService
         return MatchmakingTranslator.ToSearchChoice(options);
     }
 
-    private static void TranslateMatchmakingFailures(string operationName, Action operation)
+    private static void TranslateMatchmakingFailures(Action operation)
     {
         try
         {
@@ -83,16 +79,6 @@ public sealed class MatchmakingService : IMatchmakingService
         catch (SearchRejectedException ex)
         {
             throw MatchmakingTranslator.ToFault(ex);
-        }
-        catch (MatchRepositoryException ex)
-        {
-            _logger.Error($"The match repository could not be read. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
         }
     }
 
@@ -112,12 +98,6 @@ public sealed class MatchmakingService : IMatchmakingService
         {
             _logger.Warn(
                 $"A one-way matchmaking request was ignored because the session is not valid. Operation={operationName}",
-                ex);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error(
-                $"A database command failed during a one-way matchmaking request. Operation={operationName}",
                 ex);
         }
     }

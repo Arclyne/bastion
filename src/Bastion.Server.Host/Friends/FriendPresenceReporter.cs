@@ -23,24 +23,11 @@ public sealed class FriendPresenceReporter : IFriendPresenceReporter
         _timeProvider = timeProvider;
     }
 
-    public void ReportConnected(int accountId)
-    {
-        Action reportConnected = () => ReportConnectedInOwnScope(accountId);
-        LogPresenceFailures(nameof(ReportConnected), accountId, reportConnected);
-    }
-
     public void ReportDisconnected(int accountId)
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         Action reportDisconnected = () => ReportDisconnectedInOwnScope(accountId, now);
         LogPresenceFailures(nameof(ReportDisconnected), accountId, reportDisconnected);
-    }
-
-    private void ReportConnectedInOwnScope(int accountId)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IFriendPresenceService presenceService = scope.ServiceProvider.GetRequiredService<IFriendPresenceService>();
-        presenceService.ReportConnected(accountId);
     }
 
     private void ReportDisconnectedInOwnScope(int accountId, DateTime now)

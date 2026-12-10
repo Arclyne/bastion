@@ -26,7 +26,6 @@ public static class Program
     private const string TwoFactorKeyKey = "Security:TwoFactorKey";
     private const string VerificationCodeKeyKey = "Security:VerificationCodeKey";
     private const string LogConfigurationFileName = "log4net.config";
-    private const string ServiceModelConfigurationFileName = "ServiceModel.config";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(Program));
 
@@ -60,8 +59,6 @@ public static class Program
         builder.Logging.AddLog4Net(log4NetOptions);
         builder.WebHost.UseNetTcp(netTcpPort);
         builder.Services.AddServiceModelServices();
-        builder.Services.AddServiceModelConfigurationManagerFile(
-            Path.Combine(AppContext.BaseDirectory, ServiceModelConfigurationFileName));
         builder.Services.AddBastionAdapters(connectionString, twoFactorKey);
         builder.Services.AddBastionVerificationCodes(verificationCodeKey);
         builder.Services.AddBastionMail(mailSettings);

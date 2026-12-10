@@ -23,7 +23,6 @@ namespace Bastion.Server.Host.Reports;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class ReportService : IReportService
 {
-    private const string ServerFailureReason = "The server could not save the report.";
     private const string IncidentIdFormat = "N";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ReportService));
@@ -101,14 +100,6 @@ public sealed class ReportService : IReportService
         {
             throw ReportTranslator.ToFault(ex);
         }
-        catch (DbUpdateException ex)
-        {
-            throw ReportServerFailure(ex);
-        }
-        catch (DbException ex)
-        {
-            throw ReportServerFailure(ex);
-        }
     }
 
     private void TakeOutOfPlay(int accountId, DateTime now)
@@ -169,15 +160,6 @@ public sealed class ReportService : IReportService
                 $"AccountId={accountId}; IncidentId={incidentId}",
                 ex);
         }
-    }
-
-    private static FaultException ReportServerFailure(Exception cause)
-    {
-        var incidentGuid = Guid.NewGuid();
-        string incidentId = incidentGuid.ToString(IncidentIdFormat);
-        _logger.Error($"The report could not be saved. IncidentId={incidentId}", cause);
-        string reason = $"{ServerFailureReason} IncidentId={incidentId}";
-        return new FaultException(reason);
     }
 
     private DateTime GetUtcNow()

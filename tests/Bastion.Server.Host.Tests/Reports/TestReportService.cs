@@ -215,34 +215,13 @@ public sealed class TestReportService
     }
 
     [Fact]
-    public void ReportPlayer_SaveFailure_ThrowsUntypedFault()
-    {
-        _playerReportService.Failure = new DbUpdateException();
-
-        Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
-
-        Assert.Throws<FaultException>(reportPlayer);
-    }
-
-    [Fact]
-    public void ReportPlayer_DatabaseFailure_ThrowsUntypedFault()
+    public void ReportPlayer_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _playerReportService.Failure = new FakeDbException();
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Throws<FaultException>(reportPlayer);
-    }
-
-    [Fact]
-    public void ReportPlayer_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _playerReportService.Failure = new FakeDbException();
-        Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
-
-        Exception? exception = Record.Exception(reportPlayer);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
+        Assert.Throws<FakeDbException>(reportPlayer);
     }
 
     [Fact]

@@ -1,11 +1,9 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.MatchHistory;
 using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
-using log4net;
 
 namespace Bastion.Server.Host.MatchHistory;
 
@@ -13,11 +11,6 @@ namespace Bastion.Server.Host.MatchHistory;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class MatchHistoryService : IMatchHistoryService
 {
-    private const string ServerFailureReason = "The server could not read the match history.";
-    private const string IncidentIdFormat = "N";
-
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchHistoryService));
-
     private readonly IPlayedMatchService _playedMatchService;
     private readonly TimeProvider _timeProvider;
 
@@ -36,7 +29,7 @@ public sealed class MatchHistoryService : IMatchHistoryService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         PlayedMatchSelection playedMatchSelection = MatchHistoryTranslator.RequireSelection(selection);
         Func<MatchHistoryPage> listMatchHistory = () => ListMatchHistoryThroughApplication(token, playedMatchSelection);
-        return TranslateHistoryFailures(nameof(ListMatchHistory), listMatchHistory);
+        return TranslateHistoryFailures(listMatchHistory);
     }
 
     private MatchHistoryPage ListMatchHistoryThroughApplication(string token, PlayedMatchSelection selection)
@@ -45,7 +38,7 @@ public sealed class MatchHistoryService : IMatchHistoryService
         return MatchHistoryTranslator.ToMatchHistoryPage(page);
     }
 
-    private static TResult TranslateHistoryFailures<TResult>(string operationName, Func<TResult> operation)
+    private static TResult TranslateHistoryFailures<TResult>(Func<TResult> operation)
     {
         try
         {
@@ -59,21 +52,6 @@ public sealed class MatchHistoryService : IMatchHistoryService
         {
             throw MatchHistoryTranslator.ToFault(ex);
         }
-        catch (DbException ex)
-        {
-            throw ReportServerFailure(operationName, ex);
-        }
-    }
-
-    private static FaultException ReportServerFailure(string operationName, Exception cause)
-    {
-        var incidentGuid = Guid.NewGuid();
-        string incidentId = incidentGuid.ToString(IncidentIdFormat);
-        _logger.Error(
-            $"The match history could not be read. Operation={operationName}; IncidentId={incidentId}",
-            cause);
-        string reason = $"{ServerFailureReason} IncidentId={incidentId}";
-        return new FaultException(reason);
     }
 
     private DateTime GetUtcNow()

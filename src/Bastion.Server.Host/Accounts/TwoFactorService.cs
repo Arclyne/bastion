@@ -1,5 +1,4 @@
 using System;
-using System.Data.Common;
 using System.Security.Cryptography;
 using Bastion.Contracts.Accounts;
 using Bastion.Server.Application.Accounts;
@@ -8,7 +7,6 @@ using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -137,16 +135,6 @@ public sealed class TwoFactorService : ITwoFactorService
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The second-factor change could not be saved. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
     }
 
     private SessionAttempt CreateSessionAttempt(string? sessionToken)
@@ -199,14 +187,6 @@ public sealed class TwoFactorService : ITwoFactorService
         catch (GuestAccountException ex)
         {
             _logger.Warn($"A one-way second-factor request from a guest was ignored. Operation={operationName}", ex);
-        }
-        catch (DbUpdateException ex)
-        {
-            _logger.Error($"The cancelled second-factor change could not be saved. Operation={operationName}", ex);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed during a one-way second-factor request. Operation={operationName}", ex);
         }
     }
 

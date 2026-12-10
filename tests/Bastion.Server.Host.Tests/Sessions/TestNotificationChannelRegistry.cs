@@ -113,7 +113,8 @@ public sealed class TestNotificationChannelRegistry
     public TestNotificationChannelRegistry()
     {
         var clock = new FixedTimeProvider(_now);
-        _registry = new NotificationChannelRegistry(_matchmakingPool, _presenceReporter, clock);
+        var deliveryScheduler = new InlineTaskScheduler();
+        _registry = new NotificationChannelRegistry(_matchmakingPool, _presenceReporter, clock, deliveryScheduler);
     }
 
     public static TheoryData<SearchEndReason, SearchEndedReason> SearchEndReasons => new()
@@ -184,14 +185,6 @@ public sealed class TestNotificationChannelRegistry
         _registry.RegisterChannel(_player, _playerCallback);
 
         Assert.True(_registry.HasNotificationChannel(PlayerAccountId));
-    }
-
-    [Fact]
-    public void RegisterChannel_NewPlayer_ReportsPlayerConnected()
-    {
-        _registry.RegisterChannel(_player, _playerCallback);
-
-        Assert.Equal(PlayerAccountId, _presenceReporter.ReceivedConnectedAccountId);
     }
 
     [Fact]

@@ -1,8 +1,6 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Rooms;
 using Bastion.Domain.Common;
-using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
@@ -159,14 +157,6 @@ public sealed class RoomService : IRoomService
                 $"A one-way room request was ignored because the session is not valid. Operation={operationName}",
                 ex);
         }
-        catch (RoomRepositoryException ex)
-        {
-            _logger.Error($"The closed room could not be saved. Operation={operationName}", ex);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed during a one-way room request. Operation={operationName}", ex);
-        }
     }
 
     private OwnRoomResult FindOwnRoomThroughApplication(string token)
@@ -196,21 +186,6 @@ public sealed class RoomService : IRoomService
         catch (RoomCodeUnavailableException ex)
         {
             _logger.Error($"No free room code was found during a room request. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (RoomRepositoryException ex)
-        {
-            _logger.Error($"The room repository failed during a room request. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (MatchRepositoryException ex)
-        {
-            _logger.Error($"The match repository failed during a room request. Operation={operationName}", ex);
-            throw new FaultException(ServerFailureReason);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"A database command failed during a room request. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
     }

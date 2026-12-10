@@ -8,7 +8,6 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
-using Microsoft.EntityFrameworkCore;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -215,37 +214,6 @@ public sealed class TestAccountService
     }
 
     [Fact]
-    public void LogIn_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _loginService.Failure = new FakeDbException();
-
-        Action logIn = () => _accountService.LogIn(_credentials, _device);
-
-        Assert.Throws<FaultException>(logIn);
-    }
-
-    [Fact]
-    public void LogIn_SaveFailure_ThrowsUntypedFault()
-    {
-        _loginService.Failure = new DbUpdateException();
-
-        Action logIn = () => _accountService.LogIn(_credentials, _device);
-
-        Assert.Throws<FaultException>(logIn);
-    }
-
-    [Fact]
-    public void LogIn_DatabaseFailure_KeepsDatabaseMessageOut()
-    {
-        _loginService.Failure = new FakeDbException();
-        Action logIn = () => _accountService.LogIn(_credentials, _device);
-
-        Exception? exception = Record.Exception(logIn);
-
-        Assert.DoesNotContain(FakeDbException.UnreachableDatabaseMessage, exception?.Message);
-    }
-
-    [Fact]
     public void LogIn_LoggedInPlayer_ReturnsSessionWithSameData()
     {
         _loginService.PlayerAnswer = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
@@ -348,13 +316,13 @@ public sealed class TestAccountService
     }
 
     [Fact]
-    public void CompleteLogIn_DatabaseFailure_ThrowsUntypedFault()
+    public void CompleteLogIn_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _loginService.Failure = new FakeDbException();
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
-        Assert.Throws<FaultException>(completeLogIn);
+        Assert.Throws<FakeDbException>(completeLogIn);
     }
 
     [Fact]
@@ -389,28 +357,6 @@ public sealed class TestAccountService
         _accountService.AbandonLogIn(VerificationToken, null);
 
         Assert.Equal(NoCalls, _loginService.CallCount);
-    }
-
-    [Fact]
-    public void AbandonLogIn_DatabaseFailure_ThrowsNothing()
-    {
-        _loginService.Failure = new FakeDbException();
-        Action abandonLogIn = () => _accountService.AbandonLogIn(VerificationToken, _device);
-
-        Exception? exception = Record.Exception(abandonLogIn);
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void AbandonLogIn_SaveFailure_ThrowsNothing()
-    {
-        _loginService.Failure = new DbUpdateException();
-        Action abandonLogIn = () => _accountService.AbandonLogIn(VerificationToken, _device);
-
-        Exception? exception = Record.Exception(abandonLogIn);
-
-        Assert.Null(exception);
     }
 
     [Fact]
@@ -455,16 +401,6 @@ public sealed class TestAccountService
     public void EnterAsGuest_GuestNicknameTaken_ThrowsUntypedFault()
     {
         _guestEntryService.Failure = new DuplicateAccountFieldException(AccountUniqueField.Nickname);
-
-        Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
-
-        Assert.Throws<FaultException>(enterAsGuest);
-    }
-
-    [Fact]
-    public void EnterAsGuest_DatabaseFailure_ThrowsUntypedFault()
-    {
-        _guestEntryService.Failure = new FakeDbException();
 
         Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
 
