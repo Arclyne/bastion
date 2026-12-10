@@ -248,12 +248,13 @@ public sealed class MatchMoveService : IMatchMoveService
 
     private static void EnsureWallFits(Match match, WallPlacement placement, byte boardSize)
     {
-        WallRejection? rejection = match.FindWallRejection(placement, boardSize);
-        if (rejection is null)
+        Lookup<WallRejection> foundRejection = match.FindWallRejection(placement, boardSize);
+        if (!foundRejection.IsFound)
         {
             return;
         }
 
+        WallRejection rejection = foundRejection.GetValue();
         string groove = BoardLayout.ToSquare(placement.Wall.Groove);
         string rejectionSentence = rejection.Reason == WallRejectionReason.NoWallsLeft
             ? "The server rejected a wall the interface does not allow; the client may be modified."

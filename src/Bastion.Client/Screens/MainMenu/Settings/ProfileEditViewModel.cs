@@ -8,6 +8,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Domain.Common;
 using Bastion.Domain.Profiles;
 using Gum.Mvvm;
 using log4net;
@@ -373,10 +374,11 @@ public sealed class ProfileEditViewModel : ViewModel
         bool areLinksValid = true;
         foreach (LinkSlotViewModel slot in ListShownSlots())
         {
-            LinkDefect? defect = ProfilePolicy.FindLinkDefect(slot.Text);
-            if (defect is not null)
+            Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(slot.Text);
+            if (foundDefect.IsFound)
             {
-                slot.ErrorText = DescribeDefect(defect.Value);
+                LinkDefect defect = foundDefect.GetValue();
+                slot.ErrorText = DescribeDefect(defect);
                 areLinksValid = false;
             }
         }

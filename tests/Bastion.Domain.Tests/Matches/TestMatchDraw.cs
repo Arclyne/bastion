@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Tests.GameModes;
@@ -47,9 +48,9 @@ public sealed class TestMatchDraw
     {
         Match match = StartFourPlayerMatch();
 
-        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(DrawOfferRejectionReason.NotTwoPlayers, rejection?.Reason);
+        Assert.Equal(DrawOfferRejectionReason.NotTwoPlayers, foundRejection.GetValue().Reason);
     }
 
     [Fact]
@@ -58,9 +59,9 @@ public sealed class TestMatchDraw
         Match match = StartTwoPlayerMatch();
         match.OfferDraw(FirstAccountId, _offeredAt);
 
-        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(DrawOfferRejectionReason.AlreadyOffered, rejection?.Reason);
+        Assert.Equal(DrawOfferRejectionReason.AlreadyOffered, foundRejection.GetValue().Reason);
     }
 
     [Fact]
@@ -70,9 +71,9 @@ public sealed class TestMatchDraw
         match.OfferDraw(FirstAccountId, _offeredAt);
         match.RejectDraw(SecondAccountId, _answeredAt);
 
-        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, rejection?.MovesLeft);
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, foundRejection.GetValue().MovesLeft);
     }
 
     [Fact]
@@ -83,9 +84,9 @@ public sealed class TestMatchDraw
         match.RejectDraw(SecondAccountId, _answeredAt);
         PlayFiveFirstPlayerMoves(match);
 
-        DrawOfferRejection? rejection = match.FindDrawOfferRejection(FirstAccountId);
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
 
-        Assert.Null(rejection);
+        Assert.False(foundRejection.IsFound);
     }
 
     [Fact]

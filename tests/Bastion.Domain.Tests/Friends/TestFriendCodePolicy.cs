@@ -25,6 +25,7 @@ public sealed class TestFriendCodePolicy
     [InlineData("")]
     [InlineData("QU7K2")]
     [InlineData("QU7K2PX")]
+    [InlineData("QU7K2P\n")]
     [InlineData("QU0K2P")]
     [InlineData("QUOK2P")]
     [InlineData("QU1K2P")]

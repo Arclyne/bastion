@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using Gum.Mvvm;
 
@@ -130,11 +131,11 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
         }
 
         var wall = new Wall(groove, _orientation);
-        WallRejection? rejection = FindRejection(wall);
-        if (rejection is not null)
+        Lookup<WallRejection> foundRejection = FindRejection(wall);
+        if (foundRejection.IsFound)
         {
             PendingWall = null;
-            ShowHoveredWall(wall, rejection);
+            ShowHoveredWall(wall, foundRejection);
             return;
         }
 
@@ -177,23 +178,32 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     private void ShowHoveredWall(BoardCoordinates groove)
     {
         var wall = new Wall(groove, _orientation);
-        WallRejection? rejection = FindRejection(wall);
-        ShowHoveredWall(wall, rejection);
+        Lookup<WallRejection> foundRejection = FindRejection(wall);
+        ShowHoveredWall(wall, foundRejection);
     }
 
-    private WallRejection? FindRejection(Wall wall)
+    private Lookup<WallRejection> FindRejection(Wall wall)
     {
         Board board = _matchPlayViewModel.BuildBoard();
-        WallRejection? rejection = WallPolicy.FindRejection(board, wall);
-        return rejection;
+        Lookup<WallRejection> foundRejection = WallPolicy.FindRejection(board, wall);
+        return foundRejection;
     }
 
-    private void ShowHoveredWall(Wall wall, WallRejection? rejection)
+    private void ShowHoveredWall(Wall wall, Lookup<WallRejection> foundRejection)
     {
         HoveredWall = wall;
-        IsHoveredWallValid = rejection is null;
-        HintText = rejection is null
-            ? Strings.MatchWallChooseHint
-            : _matchPlayViewModel.DescribeWallRejection(rejection.Reason, rejection.BlockedTurnOrder);
+        IsHoveredWallValid = !foundRejection.IsFound;
+        HintText = DescribeHoverHint(foundRejection);
+    }
+
+    private string DescribeHoverHint(Lookup<WallRejection> foundRejection)
+    {
+        if (!foundRejection.IsFound)
+        {
+            return Strings.MatchWallChooseHint;
+        }
+
+        WallRejection rejection = foundRejection.GetValue();
+        return _matchPlayViewModel.DescribeWallRejection(rejection.Reason, rejection.BlockedTurnOrder);
     }
 }

@@ -15,7 +15,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Profiles;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
-using Microsoft.EntityFrameworkCore;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;

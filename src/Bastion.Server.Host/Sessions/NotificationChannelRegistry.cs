@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Contracts.Notifications;
+using Bastion.Domain.Common;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
@@ -83,14 +84,15 @@ public sealed class NotificationChannelRegistry
         }
 
         var outbox = new NotificationOutbox(player.AccountId, callback, _deliveryScheduler, AbortFailedChannel);
-        NotificationOutbox? replacedOutbox = ReplaceOutbox(player.AccountId, outbox);
+        Lookup<NotificationOutbox> foundReplacedOutbox = ReplaceOutbox(player.AccountId, outbox);
         var callbackChannel = (ICommunicationObject)callback;
         EventHandler unregisterChannel = (_, _) => UnregisterChannel(player.AccountId, outbox);
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;
         _logger.Info($"Player subscribed to notifications. AccountId={player.AccountId}");
-        if (replacedOutbox is not null)
+        if (foundReplacedOutbox.IsFound)
         {
+            NotificationOutbox replacedOutbox = foundReplacedOutbox.GetValue();
             TakeOverChannel(player.AccountId, replacedOutbox);
         }
     }
@@ -368,7 +370,7 @@ public sealed class NotificationChannelRegistry
         NotifyPlayer(sanction.AccountId, notification);
     }
 
-    private NotificationOutbox? ReplaceOutbox(int accountId, NotificationOutbox outbox)
+    private Lookup<NotificationOutbox> ReplaceOutbox(int accountId, NotificationOutbox outbox)
     {
         while (true)
         {
@@ -376,12 +378,12 @@ public sealed class NotificationChannelRegistry
             {
                 if (_outboxesByAccountId.TryUpdate(accountId, outbox, currentOutbox))
                 {
-                    return currentOutbox;
+                    return Lookup.Found(currentOutbox);
                 }
             }
             else if (_outboxesByAccountId.TryAdd(accountId, outbox))
             {
-                return null;
+                return Lookup.Missing<NotificationOutbox>($"AccountId={accountId}");
             }
         }
     }

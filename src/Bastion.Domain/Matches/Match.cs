@@ -230,7 +230,7 @@ public class Match
         }
     }
 
-    public DrawOfferRejection? FindDrawOfferRejection(int accountId)
+    public Lookup<DrawOfferRejection> FindDrawOfferRejection(int accountId)
     {
         if (!IsPlayedBy(accountId))
         {
@@ -239,28 +239,32 @@ public class Match
 
         if (!IsTwoPlayerMatch())
         {
-            return new DrawOfferRejection(DrawOfferRejectionReason.NotTwoPlayers, 0);
+            var notTwoPlayers = new DrawOfferRejection(DrawOfferRejectionReason.NotTwoPlayers, 0);
+            return Lookup.Found(notTwoPlayers);
         }
 
         if (HasPendingDrawOfferFrom(accountId))
         {
-            return new DrawOfferRejection(DrawOfferRejectionReason.AlreadyOffered, 0);
+            var alreadyOffered = new DrawOfferRejection(DrawOfferRejectionReason.AlreadyOffered, 0);
+            return Lookup.Found(alreadyOffered);
         }
 
         int movesLeft = CountMovesBeforeNextDrawOffer(accountId);
         if (movesLeft > 0 && !HasPendingDrawOfferFor(accountId))
         {
-            return new DrawOfferRejection(DrawOfferRejectionReason.TooSoon, movesLeft);
+            var tooSoon = new DrawOfferRejection(DrawOfferRejectionReason.TooSoon, movesLeft);
+            return Lookup.Found(tooSoon);
         }
 
-        return null;
+        return Lookup.Missing<DrawOfferRejection>($"AccountId={accountId}");
     }
 
     public DrawOfferOutcome OfferDraw(int accountId, DateTime offeredAt)
     {
-        DrawOfferRejection? rejection = FindDrawOfferRejection(accountId);
-        if (rejection is not null)
+        Lookup<DrawOfferRejection> foundRejection = FindDrawOfferRejection(accountId);
+        if (foundRejection.IsFound)
         {
+            DrawOfferRejection rejection = foundRejection.GetValue();
             throw new InvalidOperationException($"The draw cannot be offered. Reason={rejection.Reason}");
         }
 
@@ -533,7 +537,7 @@ public class Match
         return activeParticipations.Count;
     }
 
-    public WallRejection? FindWallRejection(WallPlacement placement, byte boardSize)
+    public Lookup<WallRejection> FindWallRejection(WallPlacement placement, byte boardSize)
     {
         ArgumentNullException.ThrowIfNull(placement);
 
@@ -546,12 +550,13 @@ public class Match
         Participation placer = _participations[placerIndex];
         if (!placer.HasWallsLeft())
         {
-            return new WallRejection(WallRejectionReason.NoWallsLeft, BlockedTurnOrder: null);
+            var noWallsLeft = new WallRejection(WallRejectionReason.NoWallsLeft, BlockedTurnOrder: null);
+            return Lookup.Found(noWallsLeft);
         }
 
         Board board = BuildBoard(boardSize);
-        WallRejection? rejection = WallPolicy.FindRejection(board, placement.Wall);
-        return rejection;
+        Lookup<WallRejection> foundRejection = WallPolicy.FindRejection(board, placement.Wall);
+        return foundRejection;
     }
 
     public void PlaceWall(WallPlacement placement, byte boardSize, DateTime playedAt)
@@ -560,9 +565,10 @@ public class Match
 
         EnsureClockLeft(playedAt);
         EnsureExpectedMove(placement.AccountId, placement.MoveNumber);
-        WallRejection? rejection = FindWallRejection(placement, boardSize);
-        if (rejection is not null)
+        Lookup<WallRejection> foundRejection = FindWallRejection(placement, boardSize);
+        if (foundRejection.IsFound)
         {
+            WallRejection rejection = foundRejection.GetValue();
             throw new InvalidOperationException($"The wall cannot be placed. Reason={rejection.Reason}");
         }
 

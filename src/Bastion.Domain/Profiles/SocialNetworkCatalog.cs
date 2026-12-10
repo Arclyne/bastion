@@ -108,7 +108,7 @@ public static class SocialNetworkCatalog
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        if (ProfilePolicy.FindLinkDefect(link) is not null)
+        if (ProfilePolicy.FindLinkDefect(link).IsFound)
         {
             return Lookup.Missing<SocialProfileLink>(link);
         }

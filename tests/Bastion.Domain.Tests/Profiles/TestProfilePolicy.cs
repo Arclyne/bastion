@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Common;
 using Bastion.Domain.Profiles;
 using Xunit;
 
@@ -57,73 +58,73 @@ public sealed class TestProfilePolicy
     [Fact]
     public void FindLinkDefect_FullHttpsAddress_ReturnsNoDefect()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(TwitchLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(TwitchLink);
 
-        Assert.Null(defect);
+        Assert.False(foundDefect.IsFound);
     }
 
     [Fact]
     public void FindLinkDefect_PlainHttpAddress_ReturnsNotWebAddress()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(_plainHttpLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(_plainHttpLink);
 
-        Assert.Equal(LinkDefect.NotWebAddress, defect);
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_NoScheme_ReturnsNotWebAddress()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LinkWithoutScheme);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(LinkWithoutScheme);
 
-        Assert.Equal(LinkDefect.NotWebAddress, defect);
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_FtpScheme_ReturnsNotWebAddress()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(FtpLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(FtpLink);
 
-        Assert.Equal(LinkDefect.NotWebAddress, defect);
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_HostWithoutDomain_ReturnsNotWebAddress()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LocalLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(LocalLink);
 
-        Assert.Equal(LinkDefect.NotWebAddress, defect);
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_UnlistedNetwork_ReturnsUnlistedNetwork()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(UnlistedLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(UnlistedLink);
 
-        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_Shortener_ReturnsUnlistedNetwork()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ShortenedLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(ShortenedLink);
 
-        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_ListedNetworkInCapitals_ReturnsNoDefect()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(ListedLinkInCapitals);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(ListedLinkInCapitals);
 
-        Assert.Null(defect);
+        Assert.False(foundDefect.IsFound);
     }
 
     [Fact]
     public void FindLinkDefect_HostThatOnlyContainsListedNetwork_ReturnsUnlistedNetwork()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
 
-        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
     }
 
     [Fact]
@@ -131,8 +132,8 @@ public sealed class TestProfilePolicy
     {
         string longLink = LinkStart + new string(LinkFiller, ProfilePolicy.MaximumLinkLength);
 
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(longLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(longLink);
 
-        Assert.Equal(LinkDefect.TooLong, defect);
+        Assert.Equal(LinkDefect.TooLong, foundDefect.GetValue());
     }
 }

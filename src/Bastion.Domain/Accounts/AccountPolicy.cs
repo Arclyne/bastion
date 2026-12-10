@@ -22,12 +22,12 @@ public static class AccountPolicy
     private const string LoginEmailLocalPart = $@"{LoginEmailLocalCharacter}+(?:\.{LoginEmailLocalCharacter}+)*";
     private const string LoginEmailDomain = $@"{LoginEmailDomainLabel}(?:\.{LoginEmailDomainLabel})+";
 
-    private static readonly Regex _nicknameCharacters = TextPattern.Create("^[A-Za-z0-9_ÁÉÍÓÚÜÑáéíóúüñ]+$");
+    private static readonly Regex _nicknameCharacters = TextPattern.Create(@"^[A-Za-z0-9_ÁÉÍÓÚÜÑáéíóúüñ]+\z");
 
-    private static readonly Regex _emailPattern = TextPattern.Create($"^{EmailLocalPart}@{EmailDomain}$");
+    private static readonly Regex _emailPattern = TextPattern.Create($@"^{EmailLocalPart}@{EmailDomain}\z");
 
     private static readonly Regex _loginEmailPattern = TextPattern.Create(
-        $"^{LoginEmailLocalPart}@{LoginEmailDomain}$");
+        $@"^{LoginEmailLocalPart}@{LoginEmailDomain}\z");
 
     private static readonly string[] _supportedLanguageCodes = [EnglishLanguageCode, SpanishLanguageCode];
 
