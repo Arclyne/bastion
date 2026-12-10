@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Security.Cryptography;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.GameModes;
@@ -23,10 +24,12 @@ namespace Bastion.Server.Integration.Tests.Matches;
 
 public sealed class MatchFlowServer : IDisposable
 {
-    private const string Password = "Quoridor#2026";
+    private const int PasswordRandomBytes = 12;
     private const string IpAddress = "127.0.0.1";
     private const string DeviceFingerprint = "integration-test-device";
     private const string ClientVersion = "1.0.0";
+
+    private static readonly string _password = Convert.ToHexString(RandomNumberGenerator.GetBytes(PasswordRandomBytes));
 
     private readonly BastionDatabase _database;
     private readonly ServiceProvider _services;
@@ -64,12 +67,12 @@ public sealed class MatchFlowServer : IDisposable
     {
         Account account = AccountSampleFactory.Create();
         account.Activate();
-        HashedPassword hashedPassword = Ask<IPasswordHasher, HashedPassword>(hasher => hasher.HashNewPassword(Password));
+        HashedPassword hashedPassword = Ask<IPasswordHasher, HashedPassword>(hasher => hasher.HashNewPassword(_password));
         account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
         int accountId = _database.SaveAccount(account);
         var connection = new ClientConnection(IpAddress, DeviceFingerprint, ClientVersion);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
-        LoggedInPlayer loggedInPlayer = Ask<ILoginService, LoggedInPlayer>(login => login.LogIn(attempt, Password));
+        LoggedInPlayer loggedInPlayer = Ask<ILoginService, LoggedInPlayer>(login => login.LogIn(attempt, _password));
         return new SignedInPlayer(accountId, loggedInPlayer.SessionToken);
     }
 
