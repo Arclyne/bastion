@@ -185,4 +185,12 @@ public static class TextStyleCatalog
         FontCatalog.ExtraBold,
         fontSize: 15,
         Palette.Accent);
+
+    public static TextStyle HowToPlayCardTitle { get; } = new(FontCatalog.Display, fontSize: 17, Palette.Ink);
+
+    public static TextStyle HowToPlayPageTitle { get; } = new(FontCatalog.Display, fontSize: 25, Palette.Ink);
+
+    public static TextStyle HowToPlayPageText { get; } = new(FontCatalog.SemiBold, fontSize: 16, Palette.Body);
+
+    public static TextStyle HowToPlayKey { get; } = new(FontCatalog.ExtraBold, fontSize: 13, Palette.Ink);
 }

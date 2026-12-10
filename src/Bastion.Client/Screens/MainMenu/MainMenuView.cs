@@ -4,6 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.History;
+using Bastion.Client.Screens.MainMenu.HowToPlay;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
@@ -80,6 +81,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly MatchHistoryViewModel _matchHistory;
     private readonly ReportDialogViewModel _reportDialog;
     private readonly OwnAvatarViewModel _ownAvatar;
+    private readonly HowToPlayViewModel _howToPlay;
     private readonly Panel _identityChipPanel;
     private readonly StackPanel _menuOptionsStackPanel;
 
@@ -115,6 +117,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _matchHistory = matchHistoryViewModel;
         _reportDialog = reportDialogViewModel;
         _ownAvatar = ownAvatarViewModel;
+        _howToPlay = viewModel.HowToPlay;
         BindingContext = viewModel;
         AvatarView ownAvatarView = CreateOwnAvatar();
         _identityChipPanel = CreateIdentityChip(ownAvatarView);
@@ -134,6 +137,12 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     public void ReceiveEscapeKey()
     {
+        if (_howToPlay.IsOpen)
+        {
+            _howToPlay.GoBack();
+            return;
+        }
+
         if (_reportDialog.IsOpen)
         {
             _reportDialog.Close();
@@ -299,6 +308,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddChild(howToPlayButton);
         AddChild(versionLabel);
         AddRoomDialogs();
+        var howToPlayPanel = new HowToPlayPanel(_howToPlay);
+        AddDialog(howToPlayPanel, _howToPlay, nameof(HowToPlayViewModel.IsOpen));
     }
 
     private Panel CreateMenuCard()
@@ -319,13 +330,19 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         return cardPanel;
     }
 
-    private static Button CreateHowToPlayButton()
+    private Button CreateHowToPlayButton()
     {
         Button button = CreatePillButton(nameof(Strings.MainMenuHowToPlay), HowToPlayWidth);
         button.Anchor(Gum.Wireframe.Anchor.BottomLeft);
         button.X = ScreenMetrics.MarginX;
         button.Y = -ScreenMetrics.MarginY;
+        button.Click += HandleHowToPlayClick;
         return button;
+    }
+
+    private void HandleHowToPlayClick(object? sender, EventArgs e)
+    {
+        _howToPlay.Open();
     }
 
     private static Button CreatePillButton(string textKey, float width)

@@ -2022,4 +2022,166 @@
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
     <value>Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel.</value>
   </data>
+  <data name="HowToPlayTitle" xml:space="preserve">
+    <value>How to play</value>
+  </data>
+  <data name="HowToPlaySubtitle" xml:space="preserve">
+    <value>Seven short lessons. Open any of them, whenever you like.</value>
+  </data>
+  <data name="HowToPlayCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="HowToPlayBackButton" xml:space="preserve">
+    <value>All lessons</value>
+  </data>
+  <data name="HowToPlayLessonNumberFormat" xml:space="preserve">
+    <value>LESSON {0} OF {1}</value>
+  </data>
+  <data name="HowToPlayPageNumberFormat" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="HowToPlayOnePage" xml:space="preserve">
+    <value>1 page</value>
+  </data>
+  <data name="HowToPlayPageCountFormat" xml:space="preserve">
+    <value>{0} pages</value>
+  </data>
+  <data name="HowToPlayPreviousButton" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="HowToPlayNextButton" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="HowToPlayNextLessonFormat" xml:space="preserve">
+    <value>Next: {0}</value>
+  </data>
+  <data name="HowToPlayCatalogButton" xml:space="preserve">
+    <value>Back to the lessons</value>
+  </data>
+  <data name="HowToPlayRotateKey" xml:space="preserve">
+    <value>R</value>
+  </data>
+  <data name="HowToPlayRotateAction" xml:space="preserve">
+    <value>rotate</value>
+  </data>
+  <data name="HowToPlayPlaceKey" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="HowToPlayPlaceAction" xml:space="preserve">
+    <value>place</value>
+  </data>
+  <data name="HowToPlayCancelKey" xml:space="preserve">
+    <value>Esc</value>
+  </data>
+  <data name="HowToPlayCancelAction" xml:space="preserve">
+    <value>cancel</value>
+  </data>
+  <data name="HowToPlayMoveTitle" xml:space="preserve">
+    <value>Move your pawn</value>
+  </data>
+  <data name="HowToPlayMoveSummary" xml:space="preserve">
+    <value>One square per turn, toward your goal</value>
+  </data>
+  <data name="HowToPlayGoalTitle" xml:space="preserve">
+    <value>Reach the other side</value>
+  </data>
+  <data name="HowToPlayGoalText" xml:space="preserve">
+    <value>The first to bring their pawn to the opposite row wins. Your goal is the light row on the other side of the board.</value>
+  </data>
+  <data name="HowToPlayStepTitle" xml:space="preserve">
+    <value>One square per turn</value>
+  </data>
+  <data name="HowToPlayStepText" xml:space="preserve">
+    <value>On your turn you move one square forward, back or sideways, never diagonally. Click your pawn and the squares you can reach light up.</value>
+  </data>
+  <data name="HowToPlayWallTitle" xml:space="preserve">
+    <value>Place a wall</value>
+  </data>
+  <data name="HowToPlayWallSummary" xml:space="preserve">
+    <value>Two squares long, in the grooves</value>
+  </data>
+  <data name="HowToPlayGrooveTitle" xml:space="preserve">
+    <value>A wall instead of a move</value>
+  </data>
+  <data name="HowToPlayGrooveText" xml:space="preserve">
+    <value>On your turn you can place a wall instead of moving. It covers two squares and goes in the groove between them.</value>
+  </data>
+  <data name="HowToPlayRotationTitle" xml:space="preserve">
+    <value>Lying down or standing up</value>
+  </data>
+  <data name="HowToPlayRotationText" xml:space="preserve">
+    <value>A wall can lie down or stand up. Rotate it before you place it.</value>
+  </data>
+  <data name="HowToPlayCrossingTitle" xml:space="preserve">
+    <value>No overlapping, no crossing</value>
+  </data>
+  <data name="HowToPlayCrossingText" xml:space="preserve">
+    <value>Two walls cannot share a groove or cross each other. If a wall does not fit, it turns red.</value>
+  </data>
+  <data name="HowToPlayJumpLessonTitle" xml:space="preserve">
+    <value>Jump over a rival</value>
+  </data>
+  <data name="HowToPlayJumpLessonSummary" xml:space="preserve">
+    <value>Straight ahead or diagonally</value>
+  </data>
+  <data name="HowToPlayJumpTitle" xml:space="preserve">
+    <value>Face to face, jump</value>
+  </data>
+  <data name="HowToPlayJumpText" xml:space="preserve">
+    <value>If a rival is right next to you, jump over them and land behind them. If a wall or the edge is behind them, jump to one of their sides.</value>
+  </data>
+  <data name="HowToPlayBlockLessonTitle" xml:space="preserve">
+    <value>Block without trapping</value>
+  </data>
+  <data name="HowToPlayBlockLessonSummary" xml:space="preserve">
+    <value>A path must always remain</value>
+  </data>
+  <data name="HowToPlayTrapTitle" xml:space="preserve">
+    <value>Nobody is left without a way out</value>
+  </data>
+  <data name="HowToPlayTrapText" xml:space="preserve">
+    <value>You cannot place a wall that leaves a pawn with no path to its goal. The game marks it red and does not let you place it.</value>
+  </data>
+  <data name="HowToPlayPathLessonTitle" xml:space="preserve">
+    <value>The shortest path</value>
+  </data>
+  <data name="HowToPlayPathLessonSummary" xml:space="preserve">
+    <value>Count the steps before you play</value>
+  </data>
+  <data name="HowToPlayCountTitle" xml:space="preserve">
+    <value>Count the steps</value>
+  </data>
+  <data name="HowToPlayCountText" xml:space="preserve">
+    <value>Before you play, count how many steps you still need and how many your rival still needs. If you need fewer, move forward. If your rival needs fewer, a wall can make their path longer.</value>
+  </data>
+  <data name="HowToPlayDetourTitle" xml:space="preserve">
+    <value>A good wall forces a detour</value>
+  </data>
+  <data name="HowToPlayDetourText" xml:space="preserve">
+    <value>The best wall makes your rival's path much longer and yours barely longer.</value>
+  </data>
+  <data name="HowToPlaySupplyLessonTitle" xml:space="preserve">
+    <value>Use your walls wisely</value>
+  </data>
+  <data name="HowToPlaySupplyLessonSummary" xml:space="preserve">
+    <value>When to move and when to block</value>
+  </data>
+  <data name="HowToPlaySupplyTitle" xml:space="preserve">
+    <value>Your walls run out</value>
+  </data>
+  <data name="HowToPlaySupplyText" xml:space="preserve">
+    <value>Classic gives you 10 walls, Quick 6 and Four players 5. When they run out you can only move, so save them for when your rival is close to their goal.</value>
+  </data>
+  <data name="HowToPlayFourLessonTitle" xml:space="preserve">
+    <value>Four-player matches</value>
+  </data>
+  <data name="HowToPlayFourLessonSummary" xml:space="preserve">
+    <value>Four goals and 5 walls each</value>
+  </data>
+  <data name="HowToPlayFourTitle" xml:space="preserve">
+    <value>Four pawns, four goals</value>
+  </data>
+  <data name="HowToPlayFourText" xml:space="preserve">
+    <value>Each player starts on one side of the board and wins by reaching the opposite side. Everyone has 5 walls.</value>
+  </data>
 </root>
