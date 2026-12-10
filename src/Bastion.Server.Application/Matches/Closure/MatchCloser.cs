@@ -89,14 +89,17 @@ public sealed class MatchCloser : IMatchCloser
         AnnounceDeparture(match, timedOut.AccountId, now);
     }
 
-    public void TakeOutAbsentPlayer(Match match, DateTime now)
+    public void ResolveAbsence(Match match, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(match);
 
-        int absentAccountId = match.TakeOutAbsentPlayer(now);
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
+        int absentAccountId = match.ResolveAbsence(now, boardSize);
+        bool isMatchOver = match.IsFinished();
         _logger.Info(
-            $"A player who did not come back was taken out. AccountId={absentAccountId}; MatchId={match.MatchId}");
-        if (match.IsFinished())
+            $"A player who did not come back left by disconnection, without elo. AccountId={absentAccountId}; "
+            + $"MatchId={match.MatchId}; IsMatchOver={isMatchOver}");
+        if (isMatchOver)
         {
             CloseWithoutMove(match, absentAccountId, now);
             AnnounceEnd(match, absentAccountId);
@@ -219,7 +222,7 @@ public sealed class MatchCloser : IMatchCloser
                 $"Only a finished match can be closed. MatchId={finishedMatch.MatchId}");
         }
 
-        if (finishedMatch.MatchType != MatchType.Ranked)
+        if (!finishedMatch.ShouldAwardElo())
         {
             return new MatchClosure(finishedMatch, [], []);
         }
@@ -238,12 +241,13 @@ public sealed class MatchCloser : IMatchCloser
 
     private MatchClosure RecordStatistics(Match ratedMatch)
     {
-        List<int> accountIds = ListParticipantAccountIds(ratedMatch);
+        List<Participation> ratedParticipations = ListRatedParticipations(ratedMatch);
+        List<int> accountIds = ListAccountIds(ratedParticipations);
         IReadOnlyList<ModeStatistic> storedStatistics = _matchRepository.FindModeStatistics(
             ratedMatch.GameModeId,
             accountIds);
         List<ModeStatistic> startedStatistics = [];
-        foreach (Participation participation in ratedMatch.Participations)
+        foreach (Participation participation in ratedParticipations)
         {
             ModeStatistic? statistic = storedStatistics.FirstOrDefault(
                 candidate => candidate.AccountId == participation.AccountId);
@@ -259,10 +263,17 @@ public sealed class MatchCloser : IMatchCloser
         return new MatchClosure(ratedMatch, storedStatistics, startedStatistics);
     }
 
-    private static List<int> ListParticipantAccountIds(Match match)
+    private static List<Participation> ListRatedParticipations(Match ratedMatch)
     {
-        IEnumerable<int> participantAccountIds = match.Participations.Select(participation => participation.AccountId);
-        return [.. participantAccountIds];
+        IEnumerable<Participation> ratedParticipations = ratedMatch.Participations
+            .Where(participation => participation.FinalElo.HasValue);
+        return [.. ratedParticipations];
+    }
+
+    private static List<int> ListAccountIds(List<Participation> participations)
+    {
+        IEnumerable<int> accountIds = participations.Select(participation => participation.AccountId);
+        return [.. accountIds];
     }
 
     private static void RecordParticipation(Match ratedMatch, Participation participation, ModeStatistic statistic)

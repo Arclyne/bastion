@@ -62,16 +62,16 @@ public static class HistoryText
             endDate);
     }
 
-    public static string DescribeElo(HistoryMatch match)
+    public static string DescribeElo(HistoryOutcome outcome)
     {
-        ArgumentNullException.ThrowIfNull(match);
+        ArgumentNullException.ThrowIfNull(outcome);
 
-        if (!match.Lineup.IsRanked)
+        if (!outcome.HasEloChange)
         {
             return Strings.MatchHistoryUnranked;
         }
 
-        short eloChange = match.Outcome.EloChange;
+        short eloChange = outcome.EloChange;
         string changeText = eloChange.ToString(CultureInfo.CurrentCulture);
         string signedChange = eloChange > NoChange ? GainSign + changeText : changeText;
         return string.Format(CultureInfo.CurrentCulture, Strings.MatchHistoryEloFormat, signedChange);
@@ -96,6 +96,7 @@ public static class HistoryText
             EndedMatchReason.Timeout => Strings.MatchHistoryEndTimeout,
             EndedMatchReason.Draw => Strings.MatchHistoryEndDraw,
             EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchHistoryEndAbandonment,
+            EndedMatchReason.Disconnection => Strings.MatchHistoryEndDisconnection,
             _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason."),
         };
     }

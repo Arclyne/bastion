@@ -74,7 +74,7 @@ public sealed class TestMatchClockBackgroundService : IDisposable
     }
 
     [Fact]
-    public async Task StartAsync_TimerTicks_TakesOutAbsentPlayersAtClockTime()
+    public async Task StartAsync_TimerTicks_ResolvesAbsencesAtClockTime()
     {
         ManualTimer timer = await StartTimerAsync();
 

@@ -20,7 +20,7 @@ public sealed class FakeMatchClockService : IMatchClockService
         FakeFailure.ThrowIfSet(Failure);
     }
 
-    public void TakeOutAbsentPlayers(DateTime now)
+    public void ResolveAbsences(DateTime now)
     {
         ReceivedAbsenceNow = now;
     }

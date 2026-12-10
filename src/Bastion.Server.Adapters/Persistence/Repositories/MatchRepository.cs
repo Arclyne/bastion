@@ -361,8 +361,9 @@ public sealed class MatchRepository : IMatchRepository
                 participation => !participation.Result.HasValue
                     && !participation.IsConnected
                     && participation.DisconnectedAt <= latestDisconnection))
-            .Where(match => match.Participations.Any(
-                participation => !participation.Result.HasValue && participation.IsConnected))
+            .Where(match => match.Participations.Count == Match.TwoPlayerCount
+                || match.Participations.Any(
+                    participation => !participation.Result.HasValue && participation.IsConnected))
             .Select(match => match.MatchId);
         return [.. matchIds];
     }

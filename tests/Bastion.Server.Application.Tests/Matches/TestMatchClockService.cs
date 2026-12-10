@@ -124,41 +124,67 @@ public sealed class TestMatchClockService
     }
 
     [Fact]
-    public void TakeOutAbsentPlayers_AwayTheWholeDelay_SavesTheClosure()
+    public void ResolveAbsences_AwayTheWholeDelay_SavesTheClosure()
     {
         Match match = AddRankedMatch();
         match.Disconnect(SecondAccountId, _beforeClockRanOut);
         _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
 
-        _matchClockService.TakeOutAbsentPlayers(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
+        _matchClockService.ResolveAbsences(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
 
         Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
     }
 
     [Fact]
-    public void TakeOutAbsentPlayers_AwayTheWholeDelay_AnnouncesTheAbsentPlayerAsDeciding()
+    public void ResolveAbsences_AwayTheWholeDelay_AnnouncesTheAbsentPlayerAsDeciding()
     {
         Match match = AddRankedMatch();
         match.Disconnect(SecondAccountId, _beforeClockRanOut);
         _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
 
-        _matchClockService.TakeOutAbsentPlayers(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
+        _matchClockService.ResolveAbsences(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
 
         NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
         Assert.Equal(Match.SecondTurnOrder, notified.Notice.DecidingTurnOrder);
     }
 
     [Fact]
-    public void TakeOutAbsentPlayers_CameBack_SavesNothing()
+    public void ResolveAbsences_CameBack_SavesNothing()
     {
         Match match = AddRankedMatch();
         match.Disconnect(SecondAccountId, _beforeClockRanOut);
         match.Reconnect(SecondAccountId);
         _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
 
-        _matchClockService.TakeOutAbsentPlayers(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
+        _matchClockService.ResolveAbsences(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
 
         Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void ResolveAbsences_AwayTheWholeDelay_AnnouncesDisconnection()
+    {
+        Match match = AddRankedMatch();
+        match.Disconnect(SecondAccountId, _beforeClockRanOut);
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
+
+        _matchClockService.ResolveAbsences(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void ResolveAbsences_BothPlayersAway_SavesTheClosure()
+    {
+        Match match = AddRankedMatch();
+        match.Disconnect(FirstAccountId, _beforeClockRanOut);
+        match.Disconnect(SecondAccountId, _beforeClockRanOut);
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
+
+        _matchClockService.ResolveAbsences(_beforeClockRanOut + MatchConnectionPolicy.ReturnDelay);
+
+        Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
     }
 
     private Match AddRankedMatch()

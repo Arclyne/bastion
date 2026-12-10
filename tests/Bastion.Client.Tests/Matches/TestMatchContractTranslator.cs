@@ -43,6 +43,7 @@ public sealed class TestMatchContractTranslator
     [InlineData(MatchEndReason.Resignation, EndedMatchReason.Resignation)]
     [InlineData(MatchEndReason.Draw, EndedMatchReason.Draw)]
     [InlineData(MatchEndReason.Abandonment, EndedMatchReason.Abandonment)]
+    [InlineData(MatchEndReason.Disconnection, EndedMatchReason.Disconnection)]
     public void ToEndedMatchReason_AnyReason_MapsSameReason(MatchEndReason endReason, EndedMatchReason expected)
     {
         var reason = MatchContractTranslator.ToEndedMatchReason(endReason);

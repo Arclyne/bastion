@@ -44,6 +44,8 @@ public sealed class Navigator : INavigator, IDisposable
     private LoggedInSession? _loggedInSession;
     private JoinedMatch? _joinedMatch;
     private JoinedMatchViewModelSet? _joinedMatchViewModels;
+    private Action? _skipVersusCountdown;
+    private bool _isGameExitConfirmed;
 
     public Navigator(
         ServerConnection connection,
@@ -82,6 +84,8 @@ public sealed class Navigator : INavigator, IDisposable
     public MatchViewModel? ShownMatch { get; private set; }
 
     public bool IsEntranceSceneShown => _currentScreen?.ShowsEntranceScene == true;
+
+    public event EventHandler? GameExitRequested;
 
     public void ShowLogin()
     {
@@ -141,6 +145,26 @@ public sealed class Navigator : INavigator, IDisposable
         loginViewModel.ShowAccountVerified(identifier);
     }
 
+    public bool ShouldHoldGameExit()
+    {
+        bool isOwnPlayInProgress = ShownMatch?.IsOwnPlayInProgress == true;
+        bool isVersusShown = _skipVersusCountdown is not null;
+        bool isOwnMatchStarting = isVersusShown && _joinedMatchViewModels?.MatchPlay.IsMatchOver == false;
+        bool isOwnMatchOnScreen = isOwnPlayInProgress || isOwnMatchStarting;
+        return isOwnMatchOnScreen && !_isGameExitConfirmed;
+    }
+
+    public void OpenMatchExitConfirmation()
+    {
+        _skipVersusCountdown?.Invoke();
+        if (ShownMatch is null)
+        {
+            return;
+        }
+
+        _ = RunSafely(ShownMatch.OpenExitConfirmation());
+    }
+
     public void ReceiveEscapeKey()
     {
         if (_currentScreen is not IEscapeKeyReceiver receiver)
@@ -168,6 +192,7 @@ public sealed class Navigator : INavigator, IDisposable
     private void ShowScreen(ScreenView screen, params IDisposable[] screenViewModels)
     {
         ShownMatch = null;
+        _skipVersusCountdown = null;
         _screenHost.ShowScreen(screen);
         _currentScreen = screen;
         DisposeViewModelsExcept(screenViewModels);
@@ -343,6 +368,7 @@ public sealed class Navigator : INavigator, IDisposable
         var matchChatViewModel = new MatchChatViewModel(joinedMatch, _connection.Chat, _timeProvider);
         var matchAbandonmentViewModel = new MatchAbandonmentViewModel(joinedMatch, _connection.Matches);
         matchAbandonmentViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        matchAbandonmentViewModel.GameExitRequested += HandleGameExitRequested;
         var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _timeProvider);
         var matchConnectionViewModel = new MatchConnectionViewModel(
             joinedMatch,
@@ -394,6 +420,7 @@ public sealed class Navigator : INavigator, IDisposable
             joinedMatchViewModels.Draw);
         _joinedMatch = joinedMatch;
         _joinedMatchViewModels = joinedMatchViewModels;
+        _skipVersusCountdown = versusViewModel.SkipCountdown;
     }
 
     private void HandleReturnToMenuRequested(object? sender, EventArgs e)
@@ -404,6 +431,12 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         OpenMainMenu(_loggedInSession);
+    }
+
+    private void HandleGameExitRequested(object? sender, EventArgs e)
+    {
+        _isGameExitConfirmed = true;
+        GameExitRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void HandleSearchAgainRequested(object? sender, EventArgs e)

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Domain.Matches;
@@ -74,6 +75,8 @@ public sealed class MatchViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool IsOwnPlayInProgress => !MatchPlay.IsMatchOver;
+
     public void FollowConnection(MatchConnectionViewModel connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -91,6 +94,11 @@ public sealed class MatchViewModel : ViewModel, IDisposable
         _draw = draw;
         _draw.OwnOfferChanged += HandleOwnOfferChanged;
         ShowOwnDrawOffer();
+    }
+
+    public Task OpenExitConfirmation()
+    {
+        return _abandonmentViewModel.OpenExitConfirmation();
     }
 
     public void Dispose()

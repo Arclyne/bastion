@@ -184,15 +184,23 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
-    public void RejoinMatch_TakenOutWhileAway_ReturnsTheAbsentPlayerAsDeciding()
+    public void RejoinMatch_DecidedWhileAway_ReturnsTheAbsentPlayerAsDeciding()
     {
-        Match match = AddMatch();
-        match.Disconnect(SecondAccountId, _disconnectedAt);
-        match.TakeOutAbsentPlayer(_fullDelayLater);
+        AddMatchDecidedWhileSecondWasAway();
 
         MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
 
         Assert.Equal(Match.SecondTurnOrder, snapshot.Ending?.DecidingTurnOrder);
+    }
+
+    [Fact]
+    public void RejoinMatch_DecidedWhileAway_ReturnsTheDisconnectionEnd()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.Equal(MatchEndReason.Disconnection, snapshot.Ending?.EndReason);
     }
 
     [Fact]
@@ -243,6 +251,14 @@ public sealed class TestMatchConnectionService
 
         Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
         Assert.False(recoveredMatch.HasClockRunOut(_restartedAt));
+    }
+
+    private void AddMatchDecidedWhileSecondWasAway()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        GameMode classicMode = GameModeSampleFactory.CreateClassic();
+        match.ResolveAbsence(_fullDelayLater, classicMode.BoardSize);
     }
 
     private Match AddMatch()

@@ -7,4 +7,5 @@ public enum EndedMatchReason
     Resignation,
     Draw,
     Abandonment,
+    Disconnection,
 }

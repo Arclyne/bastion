@@ -1,0 +1,84 @@
+using System;
+using System.Globalization;
+using Bastion.Client.Localization;
+using Bastion.Client.Networking.Matches;
+using Bastion.Client.Screens.Matches;
+using Xunit;
+
+namespace Bastion.Client.Tests.Screens.Matches;
+
+public sealed class TestMatchEndText
+{
+    private const EndedMatchReason UnknownEndReason = (EndedMatchReason)99;
+    private const int NoMoves = 0;
+    private const int OneMove = 1;
+
+    [Theory]
+    [InlineData(EndedMatchReason.Goal, nameof(Strings.MatchEndOwnGoal))]
+    [InlineData(EndedMatchReason.Timeout, nameof(Strings.MatchEndOwnTimeout))]
+    [InlineData(EndedMatchReason.Resignation, nameof(Strings.MatchEndOwnResignation))]
+    [InlineData(EndedMatchReason.Draw, nameof(Strings.MatchEndAgreedDraw))]
+    [InlineData(EndedMatchReason.Abandonment, nameof(Strings.MatchEndOwnAbandonment))]
+    [InlineData(EndedMatchReason.Disconnection, nameof(Strings.MatchEndOwnLostConnection))]
+    public void DescribeOwnReason_KnownEndReason_ReturnsItsText(EndedMatchReason endReason, string expectedKey)
+    {
+        string? expectedText = Strings.ResourceManager.GetString(expectedKey, Strings.Culture);
+
+        string reasonText = MatchEndText.DescribeOwnReason(endReason);
+
+        Assert.Equal(expectedText, reasonText);
+    }
+
+    [Fact]
+    public void DescribeOwnReason_UnknownEndReason_ThrowsArgumentOutOfRangeException()
+    {
+        Action describe = () => MatchEndText.DescribeOwnReason(UnknownEndReason);
+
+        Assert.Throws<ArgumentOutOfRangeException>(describe);
+    }
+
+    [Theory]
+    [InlineData(EndedMatchReason.Goal, nameof(Strings.MatchEndRivalGoalFormat))]
+    [InlineData(EndedMatchReason.Timeout, nameof(Strings.MatchEndRivalTimeoutFormat))]
+    [InlineData(EndedMatchReason.Resignation, nameof(Strings.MatchEndRivalResignationFormat))]
+    [InlineData(EndedMatchReason.Draw, nameof(Strings.MatchEndAgreedDraw))]
+    [InlineData(EndedMatchReason.Abandonment, nameof(Strings.MatchEndRivalAbandonmentFormat))]
+    [InlineData(EndedMatchReason.Disconnection, nameof(Strings.MatchEndRivalLostConnectionFormat))]
+    public void DescribeRivalReason_KnownEndReason_NamesTheRival(EndedMatchReason endReason, string expectedFormatKey)
+    {
+        string expectedFormat = Strings.ResourceManager.GetString(expectedFormatKey, Strings.Culture) ?? string.Empty;
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            expectedFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+
+        string reasonText = MatchEndText.DescribeRivalReason(endReason, JoinedMatchSampleFactory.RivalNickname);
+
+        Assert.Equal(expectedText, reasonText);
+    }
+
+    [Fact]
+    public void DescribeRivalReason_UnknownEndReason_ThrowsArgumentOutOfRangeException()
+    {
+        Action describe = () => MatchEndText.DescribeRivalReason(UnknownEndReason, JoinedMatchSampleFactory.RivalNickname);
+
+        Assert.Throws<ArgumentOutOfRangeException>(describe);
+    }
+
+    [Theory]
+    [InlineData(StandingResult.Won, OneMove, nameof(Strings.MatchEndShortestPathVerdict))]
+    [InlineData(StandingResult.Lost, OneMove, nameof(Strings.MatchEndShortestPathVerdict))]
+    [InlineData(StandingResult.Draw, NoMoves, nameof(Strings.MatchEndNoMovesVerdict))]
+    [InlineData(StandingResult.Draw, OneMove, nameof(Strings.MatchEndEqualPathsVerdict))]
+    public void DescribeDisconnectionVerdict_OwnResultAndMoves_ReturnsTheVerdict(
+        StandingResult ownResult,
+        int moveCount,
+        string expectedKey)
+    {
+        string? expectedText = Strings.ResourceManager.GetString(expectedKey, Strings.Culture);
+
+        string verdictText = MatchEndText.DescribeDisconnectionVerdict(ownResult, moveCount);
+
+        Assert.Equal(expectedText, verdictText);
+    }
+}

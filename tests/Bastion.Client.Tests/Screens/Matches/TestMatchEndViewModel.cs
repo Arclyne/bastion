@@ -25,6 +25,8 @@ public sealed class TestMatchEndViewModel : IDisposable
     private const string GuestRivalNickname = "Guest#7";
     private const string SpanishGuestRivalName = "Invitado#7";
     private const string SpanishCultureName = "es-MX";
+    private const int NoMoves = 0;
+    private const int OneMove = 1;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
@@ -206,6 +208,17 @@ public sealed class TestMatchEndViewModel : IDisposable
     }
 
     [Fact]
+    public void MatchEnded_PrivateMatch_ShowsTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreatePrivateOwnGoalWin(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.True(viewModel.HasNotice);
+    }
+
+    [Fact]
     public void MatchEnded_PrivateMatch_ShowsPrivateNotice()
     {
         MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
@@ -213,7 +226,142 @@ public sealed class TestMatchEndViewModel : IDisposable
 
         _matchClient.RaiseMatchEnded(matchEnd);
 
-        Assert.True(viewModel.HasPrivateNotice);
+        Assert.Equal(Strings.MatchEndPrivateNotice, viewModel.NoticeText);
+    }
+
+    [Fact]
+    public void MatchEnded_RankedWinWithElo_HidesTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(viewModel.HasNotice);
+    }
+
+    [Fact]
+    public void MatchEnded_RankedGoalWithoutElo_HidesTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRankedOwnGoalWinWithoutElo(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(viewModel.HasNotice);
+    }
+
+    [Theory]
+    [InlineData(StandingResult.Won, MatchEndSampleFactory.MoveCount, nameof(Strings.MatchEndShortestPathVerdict))]
+    [InlineData(StandingResult.Lost, MatchEndSampleFactory.MoveCount, nameof(Strings.MatchEndShortestPathVerdict))]
+    [InlineData(StandingResult.Draw, NoMoves, nameof(Strings.MatchEndNoMovesVerdict))]
+    [InlineData(StandingResult.Draw, OneMove, nameof(Strings.MatchEndEqualPathsVerdict))]
+    public void MatchEnded_RivalLostTheConnection_AddsTheVerdictToTheReason(
+        StandingResult ownResult,
+        int moveCount,
+        string verdictKey)
+    {
+        string? verdict = Strings.ResourceManager.GetString(verdictKey, Strings.Culture);
+        string rivalReason = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndRivalLostConnectionFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+        string expectedText = string.Join(' ', rivalReason, verdict);
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFirstTurnDisconnection(
+            Match.SecondTurnOrder,
+            ownResult,
+            moveCount);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.Equal(expectedText, viewModel.ReasonText);
+    }
+
+    [Fact]
+    public void MatchEnded_OwnLostConnection_SaysYouDidNotComeBack()
+    {
+        string expectedText = string.Join(
+            ' ',
+            Strings.MatchEndOwnLostConnection,
+            Strings.MatchEndShortestPathVerdict);
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFirstTurnDisconnection(
+            Match.FirstTurnOrder,
+            StandingResult.Lost,
+            MatchEndSampleFactory.MoveCount);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.Equal(expectedText, viewModel.ReasonText);
+    }
+
+    [Fact]
+    public void MatchEnded_TwoPlayerDisconnection_HidesElo()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFirstTurnDisconnection(
+            Match.SecondTurnOrder,
+            StandingResult.Won,
+            MatchEndSampleFactory.MoveCount);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(viewModel.HasElo);
+    }
+
+    [Fact]
+    public void MatchEnded_TwoPlayerDisconnection_ShowsTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFirstTurnDisconnection(
+            Match.SecondTurnOrder,
+            StandingResult.Won,
+            MatchEndSampleFactory.MoveCount);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.True(viewModel.HasNotice);
+    }
+
+    [Fact]
+    public void MatchEnded_TwoPlayerDisconnection_ShowsDisconnectionNotice()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFirstTurnDisconnection(
+            Match.SecondTurnOrder,
+            StandingResult.Won,
+            MatchEndSampleFactory.MoveCount);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.Equal(Strings.MatchEndDisconnectionNotice, viewModel.NoticeText);
+    }
+
+    [Fact]
+    public void MatchEnded_FourPlayerDisconnection_AddsNoVerdict()
+    {
+        string expectedText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndRivalLostConnectionFormat,
+            JoinedMatchSampleFactory.SecondRivalNickname);
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFourPlayerSecondTurnDisconnection();
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.Equal(expectedText, viewModel.ReasonText);
+    }
+
+    [Fact]
+    public void MatchEnded_FourPlayerDisconnectionWithOwnElo_HidesTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateFourPlayerSecondTurnDisconnection();
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(viewModel.HasNotice);
     }
 
     [Fact]
@@ -314,6 +462,44 @@ public sealed class TestMatchEndViewModel : IDisposable
         _matchClient.RaiseParticipationEnded(participationEnd);
 
         Assert.Equal(OwnWinEloText, viewModel.EloText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_RankedDisconnection_SaysYouDidNotComeBack()
+    {
+        string goesOn = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndGoesOnFormat,
+            MatchEndSampleFactory.ThreeActivePlayers);
+        string expectedText = string.Join(' ', Strings.MatchEndOwnLostConnection, goesOn);
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateRankedOwnThirdTurnDisconnection();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.Equal(expectedText, viewModel.ReasonText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_RankedDisconnection_ShowsOwnDisconnectionNotice()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateRankedOwnThirdTurnDisconnection();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.Equal(Strings.MatchEndOwnDisconnectionNotice, viewModel.NoticeText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_RankedWithElo_HidesTheNotice()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs participationEnd = MatchEndSampleFactory.CreateRankedOwnThirdTurnSecondPlace();
+
+        _matchClient.RaiseParticipationEnded(participationEnd);
+
+        Assert.False(viewModel.HasNotice);
     }
 
     [Fact]

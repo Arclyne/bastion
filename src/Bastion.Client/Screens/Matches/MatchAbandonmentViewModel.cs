@@ -54,6 +54,12 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool IsClosingGame
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public string ConsequenceText
     {
         get => Get<string>();
@@ -103,6 +109,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     public event EventHandler? ReturnToMenuRequested;
 
+    public event EventHandler? GameExitRequested;
+
     public event EventHandler<PlayerLeftEventArgs>? PlayerLeft;
 
     public async Task OpenConfirmation()
@@ -119,15 +127,23 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         await LoadPreview();
     }
 
+    public async Task OpenExitConfirmation()
+    {
+        IsClosingGame = true;
+        await OpenConfirmation();
+    }
+
     public void CancelConfirmation()
     {
         IsConfirming = false;
+        IsClosingGame = false;
     }
 
     public async Task ConfirmAbandonment()
     {
         IsConfirming = false;
         await AbandonMatch();
+        FinishClosingGame();
     }
 
     public async Task AbandonMatch()
@@ -175,12 +191,22 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         string nickname = FindNickname(departingTurnOrder);
         var departure = new PlayerLeftEventArgs(nickname, endReason);
         _departures.Add(departure);
-        string departureFormat = endReason == EndedMatchReason.Goal
-            ? Strings.MatchPlayerReachedGoalFormat
-            : Strings.MatchPlayerLeftFormat;
+        string departureFormat = FindDepartureFormat(endReason);
         string playerName = PlayerNameText.Show(nickname);
         PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
         OnPlayerLeft(departure);
+    }
+
+    private static string FindDepartureFormat(EndedMatchReason endReason)
+    {
+        return endReason switch
+        {
+            EndedMatchReason.Goal => Strings.MatchPlayerReachedGoalFormat,
+            EndedMatchReason.Disconnection => Strings.MatchPlayerLostConnectionFormat,
+            EndedMatchReason.Timeout or EndedMatchReason.Resignation or EndedMatchReason.Abandonment => Strings.MatchPlayerLeftFormat,
+            EndedMatchReason.Draw => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "A draw ends the whole match, so no single player leaves by it."),
+            _ => throw new ArgumentOutOfRangeException(nameof(endReason), endReason, "Unsupported end reason."),
+        };
     }
 
     private string FindNickname(byte turnOrder)
@@ -271,7 +297,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         catch (MatchNotJoinedException ex)
         {
             _logger.Warn("The server says the player is not in that match.", ex);
-            OnReturnToMenuRequested();
+            ReturnToMenuUnlessClosingGame();
         }
         catch (InvalidSessionException ex)
         {
@@ -303,8 +329,23 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         StatusText = Strings.MatchAbandonFailed;
     }
 
-    private void OnReturnToMenuRequested()
+    private void ReturnToMenuUnlessClosingGame()
     {
+        if (IsClosingGame)
+        {
+            return;
+        }
+
         ReturnToMenuRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void FinishClosingGame()
+    {
+        if (!IsClosingGame)
+        {
+            return;
+        }
+
+        GameExitRequested?.Invoke(this, EventArgs.Empty);
     }
 }

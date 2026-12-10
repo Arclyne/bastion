@@ -39,13 +39,13 @@ public sealed class MatchClockService : IMatchClockService
     }
 
     /// <inheritdoc/>
-    public void TakeOutAbsentPlayers(DateTime now)
+    public void ResolveAbsences(DateTime now)
     {
         IReadOnlyList<int> matchIds = _matchRepository.FindMatchIdsWithAbsentPlayer(now);
         foreach (int matchId in matchIds)
         {
-            Action takeOutAbsentPlayer = () => TakeOutAbsentPlayerOfMatch(matchId, now);
-            TryExpireClock(matchId, takeOutAbsentPlayer);
+            Action resolveAbsence = () => ResolveAbsenceOfMatch(matchId, now);
+            TryExpireClock(matchId, resolveAbsence);
         }
     }
 
@@ -90,7 +90,7 @@ public sealed class MatchClockService : IMatchClockService
         _matchCloser.ExpireClock(match, now);
     }
 
-    private void TakeOutAbsentPlayerOfMatch(int matchId, DateTime now)
+    private void ResolveAbsenceOfMatch(int matchId, DateTime now)
     {
         Lookup<Match> foundMatch = _matchRepository.FindMatch(matchId);
         if (!foundMatch.IsFound)
@@ -99,11 +99,11 @@ public sealed class MatchClockService : IMatchClockService
         }
 
         Match match = foundMatch.GetValue();
-        if (!match.HasAbsentPlayerToTakeOut(now))
+        if (!match.HasAbsenceToResolve(now))
         {
             return;
         }
 
-        _matchCloser.TakeOutAbsentPlayer(match, now);
+        _matchCloser.ResolveAbsence(match, now);
     }
 }

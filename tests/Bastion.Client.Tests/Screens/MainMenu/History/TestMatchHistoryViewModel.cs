@@ -144,7 +144,7 @@ public sealed class TestMatchHistoryViewModel
 
     private void GivePage(int pageIndex, int pageCount)
     {
-        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(HistoryResult.Won, EndedMatchReason.Goal);
+        HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(HistoryResult.Won, EndedMatchReason.Goal);
         _history.ShownPage = new HistoryPage([match], pageIndex, pageCount);
     }
 

@@ -23,4 +23,10 @@ public sealed record PlayedMatch
     public Participation OwnParticipation { get; }
 
     public IReadOnlyList<PlayerIdentity> Rivals { get; }
+
+    public MatchEndReason FindOwnEndReason()
+    {
+        MatchEndReason? endReason = OwnParticipation.EndReason ?? Match.EndReason;
+        return endReason ?? throw new InvalidOperationException("Only a player whose game is over has an end reason.");
+    }
 }

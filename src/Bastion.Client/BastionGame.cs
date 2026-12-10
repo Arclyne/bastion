@@ -71,6 +71,7 @@ public sealed class BastionGame : Game
             photoPreparer,
             new SearchChoiceStore(),
             screenHost);
+        _screenNavigator.GameExitRequested += HandleGameExitRequested;
         _screenNavigator.ShowLogin();
         Window.ClientSizeChanged += HandleClientSizeChanged;
         FitUiToWindow();
@@ -110,11 +111,26 @@ public sealed class BastionGame : Game
         base.Draw(gameTime);
     }
 
+    protected override void OnExiting(object sender, ExitingEventArgs args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        if (_screenNavigator?.ShouldHoldGameExit() == true)
+        {
+            args.Cancel = true;
+            _screenNavigator.OpenMatchExitConfirmation();
+            return;
+        }
+
+        base.OnExiting(sender, args);
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
             Window.ClientSizeChanged -= HandleClientSizeChanged;
+            UnsubscribeFromNavigator();
             _screenNavigator?.Dispose();
             _boardScene?.Dispose();
             _entranceScene?.Dispose();
@@ -124,6 +140,21 @@ public sealed class BastionGame : Game
         }
 
         base.Dispose(disposing);
+    }
+
+    private void UnsubscribeFromNavigator()
+    {
+        if (_screenNavigator is null)
+        {
+            return;
+        }
+
+        _screenNavigator.GameExitRequested -= HandleGameExitRequested;
+    }
+
+    private void HandleGameExitRequested(object? sender, EventArgs e)
+    {
+        Exit();
     }
 
     private void HandleClientSizeChanged(object? sender, EventArgs e)

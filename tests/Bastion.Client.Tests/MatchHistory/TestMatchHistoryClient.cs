@@ -206,13 +206,13 @@ public sealed class TestMatchHistoryClient
     }
 
     [Fact]
-    public void ListMatchHistory_RankedFourPlayerEntry_KeepsModeAndRanking()
+    public void ListMatchHistory_FourPlayerEntry_KeepsTheMode()
     {
         AnswerWithEntry(CreateEntry());
 
         HistoryMatch match = ListSingleMatch();
 
-        Assert.Equal((RankingGameMode.FourPlayers, true), (match.Lineup.GameMode, match.Lineup.IsRanked));
+        Assert.Equal(RankingGameMode.FourPlayers, match.Lineup.GameMode);
     }
 
     [Fact]
@@ -242,11 +242,31 @@ public sealed class TestMatchHistoryClient
     public void ListMatchHistory_LostOnTime_KeepsTheOutcome()
     {
         AnswerWithEntry(CreateEntry());
-        var expectedOutcome = new HistoryOutcome(HistoryResult.Lost, EndedMatchReason.Timeout, EloChange);
+        var expectedOutcome = new HistoryOutcome
+        {
+            Result = HistoryResult.Lost,
+            EndReason = EndedMatchReason.Timeout,
+            HasEloChange = true,
+            EloChange = EloChange,
+        };
 
         HistoryMatch match = ListSingleMatch();
 
         Assert.Equal(expectedOutcome, match.Outcome);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ListMatchHistory_AnyEloFlag_KeepsWhetherTheEloChanged(bool hasEloChange)
+    {
+        MatchHistoryEntry entry = CreateEntry();
+        entry.HasEloChange = hasEloChange;
+        AnswerWithEntry(entry);
+
+        HistoryMatch match = ListSingleMatch();
+
+        Assert.Equal(hasEloChange, match.Outcome.HasEloChange);
     }
 
     [Theory]
@@ -318,6 +338,7 @@ public sealed class TestMatchHistoryClient
             Result = ParticipationResult.Lost,
             EndReason = MatchEndReason.Timeout,
             EloChange = EloChange,
+            HasEloChange = true,
             StartedAt = _startedAt,
             EndedAt = _endedAt,
             Rivals = [rival],

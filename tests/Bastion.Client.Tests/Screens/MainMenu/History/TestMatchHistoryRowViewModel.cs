@@ -64,10 +64,24 @@ public sealed class TestMatchHistoryRowViewModel
         Assert.True(row.IsEloLost);
     }
 
-    [Fact]
-    public void Create_PrivateMatch_SaysNoElo()
+    [Theory]
+    [InlineData(HistoryResult.Won, nameof(Strings.MatchHistoryWon))]
+    [InlineData(HistoryResult.Lost, nameof(Strings.MatchHistoryLost))]
+    [InlineData(HistoryResult.Draw, nameof(Strings.MatchHistoryDraw))]
+    public void Create_DisconnectionEnd_SaysThePlainResult(HistoryResult result, string expectedKey)
     {
-        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(HistoryResult.Draw, EndedMatchReason.Draw);
+        string? expectedText = Strings.ResourceManager.GetString(expectedKey, Strings.Culture);
+        HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(result, EndedMatchReason.Disconnection);
+
+        var row = new MatchHistoryRowViewModel(match);
+
+        Assert.Equal(expectedText, row.ResultText);
+    }
+
+    [Fact]
+    public void Create_MatchWithoutElo_SaysNoElo()
+    {
+        HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(HistoryResult.Draw, EndedMatchReason.Draw);
 
         var row = new MatchHistoryRowViewModel(match);
 
@@ -77,7 +91,7 @@ public sealed class TestMatchHistoryRowViewModel
     [Fact]
     public void Create_OneRival_NamesTheRival()
     {
-        HistoryMatch match = HistoryMatchSampleFactory.CreatePrivate(HistoryResult.Lost, EndedMatchReason.Goal);
+        HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(HistoryResult.Lost, EndedMatchReason.Goal);
 
         var row = new MatchHistoryRowViewModel(match);
 

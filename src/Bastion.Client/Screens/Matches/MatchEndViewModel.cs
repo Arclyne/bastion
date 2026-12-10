@@ -15,6 +15,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
 {
     private const char ReasonSeparator = ' ';
     private const byte NoLeaverTurnOrder = 0;
+    private const int TwoPlayerCount = 2;
 
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
@@ -36,6 +37,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         ReasonText = string.Empty;
         EloText = string.Empty;
         EloChangeText = string.Empty;
+        NoticeText = string.Empty;
         SummaryText = string.Empty;
         _matchPlay.MatchEndReceived += HandleMatchEndReceived;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
@@ -97,7 +99,13 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsEloGain))]
     public bool HasEloLoss => HasElo && !IsEloGain;
 
-    public bool HasPrivateNotice
+    public string NoticeText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public bool HasNotice
     {
         get => Get<bool>();
         private set => Set(value);
@@ -147,9 +155,9 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         PlayerStanding ownStanding = FindOwnStanding(e.Standings);
         KindText = e.IsRanked ? Strings.MatchEndRankedKind : Strings.MatchEndPrivateKind;
         TitleText = MatchEndText.DescribeTitle(ownStanding, e.Standings.Count);
-        ReasonText = DescribeReason(e.EndReason, e.DecidingTurnOrder);
+        ReasonText = DescribeEndReason(e, ownStanding);
         ShowElo(ownStanding, e.IsRanked);
-        HasPrivateNotice = !e.IsRanked;
+        ShowNotice(e.IsRanked, e.EndReason, Strings.MatchEndDisconnectionNotice);
         SummaryText = MatchEndText.FormatSummary(e.MoveCount, e.PlayedSeconds, ownStanding.RemainingWalls);
         byte leaverTurnOrder = e.EndReason == EndedMatchReason.Abandonment ? e.DecidingTurnOrder : NoLeaverTurnOrder;
         ShowRows(e.Standings, leaverTurnOrder);
@@ -159,6 +167,20 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
     private PlayerStanding FindOwnStanding(IReadOnlyList<PlayerStanding> standings)
     {
         return standings.First(standing => standing.TurnOrder == _ownTurnOrder);
+    }
+
+    private string DescribeEndReason(MatchEndedEventArgs e, PlayerStanding ownStanding)
+    {
+        string reason = DescribeReason(e.EndReason, e.DecidingTurnOrder);
+        bool isTwoPlayerDisconnection = e.EndReason == EndedMatchReason.Disconnection
+            && e.Standings.Count == TwoPlayerCount;
+        if (!isTwoPlayerDisconnection)
+        {
+            return reason;
+        }
+
+        string verdict = MatchEndText.DescribeDisconnectionVerdict(ownStanding.Result, e.MoveCount);
+        return string.Join(ReasonSeparator, reason, verdict);
     }
 
     private string DescribeReason(EndedMatchReason endReason, byte decidingTurnOrder)
@@ -227,6 +249,19 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         HasElo = true;
     }
 
+    private void ShowNotice(bool isRanked, EndedMatchReason endReason, string disconnectionNotice)
+    {
+        if (!isRanked)
+        {
+            NoticeText = Strings.MatchEndPrivateNotice;
+            HasNotice = true;
+            return;
+        }
+
+        NoticeText = disconnectionNotice;
+        HasNotice = endReason == EndedMatchReason.Disconnection && !HasElo;
+    }
+
     private void ShowRows(IReadOnlyList<PlayerStanding> standings, byte leaverTurnOrder)
     {
         IEnumerable<MatchEndRow> rows = standings.Select(standing => ToRow(standing, standings.Count, leaverTurnOrder));
@@ -260,7 +295,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         TitleText = MatchEndText.DescribeTitle(ownStanding, e.Standings.Count);
         ReasonText = string.Join(ReasonSeparator, ownReason, goesOn);
         ShowElo(ownStanding, e.IsRanked);
-        HasPrivateNotice = !e.IsRanked;
+        ShowNotice(e.IsRanked, e.EndReason, Strings.MatchEndOwnDisconnectionNotice);
         SummaryText = MatchEndText.FormatSummary(e.MoveCount, e.PlayedSeconds, ownStanding.RemainingWalls);
         ShowRows(e.Standings, NoLeaverTurnOrder);
         IsShown = true;
