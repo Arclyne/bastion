@@ -1,6 +1,6 @@
 using System;
 using Bastion.Contracts.Sessions;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using Bastion.Server.Host.Tests.Fakes;

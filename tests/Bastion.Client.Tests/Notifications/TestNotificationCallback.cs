@@ -5,14 +5,25 @@ using System.Reflection;
 using System.ServiceModel;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Matches.Moves;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Chat;
+using Bastion.Client.Networking.Notifications.Friends;
+using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Networking.Notifications.Matchmaking;
+using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Client.Networking.PrivateChat;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
+using Bastion.Contracts.Notifications.Friends;
+using Bastion.Contracts.Notifications.Matches;
+using Bastion.Contracts.Notifications.Matchmaking;
+using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 using Bastion.Domain.Matches;
 using Xunit;
@@ -40,7 +51,7 @@ using WallSummary = (
     int? MatchId,
     string? PlacerNickname,
     string? Groove,
-    Bastion.Client.Networking.Matches.PlacedWallOrientation? Orientation,
+    Bastion.Client.Networking.Matches.Moves.PlacedWallOrientation? Orientation,
     byte? RemainingWalls);
 
 namespace Bastion.Client.Tests.Notifications;

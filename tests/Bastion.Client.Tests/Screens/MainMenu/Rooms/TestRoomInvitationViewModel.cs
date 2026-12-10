@@ -5,7 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Rooms;
-using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms.Invitations;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
 

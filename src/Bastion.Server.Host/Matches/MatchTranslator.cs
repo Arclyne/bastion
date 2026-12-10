@@ -1,6 +1,6 @@
 using System;
 using Bastion.Contracts.Matches;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
@@ -8,11 +8,11 @@ using Bastion.Server.Application.Matches.Moves;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using DomainAbandonmentPreview = Bastion.Domain.Matches.AbandonmentPreview;
-using DomainDrawOfferRejectionReason = Bastion.Domain.Matches.DrawOfferRejectionReason;
+using DomainDrawOfferRejectionReason = Bastion.Domain.Matches.Draws.DrawOfferRejectionReason;
 using DomainMatchEndReason = Bastion.Domain.Matches.MatchEndReason;
 using DomainParticipationResult = Bastion.Domain.Matches.ParticipationResult;
-using DomainWallOrientation = Bastion.Domain.Matches.WallOrientation;
-using DomainWallRejectionReason = Bastion.Domain.Matches.WallRejectionReason;
+using DomainWallOrientation = Bastion.Domain.Matches.Walls.WallOrientation;
+using DomainWallRejectionReason = Bastion.Domain.Matches.Walls.WallRejectionReason;
 
 namespace Bastion.Server.Host.Matches;
 

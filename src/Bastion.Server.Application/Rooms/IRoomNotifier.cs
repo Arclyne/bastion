@@ -1,3 +1,5 @@
+using Bastion.Server.Application.Rooms.Invitations;
+
 namespace Bastion.Server.Application.Rooms;
 
 public interface IRoomNotifier

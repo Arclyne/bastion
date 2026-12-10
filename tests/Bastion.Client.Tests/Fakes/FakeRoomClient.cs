@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Client.Networking.Rooms;
 
 namespace Bastion.Client.Tests.Fakes;

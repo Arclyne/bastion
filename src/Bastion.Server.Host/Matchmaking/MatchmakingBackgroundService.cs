@@ -1,7 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Microsoft.Extensions.Hosting;
 
 namespace Bastion.Server.Host.Matchmaking;

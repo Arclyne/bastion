@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Contracts.Friends;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Friends;
 
 namespace Bastion.Client.Networking.Friends;
 

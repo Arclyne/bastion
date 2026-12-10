@@ -5,7 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matchmaking;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matchmaking;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Tests.Fakes;

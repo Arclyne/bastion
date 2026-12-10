@@ -1,5 +1,10 @@
 using System;
 using System.Runtime.Serialization;
+using Bastion.Contracts.Notifications.Chat;
+using Bastion.Contracts.Notifications.Friends;
+using Bastion.Contracts.Notifications.Matches;
+using Bastion.Contracts.Notifications.Matchmaking;
+using Bastion.Contracts.Notifications.Rooms;
 
 namespace Bastion.Contracts.Notifications;
 

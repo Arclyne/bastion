@@ -3,7 +3,7 @@ using System.ServiceModel;
 using System.ServiceModel.Security;
 using System.Threading.Tasks;
 using Bastion.Contracts;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Hosting;

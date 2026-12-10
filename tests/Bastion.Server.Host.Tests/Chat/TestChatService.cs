@@ -4,6 +4,8 @@ using Bastion.Contracts.Chat;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Chat;
 using Bastion.Server.Application.Chat;
+using Bastion.Server.Application.Chat.LobbyChat;
+using Bastion.Server.Application.Chat.MatchChat;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Chat;
 using Bastion.Server.Host.Tests.Fakes;

@@ -1,7 +1,7 @@
 using System;
 using Bastion.Contracts.Matchmaking;
 using Bastion.Domain.Matchmaking;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;

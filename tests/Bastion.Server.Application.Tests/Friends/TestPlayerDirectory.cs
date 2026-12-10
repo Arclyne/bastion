@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Domain.Accounts;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;

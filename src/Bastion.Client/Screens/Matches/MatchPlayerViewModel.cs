@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Domain.Matches;
 using Gum.Mvvm;

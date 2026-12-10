@@ -1,6 +1,8 @@
 using System;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
+using Bastion.Server.Application.Friends.Roster;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;

@@ -4,6 +4,9 @@ using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Moves;
+using Bastion.Domain.Matches.Walls;
 using Bastion.Domain.Tests.GameModes;
 using Xunit;
 

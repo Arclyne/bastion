@@ -2,7 +2,7 @@ using System;
 using System.Data.Common;
 using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Sessions;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Sessions;
 using CoreWCF;
 using log4net;

@@ -1,7 +1,7 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Rooms;

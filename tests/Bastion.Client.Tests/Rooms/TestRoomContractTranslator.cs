@@ -1,7 +1,7 @@
 using System;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Rooms;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 using Xunit;
 

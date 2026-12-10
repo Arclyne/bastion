@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.PlayedMatches;
 using Microsoft.EntityFrameworkCore;

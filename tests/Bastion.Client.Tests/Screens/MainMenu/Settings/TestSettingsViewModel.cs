@@ -2,6 +2,7 @@ using System;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;

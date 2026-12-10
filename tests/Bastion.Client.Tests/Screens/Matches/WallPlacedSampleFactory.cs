@@ -1,5 +1,5 @@
-using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Moves;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Domain.Matches;
 
 namespace Bastion.Client.Tests.Screens.Matches;

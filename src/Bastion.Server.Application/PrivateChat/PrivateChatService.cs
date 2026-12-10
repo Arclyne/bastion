@@ -6,7 +6,7 @@ using Bastion.Domain.Common;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Common;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.PrivateChat;

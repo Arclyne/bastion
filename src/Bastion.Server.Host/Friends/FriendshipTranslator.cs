@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Friends;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Friends;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
+using Bastion.Server.Application.Friends.Requests;
+using Bastion.Server.Application.Friends.Roster;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;

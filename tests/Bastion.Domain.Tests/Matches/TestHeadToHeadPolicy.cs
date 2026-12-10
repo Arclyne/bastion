@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 using Xunit;
 
 namespace Bastion.Domain.Tests.Matches;

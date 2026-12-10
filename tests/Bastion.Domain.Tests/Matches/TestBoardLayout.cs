@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Bastion.Domain.Tests.GameModes;
 using Xunit;
 

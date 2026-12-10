@@ -4,6 +4,8 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;
 

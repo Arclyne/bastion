@@ -1,5 +1,6 @@
 using Bastion.Client.Screens.Matches.Scene;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Microsoft.Xna.Framework;
 using Xunit;
 

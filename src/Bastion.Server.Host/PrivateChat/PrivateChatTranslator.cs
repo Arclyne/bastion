@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Chat;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 using Bastion.Contracts.PrivateChat;
 using Bastion.Domain.Chat;
 using Bastion.Server.Application.PrivateChat;

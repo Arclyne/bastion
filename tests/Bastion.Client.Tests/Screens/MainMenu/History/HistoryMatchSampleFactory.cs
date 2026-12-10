@@ -1,7 +1,7 @@
 using System;
 using Bastion.Client.Networking.Friends;
-using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.MatchHistory;
+using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Ranking;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.History;

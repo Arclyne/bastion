@@ -4,6 +4,7 @@ using System.Linq;
 using Bastion.Domain.Chat;
 using Bastion.Domain.Moderation;
 using Bastion.Server.Application.Chat;
+using Bastion.Server.Application.Chat.MatchChat;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;

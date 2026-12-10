@@ -7,15 +7,15 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Abandonment;
 using Bastion.Server.Application.Matches.Closure;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
-using log4net;
 using Microsoft.EntityFrameworkCore;
+using log4net;
 
 namespace Bastion.Server.Host.Reports;
 

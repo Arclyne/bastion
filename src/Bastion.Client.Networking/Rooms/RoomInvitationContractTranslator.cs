@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Client.Networking.Notifications;
-using Bastion.Contracts.Notifications;
+using Bastion.Client.Networking.Notifications.Rooms;
+using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
-using ContractEndReason = Bastion.Contracts.Notifications.RoomInvitationEndReason;
+using ContractEndReason = Bastion.Contracts.Notifications.Rooms.RoomInvitationEndReason;
 
 namespace Bastion.Client.Networking.Rooms;
 

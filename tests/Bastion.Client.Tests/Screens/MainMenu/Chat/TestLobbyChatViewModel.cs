@@ -6,6 +6,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.MainMenu.Chat.LobbyChat;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
 

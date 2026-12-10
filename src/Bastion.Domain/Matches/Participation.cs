@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Matches.Boards;
 
 namespace Bastion.Domain.Matches;
 

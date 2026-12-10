@@ -3,6 +3,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Matchmaking;

@@ -1,5 +1,5 @@
 using System;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Ranking;
 
 namespace Bastion.Client.Networking.Profiles;

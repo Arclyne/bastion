@@ -1,4 +1,4 @@
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Domain.Matches;
 
 namespace Bastion.Client.Tests.Screens.Matches;

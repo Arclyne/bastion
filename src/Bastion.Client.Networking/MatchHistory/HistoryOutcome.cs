@@ -1,4 +1,4 @@
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Closure;
 
 namespace Bastion.Client.Networking.MatchHistory;
 

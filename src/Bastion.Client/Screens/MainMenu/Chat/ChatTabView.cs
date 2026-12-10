@@ -1,4 +1,6 @@
 using System;
+using Bastion.Client.Screens.MainMenu.Chat.LobbyChat;
+using Bastion.Client.Screens.MainMenu.Chat.PrivateChat;
 using Bastion.Client.Screens.Reports;
 using Gum.DataTypes;
 using Gum.Forms.Controls;

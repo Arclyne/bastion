@@ -4,6 +4,8 @@ using System.Linq;
 using Bastion.Contracts.Matches;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Draws;
+using Bastion.Domain.Matches.Moves;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
 using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;

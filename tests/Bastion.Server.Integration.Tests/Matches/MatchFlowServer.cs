@@ -9,6 +9,7 @@ using Bastion.Domain.Matches;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Adapters.Persistence.Tests;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;

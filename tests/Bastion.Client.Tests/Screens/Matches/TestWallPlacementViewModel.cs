@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
-using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Moves;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Walls;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Walls;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;

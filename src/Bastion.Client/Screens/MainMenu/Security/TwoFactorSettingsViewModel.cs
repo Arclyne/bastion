@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.TwoFactor;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Domain.Accounts;

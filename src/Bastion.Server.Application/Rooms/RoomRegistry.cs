@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
+using Bastion.Server.Application.Rooms.Invitations;
 
 namespace Bastion.Server.Application.Rooms;
 

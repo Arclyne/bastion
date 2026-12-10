@@ -1,9 +1,11 @@
 using System;
 using System.Security.Cryptography;
 using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.TwoFactor;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;

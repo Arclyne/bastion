@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Client.Networking.Channels;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 
 namespace Bastion.Client.Networking.Rooms;

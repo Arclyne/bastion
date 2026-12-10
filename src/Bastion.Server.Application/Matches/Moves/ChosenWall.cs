@@ -1,4 +1,4 @@
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Walls;
 
 namespace Bastion.Server.Application.Matches.Moves;
 
