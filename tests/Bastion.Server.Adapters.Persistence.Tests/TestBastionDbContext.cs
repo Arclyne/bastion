@@ -9,8 +9,8 @@ namespace Bastion.Server.Adapters.Persistence.Tests;
 
 public sealed class TestBastionDbContext
 {
-    private static readonly MethodInfo _readNoRows = typeof(TestBastionDbContext)
-        .GetMethod(nameof(ReadNoRows), BindingFlags.NonPublic | BindingFlags.Static)!;
+    private static readonly MethodInfo _readAllRows = typeof(TestBastionDbContext)
+        .GetMethod(nameof(ReadAllRows), BindingFlags.NonPublic | BindingFlags.Static)!;
 
     private readonly BastionDatabase _database;
 
@@ -23,11 +23,11 @@ public sealed class TestBastionDbContext
 
     [Theory]
     [MemberData(nameof(EntityTypeNames))]
-    public void Set_AnyEntityType_SelectsOnlyExistingColumns(string entityTypeName)
+    public void Set_AnyEntityType_ReadsTheRowsOfItsTable(string entityTypeName)
     {
         using BastionDbContext context = _database.CreateContext();
         Type entityType = context.Model.FindEntityType(entityTypeName)!.ClrType;
-        MethodInfo readRows = _readNoRows.MakeGenericMethod(entityType);
+        MethodInfo readRows = _readAllRows.MakeGenericMethod(entityType);
 
         Exception? exception = Record.Exception(() => readRows.Invoke(null, [context]));
 
@@ -47,12 +47,10 @@ public sealed class TestBastionDbContext
         return [.. names];
     }
 
-    private static List<TEntity> ReadNoRows<TEntity>(BastionDbContext context)
+    private static List<TEntity> ReadAllRows<TEntity>(BastionDbContext context)
         where TEntity : class
     {
-        IQueryable<TEntity> noRows = context.Set<TEntity>()
-            .AsNoTracking()
-            .Take(0);
-        return [.. noRows];
+        IQueryable<TEntity> allRows = context.Set<TEntity>().AsNoTracking();
+        return [.. allRows];
     }
 }
