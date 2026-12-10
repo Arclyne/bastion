@@ -6,7 +6,8 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.MatchHistory;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.History;
-using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.History;
@@ -21,11 +22,12 @@ public sealed class TestMatchHistoryViewModel
     private const int OnePage = 1;
     private const int TwoPages = 2;
 
-    private readonly FakeMatchHistoryClient _history = new();
+    private readonly IMatchHistoryClient _history = Substitute.For<IMatchHistoryClient>();
     private readonly MatchHistoryViewModel _viewModel;
 
     public TestMatchHistoryViewModel()
     {
+        _history.ListMatchHistory(default!, default!).ReturnsForAnyArgs(new HistoryPage([], FirstPageIndex, OnePage));
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
         _viewModel = new MatchHistoryViewModel(session, _history);
     }
@@ -65,7 +67,9 @@ public sealed class TestMatchHistoryViewModel
 
         await _viewModel.SelectEndReason(HistoryEndFilter.Timeout);
 
-        Assert.Equal(HistoryEndFilter.Timeout, _history.LastQuery.EndReason);
+        _history.Received(1).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistoryQuery>(query => query.EndReason == HistoryEndFilter.Timeout));
     }
 
     [Fact]
@@ -76,7 +80,9 @@ public sealed class TestMatchHistoryViewModel
 
         await _viewModel.ClearFilters();
 
-        Assert.Equal(HistoryModeFilter.Any, _history.LastQuery.GameMode);
+        _history.Received(2).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistoryQuery>(query => query.GameMode == HistoryModeFilter.Any));
     }
 
     [Fact]
@@ -87,7 +93,9 @@ public sealed class TestMatchHistoryViewModel
 
         await _viewModel.GoToNextPage();
 
-        Assert.Equal(SecondPageIndex, _history.LastQuery.PageIndex);
+        _history.Received(1).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistoryQuery>(query => query.PageIndex == SecondPageIndex));
     }
 
     [Fact]
@@ -103,7 +111,7 @@ public sealed class TestMatchHistoryViewModel
     [Fact]
     public async Task Open_ServerError_ShowsTheLoadFailure()
     {
-        _history.LoadFailure = new ServerErrorException();
+        _history.ListMatchHistory(default!, default!).ThrowsForAnyArgs(new ServerErrorException());
 
         await _viewModel.Open();
 
@@ -113,7 +121,8 @@ public sealed class TestMatchHistoryViewModel
     [Fact]
     public async Task Open_InvalidSelection_ShowsTheLoadFailure()
     {
-        _history.LoadFailure = CreateRejection(MatchHistoryRejection.InvalidSelection);
+        _history.ListMatchHistory(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(MatchHistoryRejection.InvalidSelection));
 
         await _viewModel.Open();
 
@@ -123,7 +132,8 @@ public sealed class TestMatchHistoryViewModel
     [Fact]
     public async Task Open_GuestAccount_ShowsRegisteredAccountsOnly()
     {
-        _history.LoadFailure = CreateRejection(MatchHistoryRejection.GuestAccount);
+        _history.ListMatchHistory(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(MatchHistoryRejection.GuestAccount));
 
         await _viewModel.Open();
 
@@ -133,7 +143,7 @@ public sealed class TestMatchHistoryViewModel
     [Fact]
     public async Task Open_SessionEnded_RaisesSessionExpired()
     {
-        _history.LoadFailure = new InvalidSessionException();
+        _history.ListMatchHistory(default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
         bool isSessionExpired = false;
         _viewModel.SessionExpired += (_, _) => isSessionExpired = true;
 
@@ -145,7 +155,7 @@ public sealed class TestMatchHistoryViewModel
     private void GivePage(int pageIndex, int pageCount)
     {
         HistoryMatch match = HistoryMatchSampleFactory.CreateWithoutElo(HistoryResult.Won, EndedMatchReason.Goal);
-        _history.ShownPage = new HistoryPage([match], pageIndex, pageCount);
+        _history.ListMatchHistory(default!, default!).ReturnsForAnyArgs(new HistoryPage([match], pageIndex, pageCount));
     }
 
     private static MatchHistoryRejectedException CreateRejection(MatchHistoryRejection rejection)

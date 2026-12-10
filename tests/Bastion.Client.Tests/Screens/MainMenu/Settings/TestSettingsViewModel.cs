@@ -6,6 +6,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
@@ -17,11 +18,9 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string PreferredLanguage = "es-MX";
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
-    private const int OneCall = 1;
-    private const int NoCalls = 0;
     private const int TwoClosedSessions = 2;
 
-    private readonly FakeAccountSettingsClient _accountSettings = new();
+    private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
     private readonly SettingsViewModel _viewModel;
@@ -61,13 +60,13 @@ public sealed class TestSettingsViewModel : IDisposable
 
         await _viewModel.ConfirmLogOut();
 
-        Assert.Equal(OneCall, _accountSettings.LogoutCount);
+        _accountSettings.ReceivedWithAnyArgs(1).LogOut(default!);
     }
 
     [Fact]
     public async Task ConfirmLogOut_ServerFails_StillLogsOut()
     {
-        _accountSettings.LogoutFailure = new ServerErrorException();
+        _accountSettings.WhenForAnyArgs(settings => settings.LogOut(default!)).Throw(new ServerErrorException());
         bool isLoggedOut = false;
         _viewModel.LoggedOut += (_, _) => isLoggedOut = true;
         await _viewModel.Open();
@@ -85,7 +84,7 @@ public sealed class TestSettingsViewModel : IDisposable
 
         await _viewModel.ConfirmLogOut();
 
-        Assert.Equal(NoCalls, _accountSettings.LogoutCount);
+        _accountSettings.DidNotReceiveWithAnyArgs().LogOut(default!);
     }
 
     [Fact]
@@ -106,7 +105,7 @@ public sealed class TestSettingsViewModel : IDisposable
     [Fact]
     public async Task PasswordChanged_OtherSessionsClosed_ShowsTheSameNoticeWithoutTheCount()
     {
-        _accountSettings.ClosedSessionCount = TwoClosedSessions;
+        _accountSettings.ChangePassword(default!, default!, default!).ReturnsForAnyArgs(TwoClosedSessions);
         await _viewModel.Open();
         _viewModel.OpenPasswordChange();
         PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;

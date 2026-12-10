@@ -3,8 +3,9 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
-using Bastion.Client.Tests.Fakes;
 using Gum.Localization;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Localization;
@@ -28,7 +29,7 @@ public sealed class TestLanguageService : IDisposable
     public void LoadInitialLanguage_SavedLanguage_UsesSavedLanguage()
     {
         UseEnglishAsSystemLanguage();
-        var preferenceStore = new FakeLanguagePreferenceStore(SavedCultureName);
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
         LanguageService languages = CreateLanguageService(preferenceStore);
 
         languages.LoadInitialLanguage();
@@ -40,7 +41,7 @@ public sealed class TestLanguageService : IDisposable
     public void LoadInitialLanguage_NoSavedLanguage_UsesSystemLanguage()
     {
         UseEnglishAsSystemLanguage();
-        var preferenceStore = new FakeLanguagePreferenceStore(string.Empty);
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(string.Empty);
         LanguageService languages = CreateLanguageService(preferenceStore);
 
         languages.LoadInitialLanguage();
@@ -53,7 +54,8 @@ public sealed class TestLanguageService : IDisposable
     {
         UseEnglishAsSystemLanguage();
         var readFailure = new IOException();
-        var preferenceStore = new FakeLanguagePreferenceStore(SavedCultureName) { ReadFailure = readFailure };
+        ILanguagePreferenceStore preferenceStore = Substitute.For<ILanguagePreferenceStore>();
+        preferenceStore.LoadCultureName().Throws(readFailure);
         LanguageService languages = CreateLanguageService(preferenceStore);
 
         languages.LoadInitialLanguage();
@@ -64,7 +66,7 @@ public sealed class TestLanguageService : IDisposable
     [Fact]
     public async Task ChangeLanguage_InsideAsyncFlow_KeepsTextsInNewLanguageAfterward()
     {
-        var preferenceStore = new FakeLanguagePreferenceStore(SavedCultureName);
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
         LanguageService languages = CreateLanguageService(preferenceStore);
         languages.LoadInitialLanguage();
         var englishCulture = new CultureInfo(LanguageCatalog.English.CultureName);
@@ -81,7 +83,14 @@ public sealed class TestLanguageService : IDisposable
         CultureInfo.CurrentUICulture = englishCulture;
     }
 
-    private static LanguageService CreateLanguageService(FakeLanguagePreferenceStore preferenceStore)
+    private static ILanguagePreferenceStore CreatePreferenceStore(string savedCultureName)
+    {
+        ILanguagePreferenceStore preferenceStore = Substitute.For<ILanguagePreferenceStore>();
+        preferenceStore.LoadCultureName().Returns(savedCultureName);
+        return preferenceStore;
+    }
+
+    private static LanguageService CreateLanguageService(ILanguagePreferenceStore preferenceStore)
     {
         var localizationService = new LocalizationService();
         return new LanguageService(preferenceStore, localizationService);

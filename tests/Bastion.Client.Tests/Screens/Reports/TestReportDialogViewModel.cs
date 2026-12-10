@@ -8,8 +8,8 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.Reports;
-using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Moderation;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Reports;
@@ -26,7 +26,7 @@ public sealed class TestReportDialogViewModel
     private const int MatchId = 42;
     private const int RemainingWaitMinutes = 37;
 
-    private readonly FakeReportClient _reportClient = new();
+    private readonly IReportClient _reportClient = Substitute.For<IReportClient>();
 
     [Fact]
     public void OpenFromRoom_GuestSession_StaysClosed()
@@ -141,7 +141,7 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.Empty(_reportClient.Requests);
+        _reportClient.DidNotReceiveWithAnyArgs().ReportPlayer(default!, default!);
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.Empty(_reportClient.Requests);
+        _reportClient.DidNotReceiveWithAnyArgs().ReportPlayer(default!, default!);
     }
 
     [Fact]
@@ -166,7 +166,9 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.Equal(MatchId, _reportClient.Requests[0].MatchId);
+        _reportClient.Received(1).ReportPlayer(
+            Arg.Any<string>(),
+            Arg.Is<ReportRequest>(request => request.MatchId == MatchId));
     }
 
     [Fact]
@@ -178,7 +180,7 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.True(_reportClient.Requests[0].IsFromRoom);
+        _reportClient.Received(1).ReportPlayer(Arg.Any<string>(), Arg.Is<ReportRequest>(request => request.IsFromRoom));
     }
 
     [Fact]
@@ -191,7 +193,9 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.Null(_reportClient.Requests[0].MatchId);
+        _reportClient.Received(1).ReportPlayer(
+            Arg.Any<string>(),
+            Arg.Is<ReportRequest>(request => request.MatchId == null));
     }
 
     [Fact]
@@ -202,7 +206,9 @@ public sealed class TestReportDialogViewModel
 
         await dialog.Send();
 
-        Assert.Equal(TrimmedDescription, _reportClient.Requests[0].Description);
+        _reportClient.Received(1).ReportPlayer(
+            Arg.Any<string>(),
+            Arg.Is<ReportRequest>(request => request.Description == TrimmedDescription));
     }
 
     [Fact]
@@ -219,7 +225,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_Duplicate_SaysItWasAlreadyReported()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = CreateRejection(ReportRejection.Duplicate);
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(CreateRejection(ReportRejection.Duplicate));
 
         await dialog.Send();
 
@@ -230,7 +236,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_Throttled_SaysToWaitALittle()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = CreateRejection(ReportRejection.Throttled);
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(CreateRejection(ReportRejection.Throttled));
 
         await dialog.Send();
 
@@ -241,7 +247,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_ServerError_OffersToGoBackToTheForm()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = new ServerErrorException(new FaultException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new ServerErrorException(new FaultException()));
 
         await dialog.Send();
 
@@ -252,7 +258,7 @@ public sealed class TestReportDialogViewModel
     public async Task AcknowledgeAnswer_AfterServerError_ShowsTheForm()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = new ServerErrorException(new FaultException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new ServerErrorException(new FaultException()));
         await dialog.Send();
 
         dialog.AcknowledgeAnswer();
@@ -265,7 +271,7 @@ public sealed class TestReportDialogViewModel
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
         dialog.DescriptionText = TrimmedDescription;
-        _reportClient.Failure = new ServerErrorException(new FaultException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new ServerErrorException(new FaultException()));
         await dialog.Send();
 
         dialog.AcknowledgeAnswer();
@@ -277,7 +283,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_InvalidTarget_SaysThePlayerIsUnavailable()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = CreateRejection(ReportRejection.InvalidTarget);
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(CreateRejection(ReportRejection.InvalidTarget));
 
         await dialog.Send();
 
@@ -288,7 +294,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_InvalidDescription_OffersToGoBackToTheForm()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = CreateRejection(ReportRejection.InvalidDescription);
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(CreateRejection(ReportRejection.InvalidDescription));
 
         await dialog.Send();
 
@@ -299,7 +305,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_ServerUnreachable_OffersToGoBackToTheForm()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = new ServerUnreachableException(new CommunicationException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new ServerUnreachableException(new CommunicationException()));
 
         await dialog.Send();
 
@@ -310,7 +316,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_InvalidSession_SaysTheSessionEnded()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = new InvalidSessionException(new FaultException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new InvalidSessionException(new FaultException()));
 
         await dialog.Send();
 
@@ -321,7 +327,7 @@ public sealed class TestReportDialogViewModel
     public async Task Send_ConnectionLost_SaysTheOutcomeIsUnknown()
     {
         ReportDialogViewModel dialog = CreateOpenDialog();
-        _reportClient.Failure = new ConnectionLostException(new CommunicationException());
+        _reportClient.WhenForAnyArgs(client => client.ReportPlayer(default!, default!)).Throw(new ConnectionLostException(new CommunicationException()));
 
         await dialog.Send();
 

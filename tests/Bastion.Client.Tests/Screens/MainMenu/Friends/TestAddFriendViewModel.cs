@@ -4,7 +4,8 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Screens.MainMenu.Friends;
-using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Friends;
@@ -15,7 +16,7 @@ public sealed class TestAddFriendViewModel
     private const string OwnNickname = "marta_muros";
     private const string PreferredLanguage = "es-MX";
 
-    private readonly FakeFriendClient _friends = new();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly AddFriendViewModel _addFriend;
 
     public TestAddFriendViewModel()
@@ -27,7 +28,7 @@ public sealed class TestAddFriendViewModel
     [Fact]
     public async Task SearchPlayers_GuestAccount_ShowsRegisteredAccountsOnly()
     {
-        _friends.SearchFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        _friends.SearchPlayers(default!, default!).ThrowsForAnyArgs(CreateRejection(FriendshipRejection.GuestAccount));
 
         await _addFriend.SearchPlayers();
 

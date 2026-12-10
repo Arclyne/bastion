@@ -1,9 +1,11 @@
 using System;
+using System.Linq.Expressions;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Reports;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Reports;
@@ -18,7 +20,7 @@ public sealed class TestReportClient
     private const ReportRejectionReason UnknownReason = (ReportRejectionReason)99;
     private const ReportedConduct UnknownConduct = (ReportedConduct)99;
 
-    private readonly FakeReportService _service = new();
+    private readonly IReportService _service = Substitute.For<IReportService>();
     private readonly ReportClient _reportClient;
 
     public TestReportClient()
@@ -37,7 +39,9 @@ public sealed class TestReportClient
     public void ReportPlayer_RejectedFault_ThrowsSameRejection(ReportRejectionReason reason)
     {
         var fault = new ReportRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<ReportRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.ReportPlayer(default, default))
+            .Throw(new FaultException<ReportRejectedFault>(fault));
         ReportRequest request = CreateRequest();
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
 
@@ -51,7 +55,9 @@ public sealed class TestReportClient
     public void ReportPlayer_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new ReportRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<ReportRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.ReportPlayer(default, default))
+            .Throw(new FaultException<ReportRejectedFault>(fault));
         ReportRequest request = CreateRequest();
 
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
@@ -66,7 +72,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(PlayerReportReason.Harassment, _service.ReceivedForm?.Reason);
+        AssertSentForm(form => form.Reason == PlayerReportReason.Harassment);
     }
 
     [Fact]
@@ -76,7 +82,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(MatchId, _service.ReceivedForm?.MatchId);
+        AssertSentForm(form => form.MatchId == MatchId);
     }
 
     [Fact]
@@ -90,7 +96,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.True(_service.ReceivedForm?.IsFromRoom);
+        AssertSentForm(form => form.IsFromRoom);
     }
 
     [Fact]
@@ -100,13 +106,13 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(ReportedNickname, _service.ReceivedForm?.ReportedNickname);
+        AssertSentForm(form => form.ReportedNickname == ReportedNickname);
     }
 
     [Fact]
     public void ReportPlayer_ThrottledFault_CarriesRemainingWait()
     {
-        _service.Failure = CreateThrottledFault();
+        _service.WhenForAnyArgs(service => service.ReportPlayer(default, default)).Throw(CreateThrottledFault());
         ReportRequest request = CreateRequest();
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
 
@@ -118,7 +124,7 @@ public sealed class TestReportClient
     [Fact]
     public void ReportPlayer_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.WhenForAnyArgs(service => service.ReportPlayer(default, default)).Throw(new FaultException());
         ReportRequest request = CreateRequest();
 
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
@@ -129,7 +135,7 @@ public sealed class TestReportClient
     [Fact]
     public void ReportPlayer_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.ReportPlayer(default, default)).Throw(new CommunicationException());
         ReportRequest request = CreateRequest();
 
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
@@ -162,7 +168,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).ReportPlayer(SessionToken, Arg.Any<PlayerReportForm>());
     }
 
     [Fact]
@@ -172,7 +178,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(Description, _service.ReceivedForm?.Description);
+        AssertSentForm(form => form.Description == Description);
     }
 
     [Theory]
@@ -183,7 +189,7 @@ public sealed class TestReportClient
 
         _reportClient.ReportPlayer(SessionToken, request);
 
-        Assert.Equal(conduct.ToString(), _service.ReceivedForm?.Reason.ToString());
+        AssertSentForm(form => form.Reason.ToString() == conduct.ToString());
     }
 
     [Fact]
@@ -199,7 +205,7 @@ public sealed class TestReportClient
     [Fact]
     public void ReportPlayer_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.WhenForAnyArgs(service => service.ReportPlayer(default, default)).Throw(new TimeoutException());
         ReportRequest request = CreateRequest();
 
         Action reportPlayer = () => _reportClient.ReportPlayer(SessionToken, request);
@@ -226,5 +232,10 @@ public sealed class TestReportClient
             Description = Description,
             MatchId = MatchId,
         };
+    }
+
+    private void AssertSentForm(Expression<Predicate<PlayerReportForm>> matches)
+    {
+        _service.Received(1).ReportPlayer(Arg.Any<string>(), Arg.Is(matches));
     }
 }

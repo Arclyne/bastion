@@ -5,7 +5,8 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
-using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
@@ -21,10 +22,9 @@ public sealed class TestPasswordChangeViewModel
     private const string WeakPassword = "short";
     private const string PasswordWithNickname = Nickname + "#A1";
     private const int TwoClosedSessions = 2;
-    private const int NoCalls = 0;
     private const int NoReport = -1;
 
-    private readonly FakeAccountSettingsClient _accountSettings = new();
+    private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly PasswordChangeViewModel _viewModel;
 
     public TestPasswordChangeViewModel()
@@ -60,7 +60,7 @@ public sealed class TestPasswordChangeViewModel
 
         await _viewModel.Save();
 
-        Assert.Equal(NoCalls, _accountSettings.ChangeCount);
+        _accountSettings.DidNotReceiveWithAnyArgs().ChangePassword(default!, default!, default!);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed class TestPasswordChangeViewModel
 
         await _viewModel.Save();
 
-        Assert.Equal(NewPassword, _accountSettings.LastNewPassword);
+        _accountSettings.Received(1).ChangePassword(Arg.Any<string>(), Arg.Any<string>(), NewPassword);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public sealed class TestPasswordChangeViewModel
     [Fact]
     public async Task Save_ValidForm_ReportsTheClosedSessions()
     {
-        _accountSettings.ClosedSessionCount = TwoClosedSessions;
+        _accountSettings.ChangePassword(default!, default!, default!).ReturnsForAnyArgs(TwoClosedSessions);
         int reportedCount = NoReport;
         _viewModel.PasswordChanged += (_, e) => reportedCount = e.ClosedSessionCount;
         FillForm(CurrentPassword, NewPassword, NewPassword);
@@ -109,7 +109,8 @@ public sealed class TestPasswordChangeViewModel
     [Fact]
     public async Task Save_WrongPassword_ClearsTheCurrentPassword()
     {
-        _accountSettings.ChangeFailure = CreateRejection(PasswordChangeRejection.WrongPassword);
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.WrongPassword));
         FillForm(CurrentPassword, NewPassword, NewPassword);
 
         await _viewModel.Save();
@@ -120,7 +121,8 @@ public sealed class TestPasswordChangeViewModel
     [Fact]
     public async Task Save_SamePassword_ShowsAWarning()
     {
-        _accountSettings.ChangeFailure = CreateRejection(PasswordChangeRejection.SamePassword);
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.SamePassword));
         FillForm(CurrentPassword, NewPassword, NewPassword);
 
         await _viewModel.Save();
@@ -131,7 +133,7 @@ public sealed class TestPasswordChangeViewModel
     [Fact]
     public async Task Save_SessionEnded_RaisesSessionEnded()
     {
-        _accountSettings.ChangeFailure = new InvalidSessionException();
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
         bool isSessionEnded = false;
         _viewModel.SessionEnded += (_, _) => isSessionEnded = true;
         FillForm(CurrentPassword, NewPassword, NewPassword);
@@ -144,7 +146,7 @@ public sealed class TestPasswordChangeViewModel
     [Fact]
     public async Task Save_ConnectionLost_ShowsAnError()
     {
-        _accountSettings.ChangeFailure = new ConnectionLostException();
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ConnectionLostException());
         FillForm(CurrentPassword, NewPassword, NewPassword);
 
         await _viewModel.Save();

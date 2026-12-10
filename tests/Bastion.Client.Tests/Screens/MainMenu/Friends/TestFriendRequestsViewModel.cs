@@ -5,6 +5,8 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Friends;
@@ -17,7 +19,7 @@ public sealed class TestFriendRequestsViewModel
 
     private static readonly DateTimeOffset _now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
-    private readonly FakeFriendClient _friends = new();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly FriendRequestsViewModel _requests;
 
     public TestFriendRequestsViewModel()
@@ -30,7 +32,7 @@ public sealed class TestFriendRequestsViewModel
     [Fact]
     public async Task LoadRequests_GuestAccount_ShowsRegisteredAccountsOnly()
     {
-        _friends.RequestsFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        _friends.ListFriendRequests(default!).ThrowsForAnyArgs(CreateRejection(FriendshipRejection.GuestAccount));
 
         await _requests.LoadRequests();
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
@@ -11,8 +12,9 @@ using Bastion.Contracts.Friends;
 using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.Matches;
 using Bastion.Contracts.Profiles;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using CallSummary = (string? Operation, string? SessionToken, string? Nickname);
 
 namespace Bastion.Client.Tests.Profiles;
 
@@ -42,11 +44,15 @@ public sealed class TestProfileClient
     private static readonly byte[] _photo = new byte[PhotoLength];
     private static readonly DateTime _endedAt = new(2026, 12, 8, 21, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeProfileService _service = new();
+    private readonly IProfileService _service = Substitute.For<IProfileService>();
     private readonly ProfileClient _profileClient;
 
     public TestProfileClient()
     {
+        AnswerWithContent(new ProfileContent());
+        _service.GetProfile(default, default).ReturnsForAnyArgs(new PlayerProfileCard());
+        _service.UploadPhoto(default, default).ReturnsForAnyArgs(string.Empty);
+        _service.GetPhoto(default, default).ReturnsForAnyArgs([]);
         var channel = new FakeServiceChannel<IProfileService>(_service);
         _profileClient = new ProfileClient(channel);
     }
@@ -61,7 +67,7 @@ public sealed class TestProfileClient
     public void SaveProfile_RejectedFault_ThrowsSameRejection(ProfileRejectionReason reason)
     {
         var fault = new ProfileRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<ProfileRejectedFault>(fault);
+        _service.SaveProfile(default, default).ThrowsForAnyArgs(new FaultException<ProfileRejectedFault>(fault));
         Action saveProfile = () => _profileClient.SaveProfile(SessionToken, _profileWithoutLinks);
 
         Exception? exception = Record.Exception(saveProfile);
@@ -74,7 +80,7 @@ public sealed class TestProfileClient
     public void SaveProfile_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new ProfileRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<ProfileRejectedFault>(fault);
+        _service.SaveProfile(default, default).ThrowsForAnyArgs(new FaultException<ProfileRejectedFault>(fault));
 
         Action saveProfile = () => _profileClient.SaveProfile(SessionToken, _profileWithoutLinks);
 
@@ -89,7 +95,7 @@ public sealed class TestProfileClient
             Reason = ProfileRejectionReason.InvalidLinks,
             RejectedLinkPositions = [RejectedLinkPosition],
         };
-        _service.Failure = new FaultException<ProfileRejectedFault>(fault);
+        _service.SaveProfile(default, default).ThrowsForAnyArgs(new FaultException<ProfileRejectedFault>(fault));
         Action saveProfile = () => _profileClient.SaveProfile(SessionToken, _profileWithoutLinks);
         IReadOnlyList<int> expectedPositions = [RejectedLinkPosition];
 
@@ -103,7 +109,7 @@ public sealed class TestProfileClient
     public void SaveProfile_FaultWithoutPositions_HasNoRejectedPositions()
     {
         var fault = new ProfileRejectedFault { Reason = ProfileRejectionReason.TooManyLinks };
-        _service.Failure = new FaultException<ProfileRejectedFault>(fault);
+        _service.SaveProfile(default, default).ThrowsForAnyArgs(new FaultException<ProfileRejectedFault>(fault));
         Action saveProfile = () => _profileClient.SaveProfile(SessionToken, _profileWithoutLinks);
 
         Exception? exception = Record.Exception(saveProfile);
@@ -133,7 +139,7 @@ public sealed class TestProfileClient
     {
         _profileClient.SaveProfile(SessionToken, new EditableProfile(IconId, _links));
 
-        Assert.Equal((SessionToken, IconId), (_service.ReceivedSessionToken, _service.ReceivedContent?.IconId));
+        _service.Received(1).SaveProfile(SessionToken, Arg.Is<ProfileContent>(content => content.IconId == IconId));
     }
 
     [Fact]
@@ -141,13 +147,15 @@ public sealed class TestProfileClient
     {
         _profileClient.SaveProfile(SessionToken, new EditableProfile(IconId, _links));
 
-        Assert.Equal(_links, _service.ReceivedContent?.Links);
+        _service.Received(1).SaveProfile(
+            Arg.Any<string>(),
+            Arg.Is<ProfileContent>(content => content.Links != null && content.Links.SequenceEqual(_links)));
     }
 
     [Fact]
     public void SaveProfile_ServerContent_ReturnsSavedIcon()
     {
-        _service.ContentAnswer = new ProfileContent { IconId = SavedIconId };
+        AnswerWithContent(new ProfileContent { IconId = SavedIconId });
 
         EditableProfile savedProfile = _profileClient.SaveProfile(SessionToken, _profileWithoutLinks);
 
@@ -167,13 +175,13 @@ public sealed class TestProfileClient
     {
         _profileClient.GetEditableProfile(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).GetEditableProfile(SessionToken);
     }
 
     [Fact]
     public void GetEditableProfile_ServerContent_KeepsIconAndPhoto()
     {
-        _service.ContentAnswer = CreateContent();
+        AnswerWithContent(CreateContent());
 
         EditableProfile profile = _profileClient.GetEditableProfile(SessionToken);
 
@@ -183,7 +191,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetEditableProfile_ServerContent_KeepsTheLinks()
     {
-        _service.ContentAnswer = CreateContent();
+        AnswerWithContent(CreateContent());
 
         EditableProfile profile = _profileClient.GetEditableProfile(SessionToken);
 
@@ -193,7 +201,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetEditableProfile_ContentWithoutValues_UsesEmptyValues()
     {
-        _service.ContentAnswer = new ProfileContent();
+        AnswerWithContent(new ProfileContent());
 
         EditableProfile profile = _profileClient.GetEditableProfile(SessionToken);
 
@@ -203,7 +211,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetEditableProfile_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.GetEditableProfile(default).ThrowsForAnyArgs(new FaultException());
 
         Action getEditableProfile = () => _profileClient.GetEditableProfile(SessionToken);
 
@@ -213,7 +221,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetEditableProfile_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.GetEditableProfile(default).ThrowsForAnyArgs(new CommunicationException());
 
         Action getEditableProfile = () => _profileClient.GetEditableProfile(SessionToken);
 
@@ -223,7 +231,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetEditableProfile_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.GetEditableProfile(default).ThrowsForAnyArgs(new TimeoutException());
 
         Action getEditableProfile = () => _profileClient.GetEditableProfile(SessionToken);
 
@@ -249,17 +257,15 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_AnyNickname_SendsTokenAndNickname()
     {
-        CallSummary expectedCall = (nameof(IProfileService.GetProfile), SessionToken, Nickname);
-
         _profileClient.GetProfile(SessionToken, Nickname);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).GetProfile(SessionToken, Nickname);
     }
 
     [Fact]
     public void GetProfile_ServerCard_KeepsTheOwner()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
         var expectedOwner = new ProfileOwner(Nickname, IconId, isGuest: false)
         {
             PhotoId = PhotoId,
@@ -274,7 +280,8 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_GuestCardWithoutTexts_UsesEmptyTexts()
     {
-        _service.CardAnswer = new PlayerProfileCard { IconId = IconId, IsGuest = true };
+        _service.GetProfile(default, default)
+            .ReturnsForAnyArgs(new PlayerProfileCard { IconId = IconId, IsGuest = true });
         var expectedOwner = new ProfileOwner(string.Empty, IconId, isGuest: true);
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
@@ -285,7 +292,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_ServerCard_KeepsTheLinks()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -295,7 +302,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_ServerCard_KeepsTheModeRecord()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
         var expectedRecord = new ModeRecord(RankingGameMode.Quick, EloRating, new MatchTally(MatchesPlayed, MatchesWon));
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
@@ -306,7 +313,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_FriendCard_KeepsTheRelationship()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -316,7 +323,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_ServerCard_KeepsTheScore()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -326,7 +333,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_ServerCard_KeepsTheSharedMatch()
     {
-        _service.CardAnswer = CreateCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(CreateCard());
         var expectedMatch = new SharedMatch(
             RankingGameMode.FourPlayers,
             EndedMatchReason.Resignation,
@@ -344,7 +351,7 @@ public sealed class TestProfileClient
     {
         PlayerProfileCard card = CreateCard();
         card.SharedMatches![0].Result = result;
-        _service.CardAnswer = card;
+        _service.GetProfile(default, default).ReturnsForAnyArgs(card);
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -356,7 +363,7 @@ public sealed class TestProfileClient
     {
         PlayerProfileCard card = CreateCard();
         card.SharedMatches![0].Result = UnknownResult;
-        _service.CardAnswer = card;
+        _service.GetProfile(default, default).ReturnsForAnyArgs(card);
 
         Action getProfile = () => _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -366,7 +373,7 @@ public sealed class TestProfileClient
     [Fact]
     public void GetProfile_CardWithoutLists_HasEmptyLists()
     {
-        _service.CardAnswer = new PlayerProfileCard();
+        _service.GetProfile(default, default).ReturnsForAnyArgs(new PlayerProfileCard());
 
         PlayerProfile profile = _profileClient.GetProfile(SessionToken, Nickname);
 
@@ -394,7 +401,7 @@ public sealed class TestProfileClient
     {
         _profileClient.UploadPhoto(SessionToken, _photo);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).UploadPhoto(SessionToken, Arg.Any<byte[]>());
     }
 
     [Fact]
@@ -402,13 +409,13 @@ public sealed class TestProfileClient
     {
         _profileClient.UploadPhoto(SessionToken, _photo);
 
-        Assert.Same(_photo, _service.ReceivedPhoto);
+        _service.Received(1).UploadPhoto(Arg.Any<string>(), _photo);
     }
 
     [Fact]
     public void UploadPhoto_StoredPhoto_ReturnsThePhotoId()
     {
-        _service.PhotoIdAnswer = PhotoId;
+        _service.UploadPhoto(default, default).ReturnsForAnyArgs(PhotoId);
 
         string photoId = _profileClient.UploadPhoto(SessionToken, _photo);
 
@@ -428,7 +435,7 @@ public sealed class TestProfileClient
     {
         _profileClient.RemovePhoto(SessionToken);
 
-        Assert.Equal((nameof(IProfileService.RemovePhoto), SessionToken), SummarizeReceivedOperation());
+        _service.Received(1).RemovePhoto(SessionToken);
     }
 
     [Fact]
@@ -450,17 +457,15 @@ public sealed class TestProfileClient
     [Fact]
     public void GetPhoto_AnyNickname_SendsTokenAndNickname()
     {
-        CallSummary expectedCall = (nameof(IProfileService.GetPhoto), SessionToken, Nickname);
-
         _profileClient.GetPhoto(SessionToken, Nickname);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).GetPhoto(SessionToken, Nickname);
     }
 
     [Fact]
     public void GetPhoto_StoredPhoto_ReturnsThePhoto()
     {
-        _service.PhotoAnswer = _photo;
+        _service.GetPhoto(default, default).ReturnsForAnyArgs(_photo);
 
         byte[] photo = _profileClient.GetPhoto(SessionToken, Nickname);
 
@@ -518,13 +523,9 @@ public sealed class TestProfileClient
         return (linkCount, modeRecordCount, profile.SharedRecord.RecentMatches.Count);
     }
 
-    private CallSummary SummarizeReceivedCall()
+    private void AnswerWithContent(ProfileContent content)
     {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedNickname);
-    }
-
-    private (string?, string?) SummarizeReceivedOperation()
-    {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken);
+        _service.GetEditableProfile(default).ReturnsForAnyArgs(content);
+        _service.SaveProfile(default, default).ReturnsForAnyArgs(content);
     }
 }

@@ -5,6 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.MatchHistory;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.MainMenu.History;
@@ -14,6 +15,7 @@ using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Screens.Matches;
 using Bastion.Domain.Matches;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu;
@@ -238,7 +240,7 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private MainMenuViewModel CreateViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
     {
-        var matchHistory = new MatchHistoryViewModel(session, new FakeMatchHistoryClient());
+        var matchHistory = new MatchHistoryViewModel(session, Substitute.For<IMatchHistoryClient>());
         Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(
             session,
             _notificationClient,

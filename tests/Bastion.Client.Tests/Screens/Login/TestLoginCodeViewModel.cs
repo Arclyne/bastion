@@ -4,6 +4,8 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Login;
@@ -11,6 +13,8 @@ namespace Bastion.Client.Tests.Screens.Login;
 public sealed class TestLoginCodeViewModel
 {
     private const string VerificationToken = "verification-token";
+    private const string SessionToken = "session-token";
+    private const string Nickname = "marta_muros";
     private const string ValidCode = "123456";
     private const string PaddedCode = " 123456 ";
     private const string MalformedCode = "12a456";
@@ -20,12 +24,14 @@ public sealed class TestLoginCodeViewModel
 
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
-    private readonly FakeAccountClient _accounts = new();
-    private readonly FakeNavigator _navigator = new();
+    private readonly IAccountClient _accounts = Substitute.For<IAccountClient>();
+    private readonly INavigator _navigator = Substitute.For<INavigator>();
     private readonly LoginCodeViewModel _viewModel;
 
     public TestLoginCodeViewModel()
     {
+        var session = new LoggedInSession(SessionToken, Nickname, string.Empty);
+        _accounts.CompleteLogIn(default!, default!).ReturnsForAnyArgs(session);
         var languages = new FakeLanguageService();
         var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
         _viewModel = new LoginCodeViewModel(pendingVerification, languages, _accounts, _navigator);
@@ -58,7 +64,7 @@ public sealed class TestLoginCodeViewModel
 
         await _viewModel.Verify();
 
-        Assert.Null(_accounts.LastAuthenticatorCode);
+        _accounts.DidNotReceiveWithAnyArgs().CompleteLogIn(default!, default!);
     }
 
     [Fact]
@@ -68,7 +74,7 @@ public sealed class TestLoginCodeViewModel
 
         await _viewModel.Verify();
 
-        Assert.Equal(ValidCode, _accounts.LastAuthenticatorCode);
+        _accounts.Received(1).CompleteLogIn(Arg.Any<PendingVerification>(), ValidCode);
     }
 
     [Fact]
@@ -78,13 +84,14 @@ public sealed class TestLoginCodeViewModel
 
         await _viewModel.Verify();
 
-        Assert.NotNull(_navigator.LastSession);
+        _navigator.Received(1).ShowMainMenu(Arg.Any<LoggedInSession>());
     }
 
     [Fact]
     public async Task Verify_WrongCode_ShowsAWarning()
     {
-        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft);
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft));
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -95,7 +102,8 @@ public sealed class TestLoginCodeViewModel
     [Fact]
     public async Task Verify_CodeAlreadyUsed_ClearsTheCode()
     {
-        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.CodeAlreadyUsed, TwoAttemptsLeft);
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.CodeAlreadyUsed, TwoAttemptsLeft));
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -106,7 +114,8 @@ public sealed class TestLoginCodeViewModel
     [Fact]
     public async Task Verify_AttemptsExhausted_EndsTheVerification()
     {
-        _accounts.CodeFailure = CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft);
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft));
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -118,7 +127,7 @@ public sealed class TestLoginCodeViewModel
     public async Task Verify_ExpiredVerification_EndsTheVerification()
     {
         var cause = new InvalidOperationException();
-        _accounts.CodeFailure = new InvalidVerificationException(cause);
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(new InvalidVerificationException(cause));
         _viewModel.AuthenticatorCode = ValidCode;
 
         await _viewModel.Verify();
@@ -131,7 +140,7 @@ public sealed class TestLoginCodeViewModel
     {
         _viewModel.Cancel();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     private static LoginCodeRejectedException CreateRejection(LoginCodeRejection rejection, int remainingAttempts)

@@ -4,6 +4,8 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Accounts;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Accounts;
@@ -16,7 +18,7 @@ public sealed class TestAccountSettingsClient
     private const int ClosedSessionCount = 2;
     private const PasswordChangeRejectionReason UnknownReason = (PasswordChangeRejectionReason)99;
 
-    private readonly FakeAccountSettingsService _service = new();
+    private readonly IAccountSettingsService _service = Substitute.For<IAccountSettingsService>();
     private readonly AccountSettingsClient _accountSettingsClient;
 
     public TestAccountSettingsClient()
@@ -33,7 +35,8 @@ public sealed class TestAccountSettingsClient
     public void ChangePassword_RejectedFault_ThrowsSameRejection(PasswordChangeRejectionReason reason)
     {
         var fault = new PasswordChangeRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<PasswordChangeRejectedFault>(fault);
+        _service.ChangePassword(default, default)
+            .ThrowsForAnyArgs(new FaultException<PasswordChangeRejectedFault>(fault));
         Action changePassword = () => _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
         Exception? exception = Record.Exception(changePassword);
@@ -46,7 +49,8 @@ public sealed class TestAccountSettingsClient
     public void ChangePassword_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new PasswordChangeRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<PasswordChangeRejectedFault>(fault);
+        _service.ChangePassword(default, default)
+            .ThrowsForAnyArgs(new FaultException<PasswordChangeRejectedFault>(fault));
 
         Action changePassword = () => _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
@@ -82,8 +86,10 @@ public sealed class TestAccountSettingsClient
     {
         _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
-        PasswordChangeForm? sent = _service.ReceivedForm;
-        Assert.Equal((CurrentPassword, NewPassword), (sent?.CurrentPassword, sent?.NewPassword));
+        _service.Received(1).ChangePassword(
+            Arg.Any<string>(),
+            Arg.Is<PasswordChangeForm>(form =>
+                form.CurrentPassword == CurrentPassword && form.NewPassword == NewPassword));
     }
 
     [Fact]
@@ -91,13 +97,13 @@ public sealed class TestAccountSettingsClient
     {
         _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).ChangePassword(SessionToken, Arg.Any<PasswordChangeForm>());
     }
 
     [Fact]
     public void ChangePassword_ServerClosedSessions_ReturnsSameCount()
     {
-        _service.ChangePasswordAnswer = ClosedSessionCount;
+        _service.ChangePassword(default, default).ReturnsForAnyArgs(ClosedSessionCount);
 
         int closedSessions = _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
@@ -107,7 +113,7 @@ public sealed class TestAccountSettingsClient
     [Fact]
     public void ChangePassword_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.ChangePassword(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action changePassword = () => _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
@@ -117,7 +123,7 @@ public sealed class TestAccountSettingsClient
     [Fact]
     public void ChangePassword_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.ChangePassword(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action changePassword = () => _accountSettingsClient.ChangePassword(SessionToken, CurrentPassword, NewPassword);
 
@@ -137,6 +143,6 @@ public sealed class TestAccountSettingsClient
     {
         _accountSettingsClient.LogOut(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).LogOut(SessionToken);
     }
 }

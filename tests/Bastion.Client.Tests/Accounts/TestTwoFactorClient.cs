@@ -4,8 +4,9 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Accounts;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using AnswerSummary = (string? SessionToken, string? VerificationToken, string? AuthenticatorCode);
 using SetupSummary = (string SetupUri, string ManualEntryKey, string VerificationToken);
 
 namespace Bastion.Client.Tests.Accounts;
@@ -25,11 +26,13 @@ public sealed class TestTwoFactorClient
     private static readonly PendingVerification _pendingVerification =
         new(VerificationToken, _verificationExpiry);
 
-    private readonly FakeTwoFactorService _service = new();
+    private readonly ITwoFactorService _service = Substitute.For<ITwoFactorService>();
     private readonly TwoFactorClient _twoFactorClient;
 
     public TestTwoFactorClient()
     {
+        _service.StartEnablingTwoFactor(default, default).ReturnsForAnyArgs(new TwoFactorSetup());
+        _service.StartDisablingTwoFactor(default, default).ReturnsForAnyArgs(new IssuedVerification());
         var channel = new FakeServiceChannel<ITwoFactorService>(_service);
         _twoFactorClient = new TwoFactorClient(channel);
     }
@@ -42,7 +45,8 @@ public sealed class TestTwoFactorClient
     public void StartEnablingTwoFactor_RejectedFault_ThrowsSameRejection(TwoFactorRejectionReason reason)
     {
         var fault = new TwoFactorRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<TwoFactorRejectedFault>(fault);
+        _service.StartEnablingTwoFactor(default, default)
+            .ThrowsForAnyArgs(new FaultException<TwoFactorRejectedFault>(fault));
         Action startEnablingTwoFactor = () => _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
         Exception? exception = Record.Exception(startEnablingTwoFactor);
@@ -55,7 +59,8 @@ public sealed class TestTwoFactorClient
     public void StartEnablingTwoFactor_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new TwoFactorRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<TwoFactorRejectedFault>(fault);
+        _service.StartEnablingTwoFactor(default, default)
+            .ThrowsForAnyArgs(new FaultException<TwoFactorRejectedFault>(fault));
 
         Action startEnablingTwoFactor = () => _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -70,7 +75,8 @@ public sealed class TestTwoFactorClient
             Reason = TwoFactorRejectionReason.WrongPassword,
             RemainingAttempts = RemainingAttempts,
         };
-        _service.Failure = new FaultException<TwoFactorRejectedFault>(fault);
+        _service.StartEnablingTwoFactor(default, default)
+            .ThrowsForAnyArgs(new FaultException<TwoFactorRejectedFault>(fault));
         Action startEnablingTwoFactor = () => _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
         Exception? exception = Record.Exception(startEnablingTwoFactor);
@@ -100,13 +106,13 @@ public sealed class TestTwoFactorClient
     {
         _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
-        Assert.Equal((SessionToken, Password), (_service.ReceivedSessionToken, _service.ReceivedPassword));
+        _service.Received(1).StartEnablingTwoFactor(SessionToken, Password);
     }
 
     [Fact]
     public void StartEnablingTwoFactor_ServerSetup_ReturnsUriAndKey()
     {
-        _service.SetupAnswer = CreateSetup();
+        _service.StartEnablingTwoFactor(default, default).ReturnsForAnyArgs(CreateSetup());
 
         AuthenticatorSetup setup = _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -116,7 +122,7 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void StartEnablingTwoFactor_ServerSetup_ReturnsPendingVerification()
     {
-        _service.SetupAnswer = CreateSetup();
+        _service.StartEnablingTwoFactor(default, default).ReturnsForAnyArgs(CreateSetup());
 
         AuthenticatorSetup setup = _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -126,7 +132,7 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void StartEnablingTwoFactor_SetupWithoutTexts_ReturnsEmptyTexts()
     {
-        _service.SetupAnswer = new TwoFactorSetup();
+        _service.StartEnablingTwoFactor(default, default).ReturnsForAnyArgs(new TwoFactorSetup());
         SetupSummary expectedSetup = (string.Empty, string.Empty, string.Empty);
 
         AuthenticatorSetup setup = _twoFactorClient.StartEnablingTwoFactor(SessionToken, Password);
@@ -170,17 +176,19 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void CompleteEnablingTwoFactor_AnyCode_SendsTokenAndAnswer()
     {
-        AnswerSummary expectedAnswer = (SessionToken, VerificationToken, AuthenticatorCode);
-
         _twoFactorClient.CompleteEnablingTwoFactor(SessionToken, _pendingVerification, AuthenticatorCode);
 
-        Assert.Equal(expectedAnswer, SummarizeReceivedAnswer());
+        _service.Received(1).CompleteEnablingTwoFactor(
+            SessionToken,
+            Arg.Is<AuthenticatorAnswer>(answer => IsExpectedAnswer(answer)));
     }
 
     [Fact]
     public void CompleteEnablingTwoFactor_InvalidVerificationFault_ThrowsInvalidVerificationException()
     {
-        _service.Failure = new FaultException<InvalidVerificationFault>(new InvalidVerificationFault());
+        _service
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default, default))
+            .Throw(new FaultException<InvalidVerificationFault>(new InvalidVerificationFault()));
 
         Action completeEnabling = () => _twoFactorClient.CompleteEnablingTwoFactor(
             SessionToken,
@@ -211,7 +219,7 @@ public sealed class TestTwoFactorClient
     {
         _twoFactorClient.AbandonEnablingTwoFactor(SessionToken, _pendingVerification);
 
-        Assert.Equal((SessionToken, VerificationToken), SummarizeReceivedTokens());
+        _service.Received(1).AbandonEnablingTwoFactor(SessionToken, VerificationToken);
     }
 
     [Fact]
@@ -235,17 +243,17 @@ public sealed class TestTwoFactorClient
     {
         _twoFactorClient.StartDisablingTwoFactor(SessionToken, Password);
 
-        Assert.Equal((SessionToken, Password), (_service.ReceivedSessionToken, _service.ReceivedPassword));
+        _service.Received(1).StartDisablingTwoFactor(SessionToken, Password);
     }
 
     [Fact]
     public void StartDisablingTwoFactor_ServerVerification_ReturnsPendingVerification()
     {
-        _service.VerificationAnswer = new IssuedVerification
+        _service.StartDisablingTwoFactor(default, default).ReturnsForAnyArgs(new IssuedVerification
         {
             VerificationToken = VerificationToken,
             ExpiresAt = _verificationExpiry,
-        };
+        });
 
         PendingVerification verification = _twoFactorClient.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -255,7 +263,7 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void StartDisablingTwoFactor_VerificationWithoutToken_ReturnsEmptyToken()
     {
-        _service.VerificationAnswer = new IssuedVerification();
+        _service.StartDisablingTwoFactor(default, default).ReturnsForAnyArgs(new IssuedVerification());
 
         PendingVerification verification = _twoFactorClient.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -298,11 +306,11 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void CompleteDisablingTwoFactor_AnyCode_SendsTokenAndAnswer()
     {
-        AnswerSummary expectedAnswer = (SessionToken, VerificationToken, AuthenticatorCode);
-
         _twoFactorClient.CompleteDisablingTwoFactor(SessionToken, _pendingVerification, AuthenticatorCode);
 
-        Assert.Equal(expectedAnswer, SummarizeReceivedAnswer());
+        _service.Received(1).CompleteDisablingTwoFactor(
+            SessionToken,
+            Arg.Is<AuthenticatorAnswer>(answer => IsExpectedAnswer(answer)));
     }
 
     [Fact]
@@ -326,7 +334,7 @@ public sealed class TestTwoFactorClient
     {
         _twoFactorClient.AbandonDisablingTwoFactor(SessionToken, _pendingVerification);
 
-        Assert.Equal((SessionToken, VerificationToken), SummarizeReceivedTokens());
+        _service.Received(1).AbandonDisablingTwoFactor(SessionToken, VerificationToken);
     }
 
     [Fact]
@@ -342,13 +350,13 @@ public sealed class TestTwoFactorClient
     {
         _twoFactorClient.IsTwoFactorEnabled(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).IsTwoFactorEnabled(SessionToken);
     }
 
     [Fact]
     public void IsTwoFactorEnabled_EnabledOnServer_ReturnsTrue()
     {
-        _service.IsEnabledAnswer = true;
+        _service.IsTwoFactorEnabled(default).ReturnsForAnyArgs(true);
 
         bool isEnabled = _twoFactorClient.IsTwoFactorEnabled(SessionToken);
 
@@ -358,7 +366,7 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void IsTwoFactorEnabled_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.IsTwoFactorEnabled(default).ThrowsForAnyArgs(new CommunicationException());
 
         Action isTwoFactorEnabled = () => _twoFactorClient.IsTwoFactorEnabled(SessionToken);
 
@@ -368,7 +376,7 @@ public sealed class TestTwoFactorClient
     [Fact]
     public void IsTwoFactorEnabled_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.IsTwoFactorEnabled(default).ThrowsForAnyArgs(new TimeoutException());
 
         Action isTwoFactorEnabled = () => _twoFactorClient.IsTwoFactorEnabled(SessionToken);
 
@@ -393,14 +401,8 @@ public sealed class TestTwoFactorClient
         return (setup.SetupUri, setup.ManualEntryKey, verificationToken);
     }
 
-    private AnswerSummary SummarizeReceivedAnswer()
+    private static bool IsExpectedAnswer(AuthenticatorAnswer answer)
     {
-        AuthenticatorAnswer? answer = _service.ReceivedAnswer;
-        return (_service.ReceivedSessionToken, answer?.VerificationToken, answer?.AuthenticatorCode);
-    }
-
-    private (string?, string?) SummarizeReceivedTokens()
-    {
-        return (_service.ReceivedSessionToken, _service.ReceivedVerificationToken);
+        return answer.VerificationToken == VerificationToken && answer.AuthenticatorCode == AuthenticatorCode;
     }
 }

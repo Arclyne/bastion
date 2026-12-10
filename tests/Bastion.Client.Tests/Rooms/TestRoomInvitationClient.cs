@@ -5,8 +5,9 @@ using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Rooms;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using CallSummary = (string? Operation, string? SessionToken, string? Text);
 using OptionsSummary = (Bastion.Contracts.Rooms.RoomGameMode? GameMode, byte? WallsPerPlayer, byte? ClockMinutes);
 
 namespace Bastion.Client.Tests.Rooms;
@@ -27,13 +28,15 @@ public sealed class TestRoomInvitationClient
     private static readonly PrivateRoomOptions _quickOptions =
         new(PrivateRoomGameMode.Quick, WallsPerPlayer, ClockMinutes);
 
-    private readonly FakeRoomInvitationService _service = new();
+    private readonly IRoomInvitationService _service = Substitute.For<IRoomInvitationService>();
     private readonly FakeNotificationClient _notificationClient = new();
     private readonly RoomInvitationClient _roomInvitationClient;
     private EventArgs? _receivedEventArgs;
 
     public TestRoomInvitationClient()
     {
+        _service.InviteFriend(default, default).ReturnsForAnyArgs(new RoomState());
+        _service.AcceptInvitation(default, default).ReturnsForAnyArgs(new RoomState());
         var channel = new FakeServiceChannel<IRoomInvitationService>(_service);
         _roomInvitationClient = new RoomInvitationClient(channel, _notificationClient);
     }
@@ -115,11 +118,11 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void InviteFriend_AnyFriend_SendsTokenAndFriendCode()
     {
-        CallSummary expectedCall = (nameof(IRoomInvitationService.InviteFriend), SessionToken, FriendCode);
-
         _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
-        Assert.Equal(expectedCall, (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedChallenge?.FriendCode));
+        _service.Received(1).InviteFriend(
+            SessionToken,
+            Arg.Is<FriendChallenge>(challenge => challenge.FriendCode == FriendCode));
     }
 
     [Fact]
@@ -129,13 +132,15 @@ public sealed class TestRoomInvitationClient
 
         _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
-        Assert.Equal(expectedOptions, SummarizeReceivedOptions());
+        _service.Received(1).InviteFriend(
+            Arg.Any<string>(),
+            Arg.Is<FriendChallenge>(challenge => Summarize(challenge.Options).Equals(expectedOptions)));
     }
 
     [Fact]
     public void InviteFriend_ServerRoom_ReturnsTheRoom()
     {
-        _service.RoomAnswer = new RoomState { Code = RoomCode };
+        _service.InviteFriend(default, default).ReturnsForAnyArgs(new RoomState { Code = RoomCode });
 
         PrivateRoom room = _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
@@ -150,7 +155,8 @@ public sealed class TestRoomInvitationClient
             Reason = RoomInvitationRejectionReason.AlreadyInvited,
             RemainingSeconds = RemainingSeconds,
         };
-        _service.Failure = new FaultException<RoomInvitationRejectedFault>(fault);
+        _service.InviteFriend(default, default)
+            .ThrowsForAnyArgs(new FaultException<RoomInvitationRejectedFault>(fault));
         Action inviteFriend = () => _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
         Exception? exception = Record.Exception(inviteFriend);
@@ -167,7 +173,7 @@ public sealed class TestRoomInvitationClient
             Reason = RoomRejectionReason.TooManyAttempts,
             RetryAfterSeconds = RemainingSeconds,
         };
-        _service.Failure = new FaultException<RoomRejectedFault>(fault);
+        _service.InviteFriend(default, default).ThrowsForAnyArgs(new FaultException<RoomRejectedFault>(fault));
         Action inviteFriend = () => _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
         Exception? exception = Record.Exception(inviteFriend);
@@ -179,7 +185,7 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void InviteFriend_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.InviteFriend(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action inviteFriend = () => _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
@@ -189,7 +195,7 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void InviteFriend_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.InviteFriend(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action inviteFriend = () => _roomInvitationClient.InviteFriend(SessionToken, FriendCode, _quickOptions);
 
@@ -215,17 +221,15 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void AcceptInvitation_AnyHost_SendsTokenAndHost()
     {
-        CallSummary expectedCall = (nameof(IRoomInvitationService.AcceptInvitation), SessionToken, HostNickname);
-
         _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
-        Assert.Equal(expectedCall, SummarizeReceivedHostCall());
+        _service.Received(1).AcceptInvitation(SessionToken, HostNickname);
     }
 
     [Fact]
     public void AcceptInvitation_ServerRoom_ReturnsTheRoom()
     {
-        _service.RoomAnswer = new RoomState { Code = RoomCode };
+        _service.AcceptInvitation(default, default).ReturnsForAnyArgs(new RoomState { Code = RoomCode });
 
         PrivateRoom room = _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
@@ -237,7 +241,8 @@ public sealed class TestRoomInvitationClient
     public void AcceptInvitation_InvitationRejectedFault_ThrowsSameRejection(RoomInvitationRejectionReason reason)
     {
         var fault = new RoomInvitationRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<RoomInvitationRejectedFault>(fault);
+        _service.AcceptInvitation(default, default)
+            .ThrowsForAnyArgs(new FaultException<RoomInvitationRejectedFault>(fault));
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
         Exception? exception = Record.Exception(acceptInvitation);
@@ -250,7 +255,8 @@ public sealed class TestRoomInvitationClient
     public void AcceptInvitation_UnknownInvitationReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new RoomInvitationRejectedFault { Reason = UnknownInvitationReason };
-        _service.Failure = new FaultException<RoomInvitationRejectedFault>(fault);
+        _service.AcceptInvitation(default, default)
+            .ThrowsForAnyArgs(new FaultException<RoomInvitationRejectedFault>(fault));
 
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
@@ -262,7 +268,7 @@ public sealed class TestRoomInvitationClient
     public void AcceptInvitation_RoomRejectedFault_ThrowsSameRejection(RoomRejectionReason reason)
     {
         var fault = new RoomRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<RoomRejectedFault>(fault);
+        _service.AcceptInvitation(default, default).ThrowsForAnyArgs(new FaultException<RoomRejectedFault>(fault));
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
         Exception? exception = Record.Exception(acceptInvitation);
@@ -275,7 +281,7 @@ public sealed class TestRoomInvitationClient
     public void AcceptInvitation_UnknownRoomReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new RoomRejectedFault { Reason = UnknownRoomReason };
-        _service.Failure = new FaultException<RoomRejectedFault>(fault);
+        _service.AcceptInvitation(default, default).ThrowsForAnyArgs(new FaultException<RoomRejectedFault>(fault));
 
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
@@ -285,7 +291,7 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void AcceptInvitation_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.AcceptInvitation(default, default).ThrowsForAnyArgs(new FaultException());
 
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
@@ -295,7 +301,7 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void AcceptInvitation_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.AcceptInvitation(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action acceptInvitation = () => _roomInvitationClient.AcceptInvitation(SessionToken, HostNickname);
 
@@ -321,18 +327,18 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void DeclineInvitation_AnyHost_SendsTokenAndHost()
     {
-        CallSummary expectedCall = (nameof(IRoomInvitationService.DeclineInvitation), SessionToken, HostNickname);
-
         _roomInvitationClient.DeclineInvitation(SessionToken, HostNickname);
 
-        Assert.Equal(expectedCall, SummarizeReceivedHostCall());
+        _service.Received(1).DeclineInvitation(SessionToken, HostNickname);
     }
 
     [Fact]
     public void DeclineInvitation_InvitationRejectedFault_ThrowsInvitationRejectedException()
     {
         var fault = new RoomInvitationRejectedFault { Reason = RoomInvitationRejectionReason.NoLongerValid };
-        _service.Failure = new FaultException<RoomInvitationRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.DeclineInvitation(default, default))
+            .Throw(new FaultException<RoomInvitationRejectedFault>(fault));
         Action declineInvitation = () => _roomInvitationClient.DeclineInvitation(SessionToken, HostNickname);
 
         Exception? exception = Record.Exception(declineInvitation);
@@ -344,7 +350,7 @@ public sealed class TestRoomInvitationClient
     [Fact]
     public void DeclineInvitation_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.WhenForAnyArgs(service => service.DeclineInvitation(default, default)).Throw(new TimeoutException());
 
         Action declineInvitation = () => _roomInvitationClient.DeclineInvitation(SessionToken, HostNickname);
 
@@ -362,14 +368,8 @@ public sealed class TestRoomInvitationClient
         return new RoomInvitationEndedEventArgs(HostNickname, InviteeNickname, InvitationEndReason.Declined);
     }
 
-    private CallSummary SummarizeReceivedHostCall()
+    private static OptionsSummary Summarize(RoomOptions? options)
     {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedHostNickname);
-    }
-
-    private OptionsSummary SummarizeReceivedOptions()
-    {
-        RoomOptions? options = _service.ReceivedChallenge?.Options;
         return (options?.GameMode, options?.WallsPerPlayer, options?.ClockMinutes);
     }
 
