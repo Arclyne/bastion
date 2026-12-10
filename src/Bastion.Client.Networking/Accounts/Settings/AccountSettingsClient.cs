@@ -31,12 +31,31 @@ public sealed class AccountSettingsClient : IAccountSettingsClient
         return Call(changePassword);
     }
 
+    public void ChangePreferredLanguage(string sessionToken, string languageCode)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(languageCode);
+
+        Func<IAccountSettingsService, bool> changeLanguage =
+            service => CompleteLanguageChange(service, sessionToken, languageCode);
+        Call(changeLanguage);
+    }
+
     public void LogOut(string sessionToken)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         Func<IAccountSettingsService, bool> logOut = service => CompleteLogOut(service, sessionToken);
         Call(logOut);
+    }
+
+    private static bool CompleteLanguageChange(
+        IAccountSettingsService service,
+        string sessionToken,
+        string languageCode)
+    {
+        service.ChangePreferredLanguage(sessionToken, languageCode);
+        return true;
     }
 
     private static bool CompleteLogOut(IAccountSettingsService service, string sessionToken)

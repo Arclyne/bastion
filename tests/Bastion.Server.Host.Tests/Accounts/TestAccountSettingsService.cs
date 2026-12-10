@@ -4,6 +4,7 @@ using Bastion.Contracts.Accounts.Settings;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Languages;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
@@ -23,6 +24,8 @@ public sealed class TestAccountSettingsService
     private const string CallerAddressOutsideCall = "0.0.0.0";
     private const int LockMinutes = 15;
     private const int TwoClosedSessions = 2;
+    private const string LanguageCode = "en";
+    private const string UnsupportedLanguageCode = "fr";
     private const PasswordChangeRejection UnknownRejection = (PasswordChangeRejection)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
@@ -35,13 +38,15 @@ public sealed class TestAccountSettingsService
     };
 
     private readonly IPasswordChangeService _passwordChangeService = Substitute.For<IPasswordChangeService>();
+    private readonly IPreferredLanguageService _preferredLanguageService = Substitute.For<IPreferredLanguageService>();
     private readonly ILogoutService _logoutService = Substitute.For<ILogoutService>();
     private readonly AccountSettingsService _accountSettingsService;
 
     public TestAccountSettingsService()
     {
         var clock = new FixedTimeProvider(_now);
-        _accountSettingsService = new AccountSettingsService(_passwordChangeService, _logoutService, clock);
+        _accountSettingsService = new AccountSettingsService(
+            _passwordChangeService, _preferredLanguageService, _logoutService, clock);
     }
 
     public static TheoryData<PasswordChangeRejection, PasswordChangeRejectionReason> Rejections => new()
@@ -153,6 +158,53 @@ public sealed class TestAccountSettingsService
         int closedSessionCount = _accountSettingsService.ChangePassword(SessionToken, _form);
 
         Assert.Equal(TwoClosedSessions, closedSessionCount);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_LanguageCode_AsksWithSameAttemptAndCode()
+    {
+        _accountSettingsService.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        _preferredLanguageService.Received(1).ChangePreferredLanguage(_sessionAttempt, LanguageCode);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_NullSessionToken_ThrowsInvalidSessionFault()
+    {
+        Action changeLanguage = () => _accountSettingsService.ChangePreferredLanguage(null, LanguageCode);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_NullLanguageCode_ThrowsUnsupportedLanguageFault()
+    {
+        Action changeLanguage = () => _accountSettingsService.ChangePreferredLanguage(SessionToken, null);
+
+        Assert.Throws<FaultException<UnsupportedLanguageFault>>(changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_InvalidSession_ThrowsInvalidSessionFault()
+    {
+        _preferredLanguageService.WhenForAnyArgs(service => service.ChangePreferredLanguage(default!, default!))
+            .Throw(new InvalidSessionException());
+
+        Action changeLanguage = () => _accountSettingsService.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_UnsupportedLanguage_ThrowsUnsupportedLanguageFault()
+    {
+        _preferredLanguageService.WhenForAnyArgs(service => service.ChangePreferredLanguage(default!, default!))
+            .Throw(new UnsupportedLanguageException(UnsupportedLanguageCode));
+
+        Action changeLanguage = () =>
+            _accountSettingsService.ChangePreferredLanguage(SessionToken, UnsupportedLanguageCode);
+
+        Assert.Throws<FaultException<UnsupportedLanguageFault>>(changeLanguage);
     }
 
     [Fact]

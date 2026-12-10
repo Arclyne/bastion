@@ -1,6 +1,7 @@
 using System;
 using Bastion.Contracts.Accounts.Settings;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Languages;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
@@ -14,19 +15,23 @@ namespace Bastion.Server.Host.Accounts;
 public sealed class AccountSettingsService : IAccountSettingsService
 {
     private readonly IPasswordChangeService _passwordChangeService;
+    private readonly IPreferredLanguageService _preferredLanguageService;
     private readonly ILogoutService _logoutService;
     private readonly TimeProvider _timeProvider;
 
     public AccountSettingsService(
         IPasswordChangeService passwordChangeService,
+        IPreferredLanguageService preferredLanguageService,
         ILogoutService logoutService,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(passwordChangeService);
+        ArgumentNullException.ThrowIfNull(preferredLanguageService);
         ArgumentNullException.ThrowIfNull(logoutService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _passwordChangeService = passwordChangeService;
+        _preferredLanguageService = preferredLanguageService;
         _logoutService = logoutService;
         _timeProvider = timeProvider;
     }
@@ -55,6 +60,25 @@ public sealed class AccountSettingsService : IAccountSettingsService
     }
 
     /// <inheritdoc/>
+    public void ChangePreferredLanguage(string? sessionToken, string? languageCode)
+    {
+        SessionAttempt attempt = CreateSessionAttempt(sessionToken);
+        string code = AccountSettingsTranslator.RequireLanguageCode(languageCode);
+        try
+        {
+            _preferredLanguageService.ChangePreferredLanguage(attempt, code);
+        }
+        catch (InvalidSessionException ex)
+        {
+            throw SessionTranslator.ToFault(ex);
+        }
+        catch (UnsupportedLanguageException ex)
+        {
+            throw AccountSettingsTranslator.ToFault(ex);
+        }
+    }
+
+    /// <inheritdoc/>
     public void LogOut(string? sessionToken)
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
@@ -75,5 +99,4 @@ public sealed class AccountSettingsService : IAccountSettingsService
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
-
 }

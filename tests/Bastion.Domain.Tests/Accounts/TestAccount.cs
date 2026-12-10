@@ -59,6 +59,26 @@ public sealed class TestAccount
     }
 
     [Fact]
+    public void ChangePreferredLanguage_SupportedLanguage_ChangesLanguage()
+    {
+        Account account = CreateActiveAccount();
+
+        account.ChangePreferredLanguage(AccountPolicy.EnglishLanguageCode);
+
+        Assert.Equal(AccountPolicy.EnglishLanguageCode, account.PreferredLanguage);
+    }
+
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("")]
+    public void ChangePreferredLanguage_UnsupportedLanguage_ThrowsArgumentException(string languageCode)
+    {
+        Account account = CreateActiveAccount();
+
+        Assert.Throws<ArgumentException>(() => account.ChangePreferredLanguage(languageCode));
+    }
+
+    [Fact]
     public void ChangeIcon_PredefinedIcon_ChangesIcon()
     {
         Account account = CreateActiveAccount();

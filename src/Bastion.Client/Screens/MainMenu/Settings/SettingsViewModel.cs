@@ -26,7 +26,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ITwoFactorClient twoFactor,
         IProfileClient profiles,
         IPhotoDropSource photoDrops,
-        IPhotoPreparer photoPreparer)
+        IPhotoPreparer photoPreparer,
+        ILanguageService languages)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(accountSettings);
@@ -34,6 +35,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
+        ArgumentNullException.ThrowIfNull(languages);
 
         _session = session;
         _accountSettings = accountSettings;
@@ -44,6 +46,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer);
         ProfileEdit.ProfileSaved += HandleProfileSaved;
         ProfileEdit.SessionEnded += HandleSessionEnded;
+        Language = new LanguageSettingsViewModel(session, accountSettings, languages);
+        Language.SessionEnded += HandleSessionEnded;
         NoticeMessage = string.Empty;
     }
 
@@ -57,6 +61,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     public ProfileEditViewModel ProfileEdit { get; }
 
+    public LanguageSettingsViewModel Language { get; }
+
     public string Nickname => _session.Nickname;
 
     public bool IsOpen
@@ -64,6 +70,18 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         get => Get<bool>();
         private set => Set(value);
     }
+
+    public SettingsSection SelectedSection
+    {
+        get => Get<SettingsSection>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(SelectedSection))]
+    public bool IsAccountSectionSelected => SelectedSection == SettingsSection.Account;
+
+    [DependsOn(nameof(SelectedSection))]
+    public bool IsLanguageSectionSelected => SelectedSection == SettingsSection.Language;
 
     public bool IsLogoutDialogOpen
     {
@@ -106,8 +124,21 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         }
 
         ClearNotice();
+        SelectedSection = SettingsSection.Account;
+        Language.Refresh();
         IsOpen = true;
         await TwoFactor.Open();
+    }
+
+    public void SelectSection(SettingsSection section)
+    {
+        if (IsLoggingOut)
+        {
+            return;
+        }
+
+        ClearNotice();
+        SelectedSection = section;
     }
 
     public void OpenPasswordChange()
@@ -237,6 +268,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         PasswordChange.SessionEnded -= HandleSessionEnded;
         ProfileEdit.ProfileSaved -= HandleProfileSaved;
         ProfileEdit.SessionEnded -= HandleSessionEnded;
+        Language.SessionEnded -= HandleSessionEnded;
         TwoFactor.Dispose();
     }
 

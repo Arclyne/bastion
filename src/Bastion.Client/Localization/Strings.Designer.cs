@@ -1996,6 +1996,51 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Texts, dates and notices..
+        /// </summary>
+        internal static string SettingsLanguageDetail {
+            get {
+                return ResourceManager.GetString("SettingsLanguageDetail", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Saved to your account, so every device you play on uses it..
+        /// </summary>
+        internal static string SettingsLanguageHint {
+            get {
+                return ResourceManager.GetString("SettingsLanguageHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't save it to your account. This device uses it anyway..
+        /// </summary>
+        internal static string SettingsLanguageSaveFailed {
+            get {
+                return ResourceManager.GetString("SettingsLanguageSaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Language.
+        /// </summary>
+        internal static string SettingsLanguageSection {
+            get {
+                return ResourceManager.GetString("SettingsLanguageSection", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game language.
+        /// </summary>
+        internal static string SettingsLanguageTitle {
+            get {
+                return ResourceManager.GetString("SettingsLanguageTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to VS.
         /// </summary>
         internal static string VersusLabel {

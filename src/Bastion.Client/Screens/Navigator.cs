@@ -231,7 +231,8 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.TwoFactor,
             _connection.Profiles,
             _photoDrops,
-            _photoPreparer);
+            _photoPreparer,
+            _languages);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
         var profilePhotos = new ProfilePhotoCache(session, _connection.Profiles);
@@ -278,6 +279,8 @@ public sealed class Navigator : INavigator, IDisposable
             _searchChoices,
             _timeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
+        EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
+        settingsViewModel.Language.LanguageChanged += refreshChoiceText;
         var mainMenuView = new MainMenuView(
             mainMenuViewModel,
             friendsPanel,

@@ -110,6 +110,16 @@ public class Account
         return PasswordHash is not null && PasswordSalt is not null;
     }
 
+    public void ChangePreferredLanguage(string languageCode)
+    {
+        if (!AccountPolicy.IsSupportedLanguage(languageCode))
+        {
+            throw new ArgumentException("The language is not supported.", nameof(languageCode));
+        }
+
+        PreferredLanguage = languageCode;
+    }
+
     public void ChangePassword(byte[] hash, byte[] salt)
     {
         ArgumentNullException.ThrowIfNull(hash);
