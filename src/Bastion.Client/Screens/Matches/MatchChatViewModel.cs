@@ -96,15 +96,15 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         }
         catch (ServerUnreachableException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         catch (ConnectionLostException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         finally
         {
@@ -154,7 +154,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         return _chat.SendMatchChatMessage(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId, text);
     }
 
-    private static void ReportSendFailure(ChatMessageRowViewModel row, Exception cause)
+    private static void ReportSendMessageFailure(ChatMessageRowViewModel row, Exception cause)
     {
         _logger.Error("A match chat message could not be sent.", cause);
         row.Fail(Strings.MatchChatUnavailable);

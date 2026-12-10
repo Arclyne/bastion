@@ -75,15 +75,15 @@ public abstract class ModeratedChatViewModel : ChatComposerViewModel
         }
         catch (ServerUnreachableException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         catch (ConnectionLostException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportSendFailure(row, ex);
+            ReportSendMessageFailure(row, ex);
         }
         finally
         {
@@ -103,7 +103,7 @@ public abstract class ModeratedChatViewModel : ChatComposerViewModel
         }
     }
 
-    private static void ReportSendFailure(MessageRowViewModel row, Exception cause)
+    private static void ReportSendMessageFailure(MessageRowViewModel row, Exception cause)
     {
         _logger.Error("The chat message could not be sent.", cause);
         row.Fail(Strings.ChatSendFailed);

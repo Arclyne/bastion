@@ -148,15 +148,15 @@ public sealed class AddFriendViewModel : ViewModel
         }
         catch (ServerUnreachableException ex)
         {
-            ReportSendFailure(ex);
+            ReportSendRequestFailure(ex);
         }
         catch (ConnectionLostException ex)
         {
-            ReportSendFailure(ex);
+            ReportSendRequestFailure(ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportSendFailure(ex);
+            ReportSendRequestFailure(ex);
         }
         finally
         {
@@ -209,7 +209,7 @@ public sealed class AddFriendViewModel : ViewModel
         StatusText = FriendRejectionText.Describe(rejection);
     }
 
-    private void ReportSendFailure(Exception cause)
+    private void ReportSendRequestFailure(Exception cause)
     {
         _logger.Error("The friend request could not be sent.", cause);
         StatusText = Strings.FriendsSendRequestFailed;
