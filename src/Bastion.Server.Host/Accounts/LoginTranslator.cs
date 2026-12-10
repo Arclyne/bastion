@@ -21,10 +21,10 @@ public static class LoginTranslator
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(ipAddress);
 
-        string deviceFingerprint = CleanClientText(
+        string deviceFingerprint = CleanDeviceText(
             device.DeviceFingerprint,
             ClientConnection.MaximumDeviceFingerprintLength);
-        string clientVersion = CleanClientText(device.ClientVersion, ClientConnection.MaximumClientVersionLength);
+        string clientVersion = CleanDeviceText(device.ClientVersion, ClientConnection.MaximumClientVersionLength);
         return new ClientConnection(ipAddress, deviceFingerprint, clientVersion);
     }
 
@@ -93,9 +93,9 @@ public static class LoginTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
-    private static string CleanClientText(string? receivedText, int maximumLength)
+    private static string CleanDeviceText(string? deviceText, int maximumLength)
     {
-        string text = receivedText ?? string.Empty;
+        string text = deviceText ?? string.Empty;
         IEnumerable<char> keptCharacters = text
             .Where(character => !char.IsControl(character))
             .Take(maximumLength);
