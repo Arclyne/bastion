@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Guests;
+using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 

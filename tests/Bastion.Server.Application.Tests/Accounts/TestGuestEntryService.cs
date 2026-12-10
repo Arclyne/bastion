@@ -3,7 +3,8 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Accounts.Guests;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;
 

@@ -1,4 +1,9 @@
 using System;
+using Bastion.Client.Networking.Notifications.Chat;
+using Bastion.Client.Networking.Notifications.Friends;
+using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Networking.Notifications.Matchmaking;
+using Bastion.Client.Networking.Notifications.Rooms;
 
 namespace Bastion.Client.Networking.Notifications;
 

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
+using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Rooms;

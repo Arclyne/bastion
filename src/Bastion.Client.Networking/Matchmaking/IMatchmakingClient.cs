@@ -1,5 +1,5 @@
 using System;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matchmaking;
 
 namespace Bastion.Client.Networking.Matchmaking;
 

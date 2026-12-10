@@ -1,7 +1,9 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Accounts;
-using Bastion.Contracts.Accounts;
+using Bastion.Client.Networking.Accounts.Login;
+using Bastion.Contracts.Accounts.Login;
+using Bastion.Contracts.Accounts.TwoFactor;
 using Xunit;
 
 namespace Bastion.Client.Tests.Accounts;

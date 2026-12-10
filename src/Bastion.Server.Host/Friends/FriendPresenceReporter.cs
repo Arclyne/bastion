@@ -1,9 +1,9 @@
 using System;
 using System.Data.Common;
-using Bastion.Server.Application.Friends;
-using log4net;
+using Bastion.Server.Application.Friends.Presence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using log4net;
 
 namespace Bastion.Server.Host.Friends;
 

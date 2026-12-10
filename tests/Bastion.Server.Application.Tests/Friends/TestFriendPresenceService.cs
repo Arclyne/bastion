@@ -1,7 +1,8 @@
 using System;
 using Bastion.Domain.Accounts;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
+using Bastion.Server.Application.Friends.Roster;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Client.Networking.Matchmaking;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matchmaking;
 
 namespace Bastion.Client.Tests.Fakes;
 

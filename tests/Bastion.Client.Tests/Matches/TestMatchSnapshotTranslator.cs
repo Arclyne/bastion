@@ -1,8 +1,9 @@
 using System;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Connection;
+using Bastion.Client.Networking.Matches.Moves;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Contracts.Matches;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 using Xunit;
 using TurnStateSummary = (
     byte CurrentTurnOrder,

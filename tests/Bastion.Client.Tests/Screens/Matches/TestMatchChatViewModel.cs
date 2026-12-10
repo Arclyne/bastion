@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.MainMenu.Chat.LobbyChat;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Chat;

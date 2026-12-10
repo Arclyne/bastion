@@ -2,6 +2,11 @@ using System;
 using System.ServiceModel;
 using System.Threading;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Notifications.Chat;
+using Bastion.Client.Networking.Notifications.Friends;
+using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Networking.Notifications.Matchmaking;
+using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Contracts.Sessions;
 using log4net;
 

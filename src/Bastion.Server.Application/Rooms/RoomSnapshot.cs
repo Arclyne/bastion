@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Rooms;
+using Bastion.Server.Application.Rooms.Invitations;
 
 namespace Bastion.Server.Application.Rooms;
 

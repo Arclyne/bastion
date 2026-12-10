@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Walls;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Adapters.Persistence.Tests;
 using Bastion.Server.Application.Matches.Abandonment;
 using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Moves;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Pool;
+using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Rooms;
 using Xunit;
 

@@ -7,6 +7,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Friends;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Requests;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Adapters.Persistence.Repositories;

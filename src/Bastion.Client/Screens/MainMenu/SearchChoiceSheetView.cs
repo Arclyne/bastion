@@ -1,6 +1,6 @@
 using System;
 using Bastion.Client.Localization;
-using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms.Settings;
 using Bastion.Client.Theme;
 using Gum.Forms.Controls;
 using log4net;

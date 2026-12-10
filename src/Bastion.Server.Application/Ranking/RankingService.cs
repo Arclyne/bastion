@@ -6,7 +6,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Sessions;
 

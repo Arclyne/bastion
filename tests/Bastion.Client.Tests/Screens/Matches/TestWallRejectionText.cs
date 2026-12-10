@@ -1,9 +1,9 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
-using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Walls;
 using Bastion.Client.Tests.Localization;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Walls;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;

@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 
 namespace Bastion.Client.Screens.Matches;
 

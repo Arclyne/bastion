@@ -3,6 +3,7 @@ using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Chat;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Chat;

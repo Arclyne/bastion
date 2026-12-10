@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.TwoFactor;
 
 namespace Bastion.Client.Tests.Fakes;
 

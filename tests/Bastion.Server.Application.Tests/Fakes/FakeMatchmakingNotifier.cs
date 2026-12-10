@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
+using Bastion.Server.Application.Matchmaking.Pool;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 

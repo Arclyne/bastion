@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Friends;
+using Bastion.Server.Application.Friends.Requests;
 
 namespace Bastion.Server.Application.Friends;
 

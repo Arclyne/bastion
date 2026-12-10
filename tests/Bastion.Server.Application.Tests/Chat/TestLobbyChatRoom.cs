@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Domain.Chat;
 using Bastion.Server.Application.Chat;
+using Bastion.Server.Application.Chat.LobbyChat;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;

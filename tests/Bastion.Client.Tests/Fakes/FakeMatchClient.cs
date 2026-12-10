@@ -1,6 +1,8 @@
 using System;
 using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Connection;
+using Bastion.Client.Networking.Matches.Moves;
+using Bastion.Client.Networking.Notifications.Matches;
 
 namespace Bastion.Client.Tests.Fakes;
 

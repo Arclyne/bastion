@@ -1,7 +1,7 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Registrations;
 using ContractCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
 

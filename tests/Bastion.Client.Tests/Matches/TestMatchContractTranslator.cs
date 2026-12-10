@@ -1,18 +1,19 @@
 using System;
 using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Contracts.Matches;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 using Xunit;
 using DepartureSummary = (
     int MatchId,
-    Bastion.Client.Networking.Matches.EndedMatchReason EndReason,
+    Bastion.Client.Networking.Matches.Closure.EndedMatchReason EndReason,
     byte DepartingTurnOrder,
     int ActivePlayerCount,
     bool IsRanked);
 using EndingSummary = (
     int MatchId,
-    Bastion.Client.Networking.Matches.EndedMatchReason EndReason,
+    Bastion.Client.Networking.Matches.Closure.EndedMatchReason EndReason,
     byte DecidingTurnOrder,
     bool IsRanked,
     int MoveCount,

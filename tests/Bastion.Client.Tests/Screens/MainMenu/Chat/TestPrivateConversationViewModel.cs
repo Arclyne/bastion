@@ -8,6 +8,7 @@ using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.PrivateChat;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.MainMenu.Chat.PrivateChat;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
 

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
 
 namespace Bastion.Server.Application.Tests.Fakes;
 

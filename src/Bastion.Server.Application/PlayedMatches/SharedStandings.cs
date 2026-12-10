@@ -1,5 +1,5 @@
 using System;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 
 namespace Bastion.Server.Application.PlayedMatches;
 

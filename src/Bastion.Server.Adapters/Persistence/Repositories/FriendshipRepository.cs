@@ -5,6 +5,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Friends;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Roster;
 using Microsoft.EntityFrameworkCore;
 
 namespace Bastion.Server.Adapters.Persistence.Repositories;

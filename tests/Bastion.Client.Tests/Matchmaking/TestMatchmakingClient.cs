@@ -2,7 +2,7 @@ using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matchmaking;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matchmaking;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Matchmaking;
 using NSubstitute;

@@ -6,6 +6,7 @@ using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
 using Xunit;

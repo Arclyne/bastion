@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.Friends.Roster;
 using Gum.Mvvm;
 using log4net;
 

@@ -1,9 +1,12 @@
 using System;
 using Bastion.Contracts.Matchmaking;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matchmaking;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
+using Bastion.Server.Application.Matchmaking.Pool;
+using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.PrivateChat;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 using Bastion.Contracts.PrivateChat;
 using Xunit;
 

@@ -1,6 +1,7 @@
 using System;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
+using Bastion.Client.Screens.MainMenu.Chat.LobbyChat;
 using Bastion.Client.Theme;
 using Gum.Forms.Controls;
 

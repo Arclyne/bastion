@@ -1,7 +1,7 @@
 using System;
 using Bastion.Client.Networking.Chat;
 using Bastion.Contracts.Chat;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 using Xunit;
 
 namespace Bastion.Client.Tests.Chat;

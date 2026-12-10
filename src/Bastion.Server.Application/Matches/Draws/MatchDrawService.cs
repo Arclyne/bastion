@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Draws;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Sessions;
 using log4net;

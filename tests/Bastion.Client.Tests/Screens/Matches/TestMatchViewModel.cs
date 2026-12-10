@@ -4,11 +4,13 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
-using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Abandonment;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;

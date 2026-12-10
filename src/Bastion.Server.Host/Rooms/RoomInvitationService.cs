@@ -1,6 +1,7 @@
 using System;
 using Bastion.Contracts.Rooms;
 using Bastion.Server.Application.Rooms;
+using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;

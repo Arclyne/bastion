@@ -5,7 +5,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Roster;
 using Bastion.Server.Application.Ranking;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;

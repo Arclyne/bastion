@@ -1,5 +1,5 @@
 using System.ServiceModel;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 
 namespace Bastion.Contracts.Registrations;
 

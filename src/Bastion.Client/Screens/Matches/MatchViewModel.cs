@@ -6,7 +6,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matchmaking;
+using Bastion.Client.Screens.Matches.Abandonment;
+using Bastion.Client.Screens.Matches.Closure;
+using Bastion.Client.Screens.Matches.Connection;
+using Bastion.Client.Screens.Matches.Draws;
+using Bastion.Client.Screens.Matches.Walls;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Gum.Mvvm;
 
 namespace Bastion.Client.Screens.Matches;

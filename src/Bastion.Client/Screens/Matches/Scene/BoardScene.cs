@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Client.Screens.Matches.Walls;
 using Bastion.Client.Theme;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Walls;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 

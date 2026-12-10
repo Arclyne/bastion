@@ -1,5 +1,5 @@
 using System;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Tests.Fakes;
 using Microsoft.EntityFrameworkCore;

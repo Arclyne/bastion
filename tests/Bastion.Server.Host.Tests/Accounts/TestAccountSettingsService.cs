@@ -1,8 +1,10 @@
 using System;
 using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Settings;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;

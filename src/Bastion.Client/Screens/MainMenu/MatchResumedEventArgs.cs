@@ -1,5 +1,5 @@
 using System;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Connection;
 
 namespace Bastion.Client.Screens.MainMenu;
 

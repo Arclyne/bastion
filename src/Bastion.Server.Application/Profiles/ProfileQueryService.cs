@@ -4,12 +4,12 @@ using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 using Bastion.Domain.Profiles;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
-using Bastion.Server.Application.Friends;
+using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Application.Sessions;
 

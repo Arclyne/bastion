@@ -1,7 +1,11 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Matches.Connection;
+using Bastion.Client.Networking.Matches.Draws;
+using Bastion.Client.Networking.Matches.Moves;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Contracts.Matches;
 
 namespace Bastion.Client.Networking.Matches;

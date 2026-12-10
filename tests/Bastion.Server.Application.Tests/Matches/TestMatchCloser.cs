@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Moves;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Closure;

@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Server.Application.Matchmaking;
+using Bastion.Server.Application.Matchmaking.Creation;
 
 namespace Bastion.Server.Adapters.Matchmaking;
 
