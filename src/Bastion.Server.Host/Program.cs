@@ -12,6 +12,7 @@ using log4net.Repository;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -37,6 +38,7 @@ public static class Program
             ContentRootPath = AppContext.BaseDirectory,
         };
         WebApplicationBuilder builder = WebApplication.CreateBuilder(options);
+        builder.Host.UseDefaultServiceProvider(ValidateServiceGraph);
 
         string connectionString = GetConnectionString(builder.Configuration);
         ServerSettings serverSettings =
@@ -122,6 +124,12 @@ public static class Program
             throw new InvalidOperationException(
                 $"The folder mail mode only runs in development. Environment={environment.EnvironmentName}");
         }
+    }
+
+    private static void ValidateServiceGraph(ServiceProviderOptions providerOptions)
+    {
+        providerOptions.ValidateScopes = true;
+        providerOptions.ValidateOnBuild = true;
     }
 
     private static void ConfigureServiceModel(IServiceBuilder serviceBuilder, ServerCertificate certificate)
