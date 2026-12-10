@@ -98,7 +98,9 @@ public static class MatchEndText
         {
             EndedMatchReason.Goal => Strings.MatchEndResultGoal,
             EndedMatchReason.Timeout => Strings.MatchEndResultRanOutOfTime,
-            _ => DescribeFinalResult(standing.Result),
+            null or EndedMatchReason.Resignation or EndedMatchReason.Draw or EndedMatchReason.Abandonment
+                or EndedMatchReason.Disconnection => DescribeFinalResult(standing.Result),
+            _ => throw new ArgumentOutOfRangeException(nameof(standing), standing.EndReason, null),
         };
     }
 
