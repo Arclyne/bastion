@@ -3,7 +3,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 public interface ITwoFactorVerifier
 {

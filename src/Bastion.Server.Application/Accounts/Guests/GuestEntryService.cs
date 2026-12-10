@@ -10,7 +10,7 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Security;
 using log4net;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Guests;
 
 /// <inheritdoc/>
 public sealed class GuestEntryService : IGuestEntryService

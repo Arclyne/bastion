@@ -1,7 +1,7 @@
 using System;
 using Bastion.Server.Application.Sessions;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Passwords;
 
 /// <summary>
 /// Changes the password of a logged-in player's account. The current password proves who the player is, a wrong one

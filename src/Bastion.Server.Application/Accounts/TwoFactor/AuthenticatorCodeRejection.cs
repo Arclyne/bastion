@@ -1,4 +1,4 @@
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 public enum AuthenticatorCodeRejection
 {

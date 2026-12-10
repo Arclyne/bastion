@@ -6,11 +6,12 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
 using log4net;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Login;
 
 /// <inheritdoc/>
 public sealed class LoginService : ILoginService

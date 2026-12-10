@@ -2,7 +2,7 @@ using System;
 using System.Security.Cryptography;
 using Bastion.Server.Application.Sessions;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 /// <summary>
 /// Turns the second factor of a logged-in player's account on and off. Every change asks first for the current

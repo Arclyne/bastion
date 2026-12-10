@@ -2,8 +2,9 @@ using System;
 using System.Security.Cryptography;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.TwoFactor;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Login;
 
 /// <summary>
 /// Logs registered players in: checks their credentials, the state of their account and, when it is turned on, the

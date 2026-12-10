@@ -1,6 +1,6 @@
 using System;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Guests;
 
 public sealed class GuestEntryRejectedException : Exception
 {

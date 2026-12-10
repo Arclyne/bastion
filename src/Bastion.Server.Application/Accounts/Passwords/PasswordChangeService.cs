@@ -10,7 +10,7 @@ using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Passwords;
 
 /// <inheritdoc/>
 public sealed class PasswordChangeService : IPasswordChangeService

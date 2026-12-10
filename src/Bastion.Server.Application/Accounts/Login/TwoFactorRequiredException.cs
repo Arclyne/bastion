@@ -1,6 +1,7 @@
 using System;
+using Bastion.Server.Application.Accounts.TwoFactor;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Login;
 
 public sealed class TwoFactorRequiredException : Exception
 {

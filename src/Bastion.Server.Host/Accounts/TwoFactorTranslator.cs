@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Accounts;
-using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;

@@ -1,6 +1,6 @@
 using System;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Login;
 
 public sealed class InvalidCredentialsException : Exception
 {

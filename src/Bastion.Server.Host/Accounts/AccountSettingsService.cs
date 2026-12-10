@@ -1,6 +1,7 @@
 using System;
 using Bastion.Contracts.Accounts;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;

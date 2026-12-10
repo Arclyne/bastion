@@ -8,7 +8,7 @@ using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
 using log4net;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 public sealed class TwoFactorVerifier : ITwoFactorVerifier
 {

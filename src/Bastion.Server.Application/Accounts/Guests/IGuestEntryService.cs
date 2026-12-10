@@ -2,7 +2,7 @@ using System;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Friends;
 
-namespace Bastion.Server.Application.Accounts;
+namespace Bastion.Server.Application.Accounts.Guests;
 
 /// <summary>
 /// Lets a person play without registering: creates a guest account named after the next number of the guest
