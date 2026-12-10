@@ -28,8 +28,9 @@ public sealed class TestBastionDbContext
         using BastionDbContext context = _database.CreateContext();
         Type entityType = context.Model.FindEntityType(entityTypeName)!.ClrType;
         MethodInfo readRows = _readAllRows.MakeGenericMethod(entityType);
+        object[] arguments = [context];
 
-        Exception? exception = Record.Exception(() => readRows.Invoke(null, [context]));
+        Exception? exception = Record.Exception(() => readRows.Invoke(null, arguments));
 
         Assert.Null(exception);
     }

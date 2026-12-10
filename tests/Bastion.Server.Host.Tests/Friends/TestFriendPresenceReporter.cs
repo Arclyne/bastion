@@ -22,7 +22,7 @@ public sealed class TestFriendPresenceReporter
 
     public TestFriendPresenceReporter()
     {
-        _scopeFactory = FakeServiceScopeFactory.Providing<IFriendPresenceService>(_presenceService);
+        _scopeFactory = FakeServiceScopeFactory.Providing(_presenceService);
         var clock = new FixedTimeProvider(_now);
         _presenceReporter = new FriendPresenceReporter(_scopeFactory, clock);
     }

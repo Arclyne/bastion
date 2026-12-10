@@ -39,7 +39,6 @@ public sealed class TestRegistrationViewModel
     private const string WeakPassword = "lowercase";
     private const RegistrationProblem ProblemMissingFromEnum = (RegistrationProblem)99;
     private const int NoRegistrations = 0;
-    private const int OneLoginShown = 1;
     private const int TwoRegistrations = 2;
     private const AnswerField FieldMissingFromEnum = (AnswerField)99;
     private const RegistrationStep StepBeforeFirstQuestion = (RegistrationStep)(-1);

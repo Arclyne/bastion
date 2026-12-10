@@ -20,7 +20,6 @@ public sealed class TestLoginCodeViewModel
     private const string MalformedCode = "12a456";
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
-    private const int OneLoginShown = 1;
 
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 

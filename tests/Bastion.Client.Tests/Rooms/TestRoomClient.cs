@@ -150,7 +150,7 @@ public sealed class TestRoomClient
 
         _service.Received(1).CreateRoom(
             Arg.Any<string>(),
-            Arg.Is<RoomOptions>(options => options.GameMode.ToString() == gameMode.ToString()));
+            Arg.Is<RoomOptions>(sentOptions => sentOptions.GameMode.ToString() == gameMode.ToString()));
     }
 
     [Fact]

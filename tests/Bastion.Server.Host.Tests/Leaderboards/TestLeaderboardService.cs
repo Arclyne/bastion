@@ -127,7 +127,7 @@ public sealed class TestLeaderboardService
 
         _rankingService.Received(1).ListRankingPage(
             Arg.Any<string>(),
-            Arg.Is<RankingSelection>(selection => selection.GameModeCode == expectedCode),
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.GameModeCode == expectedCode),
             Arg.Any<DateTime>());
     }
 
@@ -141,7 +141,7 @@ public sealed class TestLeaderboardService
 
         _rankingService.Received(1).ListRankingPage(
             Arg.Any<string>(),
-            Arg.Is<RankingSelection>(selection => selection.Scope == expectedScope),
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.Scope == expectedScope),
             Arg.Any<DateTime>());
     }
 
@@ -152,7 +152,7 @@ public sealed class TestLeaderboardService
 
         _rankingService.Received(1).ListRankingPage(
             SessionToken,
-            Arg.Is<RankingSelection>(selection => selection.PageIndex == SecondPageIndex),
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.PageIndex == SecondPageIndex),
             _now);
     }
 
@@ -285,7 +285,7 @@ public sealed class TestLeaderboardService
 
         _rankingService.Received(1).SearchRanking(
             SessionToken,
-            Arg.Is<RankingSearchTerm>(searchTerm => searchTerm.Text == string.Empty),
+            Arg.Is<RankingSearchTerm>(rankingSearchTerm => rankingSearchTerm.Text == string.Empty),
             _now);
     }
 

@@ -24,7 +24,7 @@ public sealed class TestMatchClockBackgroundService : IDisposable
 
     public TestMatchClockBackgroundService()
     {
-        _scopeFactory = FakeServiceScopeFactory.Providing<IMatchClockService>(_clockService);
+        _scopeFactory = FakeServiceScopeFactory.Providing(_clockService);
         _clockBackgroundService = new MatchClockBackgroundService(_scopeFactory, _timeProvider);
     }
 

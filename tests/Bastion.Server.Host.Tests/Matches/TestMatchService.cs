@@ -482,7 +482,7 @@ public sealed class TestMatchService
 
         _matchMoveService.Received(1).PlaceWall(
             Arg.Any<string>(),
-            Arg.Is<ChosenWall>(wall => wall.Orientation == expectedOrientation),
+            Arg.Is<ChosenWall>(chosenWall => chosenWall.Orientation == expectedOrientation),
             Arg.Any<DateTime>());
     }
 
@@ -511,7 +511,7 @@ public sealed class TestMatchService
 
         _matchMoveService.Received(1).PlaceWall(
             SessionToken,
-            Arg.Is<ChosenWall>(wall => wall.Groove == string.Empty),
+            Arg.Is<ChosenWall>(chosenWall => chosenWall.Groove == string.Empty),
             _now);
     }
 

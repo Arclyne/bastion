@@ -23,7 +23,7 @@ public sealed class TestMatchClosureRetryBackgroundService : IDisposable
 
     public TestMatchClosureRetryBackgroundService()
     {
-        _scopeFactory = FakeServiceScopeFactory.Providing<IMatchClosureRetryService>(_retryService);
+        _scopeFactory = FakeServiceScopeFactory.Providing(_retryService);
         _retryBackgroundService = new MatchClosureRetryBackgroundService(_scopeFactory, _timeProvider);
     }
 

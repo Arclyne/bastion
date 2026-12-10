@@ -27,7 +27,6 @@ public sealed class TestLoginViewModel
     private const string WellFormedEmail = "marta@example.com";
     private const string PaddedNickname = " marta_muros ";
     private const string VerificationToken = "verification-token";
-    private const int OneRegistrationShown = 1;
     private const int NoLockMinutes = 0;
     private const int NoServerCalls = 0;
     private const int GuestRetryAfterMinutes = 12;

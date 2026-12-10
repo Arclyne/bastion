@@ -24,7 +24,7 @@ public sealed class TestMatchConnectionWatcher
 
     public TestMatchConnectionWatcher()
     {
-        _scopeFactory = FakeServiceScopeFactory.Providing<IMatchConnectionService>(_connectionService);
+        _scopeFactory = FakeServiceScopeFactory.Providing(_connectionService);
         var clock = new FixedTimeProvider(_now);
         _connectionWatcher = new MatchConnectionWatcher(_channelRegistry, _scopeFactory, clock);
     }

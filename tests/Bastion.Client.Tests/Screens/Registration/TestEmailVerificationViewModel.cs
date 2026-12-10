@@ -21,8 +21,6 @@ public sealed class TestEmailVerificationViewModel
     private const string FiveDigitCode = "48291";
     private const string CodeWithLetter = "48a913";
     private const int NoVerifications = 0;
-    private const int NoLoginsShown = 0;
-    private const int OneLoginShown = 1;
     private const int TwoVerifications = 2;
     private const int TwoResends = 2;
     private const int RoundedUpWaitSeconds = 300;
