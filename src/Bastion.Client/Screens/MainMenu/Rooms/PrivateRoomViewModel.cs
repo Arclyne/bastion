@@ -316,17 +316,17 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         PrivateRoomOptions options = Sheet.GetOptions();
-        Func<PrivateRoom> request = CreateSheetRequest(options);
+        Func<PrivateRoom> roomChange = CreateSheetChange(options);
         Sheet.IsSending = true;
-        Lookup<PrivateRoom> answer = await SendRoomRequest(request, Sheet.ShowError);
+        Lookup<PrivateRoom> changedRoom = await ChangeRoom(roomChange, Sheet.ShowError);
         Sheet.IsSending = false;
-        if (!answer.IsFound)
+        if (!changedRoom.IsFound)
         {
             return;
         }
 
         Sheet.Close();
-        ShowRoom(answer.GetValue());
+        ShowRoom(changedRoom.GetValue());
     }
 
     public async Task ChallengeFriend(PlayerTag friend)
@@ -361,13 +361,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         PrivateRoomOptions options = _room.Options;
         IsSending = true;
-        Lookup<PrivateRoom> answer = await SendRoomRequest(
+        Lookup<PrivateRoom> changedRoom = await ChangeRoom(
             () => _invitations.InviteFriend(_session.Token, friend.FriendCode, options),
             ShowError);
         IsSending = false;
-        if (answer.IsFound)
+        if (changedRoom.IsFound)
         {
-            ShowRoom(answer.GetValue());
+            ShowRoom(changedRoom.GetValue());
         }
     }
 
@@ -433,11 +433,11 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         bool isReady = !IsOwnReady;
         IsSending = true;
-        Lookup<PrivateRoom> answer = await SendRoomRequest(() => _rooms.SetReady(_session.Token, isReady), ShowError);
+        Lookup<PrivateRoom> changedRoom = await ChangeRoom(() => _rooms.SetReady(_session.Token, isReady), ShowError);
         IsSending = false;
-        if (answer.IsFound)
+        if (changedRoom.IsFound)
         {
-            ShowRoom(answer.GetValue());
+            ShowRoom(changedRoom.GetValue());
         }
     }
 
@@ -511,14 +511,14 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         string nickname = _pendingKickNickname;
         IsSending = true;
-        Lookup<PrivateRoom> answer = await SendRoomRequest(
+        Lookup<PrivateRoom> changedRoom = await ChangeRoom(
             () => _rooms.KickPlayer(_session.Token, nickname),
             ShowError);
         IsSending = false;
         CancelKick();
-        if (answer.IsFound)
+        if (changedRoom.IsFound)
         {
-            ShowRoom(answer.GetValue());
+            ShowRoom(changedRoom.GetValue());
         }
     }
 
@@ -635,11 +635,11 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _rooms.Disconnected -= HandleDisconnected;
     }
 
-    private static async Task<Lookup<PrivateRoom>> SendRoomRequest(Func<PrivateRoom> request, Action<string> reportError)
+    private static async Task<Lookup<PrivateRoom>> ChangeRoom(Func<PrivateRoom> roomChange, Action<string> reportError)
     {
         try
         {
-            PrivateRoom room = await Task.Run(request);
+            PrivateRoom room = await Task.Run(roomChange);
             return Lookup.Found(room);
         }
         catch (RoomRejectedException ex)
@@ -678,7 +678,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         reportError(Strings.RoomRequestFailed);
     }
 
-    private Func<PrivateRoom> CreateSheetRequest(PrivateRoomOptions options)
+    private Func<PrivateRoom> CreateSheetChange(PrivateRoomOptions options)
     {
         switch (Sheet.Purpose)
         {

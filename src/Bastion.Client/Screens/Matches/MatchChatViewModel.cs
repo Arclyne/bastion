@@ -73,7 +73,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         IsSending = true;
         try
         {
-            DateTime sentAt = await Task.Run(() => SendToJoinedMatch(trimmedText));
+            DateTime sentAt = await Task.Run(() => SendInJoinedMatch(trimmedText));
             row.Confirm(sentAt);
         }
         catch (ChatMessageRejectedException ex)
@@ -149,7 +149,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         UiThread.Run(_uiContext, addRecentMessage);
     }
 
-    private DateTime SendToJoinedMatch(string text)
+    private DateTime SendInJoinedMatch(string text)
     {
         return _chat.SendMatchChatMessage(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId, text);
     }

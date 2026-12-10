@@ -155,7 +155,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        await SendMove(square);
+        await MovePawn(square);
     }
 
     public void ClearSelection()
@@ -240,8 +240,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             Orientation = orientation,
         };
         Action placeWall = () => PlaceInJoinedMatch(chosenWall);
-        bool isSent = await TrySubmitTurn(placeWall);
-        if (isSent)
+        bool isSubmitted = await TrySubmitTurn(placeWall);
+        if (isSubmitted)
         {
             WaitForMoveNotification(chosenWall.MoveNumber);
         }
@@ -579,13 +579,13 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         return CurrentTurnOrder == _ownTurnOrder;
     }
 
-    private async Task SendMove(BoardCoordinates destination)
+    private async Task MovePawn(BoardCoordinates destination)
     {
         string toSquare = BoardLayout.ToSquare(destination);
         var chosenMove = new ChosenPawnMove(_joinedMatch.FoundMatch.MatchId, NextMoveNumber, toSquare);
         Action moveInJoinedMatch = () => MoveInJoinedMatch(chosenMove);
-        bool isSent = await TrySubmitTurn(moveInJoinedMatch);
-        if (isSent)
+        bool isSubmitted = await TrySubmitTurn(moveInJoinedMatch);
+        if (isSubmitted)
         {
             ClearSelection();
             WaitForMoveNotification(chosenMove.MoveNumber);

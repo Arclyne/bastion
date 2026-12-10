@@ -404,7 +404,7 @@ public sealed class RegistrationViewModel : ViewModel
         IsBusy = true;
         try
         {
-            await SendAnswers();
+            await SubmitAnswers();
         }
         finally
         {
@@ -808,7 +808,7 @@ public sealed class RegistrationViewModel : ViewModel
         return earliestStep;
     }
 
-    private async Task SendAnswers()
+    private async Task SubmitAnswers()
     {
         try
         {
