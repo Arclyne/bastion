@@ -65,9 +65,9 @@ public sealed class NotificationCallback : INotificationCallback
         _dispatchersByNotificationType = dispatchersByNotificationType;
     }
 
-    public event EventHandler<ChatMessageReceivedEventArgs>? ChatMessageReceived;
+    public event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted;
 
-    public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
+    public event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
 
     public event EventHandler<ParticipationEndedEventArgs>? ParticipationEnded;
 
@@ -85,17 +85,17 @@ public sealed class NotificationCallback : INotificationCallback
 
     public event EventHandler<FriendPresenceChangedEventArgs>? FriendPresenceChanged;
 
-    public event EventHandler<FriendRequestReceivedEventArgs>? FriendRequestReceived;
+    public event EventHandler<FriendshipRequestedEventArgs>? FriendshipRequested;
 
     public event EventHandler<FriendshipStartedEventArgs>? FriendshipStarted;
 
-    public event EventHandler<PrivateMessageReceivedEventArgs>? PrivateMessageReceived;
+    public event EventHandler<PrivateMessagePostedEventArgs>? PrivateMessagePosted;
 
     public event EventHandler<RoomUpdatedEventArgs>? RoomUpdated;
 
     public event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
-    public event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+    public event EventHandler<RoomInvitationStartedEventArgs>? RoomInvitationStarted;
 
     public event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
 
@@ -150,37 +150,37 @@ public sealed class NotificationCallback : INotificationCallback
 
     private void DispatchChatMessage(ChatMessageNotification chatMessage)
     {
-        ChatMessageReceivedEventArgs lobbyMessage = ToChatMessageReceivedEventArgs(chatMessage);
-        OnChatMessageReceived(lobbyMessage);
+        ChatMessagePostedEventArgs lobbyMessage = ToChatMessagePostedEventArgs(chatMessage);
+        OnChatMessagePosted(lobbyMessage);
     }
 
-    private static ChatMessageReceivedEventArgs ToChatMessageReceivedEventArgs(ChatMessageNotification notification)
+    private static ChatMessagePostedEventArgs ToChatMessagePostedEventArgs(ChatMessageNotification notification)
     {
         var message = ChatContractTranslator.ToChatMessage(notification);
-        return new ChatMessageReceivedEventArgs(message);
+        return new ChatMessagePostedEventArgs(message);
     }
 
-    private void OnChatMessageReceived(ChatMessageReceivedEventArgs e)
+    private void OnChatMessagePosted(ChatMessagePostedEventArgs e)
     {
-        ChatMessageReceived?.Invoke(this, e);
+        ChatMessagePosted?.Invoke(this, e);
     }
 
     private void DispatchMatchChatMessage(MatchChatMessageNotification matchChatMessage)
     {
-        MatchChatMessageReceivedEventArgs matchMessage = ToMatchChatMessageReceivedEventArgs(matchChatMessage);
-        OnMatchChatMessageReceived(matchMessage);
+        MatchChatMessagePostedEventArgs matchMessage = ToMatchChatMessagePostedEventArgs(matchChatMessage);
+        OnMatchChatMessagePosted(matchMessage);
     }
 
-    private static MatchChatMessageReceivedEventArgs ToMatchChatMessageReceivedEventArgs(
+    private static MatchChatMessagePostedEventArgs ToMatchChatMessagePostedEventArgs(
         MatchChatMessageNotification notification)
     {
         var message = ChatContractTranslator.ToChatMessage(notification);
-        return new MatchChatMessageReceivedEventArgs(notification.MatchId, message);
+        return new MatchChatMessagePostedEventArgs(notification.MatchId, message);
     }
 
-    private void OnMatchChatMessageReceived(MatchChatMessageReceivedEventArgs e)
+    private void OnMatchChatMessagePosted(MatchChatMessagePostedEventArgs e)
     {
-        MatchChatMessageReceived?.Invoke(this, e);
+        MatchChatMessagePosted?.Invoke(this, e);
     }
 
     private void DispatchParticipationEnded(ParticipationEndedNotification participationEnded)
@@ -281,20 +281,20 @@ public sealed class NotificationCallback : INotificationCallback
 
     private void DispatchFriendRequest(FriendRequestNotification friendRequest)
     {
-        FriendRequestReceivedEventArgs request = ToFriendRequestReceivedEventArgs(friendRequest);
-        OnFriendRequestReceived(request);
+        FriendshipRequestedEventArgs request = ToFriendshipRequestedEventArgs(friendRequest);
+        OnFriendshipRequested(request);
     }
 
-    private static FriendRequestReceivedEventArgs ToFriendRequestReceivedEventArgs(
+    private static FriendshipRequestedEventArgs ToFriendshipRequestedEventArgs(
         FriendRequestNotification notification)
     {
         PendingFriendRequest request = FriendContractTranslator.ToPendingRequest(notification);
-        return new FriendRequestReceivedEventArgs(request);
+        return new FriendshipRequestedEventArgs(request);
     }
 
-    private void OnFriendRequestReceived(FriendRequestReceivedEventArgs e)
+    private void OnFriendshipRequested(FriendshipRequestedEventArgs e)
     {
-        FriendRequestReceived?.Invoke(this, e);
+        FriendshipRequested?.Invoke(this, e);
     }
 
     private void DispatchFriendshipStarted(FriendshipStartedNotification friendshipStarted)
@@ -316,21 +316,21 @@ public sealed class NotificationCallback : INotificationCallback
 
     private void DispatchPrivateMessage(PrivateMessageNotification privateMessage)
     {
-        PrivateMessageReceivedEventArgs message = ToPrivateMessageReceivedEventArgs(privateMessage);
-        OnPrivateMessageReceived(message);
+        PrivateMessagePostedEventArgs message = ToPrivateMessagePostedEventArgs(privateMessage);
+        OnPrivateMessagePosted(message);
     }
 
-    private static PrivateMessageReceivedEventArgs ToPrivateMessageReceivedEventArgs(
+    private static PrivateMessagePostedEventArgs ToPrivateMessagePostedEventArgs(
         PrivateMessageNotification notification)
     {
         PlayerTag sender = ConversationContractTranslator.ToSender(notification);
         var message = ConversationContractTranslator.ToPrivateMessage(notification);
-        return new PrivateMessageReceivedEventArgs(sender, message);
+        return new PrivateMessagePostedEventArgs(sender, message);
     }
 
-    private void OnPrivateMessageReceived(PrivateMessageReceivedEventArgs e)
+    private void OnPrivateMessagePosted(PrivateMessagePostedEventArgs e)
     {
-        PrivateMessageReceived?.Invoke(this, e);
+        PrivateMessagePosted?.Invoke(this, e);
     }
 
     private void DispatchRoomUpdated(RoomUpdatedNotification roomUpdated)
@@ -376,9 +376,9 @@ public sealed class NotificationCallback : INotificationCallback
 
     private void DispatchRoomInvitation(RoomInvitationNotification invitation)
     {
-        RoomInvitationReceivedEventArgs receivedInvitation =
-            RoomInvitationContractTranslator.ToReceivedEventArgs(invitation);
-        RoomInvitationReceived?.Invoke(this, receivedInvitation);
+        RoomInvitationStartedEventArgs invitationStarted =
+            RoomInvitationContractTranslator.ToStartedEventArgs(invitation);
+        RoomInvitationStarted?.Invoke(this, invitationStarted);
     }
 
     private void DispatchRoomInvitationEnded(RoomInvitationEndedNotification invitationEnded)

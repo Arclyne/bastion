@@ -23,10 +23,10 @@ public sealed class RoomInvitationClient : IRoomInvitationClient
         _notificationClient = notificationClient;
     }
 
-    public event EventHandler<RoomInvitationReceivedEventArgs>? InvitationReceived
+    public event EventHandler<RoomInvitationStartedEventArgs>? InvitationStarted
     {
-        add => _notificationClient.RoomInvitationReceived += value;
-        remove => _notificationClient.RoomInvitationReceived -= value;
+        add => _notificationClient.RoomInvitationStarted += value;
+        remove => _notificationClient.RoomInvitationStarted -= value;
     }
 
     public event EventHandler<RoomInvitationEndedEventArgs>? InvitationEnded

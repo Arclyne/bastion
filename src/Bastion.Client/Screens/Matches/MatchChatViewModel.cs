@@ -34,7 +34,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         _chat = chat;
         _uiContext = SynchronizationContext.Current;
         Messages = [];
-        _chat.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        _chat.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         _chat.SanctionApplied += HandleSanctionApplied;
     }
 
@@ -114,7 +114,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
 
     public void Dispose()
     {
-        _chat.MatchChatMessageReceived -= HandleMatchChatMessageReceived;
+        _chat.MatchChatMessagePosted -= HandleMatchChatMessagePosted;
         _chat.SanctionApplied -= HandleSanctionApplied;
     }
 
@@ -137,7 +137,7 @@ public sealed class MatchChatViewModel : ChatComposerViewModel, IDisposable
         StatusText = ChatRejectionText.DescribeMuteStatus(muteStatus, TimeProvider);
     }
 
-    private void HandleMatchChatMessageReceived(object? sender, MatchChatMessageReceivedEventArgs e)
+    private void HandleMatchChatMessagePosted(object? sender, MatchChatMessagePostedEventArgs e)
     {
         if (!_joinedMatch.IsJoinedMatch(e.MatchId))
         {

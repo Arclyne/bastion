@@ -65,7 +65,7 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
         LobbyChat.PropertyChanged += HandleLobbyPropertyChanged;
         PrivateConversation.MessageSent += HandlePrivateMessageSent;
         PrivateConversation.Closed += HandlePrivateClosed;
-        _notifications.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notifications.PrivateMessagePosted += HandlePrivateMessagePosted;
         _notifications.SanctionApplied += HandleSanctionApplied;
     }
 
@@ -195,7 +195,7 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        _notifications.PrivateMessageReceived -= HandlePrivateMessageReceived;
+        _notifications.PrivateMessagePosted -= HandlePrivateMessagePosted;
         _notifications.SanctionApplied -= HandleSanctionApplied;
         LobbyChat.Dispose();
     }
@@ -278,7 +278,7 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
         Pane = ChatPane.List;
     }
 
-    private void HandlePrivateMessageReceived(object? sender, PrivateMessageReceivedEventArgs e)
+    private void HandlePrivateMessagePosted(object? sender, PrivateMessagePostedEventArgs e)
     {
         Action addPrivateMessage = () => AddPrivateMessage(e.Sender, e.Message);
         UiThread.Run(_uiContext, addPrivateMessage);

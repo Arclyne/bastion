@@ -123,7 +123,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public event EventHandler<ParticipationEndedEventArgs>? OwnParticipationEnded;
 
-    public event EventHandler<MatchEndedEventArgs>? MatchEndReceived;
+    public event EventHandler<MatchEndedEventArgs>? MatchEnded;
 
     public event EventHandler<MatchRejoinedEventArgs>? Rejoined;
 
@@ -540,7 +540,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     {
         string winnerNickname = FindWinnerNickname(matchEnd.Standings);
         EndMatch(winnerNickname);
-        MatchEndReceived?.Invoke(this, matchEnd);
+        MatchEnded?.Invoke(this, matchEnd);
     }
 
     private string FindWinnerNickname(IReadOnlyList<PlayerStanding> standings)

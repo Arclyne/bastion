@@ -9,7 +9,7 @@ public interface IFriendNotifier
 {
     void NotifyPresenceChanged(IReadOnlyList<int> recipientAccountIds, FriendPresenceChange change);
 
-    void NotifyFriendRequestReceived(int recipientAccountId, FriendRequestSummary request);
+    void NotifyFriendshipRequested(int recipientAccountId, FriendRequestSummary request);
 
     void NotifyFriendshipStarted(int recipientAccountId, PlayerIdentity friend);
 }

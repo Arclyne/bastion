@@ -3,9 +3,9 @@ using Bastion.Client.Networking.Rooms;
 
 namespace Bastion.Client.Networking.Notifications.Rooms;
 
-public sealed class RoomInvitationReceivedEventArgs : EventArgs
+public sealed class RoomInvitationStartedEventArgs : EventArgs
 {
-    public RoomInvitationReceivedEventArgs(string hostNickname, PrivateRoomOptions options, TimeSpan remainingTime)
+    public RoomInvitationStartedEventArgs(string hostNickname, PrivateRoomOptions options, TimeSpan remainingTime)
     {
         ArgumentNullException.ThrowIfNull(hostNickname);
         ArgumentNullException.ThrowIfNull(options);

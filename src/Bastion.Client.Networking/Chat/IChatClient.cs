@@ -6,7 +6,7 @@ namespace Bastion.Client.Networking.Chat;
 
 public interface IChatClient
 {
-    event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
+    event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
 
     event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
 

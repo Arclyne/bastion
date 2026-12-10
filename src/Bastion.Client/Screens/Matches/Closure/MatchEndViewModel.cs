@@ -40,7 +40,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         EloChangeText = string.Empty;
         NoticeText = string.Empty;
         SummaryText = string.Empty;
-        _matchPlay.MatchEndReceived += HandleMatchEndReceived;
+        _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
 
@@ -147,11 +147,11 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        _matchPlay.MatchEndReceived -= HandleMatchEndReceived;
+        _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
     }
 
-    private void HandleMatchEndReceived(object? sender, MatchEndedEventArgs e)
+    private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
         PlayerStanding ownStanding = FindOwnStanding(e.Standings);
         KindText = e.IsRanked ? Strings.MatchEndRankedKind : Strings.MatchEndPrivateKind;

@@ -80,7 +80,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matches.OpponentReconnected += HandleOpponentReconnected;
         _matches.MatchTakenOver += HandleMatchTakenOver;
         _matches.ParticipationEnded += HandleParticipationEnded;
-        _matchPlay.MatchEndReceived += HandleMatchEndReceived;
+        _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
 
@@ -227,7 +227,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matches.OpponentReconnected -= HandleOpponentReconnected;
         _matches.MatchTakenOver -= HandleMatchTakenOver;
         _matches.ParticipationEnded -= HandleParticipationEnded;
-        _matchPlay.MatchEndReceived -= HandleMatchEndReceived;
+        _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
     }
 
@@ -511,7 +511,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         IsTakenOver = true;
     }
 
-    private void HandleMatchEndReceived(object? sender, MatchEndedEventArgs e)
+    private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
         StopRetrying();
         RefreshAwayRivals();

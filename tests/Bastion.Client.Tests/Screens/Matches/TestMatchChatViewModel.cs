@@ -192,11 +192,11 @@ public sealed class TestMatchChatViewModel : IDisposable
     }
 
     [Fact]
-    public void MatchChatMessageReceived_JoinedMatch_AddsRivalRow()
+    public void MatchChatMessagePosted_JoinedMatch_AddsRivalRow()
     {
         ChatMessage rivalMessage = CreateRivalMessage(RivalMessageText);
 
-        _chatClient.RaiseMatchChatMessageReceived(JoinedMatchSampleFactory.MatchId, rivalMessage);
+        _chatClient.RaiseMatchChatMessagePosted(JoinedMatchSampleFactory.MatchId, rivalMessage);
 
         ChatMessageRowViewModel rivalRow = _viewModel.Messages[0];
         Assert.Equal(RivalMessageText, rivalRow.Text);
@@ -205,34 +205,34 @@ public sealed class TestMatchChatViewModel : IDisposable
     [Theory]
     [InlineData("Good luck, have fun!")]
     [InlineData("¡Suerte! ¿Quién mueve el peón, Ñandú?")]
-    public void MatchChatMessageReceived_EnglishOrSpanishText_ShowsSameText(string text)
+    public void MatchChatMessagePosted_EnglishOrSpanishText_ShowsSameText(string text)
     {
         ChatMessage rivalMessage = CreateRivalMessage(text);
 
-        _chatClient.RaiseMatchChatMessageReceived(JoinedMatchSampleFactory.MatchId, rivalMessage);
+        _chatClient.RaiseMatchChatMessagePosted(JoinedMatchSampleFactory.MatchId, rivalMessage);
 
         ChatMessageRowViewModel rivalRow = _viewModel.Messages[0];
         Assert.Equal(text, rivalRow.Text);
     }
 
     [Fact]
-    public void MatchChatMessageReceived_OtherMatch_IgnoresMessage()
+    public void MatchChatMessagePosted_OtherMatch_IgnoresMessage()
     {
         ChatMessage rivalMessage = CreateRivalMessage(RivalMessageText);
 
-        _chatClient.RaiseMatchChatMessageReceived(OtherMatchId, rivalMessage);
+        _chatClient.RaiseMatchChatMessagePosted(OtherMatchId, rivalMessage);
 
         Assert.Empty(_viewModel.Messages);
     }
 
     [Fact]
-    public void MatchChatMessageReceived_OverMaximumRecentMessages_DropsOldestMessage()
+    public void MatchChatMessagePosted_OverMaximumRecentMessages_DropsOldestMessage()
     {
         PostMessagesUpToMaximum();
         ChatMessage overflowingMessage = CreateRivalMessage(RivalMessageText);
         string expectedOldestText = SecondMessageNumber.ToString(CultureInfo.InvariantCulture);
 
-        _chatClient.RaiseMatchChatMessageReceived(JoinedMatchSampleFactory.MatchId, overflowingMessage);
+        _chatClient.RaiseMatchChatMessagePosted(JoinedMatchSampleFactory.MatchId, overflowingMessage);
 
         ChatMessageRowViewModel oldestRow = _viewModel.Messages[0];
         Assert.Equal(expectedOldestText, oldestRow.Text);
@@ -253,7 +253,7 @@ public sealed class TestMatchChatViewModel : IDisposable
         {
             string text = messageNumber.ToString(CultureInfo.InvariantCulture);
             ChatMessage rivalMessage = CreateRivalMessage(text);
-            _chatClient.RaiseMatchChatMessageReceived(JoinedMatchSampleFactory.MatchId, rivalMessage);
+            _chatClient.RaiseMatchChatMessagePosted(JoinedMatchSampleFactory.MatchId, rivalMessage);
         }
     }
 

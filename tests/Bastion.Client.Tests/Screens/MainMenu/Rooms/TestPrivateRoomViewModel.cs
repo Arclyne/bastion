@@ -554,7 +554,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     {
         PrivateRoomViewModel guest = CreateViewModel(PrivateRoomSampleFactory.GuestNickname);
         _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
-        _invitationClient.RaiseInvitationReceived(
+        _invitationClient.RaiseInvitationStarted(
             PrivateRoomSampleFactory.HostNickname,
             PrivateRoomSampleFactory.ClassicOptions,
             _invitationTime);

@@ -3,9 +3,9 @@ using Bastion.Client.Networking.Friends;
 
 namespace Bastion.Client.Networking.Notifications.Friends;
 
-public sealed class FriendRequestReceivedEventArgs : EventArgs
+public sealed class FriendshipRequestedEventArgs : EventArgs
 {
-    public FriendRequestReceivedEventArgs(PendingFriendRequest request)
+    public FriendshipRequestedEventArgs(PendingFriendRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 

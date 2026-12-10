@@ -427,9 +427,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void ChatMessageReceived_Subscribed_ReceivesTheNotification()
+    public void ChatMessagePosted_Subscribed_ReceivesTheNotification()
     {
-        _notificationClient.ChatMessageReceived += RecordEvent;
+        _notificationClient.ChatMessagePosted += RecordEvent;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -438,10 +438,10 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void ChatMessageReceived_Unsubscribed_IgnoresTheNotification()
+    public void ChatMessagePosted_Unsubscribed_IgnoresTheNotification()
     {
-        _notificationClient.ChatMessageReceived += RecordEvent;
-        _notificationClient.ChatMessageReceived -= RecordEvent;
+        _notificationClient.ChatMessagePosted += RecordEvent;
+        _notificationClient.ChatMessagePosted -= RecordEvent;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -450,9 +450,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void MatchChatMessageReceived_Subscribed_ReceivesTheNotification()
+    public void MatchChatMessagePosted_Subscribed_ReceivesTheNotification()
     {
-        _notificationClient.MatchChatMessageReceived += RecordEvent;
+        _notificationClient.MatchChatMessagePosted += RecordEvent;
         var notification = new MatchChatMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -461,10 +461,10 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void MatchChatMessageReceived_Unsubscribed_IgnoresTheNotification()
+    public void MatchChatMessagePosted_Unsubscribed_IgnoresTheNotification()
     {
-        _notificationClient.MatchChatMessageReceived += RecordEvent;
-        _notificationClient.MatchChatMessageReceived -= RecordEvent;
+        _notificationClient.MatchChatMessagePosted += RecordEvent;
+        _notificationClient.MatchChatMessagePosted -= RecordEvent;
         var notification = new MatchChatMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -818,9 +818,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void FriendRequestReceived_Subscribed_ReceivesTheNotification()
+    public void FriendshipRequested_Subscribed_ReceivesTheNotification()
     {
-        _notificationClient.FriendRequestReceived += RecordEvent;
+        _notificationClient.FriendshipRequested += RecordEvent;
         var notification = new FriendRequestNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -829,10 +829,10 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void FriendRequestReceived_Unsubscribed_IgnoresTheNotification()
+    public void FriendshipRequested_Unsubscribed_IgnoresTheNotification()
     {
-        _notificationClient.FriendRequestReceived += RecordEvent;
-        _notificationClient.FriendRequestReceived -= RecordEvent;
+        _notificationClient.FriendshipRequested += RecordEvent;
+        _notificationClient.FriendshipRequested -= RecordEvent;
         var notification = new FriendRequestNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -864,9 +864,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void PrivateMessageReceived_Subscribed_ReceivesTheNotification()
+    public void PrivateMessagePosted_Subscribed_ReceivesTheNotification()
     {
-        _notificationClient.PrivateMessageReceived += RecordEvent;
+        _notificationClient.PrivateMessagePosted += RecordEvent;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -875,10 +875,10 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void PrivateMessageReceived_Unsubscribed_IgnoresTheNotification()
+    public void PrivateMessagePosted_Unsubscribed_IgnoresTheNotification()
     {
-        _notificationClient.PrivateMessageReceived += RecordEvent;
-        _notificationClient.PrivateMessageReceived -= RecordEvent;
+        _notificationClient.PrivateMessagePosted += RecordEvent;
+        _notificationClient.PrivateMessagePosted -= RecordEvent;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -933,9 +933,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void RoomInvitationReceived_Subscribed_ReceivesTheNotification()
+    public void RoomInvitationStarted_Subscribed_ReceivesTheNotification()
     {
-        _notificationClient.RoomInvitationReceived += RecordEvent;
+        _notificationClient.RoomInvitationStarted += RecordEvent;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -944,10 +944,10 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void RoomInvitationReceived_Unsubscribed_IgnoresTheNotification()
+    public void RoomInvitationStarted_Unsubscribed_IgnoresTheNotification()
     {
-        _notificationClient.RoomInvitationReceived += RecordEvent;
-        _notificationClient.RoomInvitationReceived -= RecordEvent;
+        _notificationClient.RoomInvitationStarted += RecordEvent;
+        _notificationClient.RoomInvitationStarted -= RecordEvent;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);

@@ -61,7 +61,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         _matches.PawnMoved += HandlePawnMoved;
         _matches.WallPlaced += HandleWallPlaced;
         _matchPlay.Rejoined += HandleRejoined;
-        _matchPlay.MatchEndReceived += HandleMatchEndReceived;
+        _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
 
@@ -198,7 +198,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         _matches.PawnMoved -= HandlePawnMoved;
         _matches.WallPlaced -= HandleWallPlaced;
         _matchPlay.Rejoined -= HandleRejoined;
-        _matchPlay.MatchEndReceived -= HandleMatchEndReceived;
+        _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
     }
 
@@ -445,7 +445,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
     }
 
-    private void HandleMatchEndReceived(object? sender, MatchEndedEventArgs e)
+    private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
         CloseEverything();
     }

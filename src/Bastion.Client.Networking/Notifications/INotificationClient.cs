@@ -9,9 +9,9 @@ namespace Bastion.Client.Networking.Notifications;
 
 public interface INotificationClient
 {
-    event EventHandler<ChatMessageReceivedEventArgs>? ChatMessageReceived;
+    event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted;
 
-    event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
+    event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
 
     event EventHandler<ParticipationEndedEventArgs>? ParticipationEnded;
 
@@ -41,17 +41,17 @@ public interface INotificationClient
 
     event EventHandler<FriendPresenceChangedEventArgs>? FriendPresenceChanged;
 
-    event EventHandler<FriendRequestReceivedEventArgs>? FriendRequestReceived;
+    event EventHandler<FriendshipRequestedEventArgs>? FriendshipRequested;
 
     event EventHandler<FriendshipStartedEventArgs>? FriendshipStarted;
 
-    event EventHandler<PrivateMessageReceivedEventArgs>? PrivateMessageReceived;
+    event EventHandler<PrivateMessagePostedEventArgs>? PrivateMessagePosted;
 
     event EventHandler<RoomUpdatedEventArgs>? RoomUpdated;
 
     event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
-    event EventHandler<RoomInvitationReceivedEventArgs>? RoomInvitationReceived;
+    event EventHandler<RoomInvitationStartedEventArgs>? RoomInvitationStarted;
 
     event EventHandler<RoomInvitationEndedEventArgs>? RoomInvitationEnded;
 

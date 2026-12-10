@@ -904,20 +904,20 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
-    public void NotifyFriendRequestReceived_NullRequest_ThrowsArgumentNullException()
+    public void NotifyFriendshipRequested_NullRequest_ThrowsArgumentNullException()
     {
-        Action notifyFriendRequestReceived = () => _registry.NotifyFriendRequestReceived(FriendAccountId, null!);
+        Action notifyFriendshipRequested = () => _registry.NotifyFriendshipRequested(FriendAccountId, null!);
 
-        Assert.Throws<ArgumentNullException>("request", notifyFriendRequestReceived);
+        Assert.Throws<ArgumentNullException>("request", notifyFriendshipRequested);
     }
 
     [Fact]
-    public void NotifyFriendRequestReceived_Request_SendsRequesterAndExpiryAtClockTime()
+    public void NotifyFriendshipRequested_Request_SendsRequesterAndExpiryAtClockTime()
     {
         RegisterBothPlayers();
         var request = new FriendRequestSummary(CreatePlayerIdentity(), _now, _requestExpiresAt);
 
-        _registry.NotifyFriendRequestReceived(FriendAccountId, request);
+        _registry.NotifyFriendshipRequested(FriendAccountId, request);
 
         FriendRequestNotification notification = ReadNotification<FriendRequestNotification>(_friendCallback);
         Assert.Equal(
