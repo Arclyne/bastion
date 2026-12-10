@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Tests.GameModes;
 using Xunit;
@@ -10,10 +11,14 @@ public sealed class TestPawnMovePolicy
     private const int OpenBoardReachableCount = 4;
     private const int CornerReachableCount = 2;
     private const int FirstIndex = 0;
+    private const int TwoBehindIndex = 2;
     private const int LeftIndex = 3;
     private const int CenterIndex = 4;
     private const int AheadIndex = 5;
     private const int TwoAheadIndex = 6;
+    private const int BehindIndex = 3;
+    private const int RightIndex = 5;
+    private const int TwoRightIndex = 6;
     private const int BeforeLastIndex = 7;
     private const int LastIndex = 8;
 
@@ -22,6 +27,13 @@ public sealed class TestPawnMovePolicy
     private static readonly BoardCoordinates _aheadOfCenter = new(CenterIndex, AheadIndex);
     private static readonly BoardCoordinates _twoAheadOfCenter = new(CenterIndex, TwoAheadIndex);
     private static readonly BoardCoordinates _leftOfAhead = new(LeftIndex, AheadIndex);
+    private static readonly BoardCoordinates _rightOfAhead = new(RightIndex, AheadIndex);
+    private static readonly BoardCoordinates _rightOfBehind = new(RightIndex, BehindIndex);
+    private static readonly BoardCoordinates _rightOfCenter = new(RightIndex, CenterIndex);
+    private static readonly BoardCoordinates _twoRightOfCenter = new(TwoRightIndex, CenterIndex);
+    private static readonly BoardCoordinates _behindCenter = new(CenterIndex, BehindIndex);
+    private static readonly BoardCoordinates _twoBehindCenter = new(CenterIndex, TwoBehindIndex);
+    private static readonly BoardCoordinates _rightOfLastRow = new(RightIndex, LastIndex);
     private static readonly BoardCoordinates _beforeLastRow = new(CenterIndex, BeforeLastIndex);
     private static readonly BoardCoordinates _lastRow = new(CenterIndex, LastIndex);
     private static readonly BoardCoordinates _leftOfLastRow = new(LeftIndex, LastIndex);
@@ -38,10 +50,15 @@ public sealed class TestPawnMovePolicy
         Assert.Equal(OpenBoardReachableCount, reachableSquares.Count);
     }
 
-    [Fact]
-    public void ListReachableSquares_PawnInCorner_ReturnsTwoNeighbors()
+    [Theory]
+    [InlineData(FirstIndex, FirstIndex)]
+    [InlineData(LastIndex, FirstIndex)]
+    [InlineData(FirstIndex, LastIndex)]
+    [InlineData(LastIndex, LastIndex)]
+    public void ListReachableSquares_PawnInCorner_ReturnsTwoNeighbors(int columnIndex, int rowIndex)
     {
-        Board board = CreateBoard(_corner, _center);
+        var corner = new BoardCoordinates(columnIndex, rowIndex);
+        Board board = CreateBoard(corner, _center);
 
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
 
@@ -69,17 +86,18 @@ public sealed class TestPawnMovePolicy
     }
 
     [Fact]
-    public void ListReachableSquares_RivalAgainstEdge_IncludesDiagonalJump()
+    public void ListReachableSquares_RivalAgainstEdge_IncludesBothDiagonalJumps()
     {
         Board board = CreateBoard(_beforeLastRow, _lastRow);
+        HashSet<BoardCoordinates> diagonalJumps = [_leftOfLastRow, _rightOfLastRow];
 
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
 
-        Assert.Contains(_leftOfLastRow, reachableSquares);
+        Assert.Superset(diagonalJumps, reachableSquares.ToHashSet());
     }
 
     [Fact]
-    public void ListReachableSquares_PawnBehindRival_IncludesDiagonalJump()
+    public void ListReachableSquares_PawnBehindRival_IncludesBothDiagonalJumps()
     {
         var pawnsByTurnOrder = new Dictionary<byte, BoardCoordinates>
         {
@@ -89,10 +107,11 @@ public sealed class TestPawnMovePolicy
         };
         Wall[] noWalls = [];
         var board = new Board(GameModeSampleFactory.ClassicBoardSize, pawnsByTurnOrder, noWalls);
+        HashSet<BoardCoordinates> diagonalJumps = [_leftOfAhead, _rightOfAhead];
 
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
 
-        Assert.Contains(_leftOfAhead, reachableSquares);
+        Assert.Superset(diagonalJumps, reachableSquares.ToHashSet());
     }
 
     [Fact]
@@ -117,13 +136,46 @@ public sealed class TestPawnMovePolicy
     }
 
     [Fact]
-    public void ListReachableSquares_WallBehindRival_IncludesDiagonalJump()
+    public void ListReachableSquares_WallBehindRival_IncludesBothDiagonalJumps()
     {
         Board board = CreateBoard(_center, _aheadOfCenter, _wallBehindRival);
+        HashSet<BoardCoordinates> diagonalJumps = [_leftOfAhead, _rightOfAhead];
 
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
 
-        Assert.Contains(_leftOfAhead, reachableSquares);
+        Assert.Superset(diagonalJumps, reachableSquares.ToHashSet());
+    }
+
+    [Fact]
+    public void ListReachableSquares_RivalBeside_IncludesSideJump()
+    {
+        Board board = CreateBoard(_center, _rightOfCenter);
+
+        IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
+
+        Assert.Contains(_twoRightOfCenter, reachableSquares);
+    }
+
+    [Fact]
+    public void ListReachableSquares_RivalBehind_IncludesBackwardJump()
+    {
+        Board board = CreateBoard(_center, _behindCenter);
+
+        IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
+
+        Assert.Contains(_twoBehindCenter, reachableSquares);
+    }
+
+    [Fact]
+    public void ListReachableSquares_WallBehindRivalBeside_IncludesBothDiagonalJumps()
+    {
+        var wallBehindRival = new Wall(_rightOfCenter, WallOrientation.Vertical);
+        Board board = CreateBoard(_center, _rightOfCenter, wallBehindRival);
+        HashSet<BoardCoordinates> diagonalJumps = [_rightOfAhead, _rightOfBehind];
+
+        IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, Match.FirstTurnOrder);
+
+        Assert.Superset(diagonalJumps, reachableSquares.ToHashSet());
     }
 
     [Fact]
