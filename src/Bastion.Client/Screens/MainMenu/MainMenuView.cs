@@ -342,10 +342,6 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
 
     private void HandleHowToPlayClick(object? sender, EventArgs e)
     {
-        _friendsPanelViewModel.Close();
-        _leaderboard.Close();
-        _matchHistory.Close();
-        _settings.Close();
         _howToPlay.Open();
     }
 
