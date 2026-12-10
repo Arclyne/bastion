@@ -8,7 +8,7 @@ public static class ChatTimeText
 {
     private const string TimeFormat = "HH:mm";
     private const string DayFormat = "d MMM";
-    private const string MomentFormat = "g";
+    private const string MomentFormat = "d MMM yyyy, HH:mm";
 
     public static string FormatTime(DateTime sentAt, TimeProvider timeProvider)
     {
