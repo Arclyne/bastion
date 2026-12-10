@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Bastion.Domain.Common;
 using Bastion.Domain.Friends;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
@@ -27,6 +28,7 @@ public sealed class TestFriendRequestService
     private const int FirstFillerAccountId = 1000;
     private const string FillerNicknamePrefix = "amigo_";
     private const int DaysAgo = 1;
+    private const int OneSave = 1;
 
     private static readonly DateTime _now = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _yesterday = _now.AddDays(-DaysAgo);
@@ -459,6 +461,41 @@ public sealed class TestFriendRequestService
     }
 
     [Fact]
+    public void AcceptFriendRequest_PendingRequest_SavesFriendshipAndRemovalTogether()
+    {
+        AddPlayersWithReceivedRequest(_yesterday);
+
+        _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public void AcceptFriendRequest_RequestRemovedConcurrently_RejectsRequestNotFound()
+    {
+        AddPlayersWithReceivedRequest(_yesterday);
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
+        Action accept = () => _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
+
+        Exception? exception = Record.Exception(accept);
+
+        var rejection = exception as FriendshipRejectedException;
+        Assert.Equal(FriendshipRejection.RequestNotFound, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void AcceptFriendRequest_RequestRemovedConcurrently_SendsNoNotification()
+    {
+        AddPlayersWithReceivedRequest(_yesterday);
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
+        Action accept = () => _friendRequestService.AcceptFriendRequest(Token, OtherFriendCode, _now);
+
+        _ = Record.Exception(accept);
+
+        Assert.Empty(_friendNotifier.FriendshipStartedAccountIds);
+    }
+
+    [Fact]
     public void AcceptFriendRequest_PendingRequest_NotifiesRequester()
     {
         AddPlayersWithReceivedRequest(_yesterday);
@@ -487,6 +524,16 @@ public sealed class TestFriendRequestService
 
         Lookup<FriendRequest> foundRequest = _unitOfWork.FriendRequestRepository.FindBetween(AccountId, OtherAccountId);
         Assert.False(foundRequest.IsFound);
+    }
+
+    [Fact]
+    public void RejectFriendRequest_PendingRequest_SavesRemoval()
+    {
+        AddPlayersWithReceivedRequest(_yesterday);
+
+        _friendRequestService.RejectFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
     }
 
     [Fact]
@@ -530,6 +577,17 @@ public sealed class TestFriendRequestService
 
         Lookup<FriendRequest> foundRequest = _unitOfWork.FriendRequestRepository.FindBetween(AccountId, OtherAccountId);
         Assert.False(foundRequest.IsFound);
+    }
+
+    [Fact]
+    public void CancelFriendRequest_SentRequest_SavesRemoval()
+    {
+        AddPlayers();
+        AddSentRequest(_yesterday);
+
+        _friendRequestService.CancelFriendRequest(Token, OtherFriendCode, _now);
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
     }
 
     private void AddFriendship()

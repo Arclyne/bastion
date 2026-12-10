@@ -1,0 +1,57 @@
+/*=====================================================================
+  Bastion - Rows affected by deleting a friend request (20 of 20)
+  Engine: SQL Server 2019 or later (CON-04).
+
+  Run order:
+     1. 01_create_database.sql
+     2. 02_create_tables.sql
+     3. 03_insert_test_data.sql
+     4. 04_insert_leaderboard_demo.sql
+     5. 05_create_friends.sql
+     6. 06_insert_chat_test_data.sql
+     7. 07_create_private_messages.sql
+     8. 08_add_turn_clock.sql
+     9. 09_add_two_factor_key.sql
+    10. 10_allow_repeated_registration_codes.sql
+    11. 11_remove_pending_close.sql
+    12. 12_add_profile_icon_and_links.sql
+    13. 13_add_profile_photo.sql
+    14. 14_add_guest_numbers.sql
+    15. 15_report_players.sql
+    16. 16_remove_out_of_scope.sql
+    17. 17_track_ended_sanctions.sql
+    18. 18_remove_unused_close_reasons.sql
+    19.
+    19. 19_add_disconnection_end.sql
+    20. 20_friend_request_delete_rows_affected.sql      <- this file
+
+  Corrective script: the game server deletes a friend request inside
+  the same save that starts the friendship, through EF Core's stored
+  procedure mapping. EF Core reads the rows affected from the return
+  value of the procedure, so the procedure now returns @@ROWCOUNT in
+  place of selecting it. A request that another call already removed
+  then rolls back the friendship. The procedure is redefined with
+  CREATE OR ALTER, so the script can be run again.
+
+  Run it with an administration account, before starting a server
+  built from this version.
+=====================================================================*/
+
+USE Bastion;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+SET NOCOUNT ON;
+SET XACT_ABORT ON;
+GO
+
+CREATE OR ALTER PROCEDURE dbo.usp_FriendRequest_Delete
+    @RequesterId INT,
+    @RecipientId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    DELETE FROM dbo.FriendRequest WHERE RequesterId = @RequesterId AND RecipientId = @RecipientId;
+    RETURN @@ROWCOUNT;
+END;
+GO

@@ -68,12 +68,7 @@ public sealed class FriendRequestRepository : IFriendRequestRepository
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        int requesterId = request.RequesterId;
-        int recipientId = request.RecipientId;
-        FormattableString command =
-            $"EXEC dbo.usp_FriendRequest_Delete @RequesterId = {requesterId}, @RecipientId = {recipientId}";
-        _context.RunDeleteProcedure(command);
-        _context.Entry(request).State = EntityState.Detached;
+        _context.FriendRequests.Remove(request);
     }
 
     private Lookup<FriendRequest> FindSent(int requesterId, int recipientId)
