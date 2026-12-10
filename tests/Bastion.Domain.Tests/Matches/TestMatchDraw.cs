@@ -16,12 +16,14 @@ public sealed class TestMatchDraw
     private const int FourthAccountId = 8;
     private const short StartingElo = 1000;
     private const byte ClockMinutes = 5;
+    private const int MovesLeftAfterTwoOwnMoves = 3;
 
     private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _offeredAt = new(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
     private static readonly DateTime _answeredAt = new(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
     private static readonly string[] _firstPlayerSquares = ["e2", "e3", "e4", "e5", "e6"];
     private static readonly string[] _secondPlayerSquares = ["d9", "c9", "b9", "a9"];
+    private static readonly string[] _twoMovesEachSquares = ["e2", "d9", "e3", "c9"];
 
     [Fact]
     public void OfferDraw_TwoPlayers_LeavesAPendingOffer()
@@ -83,6 +85,32 @@ public sealed class TestMatchDraw
         match.OfferDraw(FirstAccountId, _offeredAt);
         match.RejectDraw(SecondAccountId, _answeredAt);
         PlayFiveFirstPlayerMoves(match);
+
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
+
+        Assert.False(foundRejection.IsFound);
+    }
+
+    [Fact]
+    public void FindDrawOfferRejection_TwoOwnMovesAfterRejection_CountsOnlyOwnMoves()
+    {
+        Match match = StartTwoPlayerMatch();
+        match.OfferDraw(FirstAccountId, _offeredAt);
+        match.RejectDraw(SecondAccountId, _answeredAt);
+        PlayTwoMovesEach(match);
+
+        Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
+
+        Assert.Equal(MovesLeftAfterTwoOwnMoves, foundRejection.GetValue().MovesLeft);
+    }
+
+    [Fact]
+    public void FindDrawOfferRejection_TooSoonButRivalOffered_AllowsTheOffer()
+    {
+        Match match = StartTwoPlayerMatch();
+        match.OfferDraw(FirstAccountId, _offeredAt);
+        match.RejectDraw(SecondAccountId, _answeredAt);
+        match.OfferDraw(SecondAccountId, _answeredAt);
 
         Lookup<DrawOfferRejection> foundRejection = match.FindDrawOfferRejection(FirstAccountId);
 
@@ -176,6 +204,16 @@ public sealed class TestMatchDraw
         match.Abandon(SecondAccountId, _answeredAt);
 
         Assert.Equal(DrawOfferStatus.Expired, match.DrawOffers.Single().Status);
+    }
+
+    private static void PlayTwoMovesEach(Match match)
+    {
+        int[] accountIdsInTurnOrder = [FirstAccountId, SecondAccountId];
+        for (int moveIndex = 0; moveIndex < _twoMovesEachSquares.Length; moveIndex++)
+        {
+            int accountId = accountIdsInTurnOrder[moveIndex % accountIdsInTurnOrder.Length];
+            PlaySquare(match, accountId, _twoMovesEachSquares[moveIndex]);
+        }
     }
 
     private static void PlayFiveFirstPlayerMoves(Match match)
