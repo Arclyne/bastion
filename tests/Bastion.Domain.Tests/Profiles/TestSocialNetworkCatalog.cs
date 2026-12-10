@@ -169,24 +169,24 @@ public sealed class TestSocialNetworkCatalog
     [Fact]
     public void FindLinkDefect_RedirectSubdomain_ReturnsUnlistedNetwork()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(FacebookRedirectLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(FacebookRedirectLink);
 
-        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_DiscordInvite_ReturnsUnlistedNetwork()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(DiscordInviteLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(DiscordInviteLink);
 
-        Assert.Equal(LinkDefect.UnlistedNetwork, defect);
+        Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
     }
 
     [Fact]
     public void FindLinkDefect_RedirectPath_ReturnsNotProfileLink()
     {
-        LinkDefect? defect = ProfilePolicy.FindLinkDefect(YouTubeRedirectLink);
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(YouTubeRedirectLink);
 
-        Assert.Equal(LinkDefect.NotProfileLink, defect);
+        Assert.Equal(LinkDefect.NotProfileLink, foundDefect.GetValue());
     }
 }

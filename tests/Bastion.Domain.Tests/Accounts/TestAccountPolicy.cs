@@ -27,6 +27,7 @@ public sealed class TestAccountPolicy
     [InlineData("marta@muros")]
     [InlineData("jugador_con_31_caracteres_ok_12")]
     [InlineData("пешка_1")]
+    [InlineData("marta_muros\n")]
     [InlineData(null)]
     public void IsValidNickname_InvalidNickname_ReturnsFalse(string? nickname)
     {
@@ -55,6 +56,7 @@ public sealed class TestAccountPolicy
     [InlineData("marta..muros@correo.mx")]
     [InlineData(".marta@correo.mx")]
     [InlineData("marta.@correo.mx")]
+    [InlineData("marta@example.com\n")]
     [InlineData("ana(b@correo.mx")]
     [InlineData("ana,luis@correo.mx")]
     [InlineData("ana<b@correo.mx")]

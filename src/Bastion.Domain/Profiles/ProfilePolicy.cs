@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Common;
 
 namespace Bastion.Domain.Profiles;
 
@@ -18,32 +19,32 @@ public static class ProfilePolicy
         return iconId >= FirstIconId && iconId <= LastIconId;
     }
 
-    public static LinkDefect? FindLinkDefect(string link)
+    public static Lookup<LinkDefect> FindLinkDefect(string link)
     {
         ArgumentNullException.ThrowIfNull(link);
 
         if (link.Length > MaximumLinkLength)
         {
-            return LinkDefect.TooLong;
+            return Lookup.Found(LinkDefect.TooLong);
         }
 
         bool isAbsoluteAddress = Uri.TryCreate(link, UriKind.Absolute, out Uri? address);
         if (!isAbsoluteAddress || address is null || !IsSecureWebAddress(address))
         {
-            return LinkDefect.NotWebAddress;
+            return Lookup.Found(LinkDefect.NotWebAddress);
         }
 
         if (!SocialNetworkCatalog.FindNetwork(address).IsFound)
         {
-            return LinkDefect.UnlistedNetwork;
+            return Lookup.Found(LinkDefect.UnlistedNetwork);
         }
 
         if (!SocialNetworkCatalog.ReadProfileAddress(address).IsFound)
         {
-            return LinkDefect.NotProfileLink;
+            return Lookup.Found(LinkDefect.NotProfileLink);
         }
 
-        return null;
+        return Lookup.Missing<LinkDefect>($"LinkLength={link.Length}");
     }
 
     private static bool IsSecureWebAddress(Uri address)

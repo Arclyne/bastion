@@ -1,27 +1,32 @@
 using System;
+using Bastion.Domain.Common;
 
 namespace Bastion.Domain.Matches;
 
 public static class WallPolicy
 {
-    public static WallRejection? FindRejection(Board board, Wall wall)
+    private const string NoBlockedPlayerKey = "Reason=WouldBlockPlayer";
+
+    public static Lookup<WallRejection> FindRejection(Board board, Wall wall)
     {
         ArgumentNullException.ThrowIfNull(board);
         ArgumentNullException.ThrowIfNull(wall);
 
         if (!IsGrooveOnBoard(board.Size, wall.Groove))
         {
-            return new WallRejection(WallRejectionReason.OutOfBoard, BlockedTurnOrder: null);
+            var outOfBoard = new WallRejection(WallRejectionReason.OutOfBoard, BlockedTurnOrder: null);
+            return Lookup.Found(outOfBoard);
         }
 
         if (IsGrooveTaken(board, wall))
         {
-            return new WallRejection(WallRejectionReason.GrooveTaken, BlockedTurnOrder: null);
+            var grooveTaken = new WallRejection(WallRejectionReason.GrooveTaken, BlockedTurnOrder: null);
+            return Lookup.Found(grooveTaken);
         }
 
         Board boardWithWall = board.CopyWithWall(wall);
-        WallRejection? blockingRejection = FindBlockedPlayer(boardWithWall);
-        return blockingRejection;
+        Lookup<WallRejection> foundBlocking = FindBlockedPlayer(boardWithWall);
+        return foundBlocking;
     }
 
     public static bool IsGrooveOnBoard(byte boardSize, BoardCoordinates groove)
@@ -54,16 +59,17 @@ public static class WallPolicy
         return board.HasWall(nextWall) || board.HasWall(previousWall);
     }
 
-    private static WallRejection? FindBlockedPlayer(Board boardWithWall)
+    private static Lookup<WallRejection> FindBlockedPlayer(Board boardWithWall)
     {
         foreach (byte turnOrder in boardWithWall.ListTurnOrders())
         {
             if (!PathPolicy.HasPathToGoal(boardWithWall, turnOrder))
             {
-                return new WallRejection(WallRejectionReason.WouldBlockPlayer, turnOrder);
+                var blocking = new WallRejection(WallRejectionReason.WouldBlockPlayer, turnOrder);
+                return Lookup.Found(blocking);
             }
         }
 
-        return null;
+        return Lookup.Missing<WallRejection>(NoBlockedPlayerKey);
     }
 }

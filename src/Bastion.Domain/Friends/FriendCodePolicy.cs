@@ -15,7 +15,7 @@ public static class FriendCodePolicy
     private const int SeparatorPosition = 2;
     private const char Separator = '-';
 
-    private static readonly Regex _friendCodePattern = TextPattern.Create($"^[{Alphabet}]{{{Length}}}$");
+    private static readonly Regex _friendCodePattern = TextPattern.Create($@"^[{Alphabet}]{{{Length}}}\z");
 
     public static bool IsValid(string? text)
     {
