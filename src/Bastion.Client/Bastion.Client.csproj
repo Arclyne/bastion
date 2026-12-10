@@ -57,6 +57,7 @@
         <None Include="Content\Icons\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Content\Avatars\**" CopyToOutputDirectory="PreserveNewest" />
         <None Include="Content\Entrance\**" CopyToOutputDirectory="PreserveNewest" />
+        <None Include="Content\HowToPlay\**" CopyToOutputDirectory="PreserveNewest" />
         <None Update="log4net.config" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 

@@ -37,6 +37,7 @@ public static class ThemeInitializer
         ShapeRenderer.Self.Initialize(game.GraphicsDevice, game.Content);
         IconCatalog.Initialize(game);
         EntranceArt.Initialize(game);
+        HowToPlayArt.Initialize(game);
         AvatarTextures.Initialize(game);
         QrCodeTextureFactory.Initialize(game.GraphicsDevice);
     }
