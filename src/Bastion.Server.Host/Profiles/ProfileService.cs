@@ -119,7 +119,7 @@ public sealed class ProfileService : IProfileService
         }
         catch (ProfilePhotoFolderException ex)
         {
-            throw ReportServerFailure(operationName, ex);
+            throw ReportPhotoFolderFailure(operationName, ex);
         }
     }
 
@@ -135,7 +135,7 @@ public sealed class ProfileService : IProfileService
         return true;
     }
 
-    private static FaultException ReportServerFailure(string operationName, Exception cause)
+    private static FaultException ReportPhotoFolderFailure(string operationName, Exception cause)
     {
         var incidentGuid = Guid.NewGuid();
         string incidentId = incidentGuid.ToString(IncidentIdFormat);
