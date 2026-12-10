@@ -278,6 +278,7 @@ public sealed class MatchRepository : IMatchRepository
             .Include(match => match.Participations)
             .Include(match => match.Moves)
             .Include(match => match.DrawOffers)
+            .AsSplitQuery()
             .Where(match => match.MatchId == matchId);
         Match? storedMatch = matchesWithId.FirstOrDefault();
         return Lookup.FromNullable(storedMatch, $"MatchId={matchId}");
