@@ -12,7 +12,6 @@
     <ItemGroup>
         <PackageReference Include="CoreWCF.Primitives" />
         <PackageReference Include="CoreWCF.NetTcp" />
-        <PackageReference Include="CoreWCF.ConfigurationManager" />
         <PackageReference Include="log4net" />
         <PackageReference Include="Microsoft.Extensions.Logging.Log4Net.AspNetCore" />
     </ItemGroup>
@@ -25,7 +24,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Update="ServiceModel.config" CopyToOutputDirectory="PreserveNewest" />
         <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
         <None Update="appsettings.Development.json" CopyToOutputDirectory="PreserveNewest" />
         <None Update="log4net.config" CopyToOutputDirectory="PreserveNewest" />

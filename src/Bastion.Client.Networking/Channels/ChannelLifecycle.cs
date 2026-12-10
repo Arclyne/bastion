@@ -1,6 +1,7 @@
 using System;
 using System.ServiceModel;
 using System.ServiceModel.Security;
+using Bastion.Contracts;
 using log4net;
 
 namespace Bastion.Client.Networking.Channels;
@@ -11,7 +12,6 @@ public static class ChannelLifecycle
     private const int OpenTimeoutSeconds = 10;
     private const int SendTimeoutSeconds = 20;
     private const int ReceiveTimeoutMinutes = 30;
-    private const int LargeMessageByteCount = 512 * 1024;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ChannelLifecycle));
     private static readonly TimeSpan _openTimeout = TimeSpan.FromSeconds(OpenTimeoutSeconds);
@@ -33,9 +33,9 @@ public static class ChannelLifecycle
     public static NetTcpBinding CreateLargeMessageBinding()
     {
         NetTcpBinding binding = CreateBinding();
-        binding.MaxReceivedMessageSize = LargeMessageByteCount;
-        binding.MaxBufferSize = LargeMessageByteCount;
-        binding.ReaderQuotas.MaxArrayLength = LargeMessageByteCount;
+        binding.MaxReceivedMessageSize = EndpointCatalog.LargeMessageByteCount;
+        binding.MaxBufferSize = EndpointCatalog.LargeMessageByteCount;
+        binding.ReaderQuotas.MaxArrayLength = EndpointCatalog.LargeMessageByteCount;
         return binding;
     }
 
