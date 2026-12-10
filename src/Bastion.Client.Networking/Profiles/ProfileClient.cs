@@ -61,7 +61,7 @@ public sealed class ProfileClient : IProfileClient
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        Func<IProfileService, bool> removePhoto = service => RemovePhotoThroughService(service, sessionToken);
+        Action<IProfileService> removePhoto = service => service.RemovePhoto(sessionToken);
         Call(removePhoto);
     }
 
@@ -74,9 +74,15 @@ public sealed class ProfileClient : IProfileClient
         return Call(getPhoto);
     }
 
-    private static bool RemovePhotoThroughService(IProfileService service, string sessionToken)
+    private void Call(Action<IProfileService> operation)
     {
-        service.RemovePhoto(sessionToken);
+        Func<IProfileService, bool> completeOperation = service => CompleteOperation(operation, service);
+        Call(completeOperation);
+    }
+
+    private static bool CompleteOperation(Action<IProfileService> operation, IProfileService service)
+    {
+        operation(service);
         return true;
     }
 

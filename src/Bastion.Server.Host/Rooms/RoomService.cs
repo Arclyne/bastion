@@ -34,8 +34,9 @@ public sealed class RoomService : IRoomService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RequestedRoomSettings requestedSettings = RequireSettings(options, nameof(CreateRoom));
-        Func<RoomState> createRoom = () => CreateRoomThroughApplication(token, requestedSettings);
-        return TranslateRoomFailures(nameof(CreateRoom), createRoom);
+        Func<RoomSnapshot> createRoom = () => _privateRoomService.CreateRoom(token, requestedSettings, GetUtcNow());
+        RoomSnapshot room = TranslateRoomFailures(nameof(CreateRoom), createRoom);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     /// <inheritdoc/>
@@ -43,16 +44,18 @@ public sealed class RoomService : IRoomService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string roomCode = code ?? string.Empty;
-        Func<RoomState> joinRoom = () => JoinRoomThroughApplication(token, roomCode);
-        return TranslateRoomFailures(nameof(JoinRoom), joinRoom);
+        Func<RoomSnapshot> joinRoom = () => _privateRoomService.JoinRoom(token, roomCode, GetUtcNow());
+        RoomSnapshot room = TranslateRoomFailures(nameof(JoinRoom), joinRoom);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     /// <inheritdoc/>
     public RoomState SetReady(string? sessionToken, bool isReady)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<RoomState> setReady = () => SetReadyThroughApplication(token, isReady);
-        return TranslateRoomFailures(nameof(SetReady), setReady);
+        Func<RoomSnapshot> setReady = () => _privateRoomService.SetReady(token, isReady, GetUtcNow());
+        RoomSnapshot room = TranslateRoomFailures(nameof(SetReady), setReady);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     /// <inheritdoc/>
@@ -60,8 +63,10 @@ public sealed class RoomService : IRoomService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RequestedRoomSettings requestedSettings = RequireSettings(options, nameof(ChangeOptions));
-        Func<RoomState> changeOptions = () => ChangeOptionsThroughApplication(token, requestedSettings);
-        return TranslateRoomFailures(nameof(ChangeOptions), changeOptions);
+        Func<RoomSnapshot> changeOptions =
+            () => _privateRoomService.ChangeSettings(token, requestedSettings, GetUtcNow());
+        RoomSnapshot room = TranslateRoomFailures(nameof(ChangeOptions), changeOptions);
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     /// <inheritdoc/>
@@ -77,8 +82,10 @@ public sealed class RoomService : IRoomService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string kickedNickname = nickname ?? string.Empty;
-        Func<RoomState> kickPlayer = () => KickPlayerThroughApplication(token, kickedNickname);
-        return TranslateRoomFailures(nameof(KickPlayer), kickPlayer);
+        Func<RoomSnapshot> kickPlayer = () => _privateRoomService.KickPlayer(token, kickedNickname, GetUtcNow());
+        RoomSnapshot room = TranslateRoomFailures(nameof(KickPlayer), kickPlayer);
+        _logger.Info($"A host kicked a player from their room. RoomId={room.Identity.RoomId}");
+        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     /// <inheritdoc/>
@@ -92,8 +99,9 @@ public sealed class RoomService : IRoomService
     public OwnRoomResult FindOwnRoom(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<OwnRoomResult> findOwnRoom = () => FindOwnRoomThroughApplication(token);
-        return TranslateRoomFailures(nameof(FindOwnRoom), findOwnRoom);
+        Func<Lookup<RoomSnapshot>> findOwnRoom = () => _privateRoomService.FindOwnRoom(token, GetUtcNow());
+        Lookup<RoomSnapshot> foundRoom = TranslateRoomFailures(nameof(FindOwnRoom), findOwnRoom);
+        return RoomTranslator.ToOwnRoomResult(foundRoom, GetUtcNow());
     }
 
     private static RequestedRoomSettings RequireSettings(RoomOptions? options, string operationName)
@@ -106,37 +114,6 @@ public sealed class RoomService : IRoomService
         }
 
         return RoomTranslator.ToRequestedSettings(options);
-    }
-
-    private RoomState CreateRoomThroughApplication(string token, RequestedRoomSettings requestedSettings)
-    {
-        RoomSnapshot room = _privateRoomService.CreateRoom(token, requestedSettings, GetUtcNow());
-        return RoomTranslator.ToState(room, GetUtcNow());
-    }
-
-    private RoomState JoinRoomThroughApplication(string token, string roomCode)
-    {
-        RoomSnapshot room = _privateRoomService.JoinRoom(token, roomCode, GetUtcNow());
-        return RoomTranslator.ToState(room, GetUtcNow());
-    }
-
-    private RoomState SetReadyThroughApplication(string token, bool isReady)
-    {
-        RoomSnapshot room = _privateRoomService.SetReady(token, isReady, GetUtcNow());
-        return RoomTranslator.ToState(room, GetUtcNow());
-    }
-
-    private RoomState ChangeOptionsThroughApplication(string token, RequestedRoomSettings requestedSettings)
-    {
-        RoomSnapshot room = _privateRoomService.ChangeSettings(token, requestedSettings, GetUtcNow());
-        return RoomTranslator.ToState(room, GetUtcNow());
-    }
-
-    private RoomState KickPlayerThroughApplication(string token, string kickedNickname)
-    {
-        RoomSnapshot room = _privateRoomService.KickPlayer(token, kickedNickname, GetUtcNow());
-        _logger.Info($"A host kicked a player from their room. RoomId={room.Identity.RoomId}");
-        return RoomTranslator.ToState(room, GetUtcNow());
     }
 
     private static void LogOneWayFailures(string operationName, string? sessionToken, Action<string> operation)
@@ -157,12 +134,6 @@ public sealed class RoomService : IRoomService
                 $"A one-way room request was ignored because the session is not valid. Operation={operationName}",
                 ex);
         }
-    }
-
-    private OwnRoomResult FindOwnRoomThroughApplication(string token)
-    {
-        Lookup<RoomSnapshot> foundRoom = _privateRoomService.FindOwnRoom(token, GetUtcNow());
-        return RoomTranslator.ToOwnRoomResult(foundRoom, GetUtcNow());
     }
 
     private static TResult TranslateRoomFailures<TResult>(string operationName, Func<TResult> operation)

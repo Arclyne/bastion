@@ -28,13 +28,9 @@ public sealed class MatchHistoryService : IMatchHistoryService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         PlayedMatchSelection playedMatchSelection = MatchHistoryTranslator.RequireSelection(selection);
-        Func<MatchHistoryPage> listMatchHistory = () => ListMatchHistoryThroughApplication(token, playedMatchSelection);
-        return TranslateHistoryFailures(listMatchHistory);
-    }
-
-    private MatchHistoryPage ListMatchHistoryThroughApplication(string token, PlayedMatchSelection selection)
-    {
-        PlayedMatchPage page = _playedMatchService.ListPlayedMatches(token, selection, GetUtcNow());
+        Func<PlayedMatchPage> listMatchHistory =
+            () => _playedMatchService.ListPlayedMatches(token, playedMatchSelection, GetUtcNow());
+        PlayedMatchPage page = TranslateHistoryFailures(listMatchHistory);
         return MatchHistoryTranslator.ToMatchHistoryPage(page);
     }
 

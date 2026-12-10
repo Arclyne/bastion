@@ -36,7 +36,7 @@ public sealed class TwoFactorService : ITwoFactorService
     public bool IsTwoFactorEnabled(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<bool> isTwoFactorEnabled = () => IsTwoFactorEnabledThroughApplication(token);
+        Func<bool> isTwoFactorEnabled = () => _twoFactorSettingsService.IsTwoFactorEnabled(token, GetUtcNow());
         return TranslateTwoFactorFailures(nameof(IsTwoFactorEnabled), isTwoFactorEnabled);
     }
 
@@ -45,8 +45,10 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         string typedPassword = password ?? string.Empty;
-        Func<TwoFactorSetup> startEnabling = () => StartEnablingThroughApplication(attempt, typedPassword);
-        return TranslateTwoFactorFailures(nameof(StartEnablingTwoFactor), startEnabling);
+        Func<AuthenticatorSetup> startEnabling =
+            () => _twoFactorSettingsService.StartEnablingTwoFactor(attempt, typedPassword);
+        AuthenticatorSetup setup = TranslateTwoFactorFailures(nameof(StartEnablingTwoFactor), startEnabling);
+        return TwoFactorTranslator.ToSetup(setup);
     }
 
     /// <inheritdoc/>
@@ -73,8 +75,11 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         string typedPassword = password ?? string.Empty;
-        Func<IssuedVerification> startDisabling = () => StartDisablingThroughApplication(attempt, typedPassword);
-        return TranslateTwoFactorFailures(nameof(StartDisablingTwoFactor), startDisabling);
+        Func<PendingVerification> startDisabling =
+            () => _twoFactorSettingsService.StartDisablingTwoFactor(attempt, typedPassword);
+        PendingVerification pendingVerification =
+            TranslateTwoFactorFailures(nameof(StartDisablingTwoFactor), startDisabling);
+        return TwoFactorTranslator.ToIssuedVerification(pendingVerification);
     }
 
     /// <inheritdoc/>
@@ -94,12 +99,6 @@ public sealed class TwoFactorService : ITwoFactorService
         Action<SessionAttempt> abandonDisabling =
             attempt => _twoFactorSettingsService.AbandonDisablingTwoFactor(attempt, abandonedToken);
         LogOneWayFailures(nameof(AbandonDisablingTwoFactor), sessionToken, abandonDisabling);
-    }
-
-    private bool IsTwoFactorEnabledThroughApplication(string token)
-    {
-        DateTime now = GetUtcNow();
-        return _twoFactorSettingsService.IsTwoFactorEnabled(token, now);
     }
 
     private static TResult TranslateTwoFactorFailures<TResult>(string operationName, Func<TResult> operation)
@@ -147,12 +146,6 @@ public sealed class TwoFactorService : ITwoFactorService
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
 
-    private TwoFactorSetup StartEnablingThroughApplication(SessionAttempt attempt, string password)
-    {
-        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(attempt, password);
-        return TwoFactorTranslator.ToSetup(setup);
-    }
-
     private static void TranslateTwoFactorFailures(string operationName, Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
@@ -190,12 +183,6 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             _logger.Warn($"A one-way second-factor request from a guest was ignored. Operation={operationName}", ex);
         }
-    }
-
-    private IssuedVerification StartDisablingThroughApplication(SessionAttempt attempt, string password)
-    {
-        PendingVerification pendingVerification = _twoFactorSettingsService.StartDisablingTwoFactor(attempt, password);
-        return TwoFactorTranslator.ToIssuedVerification(pendingVerification);
     }
 
     private DateTime GetUtcNow()

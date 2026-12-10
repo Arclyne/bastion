@@ -32,8 +32,10 @@ public sealed class ConversationService : IConversationService
     public ConversationEntry[] ListConversations(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ConversationEntry[]> listConversations = () => ListConversationsThroughApplication(token);
-        return TranslateConversationFailures(listConversations);
+        Func<IReadOnlyList<ConversationSummary>> listConversations =
+            () => _privateChatService.ListConversations(token, GetUtcNow());
+        IReadOnlyList<ConversationSummary> summaries = TranslateConversationFailures(listConversations);
+        return PrivateChatTranslator.ToConversationEntries(summaries);
     }
 
     /// <inheritdoc/>
@@ -41,8 +43,10 @@ public sealed class ConversationService : IConversationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string partnerCode = RequireFriendCode(friendCode);
-        Func<PrivateConversationLog> openConversation = () => OpenConversationThroughApplication(token, partnerCode);
-        return TranslateConversationFailures(openConversation);
+        Func<PrivateConversation> openConversation =
+            () => _privateChatService.OpenConversation(token, partnerCode, GetUtcNow());
+        PrivateConversation conversation = TranslateConversationFailures(openConversation);
+        return PrivateChatTranslator.ToConversationLog(conversation);
     }
 
     /// <inheritdoc/>
@@ -52,8 +56,9 @@ public sealed class ConversationService : IConversationService
         string recipientCode = RequireFriendCode(friendCode);
         string messageText = ChatTranslator.RequireText(text);
         var draft = new PrivateMessageDraft(recipientCode, messageText);
-        Func<ChatMessageReceipt> sendPrivateMessage = () => SendPrivateMessageThroughApplication(token, draft);
-        return TranslateConversationFailures(sendPrivateMessage);
+        Func<Message> sendPrivateMessage = () => _privateChatService.SendPrivateMessage(token, draft, GetUtcNow());
+        Message message = TranslateConversationFailures(sendPrivateMessage);
+        return PrivateChatTranslator.ToReceipt(message);
     }
 
     /// <inheritdoc/>
@@ -65,12 +70,6 @@ public sealed class ConversationService : IConversationService
         TranslateConversationFailures(markConversationRead);
     }
 
-    private ConversationEntry[] ListConversationsThroughApplication(string token)
-    {
-        IReadOnlyList<ConversationSummary> summaries = _privateChatService.ListConversations(token, GetUtcNow());
-        return PrivateChatTranslator.ToConversationEntries(summaries);
-    }
-
     private static string RequireFriendCode(string? friendCode)
     {
         if (friendCode is null)
@@ -80,18 +79,6 @@ public sealed class ConversationService : IConversationService
         }
 
         return friendCode;
-    }
-
-    private PrivateConversationLog OpenConversationThroughApplication(string token, string partnerCode)
-    {
-        PrivateConversation conversation = _privateChatService.OpenConversation(token, partnerCode, GetUtcNow());
-        return PrivateChatTranslator.ToConversationLog(conversation);
-    }
-
-    private ChatMessageReceipt SendPrivateMessageThroughApplication(string token, PrivateMessageDraft draft)
-    {
-        Message message = _privateChatService.SendPrivateMessage(token, draft, GetUtcNow());
-        return PrivateChatTranslator.ToReceipt(message);
     }
 
     private static TResult TranslateConversationFailures<TResult>(Func<TResult> operation)

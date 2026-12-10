@@ -189,11 +189,11 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
             return;
         }
 
-        Action receiveDeparture = () => ReceiveDeparture(e.DepartingTurnOrder, e.EndReason);
-        UiThread.Run(_uiContext, receiveDeparture);
+        Action announceDeparture = () => AnnounceDeparture(e.DepartingTurnOrder, e.EndReason);
+        UiThread.Run(_uiContext, announceDeparture);
     }
 
-    private void ReceiveDeparture(byte departingTurnOrder, EndedMatchReason endReason)
+    private void AnnounceDeparture(byte departingTurnOrder, EndedMatchReason endReason)
     {
         if (departingTurnOrder == _joinedMatch.GetOwnTurnOrder())
         {

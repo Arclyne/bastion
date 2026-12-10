@@ -10,7 +10,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Registration;
 
-public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
+public sealed class RegistrationView : ScreenView, IDismissibleScreen
 {
     private const float HeaderY = 40;
     private const float BodyY = 128;
@@ -75,7 +75,7 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
 
     public override bool ShowsEntranceScene => true;
 
-    public void ReceiveEscapeKey()
+    public void DismissTopmost()
     {
         if (_viewModel.CloseOpenDialog())
         {

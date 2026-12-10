@@ -14,7 +14,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Matches;
 
-public sealed class MatchView : ScreenView, IEscapeKeyReceiver
+public sealed class MatchView : ScreenView, IDismissibleScreen
 {
     private const float TurnPillPaddingX = 24;
     private const int HorizontalSideCount = 2;
@@ -80,7 +80,7 @@ public sealed class MatchView : ScreenView, IEscapeKeyReceiver
         AddDialog(reportDialogView, _reportDialog, nameof(ReportDialogViewModel.IsOpen));
     }
 
-    public void ReceiveEscapeKey()
+    public void DismissTopmost()
     {
         if (_reportDialog.IsOpen)
         {

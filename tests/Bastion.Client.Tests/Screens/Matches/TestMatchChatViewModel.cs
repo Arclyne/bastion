@@ -228,7 +228,7 @@ public sealed class TestMatchChatViewModel : IDisposable
     [Fact]
     public void MatchChatMessageReceived_OverMaximumRecentMessages_DropsOldestMessage()
     {
-        ReceiveMessagesUpToMaximum();
+        PostMessagesUpToMaximum();
         ChatMessage overflowingMessage = CreateRivalMessage(RivalMessageText);
         string expectedOldestText = SecondMessageNumber.ToString(CultureInfo.InvariantCulture);
 
@@ -247,7 +247,7 @@ public sealed class TestMatchChatViewModel : IDisposable
         Assert.False(hasSubscribers);
     }
 
-    private void ReceiveMessagesUpToMaximum()
+    private void PostMessagesUpToMaximum()
     {
         for (int messageNumber = FirstMessageNumber; messageNumber <= ChatPolicy.MaximumRecentMessages; messageNumber++)
         {

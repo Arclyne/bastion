@@ -63,14 +63,20 @@ public sealed class RoomInvitationClient : IRoomInvitationClient
         ArgumentNullException.ThrowIfNull(sessionToken);
         ArgumentNullException.ThrowIfNull(hostNickname);
 
-        Func<IRoomInvitationService, bool> declineInvitation =
-            service => DeclineThroughService(service, sessionToken, hostNickname);
+        Action<IRoomInvitationService> declineInvitation =
+            service => service.DeclineInvitation(sessionToken, hostNickname);
         Call(declineInvitation);
     }
 
-    private static bool DeclineThroughService(IRoomInvitationService service, string sessionToken, string hostNickname)
+    private void Call(Action<IRoomInvitationService> operation)
     {
-        service.DeclineInvitation(sessionToken, hostNickname);
+        Func<IRoomInvitationService, bool> completeOperation = service => CompleteOperation(operation, service);
+        Call(completeOperation);
+    }
+
+    private static bool CompleteOperation(Action<IRoomInvitationService> operation, IRoomInvitationService service)
+    {
+        operation(service);
         return true;
     }
 

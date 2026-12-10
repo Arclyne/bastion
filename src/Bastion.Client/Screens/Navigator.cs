@@ -171,14 +171,14 @@ public sealed class Navigator : INavigator, IDisposable
         _ = RunSafely(ShownMatch.OpenExitConfirmation());
     }
 
-    public void ReceiveEscapeKey()
+    public void DismissTopmost()
     {
-        if (_currentScreen is not IEscapeKeyReceiver receiver)
+        if (_currentScreen is not IDismissibleScreen dismissibleScreen)
         {
             return;
         }
 
-        receiver.ReceiveEscapeKey();
+        dismissibleScreen.DismissTopmost();
     }
 
     public void Dispose()

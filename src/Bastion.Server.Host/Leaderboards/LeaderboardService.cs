@@ -32,9 +32,10 @@ public sealed class LeaderboardService : ILeaderboardService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RankingSelection rankingSelection = RequireSelection(selection);
-        Func<LeaderboardPage> listLeaderboardPage =
-            () => ListLeaderboardPageThroughApplication(token, rankingSelection);
-        return TranslateLeaderboardFailures(listLeaderboardPage);
+        Func<RankingPage> listLeaderboardPage =
+            () => _rankingService.ListRankingPage(token, rankingSelection, GetUtcNow());
+        RankingPage page = TranslateLeaderboardFailures(listLeaderboardPage);
+        return LeaderboardTranslator.ToLeaderboardPage(page);
     }
 
     /// <inheritdoc/>
@@ -42,10 +43,10 @@ public sealed class LeaderboardService : ILeaderboardService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RankingSearchTerm rankingSearchTerm = RequireSearchTerm(searchTerm);
-        Func<LeaderboardEntry[]> searchLeaderboardPlayers = () => SearchLeaderboardPlayersThroughApplication(
-            token,
-            rankingSearchTerm);
-        return TranslateLeaderboardFailures(searchLeaderboardPlayers);
+        Func<IReadOnlyList<RankingEntry>> searchLeaderboardPlayers =
+            () => _rankingService.SearchRanking(token, rankingSearchTerm, GetUtcNow());
+        IReadOnlyList<RankingEntry> entries = TranslateLeaderboardFailures(searchLeaderboardPlayers);
+        return LeaderboardTranslator.ToLeaderboardEntries(entries);
     }
 
     private static RankingSelection RequireSelection(LeaderboardSelection? selection)
@@ -65,12 +66,6 @@ public sealed class LeaderboardService : ILeaderboardService
         return LeaderboardTranslator.ToFault(missingQuery);
     }
 
-    private LeaderboardPage ListLeaderboardPageThroughApplication(string token, RankingSelection selection)
-    {
-        RankingPage page = _rankingService.ListRankingPage(token, selection, GetUtcNow());
-        return LeaderboardTranslator.ToLeaderboardPage(page);
-    }
-
     private static RankingSearchTerm RequireSearchTerm(LeaderboardSearchTerm? searchTerm)
     {
         if (searchTerm is null)
@@ -79,12 +74,6 @@ public sealed class LeaderboardService : ILeaderboardService
         }
 
         return LeaderboardTranslator.ToRankingSearchTerm(searchTerm);
-    }
-
-    private LeaderboardEntry[] SearchLeaderboardPlayersThroughApplication(string token, RankingSearchTerm searchTerm)
-    {
-        IReadOnlyList<RankingEntry> entries = _rankingService.SearchRanking(token, searchTerm, GetUtcNow());
-        return LeaderboardTranslator.ToLeaderboardEntries(entries);
     }
 
     private static TResult TranslateLeaderboardFailures<TResult>(Func<TResult> operation)

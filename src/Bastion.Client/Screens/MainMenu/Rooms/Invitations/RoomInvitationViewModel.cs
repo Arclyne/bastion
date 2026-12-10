@@ -324,11 +324,11 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     private void HandleInvitationReceived(object? sender, RoomInvitationReceivedEventArgs e)
     {
-        Action receiveInvitation = () => ReceiveInvitation(e);
-        UiThread.Run(_uiContext, receiveInvitation);
+        Action addInvitation = () => AddInvitation(e);
+        UiThread.Run(_uiContext, addInvitation);
     }
 
-    private void ReceiveInvitation(RoomInvitationReceivedEventArgs invitation)
+    private void AddInvitation(RoomInvitationReceivedEventArgs invitation)
     {
         ArgumentNullException.ThrowIfNull(invitation);
 

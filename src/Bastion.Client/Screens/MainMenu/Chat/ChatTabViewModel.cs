@@ -280,15 +280,15 @@ public sealed class ChatTabViewModel : ViewModel, IDisposable
 
     private void HandlePrivateMessageReceived(object? sender, PrivateMessageReceivedEventArgs e)
     {
-        Action receivePrivateMessage = () => ReceivePrivateMessage(e.Sender, e.Message);
-        UiThread.Run(_uiContext, receivePrivateMessage);
+        Action addPrivateMessage = () => AddPrivateMessage(e.Sender, e.Message);
+        UiThread.Run(_uiContext, addPrivateMessage);
     }
 
-    private void ReceivePrivateMessage(PlayerTag sender, PrivateMessage message)
+    private void AddPrivateMessage(PlayerTag sender, PrivateMessage message)
     {
         if (PrivateConversation.IsShowing(sender.FriendCode))
         {
-            PrivateConversation.Receive(message);
+            PrivateConversation.AddPartnerMessage(message);
             UpdateConversation(sender, message, 0);
             return;
         }

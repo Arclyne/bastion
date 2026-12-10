@@ -37,16 +37,18 @@ public sealed class ChatService : IChatService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string messageText = ChatTranslator.RequireText(text);
-        Func<ChatMessageReceipt> sendChatMessage = () => SendChatMessageThroughApplication(token, messageText);
-        return TranslateChatFailures(sendChatMessage);
+        Func<PostedChatLine> sendChatMessage = () => _lobbyChatService.SendMessage(token, messageText, GetUtcNow());
+        PostedChatLine postedLine = TranslateChatFailures(sendChatMessage);
+        return ChatTranslator.ToReceipt(postedLine);
     }
 
     /// <inheritdoc/>
     public LobbyChatLog OpenLobbyChat(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<LobbyChatLog> openLobbyChat = () => OpenLobbyChatThroughApplication(token);
-        return TranslateChatFailures(openLobbyChat);
+        Func<LobbyChatHistory> openLobbyChat = () => _lobbyChatService.OpenLobbyChat(token, GetUtcNow());
+        LobbyChatHistory history = TranslateChatFailures(openLobbyChat);
+        return ChatTranslator.ToChatLog(history);
     }
 
     /// <inheritdoc/>
@@ -55,25 +57,8 @@ public sealed class ChatService : IChatService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string messageText = ChatTranslator.RequireText(text);
         var submission = new MatchChatSubmission(matchId, messageText);
-        Func<ChatMessageReceipt> sendMatchChatMessage = () => SendMatchChatMessageThroughApplication(token, submission);
-        return TranslateChatFailures(sendMatchChatMessage);
-    }
-
-    private ChatMessageReceipt SendChatMessageThroughApplication(string token, string messageText)
-    {
-        PostedChatLine postedLine = _lobbyChatService.SendMessage(token, messageText, GetUtcNow());
-        return ChatTranslator.ToReceipt(postedLine);
-    }
-
-    private LobbyChatLog OpenLobbyChatThroughApplication(string token)
-    {
-        LobbyChatHistory history = _lobbyChatService.OpenLobbyChat(token, GetUtcNow());
-        return ChatTranslator.ToChatLog(history);
-    }
-
-    private ChatMessageReceipt SendMatchChatMessageThroughApplication(string token, MatchChatSubmission submission)
-    {
-        PostedChatLine postedLine = _matchChatService.SendMessage(token, submission, GetUtcNow());
+        Func<PostedChatLine> sendMatchChatMessage = () => _matchChatService.SendMessage(token, submission, GetUtcNow());
+        PostedChatLine postedLine = TranslateChatFailures(sendMatchChatMessage);
         return ChatTranslator.ToReceipt(postedLine);
     }
 

@@ -46,11 +46,11 @@ public sealed class SessionService : ISessionService
     public void Subscribe(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action subscribe = () => SubscribeThroughApplication(token);
+        Action subscribe = () => ConnectPlayer(token);
         TranslateSessionFailures(subscribe);
     }
 
-    private void SubscribeThroughApplication(string token)
+    private void ConnectPlayer(string token)
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         ConnectedPlayer player = _sessionVerifier.Verify(token, now);

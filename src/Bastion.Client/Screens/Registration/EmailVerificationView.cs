@@ -8,7 +8,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Registration;
 
-public sealed class EmailVerificationView : ScreenView, IEscapeKeyReceiver
+public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
 {
     private const float CardMarginTop = 96;
     private const float CardWidth = 460;
@@ -39,7 +39,7 @@ public sealed class EmailVerificationView : ScreenView, IEscapeKeyReceiver
         AddDialog(failureDialogView, viewModel, nameof(EmailVerificationViewModel.IsDialogOpen));
     }
 
-    public void ReceiveEscapeKey()
+    public void DismissTopmost()
     {
         _viewModel.CloseDialog();
     }

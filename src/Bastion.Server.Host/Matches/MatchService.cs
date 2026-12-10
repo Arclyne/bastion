@@ -68,8 +68,11 @@ public sealed class MatchService : IMatchService
     public AbandonmentPreview PreviewAbandonment(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<AbandonmentPreview> previewAbandonment = () => PreviewAbandonmentThroughApplication(token, matchId);
-        return TranslateMatchFailures(nameof(PreviewAbandonment), matchId, previewAbandonment);
+        Func<DomainAbandonmentPreview> previewAbandonment =
+            () => _matchAbandonmentService.PreviewAbandonment(token, matchId, GetUtcNow());
+        DomainAbandonmentPreview preview =
+            TranslateMatchFailures(nameof(PreviewAbandonment), matchId, previewAbandonment);
+        return MatchTranslator.ToContractPreview(preview);
     }
 
     /// <inheritdoc/>
@@ -107,16 +110,20 @@ public sealed class MatchService : IMatchService
     public OngoingMatch FindOngoingMatch(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<OngoingMatch> findOngoingMatch = () => FindOngoingMatchThroughApplication(token);
-        return TranslateFailures(nameof(FindOngoingMatch), NoMatchId, findOngoingMatch);
+        Func<Lookup<DomainMatchSnapshot>> findOngoingMatch =
+            () => _matchConnectionService.FindOngoingMatch(token, GetUtcNow());
+        Lookup<DomainMatchSnapshot> foundSnapshot =
+            TranslateFailures(nameof(FindOngoingMatch), NoMatchId, findOngoingMatch);
+        return MatchSnapshotTranslator.ToOngoingMatch(foundSnapshot);
     }
 
     /// <inheritdoc/>
     public ContractMatchSnapshot RejoinMatch(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ContractMatchSnapshot> rejoinMatch = () => RejoinMatchThroughApplication(token, matchId);
-        return TranslateMatchFailures(nameof(RejoinMatch), matchId, rejoinMatch);
+        Func<DomainMatchSnapshot> rejoinMatch = () => _matchConnectionService.RejoinMatch(token, matchId, GetUtcNow());
+        DomainMatchSnapshot snapshot = TranslateMatchFailures(nameof(RejoinMatch), matchId, rejoinMatch);
+        return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
     }
 
     /// <inheritdoc/>
@@ -134,18 +141,6 @@ public sealed class MatchService : IMatchService
         var response = new DrawResponse(matchId, isAccepted);
         Action respondToDraw = () => _matchDrawService.RespondToDraw(token, response, GetUtcNow());
         TranslateMatchFailures(nameof(RespondToDraw), matchId, respondToDraw);
-    }
-
-    private AbandonmentPreview PreviewAbandonmentThroughApplication(string token, int matchId)
-    {
-        DomainAbandonmentPreview preview = _matchAbandonmentService.PreviewAbandonment(token, matchId, GetUtcNow());
-        return MatchTranslator.ToContractPreview(preview);
-    }
-
-    private OngoingMatch FindOngoingMatchThroughApplication(string token)
-    {
-        Lookup<DomainMatchSnapshot> foundSnapshot = _matchConnectionService.FindOngoingMatch(token, GetUtcNow());
-        return MatchSnapshotTranslator.ToOngoingMatch(foundSnapshot);
     }
 
     private static TResult TranslateFailures<TResult>(string operationName, int matchId, Func<TResult> operation)
@@ -189,12 +184,6 @@ public sealed class MatchService : IMatchService
                 + $"Operation={operationName}; MatchId={matchId}; IncidentId={ex.IncidentId}");
             throw new FaultException($"{ServerFailureReason} IncidentId={ex.IncidentId}");
         }
-    }
-
-    private ContractMatchSnapshot RejoinMatchThroughApplication(string token, int matchId)
-    {
-        DomainMatchSnapshot snapshot = _matchConnectionService.RejoinMatch(token, matchId, GetUtcNow());
-        return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
     }
 
     private TResult TranslateMatchFailures<TResult>(string operationName, int matchId, Func<TResult> operation)

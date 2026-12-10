@@ -165,7 +165,7 @@ public sealed class FriendRequestsViewModel : ViewModel
         }
     }
 
-    public void ReceiveRequest(PendingFriendRequest request, bool shouldShowToast)
+    public void AddReceivedRequest(PendingFriendRequest request, bool shouldShowToast)
     {
         ArgumentNullException.ThrowIfNull(request);
 
