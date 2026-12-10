@@ -5,8 +5,8 @@ using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Matchmaking;
+using NSubstitute;
 using Xunit;
-using TokenCallSummary = (string? Operation, string? SessionToken);
 
 namespace Bastion.Client.Tests.Matchmaking;
 
@@ -22,7 +22,7 @@ public sealed class TestMatchmakingClient
     private static readonly RankedSearchChoice _fourPlayersChoice =
         new(RankedGameMode.FourPlayers, TenMinutes);
 
-    private readonly FakeMatchmakingService _service = new();
+    private readonly IMatchmakingService _service = Substitute.For<IMatchmakingService>();
     private readonly FakeNotificationClient _notificationClient = new();
     private readonly MatchmakingClient _matchmakingClient;
     private EventArgs? _receivedEventArgs;
@@ -49,7 +49,9 @@ public sealed class TestMatchmakingClient
     public void StartSearch_RejectedFault_ThrowsMatchingRejection(SearchRejectionReason reason, SearchRejection expected)
     {
         var fault = new SearchRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<SearchRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.StartSearch(default, default))
+            .Throw(new FaultException<SearchRejectedFault>(fault));
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
         Exception? exception = Record.Exception(startSearch);
@@ -62,7 +64,9 @@ public sealed class TestMatchmakingClient
     public void StartSearch_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new SearchRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<SearchRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.StartSearch(default, default))
+            .Throw(new FaultException<SearchRejectedFault>(fault));
 
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
@@ -74,9 +78,10 @@ public sealed class TestMatchmakingClient
     {
         _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
-        (SearchGameMode? GameMode, byte? ClockMinutes) sent =
-            (_service.ReceivedOptions?.GameMode, _service.ReceivedOptions?.ClockMinutes);
-        Assert.Equal((SearchGameMode.FourPlayers, TenMinutes), sent);
+        _service.Received(1).StartSearch(
+            Arg.Any<string>(),
+            Arg.Is<SearchOptions>(options =>
+                options.GameMode == SearchGameMode.FourPlayers && options.ClockMinutes == TenMinutes));
     }
 
     [Theory]
@@ -87,7 +92,9 @@ public sealed class TestMatchmakingClient
 
         _matchmakingClient.StartSearch(SessionToken, choice);
 
-        Assert.Equal(gameMode.ToString(), _service.ReceivedOptions?.GameMode.ToString());
+        _service.Received(1).StartSearch(
+            Arg.Any<string>(),
+            Arg.Is<SearchOptions>(options => options.GameMode.ToString() == gameMode.ToString()));
     }
 
     [Fact]
@@ -119,17 +126,15 @@ public sealed class TestMatchmakingClient
     [Fact]
     public void StartSearch_AnyChoice_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchmakingService.StartSearch), SessionToken);
-
         _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).StartSearch(SessionToken, Arg.Any<SearchOptions>());
     }
 
     [Fact]
     public void StartSearch_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.WhenForAnyArgs(service => service.StartSearch(default, default)).Throw(new FaultException());
 
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
@@ -139,7 +144,7 @@ public sealed class TestMatchmakingClient
     [Fact]
     public void StartSearch_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.StartSearch(default, default)).Throw(new CommunicationException());
 
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
@@ -149,7 +154,7 @@ public sealed class TestMatchmakingClient
     [Fact]
     public void StartSearch_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.WhenForAnyArgs(service => service.StartSearch(default, default)).Throw(new TimeoutException());
 
         Action startSearch = () => _matchmakingClient.StartSearch(SessionToken, _fourPlayersChoice);
 
@@ -167,17 +172,15 @@ public sealed class TestMatchmakingClient
     [Fact]
     public void CancelSearch_AnyToken_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchmakingService.CancelSearch), SessionToken);
-
         _matchmakingClient.CancelSearch(SessionToken);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).CancelSearch(SessionToken);
     }
 
     [Fact]
     public void CancelSearch_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.CancelSearch(default)).Throw(new CommunicationException());
 
         Action cancelSearch = () => _matchmakingClient.CancelSearch(SessionToken);
 
@@ -195,17 +198,15 @@ public sealed class TestMatchmakingClient
     [Fact]
     public void ConfirmPresence_AnyToken_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchmakingService.ConfirmPresence), SessionToken);
-
         _matchmakingClient.ConfirmPresence(SessionToken);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).ConfirmPresence(SessionToken);
     }
 
     [Fact]
     public void ConfirmPresence_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.WhenForAnyArgs(service => service.ConfirmPresence(default)).Throw(new TimeoutException());
 
         Action confirmPresence = () => _matchmakingClient.ConfirmPresence(SessionToken);
 
@@ -303,11 +304,6 @@ public sealed class TestMatchmakingClient
     {
         var format = new FoundMatchFormat(default, default, TenMinutes);
         return new MatchFoundEventArgs(MatchId, format, []);
-    }
-
-    private TokenCallSummary SummarizeReceivedCall()
-    {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken);
     }
 
     private void RecordEvent(object? sender, EventArgs e)

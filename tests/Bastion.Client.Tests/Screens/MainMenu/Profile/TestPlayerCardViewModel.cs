@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
@@ -9,10 +10,12 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Profiles;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
@@ -52,7 +55,7 @@ public sealed class TestPlayerCardViewModel
     private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
 
     private readonly FakeProfileClient _profiles = new();
-    private readonly FakeWebBrowser _webBrowser = new();
+    private readonly IWebBrowser _webBrowser = Substitute.For<IWebBrowser>();
     private readonly PlayerCardViewModel _viewModel;
 
     public TestPlayerCardViewModel()
@@ -63,7 +66,7 @@ public sealed class TestPlayerCardViewModel
             _profiles,
             new FakePhotoDropSource(),
             new FakePhotoPreparer());
-        var actions = new PlayerCardActionsViewModel(session, new FakeFriendClient());
+        var actions = new PlayerCardActionsViewModel(session, Substitute.For<IFriendClient>());
         var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
         _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions, linkDialog);
     }
@@ -203,7 +206,7 @@ public sealed class TestPlayerCardViewModel
 
         _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
 
-        Assert.Empty(_webBrowser.OpenedAddress);
+        _webBrowser.DidNotReceiveWithAnyArgs().Open(default!);
     }
 
     [Fact]
@@ -226,7 +229,7 @@ public sealed class TestPlayerCardViewModel
 
         _viewModel.LinkDialog.Confirm();
 
-        Assert.Equal(YouTubeProfileAddress, _webBrowser.OpenedAddress);
+        _webBrowser.Received(1).Open(Arg.Is<SocialProfileLink>(link => link.Address == YouTubeProfileAddress));
     }
 
     [Fact]
@@ -247,7 +250,7 @@ public sealed class TestPlayerCardViewModel
         GiveRegisteredProfile();
         await _viewModel.Open();
         _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
-        _webBrowser.FailsToOpen = true;
+        _webBrowser.WhenForAnyArgs(browser => browser.Open(default!)).Throw(new Win32Exception());
 
         _viewModel.LinkDialog.Confirm();
 

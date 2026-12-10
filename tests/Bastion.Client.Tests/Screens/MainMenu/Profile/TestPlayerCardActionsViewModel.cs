@@ -8,7 +8,8 @@ using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Profile;
-using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
@@ -24,7 +25,7 @@ public sealed class TestPlayerCardActionsViewModel
 
     private static readonly PlayerTag _shownPlayer = new(ShownNickname, ShownFriendCode);
 
-    private readonly FakeFriendClient _friends = new();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly PlayerCardActionsViewModel _actions;
 
     public TestPlayerCardActionsViewModel()
@@ -64,7 +65,7 @@ public sealed class TestPlayerCardActionsViewModel
 
         await _actions.AddFriend();
 
-        Assert.Equal(ShownFriendCode, _friends.SentFriendCode);
+        _friends.Received(1).SendFriendRequest(Arg.Any<string>(), ShownFriendCode);
     }
 
     [Fact]
@@ -80,7 +81,7 @@ public sealed class TestPlayerCardActionsViewModel
     [Fact]
     public async Task AddFriend_TheyHadAskedFirst_MarksThemAsFriend()
     {
-        _friends.RequestOutcome = FriendRequestOutcome.FriendshipStarted;
+        _friends.SendFriendRequest(default!, default!).ReturnsForAnyArgs(FriendRequestOutcome.FriendshipStarted);
         _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
 
         await _actions.AddFriend();
@@ -91,7 +92,7 @@ public sealed class TestPlayerCardActionsViewModel
     [Fact]
     public async Task AddFriend_ServerFails_ShowsTheFailure()
     {
-        _friends.SendFailure = new ServerErrorException();
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(new ServerErrorException());
         _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
 
         await _actions.AddFriend();
@@ -102,7 +103,7 @@ public sealed class TestPlayerCardActionsViewModel
     [Fact]
     public async Task AddFriend_SessionEnded_RaisesSessionEnded()
     {
-        _friends.SendFailure = new InvalidSessionException();
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
         _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
         bool isRaised = false;
         _actions.SessionEnded += (_, _) => isRaised = true;
@@ -139,7 +140,8 @@ public sealed class TestPlayerCardActionsViewModel
     {
         _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
         var cause = new InvalidOperationException();
-        _friends.SendFailure = new FriendshipRejectedException(FriendshipRejection.FriendLimitReached, cause);
+        _friends.SendFriendRequest(default!, default!)
+            .ThrowsForAnyArgs(new FriendshipRejectedException(FriendshipRejection.FriendLimitReached, cause));
 
         await _actions.AddFriend();
 

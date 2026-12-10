@@ -5,11 +5,10 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Matches;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using DrawCallSummary = (string? Operation, string? SessionToken, int? MatchId, bool? IsAccepted);
-using MatchCallSummary = (string? Operation, string? SessionToken, int? MatchId);
 using PawnMoveSummary = (int? MatchId, short? MoveNumber, string? ToSquare);
-using TokenCallSummary = (string? Operation, string? SessionToken);
 using TurnSummary = (byte? CurrentTurnOrder, short? NextMoveNumber);
 using WallSummary = (
     int? MatchId,
@@ -49,13 +48,16 @@ public sealed class TestMatchClient
 
     private static readonly ChosenPawnMove _forwardMove = new(MatchId, ThirdMoveNumber, TargetSquare);
 
-    private readonly FakeMatchService _service = new();
+    private readonly IMatchService _service = Substitute.For<IMatchService>();
     private readonly FakeNotificationClient _notificationClient = new();
     private readonly MatchClient _matchClient;
     private EventArgs? _receivedEventArgs;
 
     public TestMatchClient()
     {
+        _service.PreviewAbandonment(default, default).ReturnsForAnyArgs(new AbandonmentPreview());
+        _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch());
+        _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot());
         var channel = new FakeServiceChannel<IMatchService>(_service);
         _matchClient = new MatchClient(channel, _notificationClient);
     }
@@ -77,17 +79,17 @@ public sealed class TestMatchClient
     [Fact]
     public void AbandonMatch_AnyMatch_SendsTokenAndMatch()
     {
-        MatchCallSummary expectedCall = (nameof(IMatchService.AbandonMatch), SessionToken, MatchId);
-
         _matchClient.AbandonMatch(SessionToken, MatchId);
 
-        Assert.Equal(expectedCall, SummarizeReceivedMatchCall());
+        _service.Received(1).AbandonMatch(SessionToken, MatchId);
     }
 
     [Fact]
     public void AbandonMatch_MatchNotJoinedFault_ThrowsMatchNotJoinedException()
     {
-        _service.Failure = new FaultException<MatchNotJoinedFault>(new MatchNotJoinedFault());
+        _service
+            .WhenForAnyArgs(service => service.AbandonMatch(default, default))
+            .Throw(new FaultException<MatchNotJoinedFault>(new MatchNotJoinedFault()));
 
         Action abandonMatch = () => _matchClient.AbandonMatch(SessionToken, MatchId);
 
@@ -97,7 +99,7 @@ public sealed class TestMatchClient
     [Fact]
     public void AbandonMatch_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.AbandonMatch(default, default)).Throw(new CommunicationException());
 
         Action abandonMatch = () => _matchClient.AbandonMatch(SessionToken, MatchId);
 
@@ -115,17 +117,15 @@ public sealed class TestMatchClient
     [Fact]
     public void PreviewAbandonment_AnyMatch_SendsTokenAndMatch()
     {
-        MatchCallSummary expectedCall = (nameof(IMatchService.PreviewAbandonment), SessionToken, MatchId);
-
         _matchClient.PreviewAbandonment(SessionToken, MatchId);
 
-        Assert.Equal(expectedCall, SummarizeReceivedMatchCall());
+        _service.Received(1).PreviewAbandonment(SessionToken, MatchId);
     }
 
     [Fact]
     public void PreviewAbandonment_RankedPreview_KeepsThePreview()
     {
-        _service.PreviewAnswer = new AbandonmentPreview
+        var serverPreview = new AbandonmentPreview
         {
             IsRanked = true,
             InitialElo = InitialElo,
@@ -133,6 +133,7 @@ public sealed class TestMatchClient
             Placement = SecondPlace,
             ActivePlayerCount = TwoActivePlayers,
         };
+        _service.PreviewAbandonment(default, default).ReturnsForAnyArgs(serverPreview);
         var expectedPreview = new PreviewedAbandonment
         {
             IsRanked = true,
@@ -150,7 +151,7 @@ public sealed class TestMatchClient
     [Fact]
     public void PreviewAbandonment_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.PreviewAbandonment(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action previewAbandonment = () => _matchClient.PreviewAbandonment(SessionToken, MatchId);
 
@@ -176,11 +177,9 @@ public sealed class TestMatchClient
     [Fact]
     public void MovePawn_AnyMove_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchService.MovePawn), SessionToken);
-
         _matchClient.MovePawn(SessionToken, _forwardMove);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).MovePawn(SessionToken, Arg.Any<PawnMove>());
     }
 
     [Fact]
@@ -190,14 +189,18 @@ public sealed class TestMatchClient
 
         _matchClient.MovePawn(SessionToken, _forwardMove);
 
-        Assert.Equal(expectedMove, SummarizeReceivedPawnMove());
+        _service.Received(1).MovePawn(
+            Arg.Any<string>(),
+            Arg.Is<PawnMove>(pawnMove => Summarize(pawnMove).Equals(expectedMove)));
     }
 
     [Fact]
     public void MovePawn_NotYourTurnFault_KeepsTheCurrentTurn()
     {
         var fault = new NotYourTurnFault { CurrentTurnOrder = SecondTurn, NextMoveNumber = ThirdMoveNumber };
-        _service.Failure = new FaultException<NotYourTurnFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.MovePawn(default, default))
+            .Throw(new FaultException<NotYourTurnFault>(fault));
         TurnSummary expectedTurn = (SecondTurn, ThirdMoveNumber);
         Action movePawn = () => _matchClient.MovePawn(SessionToken, _forwardMove);
 
@@ -210,7 +213,9 @@ public sealed class TestMatchClient
     [Fact]
     public void MovePawn_IllegalMoveFault_ThrowsIllegalMoveException()
     {
-        _service.Failure = new FaultException<IllegalMoveFault>(new IllegalMoveFault());
+        _service
+            .WhenForAnyArgs(service => service.MovePawn(default, default))
+            .Throw(new FaultException<IllegalMoveFault>(new IllegalMoveFault()));
 
         Action movePawn = () => _matchClient.MovePawn(SessionToken, _forwardMove);
 
@@ -220,7 +225,7 @@ public sealed class TestMatchClient
     [Fact]
     public void MovePawn_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.WhenForAnyArgs(service => service.MovePawn(default, default)).Throw(new FaultException());
 
         Action movePawn = () => _matchClient.MovePawn(SessionToken, _forwardMove);
 
@@ -230,7 +235,7 @@ public sealed class TestMatchClient
     [Fact]
     public void MovePawn_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.MovePawn(default, default)).Throw(new CommunicationException());
 
         Action movePawn = () => _matchClient.MovePawn(SessionToken, _forwardMove);
 
@@ -256,11 +261,9 @@ public sealed class TestMatchClient
     [Fact]
     public void PlaceWall_AnyWall_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchService.PlaceWall), SessionToken);
-
         _matchClient.PlaceWall(SessionToken, _centerWall);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).PlaceWall(SessionToken, Arg.Any<WallPlacement>());
     }
 
     [Fact]
@@ -270,7 +273,9 @@ public sealed class TestMatchClient
 
         _matchClient.PlaceWall(SessionToken, _centerWall);
 
-        Assert.Equal(expectedWall, SummarizeReceivedWall());
+        _service.Received(1).PlaceWall(
+            Arg.Any<string>(),
+            Arg.Is<WallPlacement>(placement => Summarize(placement).Equals(expectedWall)));
     }
 
     [Theory]
@@ -284,7 +289,9 @@ public sealed class TestMatchClient
 
         _matchClient.PlaceWall(SessionToken, wall);
 
-        Assert.Equal(expected, _service.ReceivedWall?.Orientation);
+        _service.Received(1).PlaceWall(
+            Arg.Any<string>(),
+            Arg.Is<WallPlacement>(placement => placement.Orientation == expected));
     }
 
     [Fact]
@@ -302,7 +309,9 @@ public sealed class TestMatchClient
     public void PlaceWall_IllegalWallFault_ThrowsSameRejection(WallRejectionReason reason)
     {
         var fault = new IllegalWallFault { Reason = reason };
-        _service.Failure = new FaultException<IllegalWallFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.PlaceWall(default, default))
+            .Throw(new FaultException<IllegalWallFault>(fault));
         Action placeWall = () => _matchClient.PlaceWall(SessionToken, _centerWall);
 
         Exception? exception = Record.Exception(placeWall);
@@ -315,7 +324,9 @@ public sealed class TestMatchClient
     public void PlaceWall_UnknownWallReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new IllegalWallFault { Reason = UnknownWallReason };
-        _service.Failure = new FaultException<IllegalWallFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.PlaceWall(default, default))
+            .Throw(new FaultException<IllegalWallFault>(fault));
 
         Action placeWall = () => _matchClient.PlaceWall(SessionToken, _centerWall);
 
@@ -326,7 +337,9 @@ public sealed class TestMatchClient
     public void PlaceWall_BlockingWall_KeepsTheBlockedPlayer()
     {
         var fault = new IllegalWallFault { Reason = WallRejectionReason.WouldBlockPlayer, BlockedTurnOrder = SecondTurn };
-        _service.Failure = new FaultException<IllegalWallFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.PlaceWall(default, default))
+            .Throw(new FaultException<IllegalWallFault>(fault));
         Action placeWall = () => _matchClient.PlaceWall(SessionToken, _centerWall);
 
         Exception? exception = Record.Exception(placeWall);
@@ -338,7 +351,7 @@ public sealed class TestMatchClient
     [Fact]
     public void PlaceWall_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.WhenForAnyArgs(service => service.PlaceWall(default, default)).Throw(new TimeoutException());
 
         Action placeWall = () => _matchClient.PlaceWall(SessionToken, _centerWall);
 
@@ -356,18 +369,16 @@ public sealed class TestMatchClient
     [Fact]
     public void FindOngoingMatch_AnyToken_SendsTheToken()
     {
-        TokenCallSummary expectedCall = (nameof(IMatchService.FindOngoingMatch), SessionToken);
-
         _matchClient.FindOngoingMatch(SessionToken);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).FindOngoingMatch(SessionToken);
     }
 
     [Fact]
     public void FindOngoingMatch_FoundMatch_ReturnsTheMatch()
     {
         var snapshot = new MatchSnapshot { MatchId = MatchId };
-        _service.OngoingMatchAnswer = new OngoingMatch { IsFound = true, Snapshot = snapshot };
+        _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch { IsFound = true, Snapshot = snapshot });
 
         FoundOngoingMatch ongoingMatch = _matchClient.FindOngoingMatch(SessionToken);
 
@@ -377,7 +388,7 @@ public sealed class TestMatchClient
     [Fact]
     public void FindOngoingMatch_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.FindOngoingMatch(default).ThrowsForAnyArgs(new CommunicationException());
 
         Action findOngoingMatch = () => _matchClient.FindOngoingMatch(SessionToken);
 
@@ -395,17 +406,15 @@ public sealed class TestMatchClient
     [Fact]
     public void RejoinMatch_AnyMatch_SendsTokenAndMatch()
     {
-        MatchCallSummary expectedCall = (nameof(IMatchService.RejoinMatch), SessionToken, MatchId);
-
         _matchClient.RejoinMatch(SessionToken, MatchId);
 
-        Assert.Equal(expectedCall, SummarizeReceivedMatchCall());
+        _service.Received(1).RejoinMatch(SessionToken, MatchId);
     }
 
     [Fact]
     public void RejoinMatch_ServerSnapshot_ReturnsTheMatch()
     {
-        _service.SnapshotAnswer = new MatchSnapshot { MatchId = MatchId };
+        _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot { MatchId = MatchId });
 
         RejoinedMatch rejoinedMatch = _matchClient.RejoinMatch(SessionToken, MatchId);
 
@@ -415,7 +424,7 @@ public sealed class TestMatchClient
     [Fact]
     public void RejoinMatch_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.RejoinMatch(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action rejoinMatch = () => _matchClient.RejoinMatch(SessionToken, MatchId);
 
@@ -433,11 +442,9 @@ public sealed class TestMatchClient
     [Fact]
     public void OfferDraw_AnyMatch_SendsTokenAndMatch()
     {
-        MatchCallSummary expectedCall = (nameof(IMatchService.OfferDraw), SessionToken, MatchId);
-
         _matchClient.OfferDraw(SessionToken, MatchId);
 
-        Assert.Equal(expectedCall, SummarizeReceivedMatchCall());
+        _service.Received(1).OfferDraw(SessionToken, MatchId);
     }
 
     [Theory]
@@ -445,7 +452,9 @@ public sealed class TestMatchClient
     public void OfferDraw_RejectedFault_ThrowsSameRefusal(DrawOfferRejectionReason reason)
     {
         var fault = new DrawOfferRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<DrawOfferRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.OfferDraw(default, default))
+            .Throw(new FaultException<DrawOfferRejectedFault>(fault));
         Action offerDraw = () => _matchClient.OfferDraw(SessionToken, MatchId);
 
         Exception? exception = Record.Exception(offerDraw);
@@ -458,7 +467,9 @@ public sealed class TestMatchClient
     public void OfferDraw_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new DrawOfferRejectedFault { Reason = UnknownDrawOfferReason };
-        _service.Failure = new FaultException<DrawOfferRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.OfferDraw(default, default))
+            .Throw(new FaultException<DrawOfferRejectedFault>(fault));
 
         Action offerDraw = () => _matchClient.OfferDraw(SessionToken, MatchId);
 
@@ -469,7 +480,9 @@ public sealed class TestMatchClient
     public void OfferDraw_TooSoon_KeepsTheMovesLeft()
     {
         var fault = new DrawOfferRejectedFault { Reason = DrawOfferRejectionReason.TooSoon, MovesLeft = MovesLeft };
-        _service.Failure = new FaultException<DrawOfferRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.OfferDraw(default, default))
+            .Throw(new FaultException<DrawOfferRejectedFault>(fault));
         Action offerDraw = () => _matchClient.OfferDraw(SessionToken, MatchId);
 
         Exception? exception = Record.Exception(offerDraw);
@@ -481,7 +494,7 @@ public sealed class TestMatchClient
     [Fact]
     public void OfferDraw_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.WhenForAnyArgs(service => service.OfferDraw(default, default)).Throw(new CommunicationException());
 
         Action offerDraw = () => _matchClient.OfferDraw(SessionToken, MatchId);
 
@@ -499,11 +512,9 @@ public sealed class TestMatchClient
     [Fact]
     public void RespondToDraw_Accepted_SendsTheAcceptance()
     {
-        DrawCallSummary expectedCall = (nameof(IMatchService.RespondToDraw), SessionToken, MatchId, true);
-
         _matchClient.RespondToDraw(SessionToken, MatchId, true);
 
-        Assert.Equal(expectedCall, SummarizeReceivedDrawCall());
+        _service.Received(1).RespondToDraw(SessionToken, MatchId, true);
     }
 
     [Fact]
@@ -511,13 +522,15 @@ public sealed class TestMatchClient
     {
         _matchClient.RespondToDraw(SessionToken, MatchId, false);
 
-        Assert.False(_service.ReceivedIsAccepted);
+        _service.Received(1).RespondToDraw(Arg.Any<string>(), Arg.Any<int>(), false);
     }
 
     [Fact]
     public void RespondToDraw_DrawNotPendingFault_ThrowsDrawNotPendingException()
     {
-        _service.Failure = new FaultException<DrawNotPendingFault>(new DrawNotPendingFault());
+        _service
+            .WhenForAnyArgs(service => service.RespondToDraw(default, default, default))
+            .Throw(new FaultException<DrawNotPendingFault>(new DrawNotPendingFault()));
 
         Action respondToDraw = () => _matchClient.RespondToDraw(SessionToken, MatchId, true);
 
@@ -527,7 +540,9 @@ public sealed class TestMatchClient
     [Fact]
     public void RespondToDraw_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service
+            .WhenForAnyArgs(service => service.RespondToDraw(default, default, default))
+            .Throw(new TimeoutException());
 
         Action respondToDraw = () => _matchClient.RespondToDraw(SessionToken, MatchId, true);
 
@@ -830,35 +845,14 @@ public sealed class TestMatchClient
         };
     }
 
-    private TokenCallSummary SummarizeReceivedCall()
+    private static PawnMoveSummary Summarize(PawnMove pawnMove)
     {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken);
+        return (pawnMove.MatchId, pawnMove.MoveNumber, pawnMove.ToSquare);
     }
 
-    private MatchCallSummary SummarizeReceivedMatchCall()
+    private static WallSummary Summarize(WallPlacement wall)
     {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedMatchId);
-    }
-
-    private DrawCallSummary SummarizeReceivedDrawCall()
-    {
-        return (
-            _service.ReceivedOperation,
-            _service.ReceivedSessionToken,
-            _service.ReceivedMatchId,
-            _service.ReceivedIsAccepted);
-    }
-
-    private PawnMoveSummary SummarizeReceivedPawnMove()
-    {
-        PawnMove? pawnMove = _service.ReceivedPawnMove;
-        return (pawnMove?.MatchId, pawnMove?.MoveNumber, pawnMove?.ToSquare);
-    }
-
-    private WallSummary SummarizeReceivedWall()
-    {
-        WallPlacement? wall = _service.ReceivedWall;
-        return (wall?.MatchId, wall?.MoveNumber, wall?.Groove, wall?.Orientation);
+        return (wall.MatchId, wall.MoveNumber, wall.Groove, wall.Orientation);
     }
 
     private void RecordEvent(object? sender, EventArgs e)

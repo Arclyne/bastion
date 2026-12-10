@@ -12,6 +12,8 @@ using Bastion.Server.Host.PrivateChat;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using EntrySummary = (string? PartnerNickname, string? PartnerFriendCode, bool IsFriend, int UnreadCount, long? LastMessageId);
 using MessageSummary = (long MessageId, string? Text, System.DateTime SentAt, bool IsOwn);
@@ -34,7 +36,6 @@ public sealed class TestConversationService
     private const long ReplyMessageId = 602;
     private const int UnreadCount = 3;
     private const int NoUnreadMessages = 0;
-    private const int OneCall = 1;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _ownSentAt = new(2026, 12, 9, 17, 58, 0, DateTimeKind.Utc);
@@ -63,11 +64,15 @@ public sealed class TestConversationService
         ReplyText,
         _replySentAt);
 
-    private readonly FakePrivateChatService _privateChatService = new();
+    private readonly IPrivateChatService _privateChatService = Substitute.For<IPrivateChatService>();
     private readonly ConversationService _conversationService;
 
     public TestConversationService()
     {
+        var emptyConversation = new PrivateConversation(_friend, [], ChatMuteStatus.None);
+        _privateChatService.ListConversations(default!, default).ReturnsForAnyArgs([]);
+        _privateChatService.OpenConversation(default!, default!, default).ReturnsForAnyArgs(emptyConversation);
+        _privateChatService.SendPrivateMessage(default!, default!, default).ReturnsForAnyArgs(_ownMessage);
         var clock = new FixedTimeProvider(_now);
         _conversationService = new ConversationService(_privateChatService, clock);
     }
@@ -77,7 +82,7 @@ public sealed class TestConversationService
     {
         _conversationService.ListConversations(SessionToken);
 
-        Assert.Equal((SessionToken, _now), SummarizeTokenRequest());
+        _privateChatService.Received(1).ListConversations(SessionToken, _now);
     }
 
     [Fact]
@@ -91,7 +96,7 @@ public sealed class TestConversationService
     [Fact]
     public void ListConversations_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateChatService.Failure = new InvalidSessionException();
+        _privateChatService.ListConversations(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action listConversations = () => _conversationService.ListConversations(SessionToken);
 
@@ -101,7 +106,7 @@ public sealed class TestConversationService
     [Fact]
     public void ListConversations_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _privateChatService.Failure = new GuestAccountException();
+        _privateChatService.ListConversations(default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action listConversations = () => _conversationService.ListConversations(SessionToken);
 
@@ -111,7 +116,7 @@ public sealed class TestConversationService
     [Fact]
     public void ListConversations_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _privateChatService.Failure = new FakeDbException();
+        _privateChatService.ListConversations(default!, default).ThrowsForAnyArgs(new FakeDbException());
 
         Action listConversations = () => _conversationService.ListConversations(SessionToken);
 
@@ -121,11 +126,12 @@ public sealed class TestConversationService
     [Fact]
     public void ListConversations_Summaries_ReturnsSameEntriesInOrder()
     {
-        _privateChatService.ConversationsAnswer =
+        ConversationSummary[] summaries =
         [
             new ConversationSummary(_friend, new PrivateMessageEntry(_replyMessage, isOwn: false), UnreadCount),
             new ConversationSummary(_stranger, new PrivateMessageEntry(_ownMessage, isOwn: true), NoUnreadMessages),
         ];
+        _privateChatService.ListConversations(default!, default).ReturnsForAnyArgs(summaries);
         EntrySummary[] expectedEntries =
         [
             (FriendNickname, FriendCode, true, UnreadCount, ReplyMessageId),
@@ -141,7 +147,8 @@ public sealed class TestConversationService
     public void ListConversations_LastMessage_ReturnsSameMessage()
     {
         var lastMessage = new PrivateMessageEntry(_replyMessage, isOwn: false);
-        _privateChatService.ConversationsAnswer = [new ConversationSummary(_friend, lastMessage, UnreadCount)];
+        ConversationSummary[] summaries = [new ConversationSummary(_friend, lastMessage, UnreadCount)];
+        _privateChatService.ListConversations(default!, default).ReturnsForAnyArgs(summaries);
         var expectedMessage = new MessageSummary(ReplyMessageId, ReplyText, _replySentAt, false);
 
         ConversationEntry[] entries = _conversationService.ListConversations(SessionToken);
@@ -155,7 +162,7 @@ public sealed class TestConversationService
     {
         _conversationService.OpenConversation(SessionToken, FriendCode);
 
-        Assert.Equal((SessionToken, FriendCode, _now, OneCall), SummarizeCodeRequest(_privateChatService.OpenCallCount));
+        _privateChatService.Received(1).OpenConversation(SessionToken, FriendCode, _now);
     }
 
     [Fact]
@@ -177,7 +184,8 @@ public sealed class TestConversationService
     [Fact]
     public void OpenConversation_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateChatService.Failure = new InvalidSessionException();
+        _privateChatService.OpenConversation(default!, default!, default)
+            .ThrowsForAnyArgs(new InvalidSessionException());
 
         Action openConversation = () => _conversationService.OpenConversation(SessionToken, FriendCode);
 
@@ -187,7 +195,7 @@ public sealed class TestConversationService
     [Fact]
     public void OpenConversation_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _privateChatService.Failure = new GuestAccountException();
+        _privateChatService.OpenConversation(default!, default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action openConversation = () => _conversationService.OpenConversation(SessionToken, FriendCode);
 
@@ -197,7 +205,8 @@ public sealed class TestConversationService
     [Fact]
     public void OpenConversation_UnknownCode_ThrowsPlayerNotFoundRejection()
     {
-        _privateChatService.Failure = new ChatMessageRejectedException(ChatRejection.PlayerNotFound);
+        _privateChatService.OpenConversation(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(ChatRejection.PlayerNotFound));
 
         Action openConversation = () => _conversationService.OpenConversation(SessionToken, FriendCode);
 
@@ -208,7 +217,8 @@ public sealed class TestConversationService
     public void OpenConversation_MutedConversation_ReturnsSamePartnerAndMute()
     {
         var muteStatus = new ChatMuteStatus(IsMuted: true, EndsAt: _muteEnd);
-        _privateChatService.ConversationAnswer = new PrivateConversation(_friend, [], muteStatus);
+        var conversation = new PrivateConversation(_friend, [], muteStatus);
+        _privateChatService.OpenConversation(default!, default!, default).ReturnsForAnyArgs(conversation);
 
         PrivateConversationLog log = _conversationService.OpenConversation(SessionToken, FriendCode);
 
@@ -223,7 +233,8 @@ public sealed class TestConversationService
             new(_ownMessage, isOwn: true),
             new(_replyMessage, isOwn: false),
         ];
-        _privateChatService.ConversationAnswer = new PrivateConversation(_friend, messages, ChatMuteStatus.None);
+        var conversation = new PrivateConversation(_friend, messages, ChatMuteStatus.None);
+        _privateChatService.OpenConversation(default!, default!, default).ReturnsForAnyArgs(conversation);
         MessageSummary[] expectedMessages =
         [
             (OwnMessageId, Text, _ownSentAt, true),
@@ -240,7 +251,8 @@ public sealed class TestConversationService
     {
         Message storedMessage = FakeMessages.CreateStoredPrivate(ReplyMessageId, _replyRoute, ReplyText, _storedSentAt);
         PrivateMessageEntry[] messages = [new(storedMessage, isOwn: false)];
-        _privateChatService.ConversationAnswer = new PrivateConversation(_friend, messages, ChatMuteStatus.None);
+        var conversation = new PrivateConversation(_friend, messages, ChatMuteStatus.None);
+        _privateChatService.OpenConversation(default!, default!, default).ReturnsForAnyArgs(conversation);
 
         PrivateConversationLog log = _conversationService.OpenConversation(SessionToken, FriendCode);
 
@@ -254,7 +266,7 @@ public sealed class TestConversationService
 
         _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
 
-        Assert.Equal((SessionToken, expectedDraft, _now), SummarizeDraftRequest());
+        _privateChatService.Received(1).SendPrivateMessage(SessionToken, expectedDraft, _now);
     }
 
     [Fact]
@@ -284,7 +296,8 @@ public sealed class TestConversationService
     [Fact]
     public void SendPrivateMessage_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateChatService.Failure = new InvalidSessionException();
+        _privateChatService.SendPrivateMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new InvalidSessionException());
 
         Action sendPrivateMessage = () => _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
 
@@ -294,7 +307,8 @@ public sealed class TestConversationService
     [Fact]
     public void SendPrivateMessage_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _privateChatService.Failure = new GuestAccountException();
+        _privateChatService.SendPrivateMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new GuestAccountException());
 
         Action sendPrivateMessage = () => _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
 
@@ -304,7 +318,8 @@ public sealed class TestConversationService
     [Fact]
     public void SendPrivateMessage_NotFriends_ThrowsNotFriendsRejection()
     {
-        _privateChatService.Failure = new ChatMessageRejectedException(ChatRejection.NotFriends);
+        _privateChatService.SendPrivateMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(ChatRejection.NotFriends));
 
         Action sendPrivateMessage = () => _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
 
@@ -314,7 +329,7 @@ public sealed class TestConversationService
     [Fact]
     public void SendPrivateMessage_SavedMessage_ReturnsSameIdAndSendTime()
     {
-        _privateChatService.MessageAnswer = _ownMessage;
+        _privateChatService.SendPrivateMessage(default!, default!, default).ReturnsForAnyArgs(_ownMessage);
 
         ChatMessageReceipt receipt = _conversationService.SendPrivateMessage(SessionToken, FriendCode, Text);
 
@@ -326,7 +341,7 @@ public sealed class TestConversationService
     {
         _conversationService.MarkConversationRead(SessionToken, FriendCode);
 
-        Assert.Equal((SessionToken, FriendCode, _now, OneCall), SummarizeCodeRequest(_privateChatService.MarkReadCallCount));
+        _privateChatService.Received(1).MarkConversationRead(SessionToken, FriendCode, _now);
     }
 
     [Fact]
@@ -348,7 +363,9 @@ public sealed class TestConversationService
     [Fact]
     public void MarkConversationRead_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateChatService.Failure = new InvalidSessionException();
+        _privateChatService
+            .WhenForAnyArgs(service => service.MarkConversationRead(default!, default!, default))
+            .Throw(new InvalidSessionException());
 
         Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
 
@@ -358,7 +375,9 @@ public sealed class TestConversationService
     [Fact]
     public void MarkConversationRead_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _privateChatService.Failure = new GuestAccountException();
+        _privateChatService
+            .WhenForAnyArgs(service => service.MarkConversationRead(default!, default!, default))
+            .Throw(new GuestAccountException());
 
         Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
 
@@ -368,7 +387,9 @@ public sealed class TestConversationService
     [Fact]
     public void MarkConversationRead_UnknownCode_ThrowsPlayerNotFoundRejection()
     {
-        _privateChatService.Failure = new ChatMessageRejectedException(ChatRejection.PlayerNotFound);
+        _privateChatService
+            .WhenForAnyArgs(service => service.MarkConversationRead(default!, default!, default))
+            .Throw(new ChatMessageRejectedException(ChatRejection.PlayerNotFound));
 
         Action markRead = () => _conversationService.MarkConversationRead(SessionToken, FriendCode);
 
@@ -409,20 +430,5 @@ public sealed class TestConversationService
     private static (string?, string?, bool, bool, DateTime?) SummarizeConversation(PrivateConversationLog log)
     {
         return (log.PartnerNickname, log.PartnerFriendCode, log.IsFriend, log.IsMuted, log.MutedUntil);
-    }
-
-    private (string, DateTime) SummarizeTokenRequest()
-    {
-        return (_privateChatService.ReceivedSessionToken, _privateChatService.ReceivedNow);
-    }
-
-    private (string, string, DateTime, int) SummarizeCodeRequest(int callCount)
-    {
-        return (_privateChatService.ReceivedSessionToken, _privateChatService.ReceivedFriendCode, _privateChatService.ReceivedNow, callCount);
-    }
-
-    private (string, PrivateMessageDraft, DateTime) SummarizeDraftRequest()
-    {
-        return (_privateChatService.ReceivedSessionToken, _privateChatService.ReceivedDraft, _privateChatService.ReceivedNow);
     }
 }

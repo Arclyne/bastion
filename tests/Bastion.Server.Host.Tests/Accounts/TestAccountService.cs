@@ -8,6 +8,8 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -31,7 +33,6 @@ public sealed class TestAccountService
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
     private const int RetryAfterMinutes = 42;
-    private const int NoCalls = 0;
     private const AccountRestriction UnknownRestriction = (AccountRestriction)99;
     private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
 
@@ -60,12 +61,17 @@ public sealed class TestAccountService
         AuthenticatorCode = AuthenticatorCode,
     };
 
-    private readonly FakeLoginService _loginService = new();
-    private readonly FakeGuestEntryService _guestEntryService = new();
+    private static readonly LoggedInPlayer _noPlayer = new(string.Empty, string.Empty, string.Empty);
+
+    private readonly ILoginService _loginService = Substitute.For<ILoginService>();
+    private readonly IGuestEntryService _guestEntryService = Substitute.For<IGuestEntryService>();
     private readonly AccountService _accountService;
 
     public TestAccountService()
     {
+        _loginService.LogIn(default!, default!).ReturnsForAnyArgs(_noPlayer);
+        _loginService.CompleteLogIn(default!, default!, default).ReturnsForAnyArgs(_noPlayer);
+        _guestEntryService.EnterAsGuest(default!, default).ReturnsForAnyArgs(_noPlayer);
         var clock = new FixedTimeProvider(_now);
         _accountService = new AccountService(_loginService, _guestEntryService, clock);
     }
@@ -93,7 +99,7 @@ public sealed class TestAccountService
 
         _accountService.LogIn(credentials, _device);
 
-        Assert.Equal((expectedAttempt, Password), (_loginService.ReceivedAttempt, _loginService.ReceivedPassword));
+        _loginService.Received(1).LogIn(expectedAttempt, Password);
     }
 
     [Fact]
@@ -103,7 +109,7 @@ public sealed class TestAccountService
 
         _accountService.LogIn(credentials, _device);
 
-        Assert.Equal(string.Empty, _loginService.ReceivedPassword);
+        _loginService.Received(1).LogIn(Arg.Any<AccessAttempt>(), string.Empty);
     }
 
     [Fact]
@@ -117,7 +123,9 @@ public sealed class TestAccountService
 
         _accountService.LogIn(_credentials, device);
 
-        Assert.Equal(_connection, _loginService.ReceivedAttempt.Connection);
+        _loginService.Received(1).LogIn(
+            Arg.Is<AccessAttempt>(attempt => attempt.Connection == _connection),
+            Arg.Any<string>());
     }
 
     [Fact]
@@ -135,7 +143,9 @@ public sealed class TestAccountService
 
         _accountService.LogIn(_credentials, device);
 
-        Assert.Equal(expectedConnection, _loginService.ReceivedAttempt.Connection);
+        _loginService.Received(1).LogIn(
+            Arg.Is<AccessAttempt>(attempt => attempt.Connection == expectedConnection),
+            Arg.Any<string>());
     }
 
     [Fact]
@@ -146,7 +156,9 @@ public sealed class TestAccountService
 
         _accountService.LogIn(_credentials, device);
 
-        Assert.Equal(expectedConnection, _loginService.ReceivedAttempt.Connection);
+        _loginService.Received(1).LogIn(
+            Arg.Is<AccessAttempt>(attempt => attempt.Connection == expectedConnection),
+            Arg.Any<string>());
     }
 
     [Fact]
@@ -168,7 +180,7 @@ public sealed class TestAccountService
     [Fact]
     public void LogIn_InvalidCredentials_ThrowsInvalidCredentialsFault()
     {
-        _loginService.Failure = new InvalidCredentialsException();
+        _loginService.LogIn(default!, default!).ThrowsForAnyArgs(new InvalidCredentialsException());
 
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
@@ -181,7 +193,8 @@ public sealed class TestAccountService
         AccountRestriction restriction,
         RestrictionReason expectedReason)
     {
-        _loginService.Failure = new AccountRestrictedException(restriction, LockMinutes);
+        _loginService.LogIn(default!, default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(restriction, LockMinutes));
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
         Exception? exception = Record.Exception(logIn);
@@ -193,7 +206,8 @@ public sealed class TestAccountService
     [Fact]
     public void LogIn_UnknownRestriction_ThrowsArgumentOutOfRangeException()
     {
-        _loginService.Failure = new AccountRestrictedException(UnknownRestriction, LockMinutes);
+        _loginService.LogIn(default!, default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(UnknownRestriction, LockMinutes));
 
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
@@ -204,7 +218,7 @@ public sealed class TestAccountService
     public void LogIn_TwoFactorRequired_ThrowsFaultWithPendingVerification()
     {
         var pendingVerification = new PendingVerification(VerificationToken, _verificationExpiry);
-        _loginService.Failure = new TwoFactorRequiredException(pendingVerification);
+        _loginService.LogIn(default!, default!).ThrowsForAnyArgs(new TwoFactorRequiredException(pendingVerification));
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
         Exception? exception = Record.Exception(logIn);
@@ -216,7 +230,8 @@ public sealed class TestAccountService
     [Fact]
     public void LogIn_LoggedInPlayer_ReturnsSessionWithSameData()
     {
-        _loginService.PlayerAnswer = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
+        var player = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
+        _loginService.LogIn(default!, default!).ReturnsForAnyArgs(player);
 
         PlayerSession session = _accountService.LogIn(_credentials, _device);
 
@@ -230,7 +245,7 @@ public sealed class TestAccountService
 
         _accountService.CompleteLogIn(_answer, _device);
 
-        Assert.Equal((expectedAnswer, _connection, _now), SummarizeCompletedLogIn());
+        _loginService.Received(1).CompleteLogIn(expectedAnswer, _connection, _now);
     }
 
     [Fact]
@@ -241,7 +256,7 @@ public sealed class TestAccountService
 
         _accountService.CompleteLogIn(answer, _device);
 
-        Assert.Equal(expectedAnswer, _loginService.ReceivedAnswer);
+        _loginService.Received(1).CompleteLogIn(expectedAnswer, Arg.Any<ClientConnection>(), Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -263,7 +278,7 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_InvalidVerification_ThrowsInvalidVerificationFault()
     {
-        _loginService.Failure = new InvalidVerificationException();
+        _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new InvalidVerificationException());
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -276,7 +291,8 @@ public sealed class TestAccountService
         AuthenticatorCodeRejection rejection,
         LoginCodeRejectionReason expectedReason)
     {
-        _loginService.Failure = new AuthenticatorCodeRejectedException(rejection, RemainingAttempts);
+        _loginService.CompleteLogIn(default!, default!, default)
+            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
         Exception? exception = Record.Exception(completeLogIn);
@@ -288,7 +304,8 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_UnknownCodeRejection_ThrowsArgumentOutOfRangeException()
     {
-        _loginService.Failure = new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts);
+        _loginService.CompleteLogIn(default!, default!, default)
+            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -298,7 +315,8 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _loginService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _loginService.CompleteLogIn(default!, default!, default)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -308,7 +326,7 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_UnreadableAuthenticatorKey_ThrowsUntypedFault()
     {
-        _loginService.Failure = new CryptographicException();
+        _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new CryptographicException());
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -318,7 +336,7 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _loginService.Failure = new FakeDbException();
+        _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new FakeDbException());
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -328,7 +346,8 @@ public sealed class TestAccountService
     [Fact]
     public void CompleteLogIn_LoggedInPlayer_ReturnsSessionWithSameData()
     {
-        _loginService.PlayerAnswer = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
+        var player = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
+        _loginService.CompleteLogIn(default!, default!, default).ReturnsForAnyArgs(player);
 
         PlayerSession session = _accountService.CompleteLogIn(_answer, _device);
 
@@ -340,7 +359,7 @@ public sealed class TestAccountService
     {
         _accountService.AbandonLogIn(VerificationToken, _device);
 
-        Assert.Equal((VerificationToken, _connection, _now), SummarizeAbandonedLogIn());
+        _loginService.Received(1).AbandonLogIn(VerificationToken, _connection, _now);
     }
 
     [Fact]
@@ -348,7 +367,7 @@ public sealed class TestAccountService
     {
         _accountService.AbandonLogIn(null, _device);
 
-        Assert.Equal(NoCalls, _loginService.CallCount);
+        Assert.Empty(_loginService.ReceivedCalls());
     }
 
     [Fact]
@@ -356,7 +375,7 @@ public sealed class TestAccountService
     {
         _accountService.AbandonLogIn(VerificationToken, null);
 
-        Assert.Equal(NoCalls, _loginService.CallCount);
+        Assert.Empty(_loginService.ReceivedCalls());
     }
 
     [Fact]
@@ -364,7 +383,7 @@ public sealed class TestAccountService
     {
         _accountService.EnterAsGuest(_device);
 
-        Assert.Equal((_connection, _now), (_guestEntryService.ReceivedConnection, _guestEntryService.ReceivedNow));
+        _guestEntryService.Received(1).EnterAsGuest(_connection, _now);
     }
 
     [Fact]
@@ -378,7 +397,8 @@ public sealed class TestAccountService
     [Fact]
     public void EnterAsGuest_EntryLimitReached_ThrowsFaultWithRetryMinutes()
     {
-        _guestEntryService.Failure = new GuestEntryRejectedException(RetryAfterMinutes);
+        _guestEntryService.EnterAsGuest(default!, default)
+            .ThrowsForAnyArgs(new GuestEntryRejectedException(RetryAfterMinutes));
         Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
 
         Exception? exception = Record.Exception(enterAsGuest);
@@ -390,7 +410,7 @@ public sealed class TestAccountService
     [Fact]
     public void EnterAsGuest_NoFreeFriendCode_ThrowsUntypedFault()
     {
-        _guestEntryService.Failure = new FriendCodeUnavailableException();
+        _guestEntryService.EnterAsGuest(default!, default).ThrowsForAnyArgs(new FriendCodeUnavailableException());
 
         Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
 
@@ -400,7 +420,8 @@ public sealed class TestAccountService
     [Fact]
     public void EnterAsGuest_GuestNicknameTaken_ThrowsUntypedFault()
     {
-        _guestEntryService.Failure = new DuplicateAccountFieldException(AccountUniqueField.Nickname);
+        _guestEntryService.EnterAsGuest(default!, default)
+            .ThrowsForAnyArgs(new DuplicateAccountFieldException(AccountUniqueField.Nickname));
 
         Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
 
@@ -410,10 +431,8 @@ public sealed class TestAccountService
     [Fact]
     public void EnterAsGuest_Guest_ReturnsGuestSession()
     {
-        _guestEntryService.GuestAnswer = new LoggedInPlayer(SessionToken, GuestNickname, PreferredLanguage)
-        {
-            IsGuest = true,
-        };
+        var guest = new LoggedInPlayer(SessionToken, GuestNickname, PreferredLanguage) { IsGuest = true };
+        _guestEntryService.EnterAsGuest(default!, default).ReturnsForAnyArgs(guest);
 
         PlayerSession session = _accountService.EnterAsGuest(_device);
 
@@ -423,15 +442,5 @@ public sealed class TestAccountService
     private static (string?, string?, string?, bool) SummarizeSession(PlayerSession session)
     {
         return (session.Token, session.Nickname, session.PreferredLanguage, session.IsGuest);
-    }
-
-    private (VerificationAnswer, ClientConnection, DateTime) SummarizeCompletedLogIn()
-    {
-        return (_loginService.ReceivedAnswer, _loginService.ReceivedConnection, _loginService.ReceivedNow);
-    }
-
-    private (string, ClientConnection, DateTime) SummarizeAbandonedLogIn()
-    {
-        return (_loginService.ReceivedVerificationToken, _loginService.ReceivedConnection, _loginService.ReceivedNow);
     }
 }

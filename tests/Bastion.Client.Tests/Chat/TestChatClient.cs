@@ -6,9 +6,9 @@ using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Chat;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using LobbyCallSummary = (string? Operation, string? SessionToken, string? Text);
-using MatchCallSummary = (string? Operation, string? SessionToken, int MatchId, string? Text);
 
 namespace Bastion.Client.Tests.Chat;
 
@@ -24,13 +24,15 @@ public sealed class TestChatClient
     private static readonly DateTime _sentAt = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _mutedUntil = new(2026, 12, 9, 19, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeChatService _service = new();
+    private readonly IChatService _service = Substitute.For<IChatService>();
     private readonly FakeNotificationClient _notificationClient = new();
     private readonly ChatClient _chatClient;
     private EventArgs? _receivedEventArgs;
 
     public TestChatClient()
     {
+        AnswerWithReceipt(new ChatMessageReceipt());
+        _service.OpenLobbyChat(default).ReturnsForAnyArgs(new LobbyChatLog());
         var channel = new FakeServiceChannel<IChatService>(_service);
         _chatClient = new ChatClient(channel, _notificationClient);
     }
@@ -43,7 +45,8 @@ public sealed class TestChatClient
     public void SendLobbyChatMessage_RejectedFault_ThrowsSameRejection(ChatRejectionReason reason)
     {
         var fault = new ChatMessageRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<ChatMessageRejectedFault>(fault);
+        _service.SendChatMessage(default, default)
+            .ThrowsForAnyArgs(new FaultException<ChatMessageRejectedFault>(fault));
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
         Exception? exception = Record.Exception(sendLobbyChatMessage);
@@ -56,7 +59,8 @@ public sealed class TestChatClient
     public void SendLobbyChatMessage_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new ChatMessageRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<ChatMessageRejectedFault>(fault);
+        _service.SendChatMessage(default, default)
+            .ThrowsForAnyArgs(new FaultException<ChatMessageRejectedFault>(fault));
 
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -67,7 +71,8 @@ public sealed class TestChatClient
     public void SendLobbyChatMessage_MutedFault_KeepsMuteEnd()
     {
         var fault = new ChatMessageRejectedFault { Reason = ChatRejectionReason.Muted, MutedUntil = _mutedUntil };
-        _service.Failure = new FaultException<ChatMessageRejectedFault>(fault);
+        _service.SendChatMessage(default, default)
+            .ThrowsForAnyArgs(new FaultException<ChatMessageRejectedFault>(fault));
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
         Exception? exception = Record.Exception(sendLobbyChatMessage);
@@ -79,7 +84,8 @@ public sealed class TestChatClient
     [Fact]
     public void SendLobbyChatMessage_ChannelForbiddenFault_ThrowsChatChannelForbiddenException()
     {
-        _service.Failure = new FaultException<ChatChannelForbiddenFault>(new ChatChannelForbiddenFault());
+        _service.SendChatMessage(default, default)
+            .ThrowsForAnyArgs(new FaultException<ChatChannelForbiddenFault>(new ChatChannelForbiddenFault()));
 
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -89,7 +95,7 @@ public sealed class TestChatClient
     [Fact]
     public void SendLobbyChatMessage_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.SendChatMessage(default, default).ThrowsForAnyArgs(new FaultException());
 
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -99,7 +105,7 @@ public sealed class TestChatClient
     [Fact]
     public void SendLobbyChatMessage_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.SendChatMessage(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -109,7 +115,7 @@ public sealed class TestChatClient
     [Fact]
     public void SendLobbyChatMessage_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.SendChatMessage(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action sendLobbyChatMessage = () => _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -135,17 +141,15 @@ public sealed class TestChatClient
     [Fact]
     public void SendLobbyChatMessage_AnyText_SendsTokenAndText()
     {
-        LobbyCallSummary expectedCall = (nameof(IChatService.SendChatMessage), SessionToken, MessageText);
-
         _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
-        Assert.Equal(expectedCall, (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedText));
+        _service.Received(1).SendChatMessage(SessionToken, MessageText);
     }
 
     [Fact]
     public void SendLobbyChatMessage_ServerReceipt_ReturnsSentTime()
     {
-        _service.ReceiptAnswer = new ChatMessageReceipt { SentAt = _sentAt };
+        AnswerWithReceipt(new ChatMessageReceipt { SentAt = _sentAt });
 
         DateTime sentAt = _chatClient.SendLobbyChatMessage(SessionToken, MessageText);
 
@@ -171,17 +175,15 @@ public sealed class TestChatClient
     [Fact]
     public void SendMatchChatMessage_AnyText_SendsTokenMatchAndText()
     {
-        MatchCallSummary expectedCall = (nameof(IChatService.SendMatchChatMessage), SessionToken, MatchId, MessageText);
-
         _chatClient.SendMatchChatMessage(SessionToken, MatchId, MessageText);
 
-        Assert.Equal(expectedCall, SummarizeMatchCall());
+        _service.Received(1).SendMatchChatMessage(SessionToken, MatchId, MessageText);
     }
 
     [Fact]
     public void SendMatchChatMessage_ServerReceipt_ReturnsSentTime()
     {
-        _service.ReceiptAnswer = new ChatMessageReceipt { SentAt = _sentAt };
+        AnswerWithReceipt(new ChatMessageReceipt { SentAt = _sentAt });
 
         DateTime sentAt = _chatClient.SendMatchChatMessage(SessionToken, MatchId, MessageText);
 
@@ -201,13 +203,13 @@ public sealed class TestChatClient
     {
         _chatClient.OpenLobbyChat(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).OpenLobbyChat(SessionToken);
     }
 
     [Fact]
     public void OpenLobbyChat_ServerLog_KeepsTheMessage()
     {
-        _service.LogAnswer = CreateLog();
+        _service.OpenLobbyChat(default).ReturnsForAnyArgs(CreateLog());
         var expectedMessage = new ChatMessage(new ChatAuthor(SenderNickname, isOwn: true), MessageText, _sentAt);
 
         LobbyChatTranscript transcript = _chatClient.OpenLobbyChat(SessionToken);
@@ -218,7 +220,8 @@ public sealed class TestChatClient
     [Fact]
     public void OpenLobbyChat_MessageWithoutTexts_UsesEmptyTexts()
     {
-        _service.LogAnswer = new LobbyChatLog { Messages = [new LobbyChatMessage { SentAt = _sentAt }] };
+        _service.OpenLobbyChat(default)
+            .ReturnsForAnyArgs(new LobbyChatLog { Messages = [new LobbyChatMessage { SentAt = _sentAt }] });
         var expectedMessage = new ChatMessage(new ChatAuthor(string.Empty, isOwn: false), string.Empty, _sentAt);
 
         LobbyChatTranscript transcript = _chatClient.OpenLobbyChat(SessionToken);
@@ -229,7 +232,7 @@ public sealed class TestChatClient
     [Fact]
     public void OpenLobbyChat_ServerLog_KeepsConnectedPlayerCount()
     {
-        _service.LogAnswer = CreateLog();
+        _service.OpenLobbyChat(default).ReturnsForAnyArgs(CreateLog());
 
         LobbyChatTranscript transcript = _chatClient.OpenLobbyChat(SessionToken);
 
@@ -239,7 +242,7 @@ public sealed class TestChatClient
     [Fact]
     public void OpenLobbyChat_MutedLog_KeepsMuteStatus()
     {
-        _service.LogAnswer = CreateLog();
+        _service.OpenLobbyChat(default).ReturnsForAnyArgs(CreateLog());
 
         LobbyChatTranscript transcript = _chatClient.OpenLobbyChat(SessionToken);
 
@@ -315,9 +318,10 @@ public sealed class TestChatClient
         return new MatchChatMessageReceivedEventArgs(MatchId, message);
     }
 
-    private MatchCallSummary SummarizeMatchCall()
+    private void AnswerWithReceipt(ChatMessageReceipt receipt)
     {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedMatchId, _service.ReceivedText);
+        _service.SendChatMessage(default, default).ReturnsForAnyArgs(receipt);
+        _service.SendMatchChatMessage(default, default, default).ReturnsForAnyArgs(receipt);
     }
 
     private void RecordEvent(object? sender, EventArgs e)

@@ -8,6 +8,7 @@ using Bastion.Client.Screens;
 using Bastion.Client.Screens.Registration;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Accounts;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Registration;
@@ -38,7 +39,6 @@ public sealed class TestRegistrationViewModel
     private const string WeakPassword = "lowercase";
     private const RegistrationProblem ProblemMissingFromEnum = (RegistrationProblem)99;
     private const int NoRegistrations = 0;
-    private const int OneLoginShown = 1;
     private const int TwoRegistrations = 2;
     private const AnswerField FieldMissingFromEnum = (AnswerField)99;
     private const RegistrationStep StepBeforeFirstQuestion = (RegistrationStep)(-1);
@@ -49,7 +49,7 @@ public sealed class TestRegistrationViewModel
     private static readonly string[] _suggestedNicknames = [SuggestedNickname];
 
     private readonly FakeRegistrationClient _registrations = new();
-    private readonly FakeNavigator _navigator = new();
+    private readonly INavigator _navigator = Substitute.For<INavigator>();
     private readonly FakeLanguageService _languages = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly RegistrationViewModel _viewModel;
@@ -95,7 +95,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.ShowLoginAfterUnderAge();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     [Fact]
@@ -364,7 +364,8 @@ public sealed class TestRegistrationViewModel
 
         await _viewModel.CreateAccount();
 
-        Assert.Equal(VerificationCodeDelivery.NotSent, _navigator.LastPendingAccount?.VerificationCodeDelivery);
+        _navigator.Received(1).ShowEmailVerification(
+            Arg.Is<PendingAccount>(account => account.VerificationCodeDelivery == VerificationCodeDelivery.NotSent));
     }
 
     [Fact]
@@ -610,7 +611,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.CloseOpenDialog();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     [Fact]
@@ -620,7 +621,8 @@ public sealed class TestRegistrationViewModel
 
         await _viewModel.CreateAccount();
 
-        Assert.Equal(WellFormedEmail, _navigator.LastPendingAccount?.Identifier);
+        _navigator.Received(1).ShowEmailVerification(
+            Arg.Is<PendingAccount>(account => account.Identifier == WellFormedEmail));
     }
 
     [Theory]
@@ -868,7 +870,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.DiscardRegistration();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     [Fact]
@@ -878,7 +880,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.LogInInstead();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     [Fact]
@@ -900,7 +902,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.ShowLoginAfterUnknownOutcome();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     [Fact]

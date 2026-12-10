@@ -6,13 +6,18 @@ using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Abandonment;
 using Bastion.Server.Application.Matches.Closure;
+using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Moderation;
+using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Reports;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
 using Microsoft.EntityFrameworkCore;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Reports;
@@ -27,7 +32,6 @@ public sealed class TestReportService
     private const int MatchId = 41;
     private const int SanctionedAccountId = 11;
     private const int RemainingWaitMinutes = 7;
-    private const int NoCalls = 0;
     private const PlayerReportReason UnknownContractReason = (PlayerReportReason)99;
     private const ReportRejection UnknownRejection = (ReportRejection)99;
 
@@ -44,15 +48,17 @@ public sealed class TestReportService
         IsFromRoom = true,
     };
 
-    private readonly FakePlayerReportService _playerReportService = new();
-    private readonly FakeMatchAbandonmentService _matchAbandonmentService = new();
-    private readonly FakeRoomKeeper _roomKeeper = new();
-    private readonly FakeMatchmakingPool _matchmakingPool = new();
-    private readonly FakeSanctionNotifier _sanctionNotifier = new();
+    private readonly IPlayerReportService _playerReportService = Substitute.For<IPlayerReportService>();
+    private readonly IMatchAbandonmentService _matchAbandonmentService = Substitute.For<IMatchAbandonmentService>();
+    private readonly IRoomKeeper _roomKeeper = Substitute.For<IRoomKeeper>();
+    private readonly IMatchmakingPool _matchmakingPool = Substitute.For<IMatchmakingPool>();
+    private readonly ISanctionNotifier _sanctionNotifier = Substitute.For<ISanctionNotifier>();
     private readonly ReportService _reportService;
 
     public TestReportService()
     {
+        var noSanction = Lookup.Missing<Sanction>(nameof(Sanction));
+        _playerReportService.ReportPlayer(default!, default!).ReturnsForAnyArgs(noSanction);
         var clock = new FixedTimeProvider(_now);
         _reportService = new ReportService(
             _playerReportService,
@@ -86,7 +92,7 @@ public sealed class TestReportService
     {
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(_sessionAttempt, _playerReportService.ReceivedAttempt);
+        _playerReportService.Received(1).ReportPlayer(_sessionAttempt, Arg.Any<PlayerReport>());
     }
 
     [Fact]
@@ -103,7 +109,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(expectedReport, _playerReportService.ReceivedReport);
+        _playerReportService.Received(1).ReportPlayer(Arg.Any<SessionAttempt>(), expectedReport);
     }
 
     [Fact]
@@ -113,7 +119,9 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, form);
 
-        Assert.Equal(string.Empty, _playerReportService.ReceivedReport.Description);
+        _playerReportService.Received(1).ReportPlayer(
+            Arg.Any<SessionAttempt>(),
+            Arg.Is<PlayerReport>(report => report.Description == string.Empty));
     }
 
     [Theory]
@@ -124,7 +132,9 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, form);
 
-        Assert.Equal(expectedReason, _playerReportService.ReceivedReport.Reason);
+        _playerReportService.Received(1).ReportPlayer(
+            Arg.Any<SessionAttempt>(),
+            Arg.Is<PlayerReport>(report => report.Reason == expectedReason));
     }
 
     [Fact]
@@ -134,7 +144,9 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, form);
 
-        Assert.False(Enum.IsDefined(_playerReportService.ReceivedReport.Reason));
+        _playerReportService.Received(1).ReportPlayer(
+            Arg.Any<SessionAttempt>(),
+            Arg.Is<PlayerReport>(report => !Enum.IsDefined(report.Reason)));
     }
 
     [Fact]
@@ -166,7 +178,7 @@ public sealed class TestReportService
     [Fact]
     public void ReportPlayer_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _playerReportService.Failure = new InvalidSessionException();
+        _playerReportService.ReportPlayer(default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -176,7 +188,7 @@ public sealed class TestReportService
     [Fact]
     public void ReportPlayer_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _playerReportService.Failure = new GuestAccountException();
+        _playerReportService.ReportPlayer(default!, default!).ThrowsForAnyArgs(new GuestAccountException());
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -187,7 +199,7 @@ public sealed class TestReportService
     [MemberData(nameof(Rejections))]
     public void ReportPlayer_Rejected_ThrowsSameReason(ReportRejection rejection, ReportRejectionReason expectedReason)
     {
-        _playerReportService.Failure = new ReportRejectedException(rejection);
+        _playerReportService.ReportPlayer(default!, default!).ThrowsForAnyArgs(new ReportRejectedException(rejection));
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -197,7 +209,8 @@ public sealed class TestReportService
     [Fact]
     public void ReportPlayer_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _playerReportService.Failure = new ReportRejectedException(UnknownRejection);
+        _playerReportService.ReportPlayer(default!, default!)
+            .ThrowsForAnyArgs(new ReportRejectedException(UnknownRejection));
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -207,7 +220,8 @@ public sealed class TestReportService
     [Fact]
     public void ReportPlayer_Throttled_ThrowsSameRemainingWait()
     {
-        _playerReportService.Failure = new ReportRejectedException(ReportRejection.Throttled, RemainingWaitMinutes);
+        _playerReportService.ReportPlayer(default!, default!)
+            .ThrowsForAnyArgs(new ReportRejectedException(ReportRejection.Throttled, RemainingWaitMinutes));
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -217,7 +231,7 @@ public sealed class TestReportService
     [Fact]
     public void ReportPlayer_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _playerReportService.Failure = new FakeDbException();
+        _playerReportService.ReportPlayer(default!, default!).ThrowsForAnyArgs(new FakeDbException());
 
         Action reportPlayer = () => _reportService.ReportPlayer(SessionToken, _form);
 
@@ -229,7 +243,7 @@ public sealed class TestReportService
     {
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(NoCalls, _sanctionNotifier.CallCount);
+        _sanctionNotifier.DidNotReceiveWithAnyArgs().NotifySanctionApplied(default!);
     }
 
     [Fact]
@@ -237,7 +251,7 @@ public sealed class TestReportService
     {
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(NoCalls, _matchmakingPool.RemoveCallCount);
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
     }
 
     [Fact]
@@ -247,7 +261,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Same(sanction, _sanctionNotifier.ReceivedSanction);
+        _sanctionNotifier.Received(1).NotifySanctionApplied(sanction);
     }
 
     [Fact]
@@ -257,7 +271,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(NoCalls, _roomKeeper.LeaveCallCount);
+        _roomKeeper.DidNotReceiveWithAnyArgs().Leave(default, default);
     }
 
     [Fact]
@@ -267,7 +281,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(NoCalls, _matchAbandonmentService.SanctionCallCount);
+        _matchAbandonmentService.DidNotReceiveWithAnyArgs().AbandonForSanction(default, default);
     }
 
     [Fact]
@@ -277,7 +291,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Same(sanction, _sanctionNotifier.ReceivedSanction);
+        _sanctionNotifier.Received(1).NotifySanctionApplied(sanction);
     }
 
     [Fact]
@@ -287,7 +301,7 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(SanctionedAccountId, _matchmakingPool.ReceivedRemovedAccountId);
+        _matchmakingPool.Received(1).TryRemove(SanctionedAccountId);
     }
 
     [Fact]
@@ -297,18 +311,18 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal((SanctionedAccountId, _now), (_roomKeeper.ReceivedLeavingAccountId, _roomKeeper.ReceivedNow));
+        _roomKeeper.Received(1).Leave(SanctionedAccountId, _now);
     }
 
     [Fact]
     public void ReportPlayer_AccountSanctionWhileSearching_TakesSanctionedAccountOutOfRoom()
     {
         UseSanction(SanctionScope.Account);
-        _matchmakingPool.RemovedAnswer = true;
+        _matchmakingPool.TryRemove(default).ReturnsForAnyArgs(true);
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(SanctionedAccountId, _roomKeeper.ReceivedLeavingAccountId);
+        _roomKeeper.Received(1).Leave(SanctionedAccountId, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -318,14 +332,14 @@ public sealed class TestReportService
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal((SanctionedAccountId, _now), SummarizeAbandonment());
+        _matchAbandonmentService.Received(1).AbandonForSanction(SanctionedAccountId, _now);
     }
 
     [Fact]
     public void ReportPlayer_RoomSaveFailure_ThrowsNothing()
     {
         UseSanction(SanctionScope.Account);
-        _roomKeeper.Failure = new DbUpdateException();
+        _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new DbUpdateException());
 
         Exception? exception = Record.Exception(() => _reportService.ReportPlayer(SessionToken, _form));
 
@@ -336,7 +350,7 @@ public sealed class TestReportService
     public void ReportPlayer_RoomDatabaseFailure_ThrowsNothing()
     {
         UseSanction(SanctionScope.Account);
-        _roomKeeper.Failure = new FakeDbException();
+        _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new FakeDbException());
 
         Exception? exception = Record.Exception(() => _reportService.ReportPlayer(SessionToken, _form));
 
@@ -347,18 +361,20 @@ public sealed class TestReportService
     public void ReportPlayer_RoomDatabaseFailure_StillAbandonsMatch()
     {
         UseSanction(SanctionScope.Account);
-        _roomKeeper.Failure = new FakeDbException();
+        _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new FakeDbException());
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Equal(SanctionedAccountId, _matchAbandonmentService.ReceivedAccountId);
+        _matchAbandonmentService.Received(1).AbandonForSanction(SanctionedAccountId, Arg.Any<DateTime>());
     }
 
     [Fact]
     public void ReportPlayer_MatchClosurePending_ThrowsNothing()
     {
         UseSanction(SanctionScope.Account);
-        _matchAbandonmentService.Failure = new MatchClosurePendingException(ClosureIncidentId);
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonForSanction(default, default))
+            .Throw(new MatchClosurePendingException(ClosureIncidentId));
 
         Exception? exception = Record.Exception(() => _reportService.ReportPlayer(SessionToken, _form));
 
@@ -369,7 +385,9 @@ public sealed class TestReportService
     public void ReportPlayer_MatchRepositoryFailure_ThrowsNothing()
     {
         UseSanction(SanctionScope.Account);
-        _matchAbandonmentService.Failure = new MatchRepositoryException();
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonForSanction(default, default))
+            .Throw(new MatchRepositoryException());
 
         Exception? exception = Record.Exception(() => _reportService.ReportPlayer(SessionToken, _form));
 
@@ -380,11 +398,13 @@ public sealed class TestReportService
     public void ReportPlayer_MatchRepositoryFailure_StillNotifiesSanction()
     {
         Sanction sanction = UseSanction(SanctionScope.Account);
-        _matchAbandonmentService.Failure = new MatchRepositoryException();
+        _matchAbandonmentService
+            .WhenForAnyArgs(service => service.AbandonForSanction(default, default))
+            .Throw(new MatchRepositoryException());
 
         _reportService.ReportPlayer(SessionToken, _form);
 
-        Assert.Same(sanction, _sanctionNotifier.ReceivedSanction);
+        _sanctionNotifier.Received(1).NotifySanctionApplied(sanction);
     }
 
     private static ReportRejectionReason? RecordRejectionReason(Action operation)
@@ -404,12 +424,7 @@ public sealed class TestReportService
     private Sanction UseSanction(SanctionScope scope)
     {
         var sanction = new Sanction(SanctionedAccountId, scope, _sanctionEnd);
-        _playerReportService.SanctionAnswer = Lookup.Found(sanction);
+        _playerReportService.ReportPlayer(default!, default!).ReturnsForAnyArgs(Lookup.Found(sanction));
         return sanction;
-    }
-
-    private (int, DateTime) SummarizeAbandonment()
-    {
-        return (_matchAbandonmentService.ReceivedAccountId, _matchAbandonmentService.ReceivedNow);
     }
 }

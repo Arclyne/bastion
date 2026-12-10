@@ -1,12 +1,16 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Reports;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Friends;
@@ -23,12 +27,17 @@ public sealed class TestFriendsPanelViewModel
     private static readonly DateTimeOffset _now = new(2026, 11, 12, 10, 0, 0, TimeSpan.Zero);
 
     private readonly FakeNotificationClient _notifications = new();
-    private readonly FakeClipboard _clipboard = new();
-    private readonly FakeFriendClient _friends = new();
+    private readonly IClipboard _clipboard = Substitute.For<IClipboard>();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly FakeConversationClient _conversations = new();
     private readonly LoggedInSession _session = new(SessionToken, OwnNickname, PreferredLanguage);
     private readonly FakeChatClient _chat = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
+
+    public TestFriendsPanelViewModel()
+    {
+        _clipboard.CanCopyText.Returns(true);
+    }
 
     [Fact]
     public void Constructor_Created_SubscribesToNotifications()
@@ -73,7 +82,7 @@ public sealed class TestFriendsPanelViewModel
     public void CopyOwnCode_ClipboardUnavailable_LeavesCodeNotCopied()
     {
         using FriendsPanelViewModel viewModel = CreateViewModel();
-        _clipboard.CanCopyText = false;
+        _clipboard.CanCopyText.Returns(false);
 
         viewModel.CopyOwnCode();
 
@@ -84,7 +93,7 @@ public sealed class TestFriendsPanelViewModel
     public async Task LoadFriends_GuestAccount_MarksLoadFailed()
     {
         using FriendsPanelViewModel viewModel = CreateViewModel();
-        _friends.ListFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        _friends.ListFriends(default!).ThrowsForAnyArgs(CreateRejection(FriendshipRejection.GuestAccount));
 
         await viewModel.LoadFriends();
 
@@ -102,7 +111,7 @@ public sealed class TestFriendsPanelViewModel
 
         await viewModel.LoadAll();
 
-        int loadCount = _friends.ListCount + _friends.RequestsCount + _conversations.ListCount;
+        int loadCount = _friends.ReceivedCalls().Count() + _conversations.ListCount;
         Assert.Equal(NoLoads, loadCount);
     }
 
@@ -110,14 +119,18 @@ public sealed class TestFriendsPanelViewModel
     public async Task LoadAll_RegisteredSession_LoadsFriendsRequestsAndConversations()
     {
         using FriendsPanelViewModel viewModel = CreateViewModel();
-        _friends.ListFailure = new ServerUnreachableException();
-        _friends.RequestsFailure = new ServerUnreachableException();
+        _friends.ListFriends(default!).ThrowsForAnyArgs(new ServerUnreachableException());
+        _friends.ListFriendRequests(default!).ThrowsForAnyArgs(new ServerUnreachableException());
         _conversations.ListFailure = new ServerUnreachableException();
         (int, int, int) expectedLoads = (OneLoad, OneLoad, OneLoad);
 
         await viewModel.LoadAll();
 
-        Assert.Equal(expectedLoads, (_friends.ListCount, _friends.RequestsCount, _conversations.ListCount));
+        (int, int, int) loads = (
+            CountCalls(nameof(IFriendClient.ListFriends)),
+            CountCalls(nameof(IFriendClient.ListFriendRequests)),
+            _conversations.ListCount);
+        Assert.Equal(expectedLoads, loads);
     }
 
     [Fact]
@@ -175,5 +188,10 @@ public sealed class TestFriendsPanelViewModel
     {
         var cause = new InvalidOperationException();
         return new FriendshipRejectedException(rejection, cause);
+    }
+
+    private int CountCalls(string methodName)
+    {
+        return _friends.ReceivedCalls().Count(call => call.GetMethodInfo().Name == methodName);
     }
 }

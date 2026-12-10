@@ -6,12 +6,13 @@ using Bastion.Contracts.MatchHistory;
 using Bastion.Server.Application.PlayedMatches;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.MatchHistory;
-using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF.Configuration;
 using CoreWCF.Description;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using ServerBinding = CoreWCF.NetTcpBinding;
 using ServerSecurityMode = CoreWCF.SecurityMode;
 
@@ -43,7 +44,9 @@ public sealed class FailingServiceTestHost : IAsyncDisposable
         builder.Services.AddServiceModelServices();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<IServiceBehavior, ServiceFailureHandler>();
-        builder.Services.AddSingleton<IPlayedMatchService>(new FailingPlayedMatchService(failure));
+        IPlayedMatchService playedMatchService = Substitute.For<IPlayedMatchService>();
+        playedMatchService.ListPlayedMatches(default!, default!, default).ThrowsForAnyArgs(failure);
+        builder.Services.AddSingleton(playedMatchService);
         builder.Services.AddTransient<MatchHistoryService>();
         WebApplication application = builder.Build();
         application.UseServiceModel(AddMatchHistoryEndpoint);

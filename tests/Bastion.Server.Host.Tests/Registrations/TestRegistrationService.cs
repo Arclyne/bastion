@@ -10,6 +10,8 @@ using Bastion.Server.Application.Registrations;
 using Bastion.Server.Host.Registrations;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using ContractRegistrationField = Bastion.Contracts.Registrations.RegistrationField;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
@@ -67,11 +69,17 @@ public sealed class TestRegistrationService
         ContractRegistrationField.TermsLanguage,
     ];
 
-    private readonly FakeAccountRegistrationService _accountRegistrationService = new();
+    private readonly IAccountRegistrationService _accountRegistrationService =
+        Substitute.For<IAccountRegistrationService>();
+
     private readonly RegistrationService _registrationService;
+    private DomainRegistrationForm? _receivedForm;
 
     public TestRegistrationService()
     {
+        _accountRegistrationService.Register(
+            Arg.Any<AccessAttempt>(),
+            Arg.Do<DomainRegistrationForm>(form => _receivedForm = form));
         var clock = new FixedTimeProvider(_now);
         _registrationService = new RegistrationService(_accountRegistrationService, clock);
     }
@@ -133,7 +141,7 @@ public sealed class TestRegistrationService
 
         _registrationService.Register(form, _device);
 
-        Assert.Equal(expectedAttempt, _accountRegistrationService.ReceivedAttempt);
+        _accountRegistrationService.Received(1).Register(expectedAttempt, Arg.Any<DomainRegistrationForm>());
     }
 
     [Fact]
@@ -159,7 +167,9 @@ public sealed class TestRegistrationService
     {
         _registrationService.Register(CreateForm(_birthDateWithTime), _device);
 
-        Assert.Equal(_unusableBirthDate, _accountRegistrationService.ReceivedForm.BirthDate);
+        _accountRegistrationService.Received(1).Register(
+            Arg.Any<AccessAttempt>(),
+            Arg.Is<DomainRegistrationForm>(form => form.BirthDate == _unusableBirthDate));
     }
 
     [Fact]
@@ -167,7 +177,9 @@ public sealed class TestRegistrationService
     {
         _registrationService.Register(CreateForm(_localBirthDate), _device);
 
-        Assert.Equal(_unusableBirthDate, _accountRegistrationService.ReceivedForm.BirthDate);
+        _accountRegistrationService.Received(1).Register(
+            Arg.Any<AccessAttempt>(),
+            Arg.Is<DomainRegistrationForm>(form => form.BirthDate == _unusableBirthDate));
     }
 
     [Fact]
@@ -204,7 +216,7 @@ public sealed class TestRegistrationService
     [MemberData(nameof(Problems))]
     public void Register_Rejected_ThrowsSameReason(RegistrationProblem problem, RegistrationRejectionReason expectedReason)
     {
-        _accountRegistrationService.Failure = CreateRejection(problem, []);
+        _accountRegistrationService.Register(default!, default!).ThrowsForAnyArgs(CreateRejection(problem, []));
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
         RejectionSummary rejection = RecordRegistrationRejection(register);
@@ -218,7 +230,8 @@ public sealed class TestRegistrationService
         DomainRegistrationField field,
         ContractRegistrationField expectedField)
     {
-        _accountRegistrationService.Failure = CreateRejection(RegistrationProblem.InvalidData, [field]);
+        _accountRegistrationService.Register(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(RegistrationProblem.InvalidData, [field]));
         ContractRegistrationField[] expectedFields = [expectedField];
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -234,7 +247,8 @@ public sealed class TestRegistrationService
             RegistrationProblem.NicknameInUse,
             [DomainRegistrationField.Nickname],
             [NicknameSuggestion]);
-        _accountRegistrationService.Failure = new RegistrationRejectedException(details);
+        _accountRegistrationService.Register(default!, default!)
+            .ThrowsForAnyArgs(new RegistrationRejectedException(details));
         string[] expectedSuggestions = [NicknameSuggestion];
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -246,7 +260,8 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_Rejected_ThrowsCurrentTermsVersion()
     {
-        _accountRegistrationService.Failure = CreateRejection(RegistrationProblem.OutdatedTerms, []);
+        _accountRegistrationService.Register(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(RegistrationProblem.OutdatedTerms, []));
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
         RejectionSummary rejection = RecordRegistrationRejection(register);
@@ -257,7 +272,7 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_UnknownProblem_ThrowsArgumentOutOfRangeException()
     {
-        _accountRegistrationService.Failure = CreateRejection(UnknownProblem, []);
+        _accountRegistrationService.Register(default!, default!).ThrowsForAnyArgs(CreateRejection(UnknownProblem, []));
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -267,7 +282,7 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_NoFreeFriendCode_ThrowsUntypedFault()
     {
-        _accountRegistrationService.Failure = new FriendCodeUnavailableException();
+        _accountRegistrationService.Register(default!, default!).ThrowsForAnyArgs(new FriendCodeUnavailableException());
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -277,7 +292,7 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_ConcurrentChange_ThrowsUntypedFault()
     {
-        _accountRegistrationService.Failure = new ConcurrentChangeException();
+        _accountRegistrationService.Register(default!, default!).ThrowsForAnyArgs(new ConcurrentChangeException());
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -287,7 +302,7 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _accountRegistrationService.Failure = new FakeDbException();
+        _accountRegistrationService.Register(default!, default!).ThrowsForAnyArgs(new FakeDbException());
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -300,7 +315,7 @@ public sealed class TestRegistrationService
         DomainVerificationCodeDelivery delivery,
         ContractVerificationCodeDelivery expectedDelivery)
     {
-        _accountRegistrationService.DeliveryAnswer = delivery;
+        _accountRegistrationService.Register(default!, default!).ReturnsForAnyArgs(delivery);
 
         ContractVerificationCodeDelivery result = _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -310,7 +325,7 @@ public sealed class TestRegistrationService
     [Fact]
     public void Register_UnknownDelivery_ThrowsArgumentOutOfRangeException()
     {
-        _accountRegistrationService.DeliveryAnswer = UnknownDelivery;
+        _accountRegistrationService.Register(default!, default!).ReturnsForAnyArgs(UnknownDelivery);
 
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
@@ -324,7 +339,7 @@ public sealed class TestRegistrationService
 
         _registrationService.VerifyEmail(PaddedEmail, VerificationCode, _device);
 
-        Assert.Equal((expectedAttempt, VerificationCode), SummarizeVerification());
+        _accountRegistrationService.Received(1).VerifyEmail(expectedAttempt, VerificationCode);
     }
 
     [Fact]
@@ -332,7 +347,9 @@ public sealed class TestRegistrationService
     {
         _registrationService.VerifyEmail(null, null, _device);
 
-        Assert.Equal((string.Empty, string.Empty), SummarizeVerifiedTexts());
+        _accountRegistrationService.Received(1).VerifyEmail(
+            Arg.Is<AccessAttempt>(attempt => attempt.EnteredIdentifier == string.Empty),
+            string.Empty);
     }
 
     [Fact]
@@ -349,7 +366,9 @@ public sealed class TestRegistrationService
         VerificationRejection rejection,
         EmailVerificationRejectionReason expectedReason)
     {
-        _accountRegistrationService.Failure = new VerificationRejectedException(rejection);
+        _accountRegistrationService
+            .WhenForAnyArgs(service => service.VerifyEmail(default!, default!))
+            .Throw(new VerificationRejectedException(rejection));
 
         Action verifyEmail = () => _registrationService.VerifyEmail(Email, VerificationCode, _device);
 
@@ -359,7 +378,9 @@ public sealed class TestRegistrationService
     [Fact]
     public void VerifyEmail_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _accountRegistrationService.Failure = new VerificationRejectedException(UnknownVerificationRejection);
+        _accountRegistrationService
+            .WhenForAnyArgs(service => service.VerifyEmail(default!, default!))
+            .Throw(new VerificationRejectedException(UnknownVerificationRejection));
 
         Action verifyEmail = () => _registrationService.VerifyEmail(Email, VerificationCode, _device);
 
@@ -373,7 +394,7 @@ public sealed class TestRegistrationService
 
         _registrationService.ResendVerificationCode(PaddedEmail, _device);
 
-        Assert.Equal(expectedAttempt, _accountRegistrationService.ReceivedAttempt);
+        _accountRegistrationService.Received(1).ResendVerificationCode(expectedAttempt);
     }
 
     [Fact]
@@ -387,7 +408,8 @@ public sealed class TestRegistrationService
     [Fact]
     public void ResendVerificationCode_NoPendingAccount_ThrowsInvalidRejection()
     {
-        _accountRegistrationService.Failure = new VerificationRejectedException(VerificationRejection.Invalid);
+        _accountRegistrationService.ResendVerificationCode(default!)
+            .ThrowsForAnyArgs(new VerificationRejectedException(VerificationRejection.Invalid));
 
         Action resend = () => _registrationService.ResendVerificationCode(Email, _device);
 
@@ -397,7 +419,8 @@ public sealed class TestRegistrationService
     [Fact]
     public void ResendVerificationCode_Throttled_ThrowsFaultWithRetrySeconds()
     {
-        _accountRegistrationService.Failure = new VerificationResendThrottledException(RetryAfterSeconds);
+        _accountRegistrationService.ResendVerificationCode(default!)
+            .ThrowsForAnyArgs(new VerificationResendThrottledException(RetryAfterSeconds));
         Action resend = () => _registrationService.ResendVerificationCode(Email, _device);
 
         Exception? exception = Record.Exception(resend);
@@ -412,7 +435,7 @@ public sealed class TestRegistrationService
         DomainVerificationCodeDelivery delivery,
         ContractVerificationCodeDelivery expectedDelivery)
     {
-        _accountRegistrationService.DeliveryAnswer = delivery;
+        _accountRegistrationService.ResendVerificationCode(default!).ReturnsForAnyArgs(delivery);
 
         ContractVerificationCodeDelivery result = _registrationService.ResendVerificationCode(Email, _device);
 
@@ -459,7 +482,7 @@ public sealed class TestRegistrationService
 
     private FormSummary SummarizeReceivedForm()
     {
-        DomainRegistrationForm form = _accountRegistrationService.ReceivedForm;
+        DomainRegistrationForm form = _receivedForm ?? throw new InvalidOperationException(nameof(_receivedForm));
         return (
             form.Nickname,
             form.Email,
@@ -468,15 +491,5 @@ public sealed class TestRegistrationService
             form.PreferredLanguage,
             form.TermsVersion,
             form.TermsLanguage);
-    }
-
-    private (AccessAttempt, string) SummarizeVerification()
-    {
-        return (_accountRegistrationService.ReceivedAttempt, _accountRegistrationService.ReceivedCode);
-    }
-
-    private (string, string) SummarizeVerifiedTexts()
-    {
-        return (_accountRegistrationService.ReceivedAttempt.EnteredIdentifier, _accountRegistrationService.ReceivedCode);
     }
 }

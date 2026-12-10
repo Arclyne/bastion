@@ -8,6 +8,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Chat;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using MessageSummary = (long MessageId, string? SenderNickname, string? Text, System.DateTime SentAt, bool IsOwn);
 
@@ -39,12 +41,16 @@ public sealed class TestChatService
         RivalMessageId,
         new ChatLine(_rivalPlayer, RivalText, _rivalSentAt));
 
-    private readonly FakeLobbyChatService _lobbyChatService = new();
-    private readonly FakeMatchChatService _matchChatService = new();
+    private readonly ILobbyChatService _lobbyChatService = Substitute.For<ILobbyChatService>();
+    private readonly IMatchChatService _matchChatService = Substitute.For<IMatchChatService>();
     private readonly ChatService _chatService;
 
     public TestChatService()
     {
+        var emptyHistory = new LobbyChatHistory([], ConnectedPlayerCount, ChatMuteStatus.None);
+        _lobbyChatService.SendMessage(default!, default!, default).ReturnsForAnyArgs(_rivalLine);
+        _lobbyChatService.OpenLobbyChat(default!, default).ReturnsForAnyArgs(emptyHistory);
+        _matchChatService.SendMessage(default!, default!, default).ReturnsForAnyArgs(_rivalLine);
         var clock = new FixedTimeProvider(_now);
         _chatService = new ChatService(_lobbyChatService, _matchChatService, clock);
     }
@@ -64,7 +70,7 @@ public sealed class TestChatService
     {
         _chatService.SendChatMessage(SessionToken, Text);
 
-        Assert.Equal((SessionToken, Text, _now), SummarizeLobbyMessageRequest());
+        _lobbyChatService.Received(1).SendMessage(SessionToken, Text, _now);
     }
 
     [Fact]
@@ -86,7 +92,7 @@ public sealed class TestChatService
     [Fact]
     public void SendChatMessage_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _lobbyChatService.Failure = new InvalidSessionException();
+        _lobbyChatService.SendMessage(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
 
@@ -96,7 +102,7 @@ public sealed class TestChatService
     [Fact]
     public void SendChatMessage_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _lobbyChatService.Failure = new GuestAccountException();
+        _lobbyChatService.SendMessage(default!, default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
 
@@ -107,7 +113,8 @@ public sealed class TestChatService
     [MemberData(nameof(Rejections))]
     public void SendChatMessage_Rejected_ThrowsSameReason(ChatRejection rejection, ChatRejectionReason expectedReason)
     {
-        _lobbyChatService.Failure = new ChatMessageRejectedException(rejection);
+        _lobbyChatService.SendMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(rejection));
 
         Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
 
@@ -117,7 +124,8 @@ public sealed class TestChatService
     [Fact]
     public void SendChatMessage_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _lobbyChatService.Failure = new ChatMessageRejectedException(UnknownRejection);
+        _lobbyChatService.SendMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(UnknownRejection));
 
         Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
 
@@ -128,7 +136,8 @@ public sealed class TestChatService
     public void SendChatMessage_Muted_ThrowsMutedRejectionWithMuteEnd()
     {
         var muteStatus = new ChatMuteStatus(IsMuted: true, EndsAt: _muteEnd);
-        _lobbyChatService.Failure = new ChatMessageRejectedException(muteStatus);
+        _lobbyChatService.SendMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(muteStatus));
         Action sendChatMessage = () => _chatService.SendChatMessage(SessionToken, Text);
 
         Exception? exception = Record.Exception(sendChatMessage);
@@ -140,7 +149,7 @@ public sealed class TestChatService
     [Fact]
     public void SendChatMessage_PostedLine_ReturnsSameIdAndSendTime()
     {
-        _lobbyChatService.PostedLineAnswer = _ownLine;
+        _lobbyChatService.SendMessage(default!, default!, default).ReturnsForAnyArgs(_ownLine);
 
         ChatMessageReceipt receipt = _chatService.SendChatMessage(SessionToken, Text);
 
@@ -152,7 +161,7 @@ public sealed class TestChatService
     {
         _chatService.OpenLobbyChat(SessionToken);
 
-        Assert.Equal((SessionToken, _now), (_lobbyChatService.ReceivedSessionToken, _lobbyChatService.ReceivedNow));
+        _lobbyChatService.Received(1).OpenLobbyChat(SessionToken, _now);
     }
 
     [Fact]
@@ -166,7 +175,7 @@ public sealed class TestChatService
     [Fact]
     public void OpenLobbyChat_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _lobbyChatService.Failure = new InvalidSessionException();
+        _lobbyChatService.OpenLobbyChat(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action openLobbyChat = () => _chatService.OpenLobbyChat(SessionToken);
 
@@ -176,7 +185,7 @@ public sealed class TestChatService
     [Fact]
     public void OpenLobbyChat_GuestAccount_ThrowsChannelForbiddenFault()
     {
-        _lobbyChatService.Failure = new GuestAccountException();
+        _lobbyChatService.OpenLobbyChat(default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action openLobbyChat = () => _chatService.OpenLobbyChat(SessionToken);
 
@@ -186,7 +195,7 @@ public sealed class TestChatService
     [Fact]
     public void OpenLobbyChat_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _lobbyChatService.Failure = new FakeDbException();
+        _lobbyChatService.OpenLobbyChat(default!, default).ThrowsForAnyArgs(new FakeDbException());
 
         Action openLobbyChat = () => _chatService.OpenLobbyChat(SessionToken);
 
@@ -197,7 +206,8 @@ public sealed class TestChatService
     public void OpenLobbyChat_MutedHistory_ReturnsSamePlayerCountAndMute()
     {
         var muteStatus = new ChatMuteStatus(IsMuted: true, EndsAt: _muteEnd);
-        _lobbyChatService.HistoryAnswer = new LobbyChatHistory([], ConnectedPlayerCount, muteStatus);
+        var history = new LobbyChatHistory([], ConnectedPlayerCount, muteStatus);
+        _lobbyChatService.OpenLobbyChat(default!, default).ReturnsForAnyArgs(history);
 
         LobbyChatLog log = _chatService.OpenLobbyChat(SessionToken);
 
@@ -208,7 +218,8 @@ public sealed class TestChatService
     public void OpenLobbyChat_History_ReturnsSameMessagesInOrder()
     {
         ChatHistoryEntry[] entries = [new(_ownLine, isOwn: true), new(_rivalLine, isOwn: false)];
-        _lobbyChatService.HistoryAnswer = new LobbyChatHistory(entries, ConnectedPlayerCount, ChatMuteStatus.None);
+        var history = new LobbyChatHistory(entries, ConnectedPlayerCount, ChatMuteStatus.None);
+        _lobbyChatService.OpenLobbyChat(default!, default).ReturnsForAnyArgs(history);
         MessageSummary[] expectedMessages =
         [
             (OwnMessageId, OwnNickname, Text, _ownSentAt, true),
@@ -227,7 +238,7 @@ public sealed class TestChatService
 
         _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
-        Assert.Equal((SessionToken, expectedSubmission, _now), SummarizeMatchMessageRequest());
+        _matchChatService.Received(1).SendMessage(SessionToken, expectedSubmission, _now);
     }
 
     [Fact]
@@ -249,7 +260,7 @@ public sealed class TestChatService
     [Fact]
     public void SendMatchChatMessage_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchChatService.Failure = new InvalidSessionException();
+        _matchChatService.SendMessage(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
@@ -259,7 +270,8 @@ public sealed class TestChatService
     [Fact]
     public void SendMatchChatMessage_NotInMatch_ThrowsChannelForbiddenFault()
     {
-        _matchChatService.Failure = new ChatChannelForbiddenException();
+        _matchChatService.SendMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatChannelForbiddenException());
 
         Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
@@ -269,7 +281,8 @@ public sealed class TestChatService
     [Fact]
     public void SendMatchChatMessage_BannedTerm_ThrowsBannedTermRejection()
     {
-        _matchChatService.Failure = new ChatMessageRejectedException(ChatRejection.BannedTerm);
+        _matchChatService.SendMessage(default!, default!, default)
+            .ThrowsForAnyArgs(new ChatMessageRejectedException(ChatRejection.BannedTerm));
 
         Action sendMatchChatMessage = () => _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
@@ -279,7 +292,7 @@ public sealed class TestChatService
     [Fact]
     public void SendMatchChatMessage_PostedLine_ReturnsSameIdAndSendTime()
     {
-        _matchChatService.PostedLineAnswer = _ownLine;
+        _matchChatService.SendMessage(default!, default!, default).ReturnsForAnyArgs(_ownLine);
 
         ChatMessageReceipt receipt = _chatService.SendMatchChatMessage(SessionToken, MatchId, Text);
 
@@ -301,15 +314,5 @@ public sealed class TestChatService
             .. messages
                 .Select(message => (message.MessageId, message.SenderNickname, message.Text, message.SentAt, message.IsOwn)),
         ];
-    }
-
-    private (string, string, DateTime) SummarizeLobbyMessageRequest()
-    {
-        return (_lobbyChatService.ReceivedSessionToken, _lobbyChatService.ReceivedText, _lobbyChatService.ReceivedNow);
-    }
-
-    private (string, MatchChatSubmission, DateTime) SummarizeMatchMessageRequest()
-    {
-        return (_matchChatService.ReceivedSessionToken, _matchChatService.ReceivedSubmission, _matchChatService.ReceivedNow);
     }
 }

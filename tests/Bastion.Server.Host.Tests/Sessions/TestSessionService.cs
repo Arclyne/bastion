@@ -1,9 +1,12 @@
 using System;
 using Bastion.Contracts.Sessions;
+using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Sessions;
@@ -14,8 +17,8 @@ public sealed class TestSessionService
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeSessionVerifier _sessionVerifier = new();
-    private readonly FakeFriendPresenceService _presenceService = new();
+    private readonly ISessionVerifier _sessionVerifier = Substitute.For<ISessionVerifier>();
+    private readonly IFriendPresenceService _presenceService = Substitute.For<IFriendPresenceService>();
     private readonly FakeNotificationChannelRegistry _channelRegistry = new();
     private readonly SessionService _sessionService;
 
@@ -38,12 +41,12 @@ public sealed class TestSessionService
     [Fact]
     public void Subscribe_SessionToken_AsksVerifierWithSameTokenAndClockTime()
     {
-        _sessionVerifier.Failure = new InvalidSessionException();
+        _sessionVerifier.Verify(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
         Action subscribe = () => _sessionService.Subscribe(SessionToken);
 
         _ = Record.Exception(subscribe);
 
-        Assert.Equal((SessionToken, _now), (_sessionVerifier.ReceivedSessionToken, _sessionVerifier.ReceivedNow));
+        _sessionVerifier.Received(1).Verify(SessionToken, _now);
     }
 
     [Fact]
@@ -57,7 +60,7 @@ public sealed class TestSessionService
     [Fact]
     public void Subscribe_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _sessionVerifier.Failure = new InvalidSessionException();
+        _sessionVerifier.Verify(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action subscribe = () => _sessionService.Subscribe(SessionToken);
 
@@ -67,7 +70,7 @@ public sealed class TestSessionService
     [Fact]
     public void Subscribe_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _sessionVerifier.Failure = new FakeDbException();
+        _sessionVerifier.Verify(default!, default).ThrowsForAnyArgs(new FakeDbException());
 
         Action subscribe = () => _sessionService.Subscribe(SessionToken);
 

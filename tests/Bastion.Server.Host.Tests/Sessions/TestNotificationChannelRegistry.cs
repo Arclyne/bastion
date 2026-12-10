@@ -17,9 +17,11 @@ using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.PrivateChat;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
+using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Sessions;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
 using Xunit;
 using ChatSummary = (long MessageId, string? SenderNickname, string? Text, System.DateTime OccurredAt);
 using ClosedRoomSummary = (string? Code, Bastion.Contracts.Notifications.RoomClosedReason Reason, System.DateTime OccurredAt);
@@ -78,7 +80,6 @@ public sealed class TestNotificationChannelRegistry
     private const int TwoListeners = 2;
     private const int NoNotifications = 0;
     private const int OneNotification = 1;
-    private const int OneDisconnection = 1;
     private const string ChannelName = "notification-channel";
     private const SearchEndReason UnknownSearchEndReason = (SearchEndReason)99;
     private const FriendPresence UnknownPresence = (FriendPresence)99;
@@ -101,8 +102,8 @@ public sealed class TestNotificationChannelRegistry
         (FriendNickname, null, SecondTurnOrder),
     ];
 
-    private readonly FakeMatchmakingPool _matchmakingPool = new();
-    private readonly FakeFriendPresenceReporter _presenceReporter = new();
+    private readonly IMatchmakingPool _matchmakingPool = Substitute.For<IMatchmakingPool>();
+    private readonly IFriendPresenceReporter _presenceReporter = Substitute.For<IFriendPresenceReporter>();
     private readonly FakeNotificationCallback _playerCallback = new();
     private readonly FakeNotificationCallback _friendCallback = new();
     private readonly ConnectedPlayer _player = new(PlayerAccountId, PlayerNickname);
@@ -301,7 +302,7 @@ public sealed class TestNotificationChannelRegistry
 
         _playerCallback.RaiseClosed();
 
-        Assert.Equal(PlayerAccountId, _presenceReporter.ReceivedDisconnectedAccountId);
+        _presenceReporter.Received(1).ReportDisconnected(PlayerAccountId);
     }
 
     [Fact]
@@ -311,7 +312,7 @@ public sealed class TestNotificationChannelRegistry
 
         _playerCallback.RaiseClosed();
 
-        Assert.Equal(PlayerAccountId, _matchmakingPool.ReceivedRemovedAccountId);
+        _matchmakingPool.Received(1).TryRemove(PlayerAccountId);
     }
 
     [Fact]
@@ -333,7 +334,7 @@ public sealed class TestNotificationChannelRegistry
 
         _playerCallback.RaiseFaulted();
 
-        Assert.Equal(OneDisconnection, _presenceReporter.DisconnectCallCount);
+        _presenceReporter.ReceivedWithAnyArgs(1).ReportDisconnected(default);
     }
 
     [Fact]

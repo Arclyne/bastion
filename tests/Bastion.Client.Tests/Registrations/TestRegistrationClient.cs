@@ -5,10 +5,11 @@ using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Registrations;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using ClientCodeDelivery = Bastion.Client.Networking.Registrations.VerificationCodeDelivery;
 using ContractCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
-using DeviceSummary = (string? DeviceFingerprint, string? ClientVersion);
 
 namespace Bastion.Client.Tests.Registrations;
 
@@ -27,7 +28,7 @@ public sealed class TestRegistrationClient
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
     private static readonly TimeSpan _retryDelay = TimeSpan.FromSeconds(RetryAfterSeconds);
 
-    private readonly FakeRegistrationService _service = new();
+    private readonly IRegistrationService _service = Substitute.For<IRegistrationService>();
     private readonly RegistrationClient _registrationClient;
 
     public TestRegistrationClient()
@@ -47,7 +48,7 @@ public sealed class TestRegistrationClient
     public void Register_RejectedFault_ThrowsSameProblem(RegistrationRejectionReason reason)
     {
         var fault = new RegistrationRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<RegistrationRejectedFault>(fault);
+        _service.Register(default, default).ThrowsForAnyArgs(new FaultException<RegistrationRejectedFault>(fault));
         AccountRegistration registration = CreateRegistration();
         Action register = () => _registrationClient.Register(registration);
 
@@ -61,7 +62,7 @@ public sealed class TestRegistrationClient
     public void Register_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new RegistrationRejectedFault { Reason = UnknownRegistrationReason };
-        _service.Failure = new FaultException<RegistrationRejectedFault>(fault);
+        _service.Register(default, default).ThrowsForAnyArgs(new FaultException<RegistrationRejectedFault>(fault));
         AccountRegistration registration = CreateRegistration();
 
         Action register = () => _registrationClient.Register(registration);
@@ -74,7 +75,9 @@ public sealed class TestRegistrationClient
     public void VerifyEmail_RejectedFault_ThrowsSameRejection(EmailVerificationRejectionReason reason)
     {
         var fault = new EmailVerificationRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<EmailVerificationRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.VerifyEmail(default, default, default))
+            .Throw(new FaultException<EmailVerificationRejectedFault>(fault));
         Action verifyEmail = () => _registrationClient.VerifyEmail(Email, EnteredCode);
 
         Exception? exception = Record.Exception(verifyEmail);
@@ -87,7 +90,9 @@ public sealed class TestRegistrationClient
     public void VerifyEmail_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new EmailVerificationRejectedFault { Reason = UnknownVerificationReason };
-        _service.Failure = new FaultException<EmailVerificationRejectedFault>(fault);
+        _service
+            .WhenForAnyArgs(service => service.VerifyEmail(default, default, default))
+            .Throw(new FaultException<EmailVerificationRejectedFault>(fault));
 
         Action verifyEmail = () => _registrationClient.VerifyEmail(Email, EnteredCode);
 
@@ -97,7 +102,7 @@ public sealed class TestRegistrationClient
     [Fact]
     public void Register_ServerSentCode_ReturnsSent()
     {
-        _service.DeliveryAnswer = ContractCodeDelivery.Sent;
+        _service.Register(default, default).ReturnsForAnyArgs(ContractCodeDelivery.Sent);
         AccountRegistration registration = CreateRegistration();
 
         ClientCodeDelivery delivery = _registrationClient.Register(registration);
@@ -112,7 +117,9 @@ public sealed class TestRegistrationClient
 
         _registrationClient.Register(registration);
 
-        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+        _service.Received(1).Register(
+            Arg.Any<RegistrationForm>(),
+            Arg.Is<ClientDevice>(device => IsExpectedDevice(device)));
     }
 
     [Fact]
@@ -130,13 +137,15 @@ public sealed class TestRegistrationClient
 
         _registrationClient.Register(registration);
 
-        Assert.Equal(Nickname, _service.ReceivedForm?.Nickname);
+        _service.Received(1).Register(
+            Arg.Is<RegistrationForm>(form => form.Nickname == Nickname),
+            Arg.Any<ClientDevice>());
     }
 
     [Fact]
     public void Register_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.Register(default, default).ThrowsForAnyArgs(new CommunicationException());
         AccountRegistration registration = CreateRegistration();
 
         Action register = () => _registrationClient.Register(registration);
@@ -147,7 +156,7 @@ public sealed class TestRegistrationClient
     [Fact]
     public void Register_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.Register(default, default).ThrowsForAnyArgs(new TimeoutException());
         AccountRegistration registration = CreateRegistration();
 
         Action register = () => _registrationClient.Register(registration);
@@ -158,7 +167,7 @@ public sealed class TestRegistrationClient
     [Fact]
     public void Register_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.Register(default, default).ThrowsForAnyArgs(new FaultException());
         AccountRegistration registration = CreateRegistration();
 
         Action register = () => _registrationClient.Register(registration);
@@ -171,7 +180,7 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.VerifyEmail(Email, EnteredCode);
 
-        Assert.Equal(EnteredCode, _service.ReceivedCode);
+        _service.Received(1).VerifyEmail(Arg.Any<string>(), EnteredCode, Arg.Any<ClientDevice>());
     }
 
     [Fact]
@@ -195,7 +204,7 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.VerifyEmail(Email, EnteredCode);
 
-        Assert.Equal(Email, _service.ReceivedIdentifier);
+        _service.Received(1).VerifyEmail(Email, Arg.Any<string>(), Arg.Any<ClientDevice>());
     }
 
     [Fact]
@@ -203,7 +212,10 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.VerifyEmail(Email, EnteredCode);
 
-        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+        _service.Received(1).VerifyEmail(
+            Arg.Any<string>(),
+            Arg.Any<string>(),
+            Arg.Is<ClientDevice>(device => IsExpectedDevice(device)));
     }
 
     [Fact]
@@ -219,7 +231,7 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.ResendVerificationCode(Email);
 
-        Assert.Equal(Email, _service.ReceivedIdentifier);
+        _service.Received(1).ResendVerificationCode(Email, Arg.Any<ClientDevice>());
     }
 
     [Fact]
@@ -227,13 +239,15 @@ public sealed class TestRegistrationClient
     {
         _registrationClient.ResendVerificationCode(Email);
 
-        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+        _service.Received(1).ResendVerificationCode(
+            Arg.Any<string>(),
+            Arg.Is<ClientDevice>(device => IsExpectedDevice(device)));
     }
 
     [Fact]
     public void ResendVerificationCode_ServerSentCode_ReturnsSent()
     {
-        _service.DeliveryAnswer = ContractCodeDelivery.Sent;
+        _service.ResendVerificationCode(default, default).ReturnsForAnyArgs(ContractCodeDelivery.Sent);
 
         ClientCodeDelivery delivery = _registrationClient.ResendVerificationCode(Email);
 
@@ -243,7 +257,7 @@ public sealed class TestRegistrationClient
     [Fact]
     public void ResendVerificationCode_ServerCouldNotSend_ReturnsNotSent()
     {
-        _service.DeliveryAnswer = ContractCodeDelivery.NotSent;
+        _service.ResendVerificationCode(default, default).ReturnsForAnyArgs(ContractCodeDelivery.NotSent);
 
         ClientCodeDelivery delivery = _registrationClient.ResendVerificationCode(Email);
 
@@ -254,7 +268,8 @@ public sealed class TestRegistrationClient
     public void ResendVerificationCode_ThrottledFault_ThrowsThreeMinuteRetryDelay()
     {
         var fault = new EmailVerificationResendThrottledFault { RetryAfterSeconds = RetryAfterSeconds };
-        _service.Failure = new FaultException<EmailVerificationResendThrottledFault>(fault);
+        _service.ResendVerificationCode(default, default)
+            .ThrowsForAnyArgs(new FaultException<EmailVerificationResendThrottledFault>(fault));
         Action resendVerificationCode = () => _registrationClient.ResendVerificationCode(Email);
 
         Exception? exception = Record.Exception(resendVerificationCode);
@@ -277,16 +292,10 @@ public sealed class TestRegistrationClient
         };
     }
 
-    private static DeviceSummary CreateExpectedDevice()
+    private static bool IsExpectedDevice(ClientDevice device)
     {
         string fingerprint = DeviceIdentity.GetFingerprint();
         string clientVersion = DeviceIdentity.GetClientVersion();
-        return (fingerprint, clientVersion);
-    }
-
-    private DeviceSummary SummarizeReceivedDevice()
-    {
-        ClientDevice? device = _service.ReceivedDevice;
-        return (device?.DeviceFingerprint, device?.ClientVersion);
+        return device.DeviceFingerprint == fingerprint && device.ClientVersion == clientVersion;
     }
 }

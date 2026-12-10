@@ -11,6 +11,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Rooms;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using InviteeSummary = (string? Nickname, int RemainingSeconds);
 using MemberSummary = (string? Nickname, int SeatIndex, bool IsReady, bool IsHost);
@@ -48,8 +50,6 @@ public sealed class TestRoomService
     private const int NoRemainingSeconds = 0;
     private const double RetryDelaySeconds = 29.3;
     private const int RoundedRetrySeconds = 30;
-    private const int NoCalls = 0;
-    private const int OneCall = 1;
     private const RoomGameMode UnknownGameMode = (RoomGameMode)99;
     private const GameModeCode UnknownGameModeCode = (GameModeCode)99;
     private const RoomRejection UnknownRejection = (RoomRejection)99;
@@ -67,11 +67,19 @@ public sealed class TestRoomService
         RequestedWalls,
         RequestedClockMinutes);
 
-    private readonly FakePrivateRoomService _privateRoomService = new();
+    private readonly IPrivateRoomService _privateRoomService = Substitute.For<IPrivateRoomService>();
     private readonly RoomService _roomService;
 
     public TestRoomService()
     {
+        RoomSnapshot emptyRoom = CreateHostOnlyRoom(GameModeCode.Classic);
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(emptyRoom);
+        _privateRoomService.JoinRoom(default!, default!, default).ReturnsForAnyArgs(emptyRoom);
+        _privateRoomService.SetReady(default!, default, default).ReturnsForAnyArgs(emptyRoom);
+        _privateRoomService.ChangeSettings(default!, default!, default).ReturnsForAnyArgs(emptyRoom);
+        _privateRoomService.KickPlayer(default!, default!, default).ReturnsForAnyArgs(emptyRoom);
+        _privateRoomService.FindOwnRoom(default!, default)
+            .ReturnsForAnyArgs(Lookup.Missing<RoomSnapshot>(nameof(RoomSnapshot)));
         var clock = new FixedTimeProvider(_now);
         _roomService = new RoomService(_privateRoomService, clock);
     }
@@ -117,7 +125,10 @@ public sealed class TestRoomService
 
         _roomService.CreateRoom(SessionToken, options);
 
-        Assert.Equal(expectedCode, _privateRoomService.ReceivedSettings.GameMode);
+        _privateRoomService.Received(1).CreateRoom(
+            Arg.Any<string>(),
+            Arg.Is<RequestedRoomSettings>(settings => settings.GameMode == expectedCode),
+            Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -125,7 +136,7 @@ public sealed class TestRoomService
     {
         _roomService.CreateRoom(SessionToken, _options);
 
-        Assert.Equal((SessionToken, _requestedSettings, _now, OneCall), SummarizeSettingsRequest(_privateRoomService.CreateCallCount));
+        _privateRoomService.Received(1).CreateRoom(SessionToken, _requestedSettings, _now);
     }
 
     [Fact]
@@ -157,7 +168,7 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.CreateRoom(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -167,7 +178,7 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _privateRoomService.Failure = new GuestAccountException();
+        _privateRoomService.CreateRoom(default!, default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -178,7 +189,8 @@ public sealed class TestRoomService
     [MemberData(nameof(Rejections))]
     public void CreateRoom_Rejected_ThrowsSameReason(RoomRejection rejection, RoomRejectionReason expectedReason)
     {
-        _privateRoomService.Failure = new RoomRejectedException(rejection);
+        _privateRoomService.CreateRoom(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(rejection));
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -189,7 +201,8 @@ public sealed class TestRoomService
     public void CreateRoom_RejectedWithRetryDelay_ThrowsRetrySecondsRoundedUp()
     {
         var retryDelay = TimeSpan.FromSeconds(RetryDelaySeconds);
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.TooManyAttempts, retryDelay);
+        _privateRoomService.CreateRoom(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.TooManyAttempts, retryDelay));
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
         Exception? exception = Record.Exception(createRoom);
@@ -201,7 +214,8 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _privateRoomService.Failure = new RoomRejectedException(UnknownRejection);
+        _privateRoomService.CreateRoom(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(UnknownRejection));
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -211,7 +225,8 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_RoomCodeUnavailable_ThrowsUntypedFault()
     {
-        _privateRoomService.Failure = new RoomCodeUnavailableException();
+        _privateRoomService.CreateRoom(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomCodeUnavailableException());
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -221,7 +236,7 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_OpenedRoom_ReturnsSameCodeOptionsAndSeatCount()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithMembers();
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithMembers());
         var expectedRoom = new RoomSummary(RoomCode, RoomGameMode.FourPlayers, RoomWalls, RoomClockMinutes, FourSeats);
 
         RoomState room = _roomService.CreateRoom(SessionToken, _options);
@@ -232,7 +247,7 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_OpenedRoom_ReturnsSameMembersInSeatOrder()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithMembers();
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithMembers());
         MemberSummary[] expectedMembers =
         [
             (HostNickname, FirstSeat, true, true),
@@ -248,7 +263,7 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_RoomWithInvitees_ReturnsRemainingSecondsRoundedUpAndNeverNegative()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithInvitees();
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
         InviteeSummary[] expectedInvitees =
         [
             (FirstInviteeNickname, FirstInviteeRemainingSeconds),
@@ -264,7 +279,7 @@ public sealed class TestRoomService
     [MemberData(nameof(StoredGameModes))]
     public void CreateRoom_StoredGameMode_ReturnsSameRoomGameMode(GameModeCode code, RoomGameMode expectedGameMode)
     {
-        _privateRoomService.RoomAnswer = CreateHostOnlyRoom(code);
+        _privateRoomService.CreateRoom(default!, default!, default).ReturnsForAnyArgs(CreateHostOnlyRoom(code));
 
         RoomState room = _roomService.CreateRoom(SessionToken, _options);
 
@@ -274,7 +289,8 @@ public sealed class TestRoomService
     [Fact]
     public void CreateRoom_UnknownStoredGameMode_ThrowsArgumentOutOfRangeException()
     {
-        _privateRoomService.RoomAnswer = CreateHostOnlyRoom(UnknownGameModeCode);
+        _privateRoomService.CreateRoom(default!, default!, default)
+            .ReturnsForAnyArgs(CreateHostOnlyRoom(UnknownGameModeCode));
 
         Action createRoom = () => _roomService.CreateRoom(SessionToken, _options);
 
@@ -286,7 +302,7 @@ public sealed class TestRoomService
     {
         _roomService.JoinRoom(SessionToken, RoomCode);
 
-        Assert.Equal((SessionToken, RoomCode, _now, OneCall), SummarizeJoinRequest());
+        _privateRoomService.Received(1).JoinRoom(SessionToken, RoomCode, _now);
     }
 
     [Fact]
@@ -294,7 +310,7 @@ public sealed class TestRoomService
     {
         _roomService.JoinRoom(SessionToken, null);
 
-        Assert.Equal(string.Empty, _privateRoomService.ReceivedCode);
+        _privateRoomService.Received(1).JoinRoom(Arg.Any<string>(), string.Empty, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -308,7 +324,7 @@ public sealed class TestRoomService
     [Fact]
     public void JoinRoom_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.JoinRoom(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action joinRoom = () => _roomService.JoinRoom(SessionToken, RoomCode);
 
@@ -318,7 +334,8 @@ public sealed class TestRoomService
     [Fact]
     public void JoinRoom_RoomNotFound_ThrowsRoomNotFoundRejection()
     {
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.RoomNotFound);
+        _privateRoomService.JoinRoom(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.RoomNotFound));
 
         Action joinRoom = () => _roomService.JoinRoom(SessionToken, RoomCode);
 
@@ -328,7 +345,7 @@ public sealed class TestRoomService
     [Fact]
     public void JoinRoom_JoinedRoom_ReturnsSameCodeAndInviteeTimeAtClockTime()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithInvitees();
+        _privateRoomService.JoinRoom(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
 
         RoomState room = _roomService.JoinRoom(SessionToken, RoomCode);
 
@@ -342,7 +359,7 @@ public sealed class TestRoomService
     {
         _roomService.SetReady(SessionToken, isReady);
 
-        Assert.Equal((SessionToken, isReady, _now, OneCall), SummarizeReadyRequest());
+        _privateRoomService.Received(1).SetReady(SessionToken, isReady, _now);
     }
 
     [Fact]
@@ -356,7 +373,7 @@ public sealed class TestRoomService
     [Fact]
     public void SetReady_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.SetReady(default!, default, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action setReady = () => _roomService.SetReady(SessionToken, isReady: true);
 
@@ -366,7 +383,8 @@ public sealed class TestRoomService
     [Fact]
     public void SetReady_NotInRoom_ThrowsNotInRoomRejection()
     {
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.NotInRoom);
+        _privateRoomService.SetReady(default!, default, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.NotInRoom));
 
         Action setReady = () => _roomService.SetReady(SessionToken, isReady: true);
 
@@ -376,7 +394,7 @@ public sealed class TestRoomService
     [Fact]
     public void SetReady_UpdatedRoom_ReturnsSameCodeAndInviteeTimeAtClockTime()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithInvitees();
+        _privateRoomService.SetReady(default!, default, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
 
         RoomState room = _roomService.SetReady(SessionToken, isReady: true);
 
@@ -388,7 +406,7 @@ public sealed class TestRoomService
     {
         _roomService.ChangeOptions(SessionToken, _options);
 
-        Assert.Equal((SessionToken, _requestedSettings, _now, OneCall), SummarizeSettingsRequest(_privateRoomService.ChangeSettingsCallCount));
+        _privateRoomService.Received(1).ChangeSettings(SessionToken, _requestedSettings, _now);
     }
 
     [Fact]
@@ -420,7 +438,7 @@ public sealed class TestRoomService
     [Fact]
     public void ChangeOptions_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.ChangeSettings(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action changeOptions = () => _roomService.ChangeOptions(SessionToken, _options);
 
@@ -430,7 +448,8 @@ public sealed class TestRoomService
     [Fact]
     public void ChangeOptions_NotHost_ThrowsNotHostRejection()
     {
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.NotHost);
+        _privateRoomService.ChangeSettings(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.NotHost));
 
         Action changeOptions = () => _roomService.ChangeOptions(SessionToken, _options);
 
@@ -440,7 +459,8 @@ public sealed class TestRoomService
     [Fact]
     public void ChangeOptions_MatchRepositoryFailure_LeavesFailureToFaultHandler()
     {
-        _privateRoomService.Failure = new MatchRepositoryException();
+        _privateRoomService.ChangeSettings(default!, default!, default)
+            .ThrowsForAnyArgs(new MatchRepositoryException());
 
         Action changeOptions = () => _roomService.ChangeOptions(SessionToken, _options);
 
@@ -450,7 +470,7 @@ public sealed class TestRoomService
     [Fact]
     public void ChangeOptions_UpdatedRoom_ReturnsSameCodeAndInviteeTimeAtClockTime()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithInvitees();
+        _privateRoomService.ChangeSettings(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
 
         RoomState room = _roomService.ChangeOptions(SessionToken, _options);
 
@@ -462,7 +482,7 @@ public sealed class TestRoomService
     {
         _roomService.StartMatch(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeTokenRequest(_privateRoomService.StartCallCount));
+        _privateRoomService.Received(1).StartMatch(SessionToken, _now);
     }
 
     [Fact]
@@ -476,7 +496,7 @@ public sealed class TestRoomService
     [Fact]
     public void StartMatch_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.StartMatch(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action startMatch = () => _roomService.StartMatch(SessionToken);
 
@@ -486,7 +506,8 @@ public sealed class TestRoomService
     [Fact]
     public void StartMatch_NotReadyToStart_ThrowsNotReadyToStartRejection()
     {
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.NotReadyToStart);
+        _privateRoomService.StartMatch(default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.NotReadyToStart));
 
         Action startMatch = () => _roomService.StartMatch(SessionToken);
 
@@ -498,7 +519,7 @@ public sealed class TestRoomService
     {
         _roomService.KickPlayer(SessionToken, WaitingNickname);
 
-        Assert.Equal((SessionToken, WaitingNickname, _now, OneCall), SummarizeKickRequest());
+        _privateRoomService.Received(1).KickPlayer(SessionToken, WaitingNickname, _now);
     }
 
     [Fact]
@@ -506,7 +527,7 @@ public sealed class TestRoomService
     {
         _roomService.KickPlayer(SessionToken, null);
 
-        Assert.Equal(string.Empty, _privateRoomService.ReceivedNickname);
+        _privateRoomService.Received(1).KickPlayer(Arg.Any<string>(), string.Empty, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -520,7 +541,7 @@ public sealed class TestRoomService
     [Fact]
     public void KickPlayer_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.KickPlayer(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action kickPlayer = () => _roomService.KickPlayer(SessionToken, WaitingNickname);
 
@@ -530,7 +551,8 @@ public sealed class TestRoomService
     [Fact]
     public void KickPlayer_HostNotKickable_ThrowsHostNotKickableRejection()
     {
-        _privateRoomService.Failure = new RoomRejectedException(RoomRejection.HostNotKickable);
+        _privateRoomService.KickPlayer(default!, default!, default)
+            .ThrowsForAnyArgs(new RoomRejectedException(RoomRejection.HostNotKickable));
 
         Action kickPlayer = () => _roomService.KickPlayer(SessionToken, HostNickname);
 
@@ -540,7 +562,7 @@ public sealed class TestRoomService
     [Fact]
     public void KickPlayer_UpdatedRoom_ReturnsSameCodeAndInviteeTimeAtClockTime()
     {
-        _privateRoomService.RoomAnswer = CreateRoomWithInvitees();
+        _privateRoomService.KickPlayer(default!, default!, default).ReturnsForAnyArgs(CreateRoomWithInvitees());
 
         RoomState room = _roomService.KickPlayer(SessionToken, WaitingNickname);
 
@@ -552,7 +574,7 @@ public sealed class TestRoomService
     {
         _roomService.LeaveRoom(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeTokenRequest(_privateRoomService.LeaveCallCount));
+        _privateRoomService.Received(1).LeaveRoom(SessionToken, _now);
     }
 
     [Fact]
@@ -560,13 +582,15 @@ public sealed class TestRoomService
     {
         _roomService.LeaveRoom(null);
 
-        Assert.Equal(NoCalls, _privateRoomService.LeaveCallCount);
+        _privateRoomService.DidNotReceiveWithAnyArgs().LeaveRoom(default!, default);
     }
 
     [Fact]
     public void LeaveRoom_InvalidSession_ThrowsNothing()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService
+            .WhenForAnyArgs(service => service.LeaveRoom(default!, default))
+            .Throw(new InvalidSessionException());
         Action leaveRoom = () => _roomService.LeaveRoom(SessionToken);
 
         Exception? exception = Record.Exception(leaveRoom);
@@ -579,7 +603,7 @@ public sealed class TestRoomService
     {
         _roomService.FindOwnRoom(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeTokenRequest(_privateRoomService.FindCallCount));
+        _privateRoomService.Received(1).FindOwnRoom(SessionToken, _now);
     }
 
     [Fact]
@@ -593,7 +617,7 @@ public sealed class TestRoomService
     [Fact]
     public void FindOwnRoom_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _privateRoomService.Failure = new InvalidSessionException();
+        _privateRoomService.FindOwnRoom(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action findOwnRoom = () => _roomService.FindOwnRoom(SessionToken);
 
@@ -611,7 +635,7 @@ public sealed class TestRoomService
     [Fact]
     public void FindOwnRoom_OwnRoom_ReturnsInRoomWithSameCodeAndInviteeTime()
     {
-        _privateRoomService.OwnRoomAnswer = Lookup.Found(CreateRoomWithInvitees());
+        _privateRoomService.FindOwnRoom(default!, default).ReturnsForAnyArgs(Lookup.Found(CreateRoomWithInvitees()));
 
         OwnRoomResult result = _roomService.FindOwnRoom(SessionToken);
 
@@ -698,30 +722,5 @@ public sealed class TestRoomService
     {
         RoomInviteeState firstInvitee = room.Invitees?.First() ?? new RoomInviteeState();
         return (room.Code, firstInvitee.RemainingSeconds);
-    }
-
-    private (string, RequestedRoomSettings, DateTime, int) SummarizeSettingsRequest(int callCount)
-    {
-        return (_privateRoomService.ReceivedSessionToken, _privateRoomService.ReceivedSettings, _privateRoomService.ReceivedNow, callCount);
-    }
-
-    private (string, string, DateTime, int) SummarizeJoinRequest()
-    {
-        return (_privateRoomService.ReceivedSessionToken, _privateRoomService.ReceivedCode, _privateRoomService.ReceivedNow, _privateRoomService.JoinCallCount);
-    }
-
-    private (string, bool, DateTime, int) SummarizeReadyRequest()
-    {
-        return (_privateRoomService.ReceivedSessionToken, _privateRoomService.ReceivedIsReady, _privateRoomService.ReceivedNow, _privateRoomService.SetReadyCallCount);
-    }
-
-    private (string, string, DateTime, int) SummarizeKickRequest()
-    {
-        return (_privateRoomService.ReceivedSessionToken, _privateRoomService.ReceivedNickname, _privateRoomService.ReceivedNow, _privateRoomService.KickCallCount);
-    }
-
-    private (string, DateTime, int) SummarizeTokenRequest(int callCount)
-    {
-        return (_privateRoomService.ReceivedSessionToken, _privateRoomService.ReceivedNow, callCount);
     }
 }

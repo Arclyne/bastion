@@ -12,6 +12,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.MatchHistory;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using ContractEndReason = Bastion.Contracts.Matches.MatchEndReason;
 using ContractResult = Bastion.Contracts.Matches.ParticipationResult;
@@ -65,11 +67,14 @@ public sealed class TestMatchHistoryService
         IsActive = true,
     };
 
-    private readonly FakePlayedMatchService _playedMatchService = new();
+    private static readonly PlayedMatchPage _emptyPage = new([], FirstPageIndex, OnePage);
+
+    private readonly IPlayedMatchService _playedMatchService = Substitute.For<IPlayedMatchService>();
     private readonly MatchHistoryService _matchHistoryService;
 
     public TestMatchHistoryService()
     {
+        _playedMatchService.ListPlayedMatches(default!, default!, default).ReturnsForAnyArgs(_emptyPage);
         var clock = new FixedTimeProvider(_now);
         _matchHistoryService = new MatchHistoryService(_playedMatchService, clock);
     }
@@ -101,7 +106,10 @@ public sealed class TestMatchHistoryService
 
         _matchHistoryService.ListMatchHistory(SessionToken, selection);
 
-        Assert.Equal(expectedGameModes, _playedMatchService.ReceivedSelection.GameModes);
+        _playedMatchService.Received(1).ListPlayedMatches(
+            Arg.Any<string>(),
+            Arg.Is<PlayedMatchSelection>(received => received.GameModes.SequenceEqual(expectedGameModes)),
+            Arg.Any<DateTime>());
     }
 
     [Theory]
@@ -114,7 +122,10 @@ public sealed class TestMatchHistoryService
 
         _matchHistoryService.ListMatchHistory(SessionToken, selection);
 
-        Assert.Equal(expectedEndReasons, _playedMatchService.ReceivedSelection.EndReasons);
+        _playedMatchService.Received(1).ListPlayedMatches(
+            Arg.Any<string>(),
+            Arg.Is<PlayedMatchSelection>(received => received.EndReasons.SequenceEqual(expectedEndReasons)),
+            Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -124,7 +135,10 @@ public sealed class TestMatchHistoryService
 
         _matchHistoryService.ListMatchHistory(SessionToken, selection);
 
-        Assert.Equal((SessionToken, SecondPageIndex, _now), SummarizeReceivedRequest());
+        _playedMatchService.Received(1).ListPlayedMatches(
+            SessionToken,
+            Arg.Is<PlayedMatchSelection>(received => received.PageIndex == SecondPageIndex),
+            _now);
     }
 
     [Fact]
@@ -178,7 +192,7 @@ public sealed class TestMatchHistoryService
     [Fact]
     public void ListMatchHistory_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _playedMatchService.Failure = new InvalidSessionException();
+        AnswerWithFailure(new InvalidSessionException());
         var selection = new MatchHistorySelection();
 
         Action listMatchHistory = () => _matchHistoryService.ListMatchHistory(SessionToken, selection);
@@ -189,7 +203,7 @@ public sealed class TestMatchHistoryService
     [Fact]
     public void ListMatchHistory_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _playedMatchService.Failure = new GuestAccountException();
+        AnswerWithFailure(new GuestAccountException());
         var selection = new MatchHistorySelection();
 
         Action listMatchHistory = () => _matchHistoryService.ListMatchHistory(SessionToken, selection);
@@ -200,7 +214,7 @@ public sealed class TestMatchHistoryService
     [Fact]
     public void ListMatchHistory_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _playedMatchService.Failure = new FakeDbException();
+        AnswerWithFailure(new FakeDbException());
         var selection = new MatchHistorySelection();
 
         Action listMatchHistory = () => _matchHistoryService.ListMatchHistory(SessionToken, selection);
@@ -211,7 +225,7 @@ public sealed class TestMatchHistoryService
     [Fact]
     public void ListMatchHistory_ApplicationPage_ReturnsSamePageNumbers()
     {
-        _playedMatchService.PageAnswer = new PlayedMatchPage([], SecondPageIndex, ThreePages);
+        AnswerWithPage(new PlayedMatchPage([], SecondPageIndex, ThreePages));
         var selection = new MatchHistorySelection();
 
         MatchHistoryPage page = _matchHistoryService.ListMatchHistory(SessionToken, selection);
@@ -308,20 +322,22 @@ public sealed class TestMatchHistoryService
             rivalSummary);
     }
 
-    private (string, int, DateTime) SummarizeReceivedRequest()
-    {
-        return (
-            _playedMatchService.ReceivedSessionToken,
-            _playedMatchService.ReceivedSelection.PageIndex,
-            _playedMatchService.ReceivedNow);
-    }
-
     private void AnswerWithMatch(Match match)
     {
         Participation ownParticipation = match.GetParticipation(OwnAccountId);
         var rival = new PlayerIdentity(RivalAccountId, RivalNickname, RivalFriendCode);
         var playedMatch = new PlayedMatch(match, ownParticipation, [rival]);
         var entry = new PlayedMatchEntry(playedMatch, GameModeCode.Classic);
-        _playedMatchService.PageAnswer = new PlayedMatchPage([entry], FirstPageIndex, OnePage);
+        AnswerWithPage(new PlayedMatchPage([entry], FirstPageIndex, OnePage));
+    }
+
+    private void AnswerWithPage(PlayedMatchPage page)
+    {
+        _playedMatchService.ListPlayedMatches(default!, default!, default).ReturnsForAnyArgs(page);
+    }
+
+    private void AnswerWithFailure(Exception failure)
+    {
+        _playedMatchService.ListPlayedMatches(default!, default!, default).ThrowsForAnyArgs(failure);
     }
 }

@@ -10,6 +10,8 @@ using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Leaderboards;
 using Bastion.Contracts.MatchHistory;
 using Bastion.Contracts.Matches;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using SelectionSummary = (string GameMode, string EndReason, int PageIndex);
 
@@ -37,11 +39,12 @@ public sealed class TestMatchHistoryClient
     private static readonly DateTime _startedAt = new(2026, 12, 9, 17, 30, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new(2026, 12, 9, 17, 52, 0, DateTimeKind.Utc);
 
-    private readonly FakeMatchHistoryService _service = new();
+    private readonly IMatchHistoryService _service = Substitute.For<IMatchHistoryService>();
     private readonly MatchHistoryClient _matchHistoryClient;
 
     public TestMatchHistoryClient()
     {
+        AnswerWithPage(new MatchHistoryPage { Entries = [] });
         var channel = new FakeServiceChannel<IMatchHistoryService>(_service);
         _matchHistoryClient = new MatchHistoryClient(channel);
     }
@@ -60,7 +63,8 @@ public sealed class TestMatchHistoryClient
     public void ListMatchHistory_RejectedFault_ThrowsSameRejection(MatchHistoryRejectionReason reason)
     {
         var fault = new MatchHistoryRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<MatchHistoryRejectedFault>(fault);
+        _service.ListMatchHistory(default, default)
+            .ThrowsForAnyArgs(new FaultException<MatchHistoryRejectedFault>(fault));
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
         Exception? exception = Record.Exception(listMatchHistory);
@@ -73,7 +77,8 @@ public sealed class TestMatchHistoryClient
     public void ListMatchHistory_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new MatchHistoryRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<MatchHistoryRejectedFault>(fault);
+        _service.ListMatchHistory(default, default)
+            .ThrowsForAnyArgs(new FaultException<MatchHistoryRejectedFault>(fault));
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -83,7 +88,7 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_UntypedFault_ThrowsServerErrorException()
     {
-        _service.Failure = new FaultException();
+        _service.ListMatchHistory(default, default).ThrowsForAnyArgs(new FaultException());
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -111,7 +116,7 @@ public sealed class TestMatchHistoryClient
     {
         _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).ListMatchHistory(SessionToken, Arg.Any<MatchHistorySelection>());
     }
 
     [Theory]
@@ -122,7 +127,9 @@ public sealed class TestMatchHistoryClient
 
         _matchHistoryClient.ListMatchHistory(SessionToken, query);
 
-        Assert.Equal(modeFilter.ToString(), _service.ReceivedSelection?.GameMode.ToString());
+        _service.Received(1).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistorySelection>(selection => selection.GameMode.ToString() == modeFilter.ToString()));
     }
 
     [Theory]
@@ -133,7 +140,9 @@ public sealed class TestMatchHistoryClient
 
         _matchHistoryClient.ListMatchHistory(SessionToken, query);
 
-        Assert.Equal(endFilter.ToString(), _service.ReceivedSelection?.EndReason.ToString());
+        _service.Received(1).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistorySelection>(selection => selection.EndReason.ToString() == endFilter.ToString()));
     }
 
     [Fact]
@@ -147,7 +156,9 @@ public sealed class TestMatchHistoryClient
 
         _matchHistoryClient.ListMatchHistory(SessionToken, query);
 
-        Assert.Equal(expectedSelection, SummarizeReceivedSelection());
+        _service.Received(1).ListMatchHistory(
+            Arg.Any<string>(),
+            Arg.Is<MatchHistorySelection>(selection => Summarize(selection).Equals(expectedSelection)));
     }
 
     [Fact]
@@ -173,12 +184,12 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_AnyPage_KeepsThePaging()
     {
-        _service.PageAnswer = new MatchHistoryPage
+        AnswerWithPage(new MatchHistoryPage
         {
             Entries = [],
             PageIndex = ThirdPageIndex,
             PageCount = PageCount,
-        };
+        });
 
         HistoryPage page = _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -188,7 +199,7 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_PageWithoutEntries_ThrowsServerErrorException()
     {
-        _service.PageAnswer = new MatchHistoryPage();
+        AnswerWithPage(new MatchHistoryPage());
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -198,7 +209,7 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_PageWithNullEntry_ThrowsServerErrorException()
     {
-        _service.PageAnswer = new MatchHistoryPage { Entries = [null!] };
+        AnswerWithPage(new MatchHistoryPage { Entries = [null!] });
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -307,7 +318,7 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.ListMatchHistory(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -317,7 +328,7 @@ public sealed class TestMatchHistoryClient
     [Fact]
     public void ListMatchHistory_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.ListMatchHistory(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action listMatchHistory = () => _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
 
@@ -346,22 +357,26 @@ public sealed class TestMatchHistoryClient
         return entry;
     }
 
+    private static SelectionSummary Summarize(MatchHistorySelection selection)
+    {
+        string gameMode = selection.GameMode.ToString();
+        string endReason = selection.EndReason.ToString();
+        return (gameMode, endReason, selection.PageIndex);
+    }
+
     private void AnswerWithEntry(MatchHistoryEntry entry)
     {
-        _service.PageAnswer = new MatchHistoryPage { Entries = [entry] };
+        AnswerWithPage(new MatchHistoryPage { Entries = [entry] });
+    }
+
+    private void AnswerWithPage(MatchHistoryPage page)
+    {
+        _service.ListMatchHistory(default, default).ReturnsForAnyArgs(page);
     }
 
     private HistoryMatch ListSingleMatch()
     {
         HistoryPage page = _matchHistoryClient.ListMatchHistory(SessionToken, _firstPageQuery);
         return page.Matches[0];
-    }
-
-    private SelectionSummary SummarizeReceivedSelection()
-    {
-        MatchHistorySelection selection = _service.ReceivedSelection ?? new MatchHistorySelection();
-        string gameMode = selection.GameMode.ToString();
-        string endReason = selection.EndReason.ToString();
-        return (gameMode, endReason, selection.PageIndex);
     }
 }

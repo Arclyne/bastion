@@ -9,6 +9,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Leaderboards;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 using EntrySummary = (string? Nickname, string? FriendCode, byte IconId, string? PhotoId, int Position, short EloRating, int MatchesPlayed);
 
@@ -85,11 +87,13 @@ public sealed class TestLeaderboardService
         (SecondNickname, SecondFriendCode, SecondIconId, string.Empty, SecondPosition, SecondElo, SecondMatchesPlayed),
     ];
 
-    private readonly FakeRankingService _rankingService = new();
+    private readonly IRankingService _rankingService = Substitute.For<IRankingService>();
     private readonly LeaderboardService _leaderboardService;
 
     public TestLeaderboardService()
     {
+        _rankingService.ListRankingPage(default!, default!, default).ReturnsForAnyArgs(CreatePage());
+        _rankingService.SearchRanking(default!, default!, default).ReturnsForAnyArgs([]);
         var clock = new FixedTimeProvider(_now);
         _leaderboardService = new LeaderboardService(_rankingService, clock);
     }
@@ -121,7 +125,10 @@ public sealed class TestLeaderboardService
 
         _leaderboardService.ListLeaderboardPage(SessionToken, selection);
 
-        Assert.Equal(expectedCode, _rankingService.ReceivedSelection.GameModeCode);
+        _rankingService.Received(1).ListRankingPage(
+            Arg.Any<string>(),
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.GameModeCode == expectedCode),
+            Arg.Any<DateTime>());
     }
 
     [Theory]
@@ -132,7 +139,10 @@ public sealed class TestLeaderboardService
 
         _leaderboardService.ListLeaderboardPage(SessionToken, selection);
 
-        Assert.Equal(expectedScope, _rankingService.ReceivedSelection.Scope);
+        _rankingService.Received(1).ListRankingPage(
+            Arg.Any<string>(),
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.Scope == expectedScope),
+            Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -140,7 +150,10 @@ public sealed class TestLeaderboardService
     {
         _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
-        Assert.Equal((SessionToken, SecondPageIndex, _now), SummarizePageRequest());
+        _rankingService.Received(1).ListRankingPage(
+            SessionToken,
+            Arg.Is<RankingSelection>(rankingSelection => rankingSelection.PageIndex == SecondPageIndex),
+            _now);
     }
 
     [Fact]
@@ -162,7 +175,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _rankingService.Failure = new InvalidSessionException();
+        _rankingService.ListRankingPage(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -172,7 +185,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _rankingService.Failure = new GuestAccountException();
+        _rankingService.ListRankingPage(default!, default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -185,7 +198,8 @@ public sealed class TestLeaderboardService
         RankingRejection rejection,
         LeaderboardRejectionReason expectedReason)
     {
-        _rankingService.Failure = new RankingRejectedException(rejection);
+        _rankingService.ListRankingPage(default!, default!, default)
+            .ThrowsForAnyArgs(new RankingRejectedException(rejection));
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -195,7 +209,8 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _rankingService.Failure = new RankingRejectedException(UnknownRejection);
+        _rankingService.ListRankingPage(default!, default!, default)
+            .ThrowsForAnyArgs(new RankingRejectedException(UnknownRejection));
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -205,7 +220,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _rankingService.Failure = new FakeDbException();
+        _rankingService.ListRankingPage(default!, default!, default).ThrowsForAnyArgs(new FakeDbException());
 
         Action listPage = () => _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -215,7 +230,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_RankingPage_ReturnsSamePaging()
     {
-        _rankingService.PageAnswer = CreatePage();
+        _rankingService.ListRankingPage(default!, default!, default).ReturnsForAnyArgs(CreatePage());
 
         LeaderboardPage page = _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -225,7 +240,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_RankingPage_ReturnsSameEntriesInOrder()
     {
-        _rankingService.PageAnswer = CreatePage();
+        _rankingService.ListRankingPage(default!, default!, default).ReturnsForAnyArgs(CreatePage());
 
         LeaderboardPage page = _leaderboardService.ListLeaderboardPage(SessionToken, _selection);
 
@@ -235,7 +250,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void ListLeaderboardPage_UnrankedOwnEntry_ReturnsOwnEntryWithoutPosition()
     {
-        _rankingService.PageAnswer = CreatePage();
+        _rankingService.ListRankingPage(default!, default!, default).ReturnsForAnyArgs(CreatePage());
         var expectedEntry = new EntrySummary(
             OwnNickname,
             OwnFriendCode,
@@ -258,7 +273,7 @@ public sealed class TestLeaderboardService
 
         _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
-        Assert.Equal((SessionToken, expectedSearchTerm, _now), SummarizeSearchRequest());
+        _rankingService.Received(1).SearchRanking(SessionToken, expectedSearchTerm, _now);
     }
 
     [Fact]
@@ -268,7 +283,10 @@ public sealed class TestLeaderboardService
 
         _leaderboardService.SearchLeaderboardPlayers(SessionToken, searchTerm);
 
-        Assert.Equal(string.Empty, _rankingService.ReceivedSearchTerm.Text);
+        _rankingService.Received(1).SearchRanking(
+            SessionToken,
+            Arg.Is<RankingSearchTerm>(rankingSearchTerm => rankingSearchTerm.Text == string.Empty),
+            _now);
     }
 
     [Fact]
@@ -290,7 +308,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void SearchLeaderboardPlayers_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _rankingService.Failure = new InvalidSessionException();
+        _rankingService.SearchRanking(default!, default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
@@ -300,7 +318,7 @@ public sealed class TestLeaderboardService
     [Fact]
     public void SearchLeaderboardPlayers_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _rankingService.Failure = new GuestAccountException();
+        _rankingService.SearchRanking(default!, default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
@@ -310,7 +328,8 @@ public sealed class TestLeaderboardService
     [Fact]
     public void SearchLeaderboardPlayers_GameModeUnavailable_ThrowsGameModeUnavailableRejection()
     {
-        _rankingService.Failure = new RankingRejectedException(RankingRejection.GameModeUnavailable);
+        _rankingService.SearchRanking(default!, default!, default)
+            .ThrowsForAnyArgs(new RankingRejectedException(RankingRejection.GameModeUnavailable));
 
         Action search = () => _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
@@ -320,7 +339,8 @@ public sealed class TestLeaderboardService
     [Fact]
     public void SearchLeaderboardPlayers_Entries_ReturnsSameEntriesInOrder()
     {
-        _rankingService.EntriesAnswer = [_firstEntry, _secondEntry];
+        RankingEntry[] rankingEntries = [_firstEntry, _secondEntry];
+        _rankingService.SearchRanking(default!, default!, default).ReturnsForAnyArgs(rankingEntries);
 
         LeaderboardEntry[] entries = _leaderboardService.SearchLeaderboardPlayers(SessionToken, _searchTerm);
 
@@ -352,15 +372,5 @@ public sealed class TestLeaderboardService
             .. entries
                 .Select(SummarizeEntry),
         ];
-    }
-
-    private (string, int, DateTime) SummarizePageRequest()
-    {
-        return (_rankingService.ReceivedSessionToken, _rankingService.ReceivedSelection.PageIndex, _rankingService.ReceivedNow);
-    }
-
-    private (string, RankingSearchTerm, DateTime) SummarizeSearchRequest()
-    {
-        return (_rankingService.ReceivedSessionToken, _rankingService.ReceivedSearchTerm, _rankingService.ReceivedNow);
     }
 }

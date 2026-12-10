@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Registration;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Registration;
@@ -20,8 +21,6 @@ public sealed class TestEmailVerificationViewModel
     private const string FiveDigitCode = "48291";
     private const string CodeWithLetter = "48a913";
     private const int NoVerifications = 0;
-    private const int NoLoginsShown = 0;
-    private const int OneLoginShown = 1;
     private const int TwoVerifications = 2;
     private const int TwoResends = 2;
     private const int RoundedUpWaitSeconds = 300;
@@ -30,7 +29,7 @@ public sealed class TestEmailVerificationViewModel
     private static readonly TimeSpan _fractionalRetryDelay = TimeSpan.FromSeconds(299.2);
 
     private readonly FakeRegistrationClient _registrations = new();
-    private readonly FakeNavigator _navigator = new();
+    private readonly INavigator _navigator = Substitute.For<INavigator>();
 
     [Theory]
     [InlineData("marta@example.com", "ma***@example.com")]
@@ -135,7 +134,7 @@ public sealed class TestEmailVerificationViewModel
 
         await viewModel.Verify();
 
-        Assert.Equal(PendingEmail, _navigator.LastIdentifierAfterVerification);
+        _navigator.Received(1).ShowLoginAfterVerification(PendingEmail);
     }
 
     [Fact]
@@ -181,11 +180,9 @@ public sealed class TestEmailVerificationViewModel
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
         RejectVerification(EmailVerificationRejection.Invalid);
         viewModel.Code = SixDigitCode;
-        (int, int) expectedLoginsShown = (NoLoginsShown, NoLoginsShown);
-
         await viewModel.Verify();
 
-        Assert.Equal(expectedLoginsShown, (_navigator.LoginShownCount, _navigator.LoginAfterVerificationCount));
+        Assert.Empty(_navigator.ReceivedCalls());
     }
 
     [Fact]
@@ -406,7 +403,7 @@ public sealed class TestEmailVerificationViewModel
 
         viewModel.VerifyLater();
 
-        Assert.Equal(OneLoginShown, _navigator.LoginShownCount);
+        _navigator.Received(1).ShowLogin();
     }
 
     private static string FormatWithCurrentCulture(string format, object argument)

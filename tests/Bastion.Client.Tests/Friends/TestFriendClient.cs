@@ -5,8 +5,9 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Friends;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using CallSummary = (string? Operation, string? SessionToken, string? FriendCode);
 
 namespace Bastion.Client.Tests.Friends;
 
@@ -27,11 +28,14 @@ public sealed class TestFriendClient
     private static readonly DateTime _requestedAt = new(2026, 12, 8, 10, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expiresAt = new(2026, 12, 15, 10, 0, 0, DateTimeKind.Utc);
 
-    private readonly FakeFriendshipService _service = new();
+    private readonly IFriendshipService _service = Substitute.For<IFriendshipService>();
     private readonly FriendClient _friendClient;
 
     public TestFriendClient()
     {
+        _service.ListFriends(default).ReturnsForAnyArgs(new FriendList());
+        _service.SearchPlayers(default, default).ReturnsForAnyArgs([]);
+        _service.ListFriendRequests(default).ReturnsForAnyArgs(new FriendRequestList());
         var channel = new FakeServiceChannel<IFriendshipService>(_service);
         _friendClient = new FriendClient(channel);
     }
@@ -44,7 +48,8 @@ public sealed class TestFriendClient
     public void SendFriendRequest_RejectedFault_ThrowsSameRejection(FriendshipRejectionReason reason)
     {
         var fault = new FriendshipRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<FriendshipRejectedFault>(fault);
+        _service.SendFriendRequest(default, default)
+            .ThrowsForAnyArgs(new FaultException<FriendshipRejectedFault>(fault));
         Action sendFriendRequest = () => _friendClient.SendFriendRequest(SessionToken, FriendCode);
 
         Exception? exception = Record.Exception(sendFriendRequest);
@@ -57,7 +62,8 @@ public sealed class TestFriendClient
     public void SendFriendRequest_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new FriendshipRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<FriendshipRejectedFault>(fault);
+        _service.SendFriendRequest(default, default)
+            .ThrowsForAnyArgs(new FaultException<FriendshipRejectedFault>(fault));
 
         Action sendFriendRequest = () => _friendClient.SendFriendRequest(SessionToken, FriendCode);
 
@@ -77,13 +83,13 @@ public sealed class TestFriendClient
     {
         _friendClient.ListFriends(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).ListFriends(SessionToken);
     }
 
     [Fact]
     public void ListFriends_ServerList_KeepsOwnFriendCode()
     {
-        _service.ListAnswer = CreateFriendList(PresenceState.Disconnected);
+        _service.ListFriends(default).ReturnsForAnyArgs(CreateFriendList(PresenceState.Disconnected));
 
         FriendListing listing = _friendClient.ListFriends(SessionToken);
 
@@ -93,7 +99,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriends_ListWithoutOwnCode_UsesEmptyCode()
     {
-        _service.ListAnswer = new FriendList();
+        _service.ListFriends(default).ReturnsForAnyArgs(new FriendList());
 
         FriendListing listing = _friendClient.ListFriends(SessionToken);
 
@@ -103,7 +109,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriends_DisconnectedFriend_KeepsTheFriend()
     {
-        _service.ListAnswer = CreateFriendList(PresenceState.Disconnected);
+        _service.ListFriends(default).ReturnsForAnyArgs(CreateFriendList(PresenceState.Disconnected));
         var expectedFriend = new ListedFriend(CreateFriendTag(), FriendPresence.Disconnected, _lastSeenAt);
 
         FriendListing listing = _friendClient.ListFriends(SessionToken);
@@ -116,7 +122,7 @@ public sealed class TestFriendClient
     [InlineData(PresenceState.Disconnected, FriendPresence.Disconnected)]
     public void ListFriends_AnyPresence_MapsSamePresence(PresenceState state, FriendPresence expectedPresence)
     {
-        _service.ListAnswer = CreateFriendList(state);
+        _service.ListFriends(default).ReturnsForAnyArgs(CreateFriendList(state));
 
         FriendListing listing = _friendClient.ListFriends(SessionToken);
 
@@ -126,7 +132,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriends_UnknownPresence_ThrowsArgumentOutOfRangeException()
     {
-        _service.ListAnswer = CreateFriendList(UnknownPresence);
+        _service.ListFriends(default).ReturnsForAnyArgs(CreateFriendList(UnknownPresence));
 
         Action listFriends = () => _friendClient.ListFriends(SessionToken);
 
@@ -136,7 +142,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriends_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.ListFriends(default).ThrowsForAnyArgs(new CommunicationException());
 
         Action listFriends = () => _friendClient.ListFriends(SessionToken);
 
@@ -146,7 +152,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriends_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.ListFriends(default).ThrowsForAnyArgs(new TimeoutException());
 
         Action listFriends = () => _friendClient.ListFriends(SessionToken);
 
@@ -174,7 +180,7 @@ public sealed class TestFriendClient
     {
         _friendClient.SearchPlayers(SessionToken, SearchText);
 
-        Assert.Equal((SessionToken, SearchText), (_service.ReceivedSessionToken, _service.ReceivedText));
+        _service.Received(1).SearchPlayers(SessionToken, SearchText);
     }
 
     [Theory]
@@ -187,7 +193,7 @@ public sealed class TestFriendClient
         PlayerRelationship relationship,
         FriendRelationship expectedRelationship)
     {
-        _service.SearchAnswer = [CreateSearchEntry(relationship)];
+        _service.SearchPlayers(default, default).ReturnsForAnyArgs([CreateSearchEntry(relationship)]);
         var expectedPlayer = new FoundPlayer(CreateFriendTag(), expectedRelationship);
 
         IReadOnlyList<FoundPlayer> foundPlayers = _friendClient.SearchPlayers(SessionToken, SearchText);
@@ -198,7 +204,7 @@ public sealed class TestFriendClient
     [Fact]
     public void SearchPlayers_UnknownRelationship_ThrowsArgumentOutOfRangeException()
     {
-        _service.SearchAnswer = [CreateSearchEntry(UnknownRelationship)];
+        _service.SearchPlayers(default, default).ReturnsForAnyArgs([CreateSearchEntry(UnknownRelationship)]);
 
         Action searchPlayers = () => _friendClient.SearchPlayers(SessionToken, SearchText);
 
@@ -224,11 +230,9 @@ public sealed class TestFriendClient
     [Fact]
     public void SendFriendRequest_AnyCode_SendsTokenAndCode()
     {
-        CallSummary expectedCall = (nameof(IFriendshipService.SendFriendRequest), SessionToken, FriendCode);
-
         _friendClient.SendFriendRequest(SessionToken, FriendCode);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).SendFriendRequest(SessionToken, FriendCode);
     }
 
     [Theory]
@@ -238,7 +242,7 @@ public sealed class TestFriendClient
         FriendRequestResult result,
         FriendRequestOutcome expectedOutcome)
     {
-        _service.RequestResultAnswer = result;
+        _service.SendFriendRequest(default, default).ReturnsForAnyArgs(result);
 
         FriendRequestOutcome outcome = _friendClient.SendFriendRequest(SessionToken, FriendCode);
 
@@ -248,7 +252,7 @@ public sealed class TestFriendClient
     [Fact]
     public void SendFriendRequest_UnknownResult_ThrowsArgumentOutOfRangeException()
     {
-        _service.RequestResultAnswer = UnknownResult;
+        _service.SendFriendRequest(default, default).ReturnsForAnyArgs(UnknownResult);
 
         Action sendFriendRequest = () => _friendClient.SendFriendRequest(SessionToken, FriendCode);
 
@@ -268,13 +272,14 @@ public sealed class TestFriendClient
     {
         _friendClient.ListFriendRequests(SessionToken);
 
-        Assert.Equal(SessionToken, _service.ReceivedSessionToken);
+        _service.Received(1).ListFriendRequests(SessionToken);
     }
 
     [Fact]
     public void ListFriendRequests_ReceivedRequest_KeepsTheRequest()
     {
-        _service.RequestListAnswer = new FriendRequestList { ReceivedRequests = [CreateRequestEntry()] };
+        _service.ListFriendRequests(default)
+            .ReturnsForAnyArgs(new FriendRequestList { ReceivedRequests = [CreateRequestEntry()] });
 
         FriendRequestListing listing = _friendClient.ListFriendRequests(SessionToken);
 
@@ -284,7 +289,8 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriendRequests_SentRequest_KeepsTheRequest()
     {
-        _service.RequestListAnswer = new FriendRequestList { SentRequests = [CreateRequestEntry()] };
+        _service.ListFriendRequests(default)
+            .ReturnsForAnyArgs(new FriendRequestList { SentRequests = [CreateRequestEntry()] });
 
         FriendRequestListing listing = _friendClient.ListFriendRequests(SessionToken);
 
@@ -294,7 +300,8 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriendRequests_NullSentRequests_ReturnsEmptySent()
     {
-        _service.RequestListAnswer = new FriendRequestList { ReceivedRequests = [CreateRequestEntry()] };
+        _service.ListFriendRequests(default)
+            .ReturnsForAnyArgs(new FriendRequestList { ReceivedRequests = [CreateRequestEntry()] });
 
         FriendRequestListing listing = _friendClient.ListFriendRequests(SessionToken);
 
@@ -304,7 +311,7 @@ public sealed class TestFriendClient
     [Fact]
     public void ListFriendRequests_AnyList_KeepsListedAt()
     {
-        _service.RequestListAnswer = new FriendRequestList { ListedAt = _listedAt };
+        _service.ListFriendRequests(default).ReturnsForAnyArgs(new FriendRequestList { ListedAt = _listedAt });
 
         FriendRequestListing listing = _friendClient.ListFriendRequests(SessionToken);
 
@@ -330,11 +337,9 @@ public sealed class TestFriendClient
     [Fact]
     public void AcceptFriendRequest_AnyRequester_SendsTokenAndCode()
     {
-        CallSummary expectedCall = (nameof(IFriendshipService.AcceptFriendRequest), SessionToken, FriendCode);
-
         _friendClient.AcceptFriendRequest(SessionToken, FriendCode);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).AcceptFriendRequest(SessionToken, FriendCode);
     }
 
     [Fact]
@@ -356,11 +361,9 @@ public sealed class TestFriendClient
     [Fact]
     public void RejectFriendRequest_AnyRequester_SendsTokenAndCode()
     {
-        CallSummary expectedCall = (nameof(IFriendshipService.RejectFriendRequest), SessionToken, FriendCode);
-
         _friendClient.RejectFriendRequest(SessionToken, FriendCode);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).RejectFriendRequest(SessionToken, FriendCode);
     }
 
     [Fact]
@@ -382,11 +385,9 @@ public sealed class TestFriendClient
     [Fact]
     public void CancelFriendRequest_AnyRecipient_SendsTokenAndCode()
     {
-        CallSummary expectedCall = (nameof(IFriendshipService.CancelFriendRequest), SessionToken, FriendCode);
-
         _friendClient.CancelFriendRequest(SessionToken, FriendCode);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).CancelFriendRequest(SessionToken, FriendCode);
     }
 
     [Fact]
@@ -408,11 +409,9 @@ public sealed class TestFriendClient
     [Fact]
     public void RemoveFriend_AnyFriend_SendsTokenAndCode()
     {
-        CallSummary expectedCall = (nameof(IFriendshipService.RemoveFriend), SessionToken, FriendCode);
-
         _friendClient.RemoveFriend(SessionToken, FriendCode);
 
-        Assert.Equal(expectedCall, SummarizeReceivedCall());
+        _service.Received(1).RemoveFriend(SessionToken, FriendCode);
     }
 
     private static PlayerTag CreateFriendTag()
@@ -464,10 +463,5 @@ public sealed class TestFriendClient
     private static PendingFriendRequest CreateExpectedRequest()
     {
         return new PendingFriendRequest(CreateFriendTag(), _requestedAt, _expiresAt);
-    }
-
-    private CallSummary SummarizeReceivedCall()
-    {
-        return (_service.ReceivedOperation, _service.ReceivedSessionToken, _service.ReceivedFriendCode);
     }
 }

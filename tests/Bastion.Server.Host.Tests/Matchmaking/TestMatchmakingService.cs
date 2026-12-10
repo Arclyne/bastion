@@ -8,6 +8,7 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Matchmaking;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Matchmaking;
@@ -16,8 +17,6 @@ public sealed class TestMatchmakingService
 {
     private const string SessionToken = "open-session-token";
     private const byte ClockMinutes = 5;
-    private const int NoCalls = 0;
-    private const int OneCall = 1;
     private const SearchGameMode UnknownGameMode = (SearchGameMode)99;
     private const SearchRejection UnknownRejection = (SearchRejection)99;
 
@@ -28,7 +27,7 @@ public sealed class TestMatchmakingService
         ClockMinutes = ClockMinutes,
     };
 
-    private readonly FakeMatchSearchService _matchSearchService = new();
+    private readonly IMatchSearchService _matchSearchService = Substitute.For<IMatchSearchService>();
     private readonly MatchmakingService _matchmakingService;
 
     public TestMatchmakingService()
@@ -60,7 +59,10 @@ public sealed class TestMatchmakingService
 
         _matchmakingService.StartSearch(SessionToken, options);
 
-        Assert.Equal(expectedCode, _matchSearchService.ReceivedChoice.GameModeCode);
+        _matchSearchService.Received(1).StartSearch(
+            Arg.Any<string>(),
+            Arg.Is<SearchChoice>(choice => choice.GameModeCode == expectedCode),
+            Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -70,7 +72,7 @@ public sealed class TestMatchmakingService
 
         _matchmakingService.StartSearch(SessionToken, _options);
 
-        Assert.Equal((SessionToken, expectedChoice, _now, OneCall), SummarizeStartRequest());
+        _matchSearchService.Received(1).StartSearch(SessionToken, expectedChoice, _now);
     }
 
     [Fact]
@@ -102,7 +104,9 @@ public sealed class TestMatchmakingService
     [Fact]
     public void StartSearch_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _matchSearchService.Failure = new InvalidSessionException();
+        _matchSearchService
+            .WhenForAnyArgs(service => service.StartSearch(default!, default!, default))
+            .Throw(new InvalidSessionException());
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
@@ -112,7 +116,9 @@ public sealed class TestMatchmakingService
     [Fact]
     public void StartSearch_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _matchSearchService.Failure = new GuestAccountException();
+        _matchSearchService
+            .WhenForAnyArgs(service => service.StartSearch(default!, default!, default))
+            .Throw(new GuestAccountException());
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
@@ -123,7 +129,9 @@ public sealed class TestMatchmakingService
     [MemberData(nameof(Rejections))]
     public void StartSearch_Rejected_ThrowsSameReason(SearchRejection rejection, SearchRejectionReason expectedReason)
     {
-        _matchSearchService.Failure = new SearchRejectedException(rejection);
+        _matchSearchService
+            .WhenForAnyArgs(service => service.StartSearch(default!, default!, default))
+            .Throw(new SearchRejectedException(rejection));
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
@@ -133,7 +141,9 @@ public sealed class TestMatchmakingService
     [Fact]
     public void StartSearch_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _matchSearchService.Failure = new SearchRejectedException(UnknownRejection);
+        _matchSearchService
+            .WhenForAnyArgs(service => service.StartSearch(default!, default!, default))
+            .Throw(new SearchRejectedException(UnknownRejection));
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
@@ -143,7 +153,9 @@ public sealed class TestMatchmakingService
     [Fact]
     public void StartSearch_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _matchSearchService.Failure = new FakeDbException();
+        _matchSearchService
+            .WhenForAnyArgs(service => service.StartSearch(default!, default!, default))
+            .Throw(new FakeDbException());
 
         Action startSearch = () => _matchmakingService.StartSearch(SessionToken, _options);
 
@@ -155,7 +167,7 @@ public sealed class TestMatchmakingService
     {
         _matchmakingService.CancelSearch(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeCancelRequest());
+        _matchSearchService.Received(1).CancelSearch(SessionToken, _now);
     }
 
     [Fact]
@@ -163,13 +175,15 @@ public sealed class TestMatchmakingService
     {
         _matchmakingService.CancelSearch(null);
 
-        Assert.Equal(NoCalls, _matchSearchService.CancelCallCount);
+        _matchSearchService.DidNotReceiveWithAnyArgs().CancelSearch(default!, default);
     }
 
     [Fact]
     public void CancelSearch_InvalidSession_ThrowsNothing()
     {
-        _matchSearchService.Failure = new InvalidSessionException();
+        _matchSearchService
+            .WhenForAnyArgs(service => service.CancelSearch(default!, default))
+            .Throw(new InvalidSessionException());
         Action cancelSearch = () => _matchmakingService.CancelSearch(SessionToken);
 
         Exception? exception = Record.Exception(cancelSearch);
@@ -182,7 +196,7 @@ public sealed class TestMatchmakingService
     {
         _matchmakingService.ConfirmPresence(SessionToken);
 
-        Assert.Equal((SessionToken, _now, OneCall), SummarizeConfirmRequest());
+        _matchSearchService.Received(1).ConfirmPresence(SessionToken, _now);
     }
 
     [Fact]
@@ -190,13 +204,15 @@ public sealed class TestMatchmakingService
     {
         _matchmakingService.ConfirmPresence(null);
 
-        Assert.Equal(NoCalls, _matchSearchService.ConfirmCallCount);
+        _matchSearchService.DidNotReceiveWithAnyArgs().ConfirmPresence(default!, default);
     }
 
     [Fact]
     public void ConfirmPresence_InvalidSession_ThrowsNothing()
     {
-        _matchSearchService.Failure = new InvalidSessionException();
+        _matchSearchService
+            .WhenForAnyArgs(service => service.ConfirmPresence(default!, default))
+            .Throw(new InvalidSessionException());
         Action confirmPresence = () => _matchmakingService.ConfirmPresence(SessionToken);
 
         Exception? exception = Record.Exception(confirmPresence);
@@ -209,20 +225,5 @@ public sealed class TestMatchmakingService
         Exception? exception = Record.Exception(operation);
         var rejection = exception as FaultException<SearchRejectedFault>;
         return rejection?.Detail.Reason;
-    }
-
-    private (string, SearchChoice, DateTime, int) SummarizeStartRequest()
-    {
-        return (_matchSearchService.ReceivedSessionToken, _matchSearchService.ReceivedChoice, _matchSearchService.ReceivedNow, _matchSearchService.StartCallCount);
-    }
-
-    private (string, DateTime, int) SummarizeCancelRequest()
-    {
-        return (_matchSearchService.ReceivedSessionToken, _matchSearchService.ReceivedNow, _matchSearchService.CancelCallCount);
-    }
-
-    private (string, DateTime, int) SummarizeConfirmRequest()
-    {
-        return (_matchSearchService.ReceivedSessionToken, _matchSearchService.ReceivedNow, _matchSearchService.ConfirmCallCount);
     }
 }

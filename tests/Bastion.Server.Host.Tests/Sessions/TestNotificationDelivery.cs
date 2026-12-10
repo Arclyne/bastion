@@ -1,10 +1,13 @@
 using System;
 using System.Linq;
 using Bastion.Contracts.Notifications;
+using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Sessions;
+using Bastion.Server.Host.Friends;
 using Bastion.Server.Host.Sessions;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Sessions;
@@ -30,7 +33,7 @@ public sealed class TestNotificationDelivery
 
     private readonly ManualTaskScheduler _deliveryScheduler = new();
     private readonly FakeNotificationCallback _playerCallback = new();
-    private readonly FakeFriendPresenceReporter _presenceReporter = new();
+    private readonly IFriendPresenceReporter _presenceReporter = Substitute.For<IFriendPresenceReporter>();
     private readonly ConnectedPlayer _player = new(PlayerAccountId, PlayerNickname);
     private readonly NotificationChannelRegistry _registry;
     private int _disconnectionCount;
@@ -39,7 +42,7 @@ public sealed class TestNotificationDelivery
     {
         var clock = new FixedTimeProvider(_now);
         _registry = new NotificationChannelRegistry(
-            new FakeMatchmakingPool(),
+            Substitute.For<IMatchmakingPool>(),
             _presenceReporter,
             clock,
             _deliveryScheduler);

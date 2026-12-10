@@ -4,7 +4,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Screens.MainMenu.Friends;
-using Bastion.Client.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Friends;
@@ -20,7 +20,7 @@ public sealed class TestFriendActionsViewModel
     private static readonly DateTime _listedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly PlayerTag _friend = new(FriendNickname, FriendCode);
 
-    private readonly FakeFriendClient _friends = new();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly FriendActionsViewModel _actions;
 
     public TestFriendActionsViewModel()
@@ -87,7 +87,7 @@ public sealed class TestFriendActionsViewModel
     public async Task ConfirmRemoval_GuestAccount_ShowsRegisteredAccountsOnly()
     {
         AskRemovalOfFriend();
-        _friends.RemoveFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        _friends.WhenForAnyArgs(friends => friends.RemoveFriend(default!, default!)).Throw(CreateRejection(FriendshipRejection.GuestAccount));
 
         await _actions.ConfirmRemoval();
 
@@ -98,7 +98,7 @@ public sealed class TestFriendActionsViewModel
     public async Task ConfirmRemoval_GuestAccount_RaisesNothing()
     {
         AskRemovalOfFriend();
-        _friends.RemoveFailure = CreateRejection(FriendshipRejection.GuestAccount);
+        _friends.WhenForAnyArgs(friends => friends.RemoveFriend(default!, default!)).Throw(CreateRejection(FriendshipRejection.GuestAccount));
         bool isRaised = false;
         _actions.FriendRemoved += (_, _) => isRaised = true;
 
@@ -111,7 +111,7 @@ public sealed class TestFriendActionsViewModel
     public async Task ConfirmRemoval_NotFriends_RaisesTheRemovalOfThatFriend()
     {
         AskRemovalOfFriend();
-        _friends.RemoveFailure = CreateRejection(FriendshipRejection.NotFriends);
+        _friends.WhenForAnyArgs(friends => friends.RemoveFriend(default!, default!)).Throw(CreateRejection(FriendshipRejection.NotFriends));
         string? removedFriendCode = null;
         _actions.FriendRemoved += (_, e) => removedFriendCode = e.FriendCode;
 
@@ -124,7 +124,7 @@ public sealed class TestFriendActionsViewModel
     public async Task ConfirmRemoval_NotFriends_ClosesTheDialog()
     {
         AskRemovalOfFriend();
-        _friends.RemoveFailure = CreateRejection(FriendshipRejection.NotFriends);
+        _friends.WhenForAnyArgs(friends => friends.RemoveFriend(default!, default!)).Throw(CreateRejection(FriendshipRejection.NotFriends));
 
         await _actions.ConfirmRemoval();
 

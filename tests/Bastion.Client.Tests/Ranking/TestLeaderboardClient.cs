@@ -5,13 +5,9 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Leaderboards;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
-using SearchSummary = (string? SessionToken, Bastion.Contracts.Leaderboards.LeaderboardGameMode? GameMode, string? Text);
-using SelectionSummary = (
-    string? SessionToken,
-    Bastion.Contracts.Leaderboards.LeaderboardGameMode? GameMode,
-    Bastion.Contracts.Leaderboards.LeaderboardScope? Scope,
-    int? PageIndex);
 
 namespace Bastion.Client.Tests.Ranking;
 
@@ -20,6 +16,7 @@ public sealed class TestLeaderboardClient
     private const string SessionToken = "session-token";
     private const int FirstPageIndex = 0;
     private const int SecondPageIndex = 1;
+    private const int SinglePageCount = 1;
     private const int TwoPages = 2;
     private const int OwnPosition = 37;
     private const int FirstPosition = 1;
@@ -32,11 +29,19 @@ public sealed class TestLeaderboardClient
         new(RankingGameMode.FourPlayers, RankingScope.Friends, SecondPageIndex);
     private static readonly RankingSearchTerm _quickSearchTerm = new(RankingGameMode.Quick, SearchText);
 
-    private readonly FakeLeaderboardService _service = new();
+    private readonly ILeaderboardService _service = Substitute.For<ILeaderboardService>();
     private readonly LeaderboardClient _leaderboardClient;
 
     public TestLeaderboardClient()
     {
+        var emptyPage = new LeaderboardPage
+        {
+            Entries = [],
+            PageCount = SinglePageCount,
+            OwnEntry = new LeaderboardEntry(),
+        };
+        _service.ListLeaderboardPage(default, default).ReturnsForAnyArgs(emptyPage);
+        _service.SearchLeaderboardPlayers(default, default).ReturnsForAnyArgs([]);
         var channel = new FakeServiceChannel<ILeaderboardService>(_service);
         _leaderboardClient = new LeaderboardClient(channel);
     }
@@ -49,7 +54,8 @@ public sealed class TestLeaderboardClient
     public void ListLeaderboardPage_RejectedFault_ThrowsSameRejection(LeaderboardRejectionReason reason)
     {
         var fault = new LeaderboardRejectedFault { Reason = reason };
-        _service.Failure = new FaultException<LeaderboardRejectedFault>(fault);
+        _service.ListLeaderboardPage(default, default)
+            .ThrowsForAnyArgs(new FaultException<LeaderboardRejectedFault>(fault));
         Action listLeaderboardPage = () => _leaderboardClient.ListLeaderboardPage(SessionToken, _globalClassicSelection);
 
         Exception? exception = Record.Exception(listLeaderboardPage);
@@ -62,7 +68,8 @@ public sealed class TestLeaderboardClient
     public void ListLeaderboardPage_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
     {
         var fault = new LeaderboardRejectedFault { Reason = UnknownReason };
-        _service.Failure = new FaultException<LeaderboardRejectedFault>(fault);
+        _service.ListLeaderboardPage(default, default)
+            .ThrowsForAnyArgs(new FaultException<LeaderboardRejectedFault>(fault));
 
         Action listLeaderboardPage = () => _leaderboardClient.ListLeaderboardPage(SessionToken, _globalClassicSelection);
 
@@ -88,21 +95,20 @@ public sealed class TestLeaderboardClient
     [Fact]
     public void ListLeaderboardPage_AnySelection_SendsTokenAndSelection()
     {
-        SelectionSummary expectedCall = (
-            SessionToken,
-            LeaderboardGameMode.FourPlayers,
-            LeaderboardScope.Friends,
-            SecondPageIndex);
-
         _leaderboardClient.ListLeaderboardPage(SessionToken, _friendsFourPlayerSelection);
 
-        Assert.Equal(expectedCall, SummarizeReceivedSelection());
+        _service.Received(1).ListLeaderboardPage(
+            SessionToken,
+            Arg.Is<LeaderboardSelection>(selection =>
+                selection.GameMode == LeaderboardGameMode.FourPlayers
+                && selection.Scope == LeaderboardScope.Friends
+                && selection.PageIndex == SecondPageIndex));
     }
 
     [Fact]
     public void ListLeaderboardPage_ServerPage_KeepsThePaging()
     {
-        _service.PageAnswer = CreatePage(SecondPageIndex, TwoPages);
+        _service.ListLeaderboardPage(default, default).ReturnsForAnyArgs(CreatePage(SecondPageIndex, TwoPages));
 
         RankingPage page = _leaderboardClient.ListLeaderboardPage(SessionToken, _friendsFourPlayerSelection);
 
@@ -112,7 +118,7 @@ public sealed class TestLeaderboardClient
     [Fact]
     public void ListLeaderboardPage_ServerPage_KeepsOwnPosition()
     {
-        _service.PageAnswer = CreatePage(SecondPageIndex, TwoPages);
+        _service.ListLeaderboardPage(default, default).ReturnsForAnyArgs(CreatePage(SecondPageIndex, TwoPages));
 
         RankingPage page = _leaderboardClient.ListLeaderboardPage(SessionToken, _friendsFourPlayerSelection);
 
@@ -122,7 +128,7 @@ public sealed class TestLeaderboardClient
     [Fact]
     public void ListLeaderboardPage_LostConnection_ThrowsConnectionLostException()
     {
-        _service.Failure = new CommunicationException();
+        _service.ListLeaderboardPage(default, default).ThrowsForAnyArgs(new CommunicationException());
 
         Action listLeaderboardPage = () => _leaderboardClient.ListLeaderboardPage(SessionToken, _globalClassicSelection);
 
@@ -132,7 +138,7 @@ public sealed class TestLeaderboardClient
     [Fact]
     public void ListLeaderboardPage_TimedOut_ThrowsConnectionLostException()
     {
-        _service.Failure = new TimeoutException();
+        _service.ListLeaderboardPage(default, default).ThrowsForAnyArgs(new TimeoutException());
 
         Action listLeaderboardPage = () => _leaderboardClient.ListLeaderboardPage(SessionToken, _globalClassicSelection);
 
@@ -158,17 +164,19 @@ public sealed class TestLeaderboardClient
     [Fact]
     public void SearchLeaderboardPlayers_AnyTerm_SendsTokenAndTerm()
     {
-        SearchSummary expectedCall = (SessionToken, LeaderboardGameMode.Quick, SearchText);
-
         _leaderboardClient.SearchLeaderboardPlayers(SessionToken, _quickSearchTerm);
 
-        Assert.Equal(expectedCall, SummarizeReceivedSearch());
+        _service.Received(1).SearchLeaderboardPlayers(
+            SessionToken,
+            Arg.Is<LeaderboardSearchTerm>(searchTerm =>
+                searchTerm.GameMode == LeaderboardGameMode.Quick && searchTerm.Text == SearchText));
     }
 
     [Fact]
     public void SearchLeaderboardPlayers_ServerEntries_KeepsThePosition()
     {
-        _service.EntriesAnswer = [new LeaderboardEntry { Position = FirstPosition }];
+        LeaderboardEntry[] serverEntries = [new LeaderboardEntry { Position = FirstPosition }];
+        _service.SearchLeaderboardPlayers(default, default).ReturnsForAnyArgs(serverEntries);
 
         IReadOnlyList<RankingEntry> entries = _leaderboardClient.SearchLeaderboardPlayers(SessionToken, _quickSearchTerm);
 
@@ -186,17 +194,5 @@ public sealed class TestLeaderboardClient
             OwnEntry = ownEntry,
         };
         return page;
-    }
-
-    private SelectionSummary SummarizeReceivedSelection()
-    {
-        LeaderboardSelection? selection = _service.ReceivedSelection;
-        return (_service.ReceivedSessionToken, selection?.GameMode, selection?.Scope, selection?.PageIndex);
-    }
-
-    private SearchSummary SummarizeReceivedSearch()
-    {
-        LeaderboardSearchTerm? searchTerm = _service.ReceivedSearchTerm;
-        return (_service.ReceivedSessionToken, searchTerm?.GameMode, searchTerm?.Text);
     }
 }

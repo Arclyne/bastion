@@ -6,8 +6,10 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Rooms;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
@@ -35,13 +37,18 @@ public sealed class TestPrivateRoomViewModel : IDisposable
 
     private readonly FakeRoomClient _roomClient = new();
     private readonly FakeRoomInvitationClient _invitationClient = new();
-    private readonly FakeClipboard _clipboard = new();
+    private readonly IClipboard _clipboard = Substitute.For<IClipboard>();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private PrivateRoomViewModel? _viewModel;
 
     public void Dispose()
     {
         _viewModel?.Dispose();
+    }
+
+    public TestPrivateRoomViewModel()
+    {
+        _clipboard.CanCopyText.Returns(true);
     }
 
     [Fact]

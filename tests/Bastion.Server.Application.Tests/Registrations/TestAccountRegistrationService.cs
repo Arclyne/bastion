@@ -11,6 +11,7 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Registrations;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Registrations;
@@ -60,7 +61,7 @@ public sealed class TestAccountRegistrationService
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeVerificationCodeGenerator _codeGenerator = new();
-    private readonly FakeVerificationEmailSender _emailSender = new();
+    private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly AccountRegistrationService _accountRegistrationService;
 
     public TestAccountRegistrationService()
@@ -177,7 +178,8 @@ public sealed class TestAccountRegistrationService
 
         _accountRegistrationService.Register(attempt, form);
 
-        Assert.Equal(FakeVerificationCodeGenerator.Code, _emailSender.LastEmail?.Code);
+        _emailSender.Received(1).Send(
+            Arg.Is<VerificationEmail>(email => email.Code == FakeVerificationCodeGenerator.Code));
     }
 
     [Fact]
@@ -496,7 +498,7 @@ public sealed class TestAccountRegistrationService
 
         _ = Record.Exception(register);
 
-        Assert.Null(_emailSender.LastEmail);
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
     }
 
     [Fact]
@@ -757,7 +759,7 @@ public sealed class TestAccountRegistrationService
     public void ResendVerificationCode_MailFails_ReturnsNotSent()
     {
         AddPendingRegistration();
-        _emailSender.SendFailure = new VerificationEmailException();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
         AccessAttempt attempt = CreateAttempt(Email, _now);
 
         VerificationCodeDelivery delivery = _accountRegistrationService.ResendVerificationCode(attempt);
@@ -770,7 +772,7 @@ public sealed class TestAccountRegistrationService
     {
         (Account account, VerificationCode _) = AddPendingRegistration();
         account.RecordVerificationSent(_now);
-        _emailSender.SendFailure = new VerificationEmailException();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
         AccessAttempt attempt = CreateAttempt(Email, _resendAllowedAt);
 
         _accountRegistrationService.ResendVerificationCode(attempt);
@@ -782,7 +784,7 @@ public sealed class TestAccountRegistrationService
     public void ResendVerificationCode_FirstSendFails_LeavesVerificationUnsent()
     {
         (Account account, VerificationCode _) = AddPendingRegistration();
-        _emailSender.SendFailure = new VerificationEmailException();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
         AccessAttempt attempt = CreateAttempt(Email, _now);
 
         _accountRegistrationService.ResendVerificationCode(attempt);
@@ -814,7 +816,7 @@ public sealed class TestAccountRegistrationService
 
         _ = Record.Exception(resendVerificationCode);
 
-        Assert.Null(_emailSender.LastEmail);
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
     }
 
     private static AccessAttempt CreateAttempt(string identifier, DateTime occurredAt)
@@ -824,7 +826,7 @@ public sealed class TestAccountRegistrationService
 
     private RegistrationForm CreateFormWithFailingMail()
     {
-        _emailSender.SendFailure = new VerificationEmailException();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
         return CreateForm(Nickname, Email);
     }
 

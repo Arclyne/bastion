@@ -3,9 +3,11 @@ using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Localization;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
@@ -25,7 +27,7 @@ public sealed class TestPrivateRoomViewModelCulture : IDisposable
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
     private readonly FakeRoomClient _roomClient = new();
     private readonly FakeRoomInvitationClient _invitationClient = new();
-    private readonly FakeClipboard _clipboard = new();
+    private readonly IClipboard _clipboard = Substitute.For<IClipboard>();
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private PrivateRoomViewModel? _viewModel;
 

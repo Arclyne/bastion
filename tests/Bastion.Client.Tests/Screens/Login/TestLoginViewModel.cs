@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -10,7 +11,10 @@ using Bastion.Client.Networking.Reports;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.Registration;
 using Bastion.Client.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Login;
@@ -22,25 +26,26 @@ public sealed class TestLoginViewModel
     private const string WellFormedNickname = "marta_muros";
     private const string WellFormedEmail = "marta@example.com";
     private const string PaddedNickname = " marta_muros ";
-    private const int NoLogIns = 0;
-    private const int OneLogIn = 1;
     private const string VerificationToken = "verification-token";
-    private const int OneRegistrationShown = 1;
     private const int NoLockMinutes = 0;
-    private const int NoGuestEntries = 0;
-    private const int TwoGuestEntries = 2;
+    private const int NoServerCalls = 0;
     private const int GuestRetryAfterMinutes = 12;
     private const string SpanishLanguageCode = "es-MX";
+    private const string SessionToken = "session-token";
+    private const string GuestNickname = "Guest#3";
 
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
 
     private readonly FakeLanguageService _languages = new();
-    private readonly FakeAccountClient _accounts = new();
-    private readonly FakeNavigator _navigator = new();
+    private readonly IAccountClient _accounts = Substitute.For<IAccountClient>();
+    private readonly INavigator _navigator = Substitute.For<INavigator>();
     private readonly LoginViewModel _viewModel;
 
     public TestLoginViewModel()
     {
+        _accounts.LogIn(default!)
+            .ReturnsForAnyArgs(new LoggedInSession(SessionToken, WellFormedNickname, string.Empty));
+        _accounts.EnterAsGuest().Returns(CreateGuestSession(SpanishLanguageCode));
         _viewModel = new LoginViewModel(_languages, _accounts, _navigator)
         {
             Password = AnyPassword,
@@ -52,12 +57,13 @@ public sealed class TestLoginViewModel
     {
         var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
         var cause = new InvalidOperationException();
-        _accounts.LogInFailure = new TwoFactorRequiredException(pendingVerification, cause);
+        _accounts.LogIn(default!).ThrowsForAnyArgs(new TwoFactorRequiredException(pendingVerification, cause));
         _viewModel.Identifier = WellFormedNickname;
 
         await _viewModel.LogIn();
 
-        Assert.Equal(VerificationToken, _navigator.LastPendingVerification?.VerificationToken);
+        _navigator.Received(1).ShowLoginCode(
+            Arg.Is<PendingVerification>(verification => verification.VerificationToken == VerificationToken));
     }
 
     [Fact]
@@ -65,7 +71,7 @@ public sealed class TestLoginViewModel
     {
         _viewModel.OpenRegistration();
 
-        Assert.Equal(OneRegistrationShown, _navigator.RegistrationShownCount);
+        _navigator.Received(1).ShowRegistration();
     }
 
     [Fact]
@@ -76,7 +82,8 @@ public sealed class TestLoginViewModel
 
         await _viewModel.LogIn();
 
-        Assert.Equal(WellFormedNickname, _navigator.LastPendingAccount?.Identifier);
+        _navigator.Received(1).ShowEmailVerification(
+            Arg.Is<PendingAccount>(account => account.Identifier == WellFormedNickname));
     }
 
     [Fact]
@@ -87,7 +94,8 @@ public sealed class TestLoginViewModel
 
         await _viewModel.LogIn();
 
-        Assert.Equal(VerificationCodeDelivery.Sent, _navigator.LastPendingAccount?.VerificationCodeDelivery);
+        _navigator.Received(1).ShowEmailVerification(
+            Arg.Is<PendingAccount>(account => account.VerificationCodeDelivery == VerificationCodeDelivery.Sent));
     }
 
     [Fact]
@@ -177,7 +185,7 @@ public sealed class TestLoginViewModel
 
         await _viewModel.LogIn();
 
-        Assert.Equal(NoLogIns, _accounts.LogInCount);
+        _accounts.DidNotReceiveWithAnyArgs().LogIn(default!);
     }
 
     [Fact]
@@ -202,7 +210,7 @@ public sealed class TestLoginViewModel
 
         await _viewModel.LogIn();
 
-        Assert.Equal(OneLogIn, _accounts.LogInCount);
+        _accounts.ReceivedWithAnyArgs(1).LogIn(default!);
     }
 
     [Theory]
@@ -214,7 +222,7 @@ public sealed class TestLoginViewModel
 
         await _viewModel.LogIn();
 
-        Assert.Equal(identifier, _accounts.LastCredentials?.Identifier);
+        _accounts.Received(1).LogIn(Arg.Is<LoginCredentials>(credentials => credentials.Identifier == identifier));
     }
 
     [Fact]
@@ -235,13 +243,13 @@ public sealed class TestLoginViewModel
 
         await _viewModel.ConfirmGuestEntry();
 
-        Assert.True(_navigator.LastSession?.IsGuest);
+        _navigator.Received(1).ShowMainMenu(Arg.Is<LoggedInSession>(session => session.IsGuest));
     }
 
     [Fact]
     public async Task ConfirmGuestEntry_GuestWithPreferredLanguage_KeepsTheClientLanguage()
     {
-        _accounts.GuestPreferredLanguage = SpanishLanguageCode;
+        _accounts.EnterAsGuest().Returns(CreateGuestSession(SpanishLanguageCode));
         SupportedLanguage languageBeforeEntry = _languages.CurrentLanguage;
         _viewModel.AskToEnterAsGuest();
 
@@ -254,18 +262,18 @@ public sealed class TestLoginViewModel
     public void CancelGuestEntry_OpenNotice_ClosesTheNoticeAndSendsNothing()
     {
         _viewModel.AskToEnterAsGuest();
-        (int, bool) expectedGuestEntry = (NoGuestEntries, false);
+        (int, bool) expectedGuestEntry = (NoServerCalls, false);
 
         _viewModel.CancelGuestEntry();
 
-        Assert.Equal(expectedGuestEntry, (_accounts.GuestEntryCount, _viewModel.IsGuestNoticeOpen));
+        Assert.Equal(expectedGuestEntry, (_accounts.ReceivedCalls().Count(), _viewModel.IsGuestNoticeOpen));
     }
 
     [Fact]
     public async Task ConfirmGuestEntry_EntryLimitReached_SaysToTryLater()
     {
         var cause = new InvalidOperationException();
-        _accounts.GuestEntryFailure = new GuestEntryRejectedException(GuestRetryAfterMinutes, cause);
+        _accounts.EnterAsGuest().Throws(new GuestEntryRejectedException(GuestRetryAfterMinutes, cause));
         _viewModel.AskToEnterAsGuest();
 
         await _viewModel.ConfirmGuestEntry();
@@ -276,7 +284,7 @@ public sealed class TestLoginViewModel
     [Fact]
     public async Task ConfirmGuestEntry_ConnectionLost_ShowsTheLoginConnectionLostDialog()
     {
-        _accounts.GuestEntryFailure = new ConnectionLostException();
+        _accounts.EnterAsGuest().Throws(new ConnectionLostException());
         (string, string) expectedDialog =
             (nameof(Strings.DialogConnectionLostTitle), nameof(Strings.DialogConnectionLostMessage));
         _viewModel.AskToEnterAsGuest();
@@ -289,18 +297,27 @@ public sealed class TestLoginViewModel
     [Fact]
     public async Task RetryLogIn_AfterUnreachableGuestEntry_EntersAsGuestAgain()
     {
-        _accounts.GuestEntryFailure = new ServerUnreachableException();
+        _accounts.EnterAsGuest().Throws(new ServerUnreachableException());
         _viewModel.AskToEnterAsGuest();
         await _viewModel.ConfirmGuestEntry();
 
         await _viewModel.RetryLogIn();
 
-        Assert.Equal(TwoGuestEntries, _accounts.GuestEntryCount);
+        _accounts.Received(2).EnterAsGuest();
     }
 
     private void RestrictLogIn(AccountRestriction restriction)
     {
         var cause = new InvalidOperationException();
-        _accounts.LogInFailure = new AccountRestrictedException(restriction, NoLockMinutes, cause);
+        _accounts.LogIn(default!).ThrowsForAnyArgs(new AccountRestrictedException(restriction, NoLockMinutes, cause));
+    }
+
+    private static LoggedInSession CreateGuestSession(string preferredLanguage)
+    {
+        var guestSession = new LoggedInSession(SessionToken, GuestNickname, preferredLanguage)
+        {
+            IsGuest = true,
+        };
+        return guestSession;
     }
 }

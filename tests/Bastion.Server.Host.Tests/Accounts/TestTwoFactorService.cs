@@ -8,6 +8,8 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
 using CoreWCF;
+using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Server.Host.Tests.Accounts;
@@ -23,7 +25,6 @@ public sealed class TestTwoFactorService
     private const string ManualEntryKey = "JBSWY3DPEHPK3PXP";
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
-    private const int NoCalls = 0;
     private const TwoFactorRejection UnknownRejection = (TwoFactorRejection)99;
     private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
 
@@ -39,11 +40,16 @@ public sealed class TestTwoFactorService
         AuthenticatorCode = AuthenticatorCode,
     };
 
-    private readonly FakeTwoFactorSettingsService _twoFactorSettingsService = new();
+    private static readonly PendingVerification _noVerification = new(string.Empty, DateTime.MinValue);
+
+    private readonly ITwoFactorSettingsService _twoFactorSettingsService = Substitute.For<ITwoFactorSettingsService>();
     private readonly TwoFactorService _twoFactorService;
 
     public TestTwoFactorService()
     {
+        var noSetup = new AuthenticatorSetup(string.Empty, string.Empty, _noVerification);
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!).ReturnsForAnyArgs(noSetup);
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!).ReturnsForAnyArgs(_noVerification);
         var clock = new FixedTimeProvider(_now);
         _twoFactorService = new TwoFactorService(_twoFactorSettingsService, clock);
     }
@@ -67,7 +73,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.IsTwoFactorEnabled(SessionToken);
 
-        Assert.Equal((SessionToken, _now), SummarizeEnabledQuery());
+        _twoFactorSettingsService.Received(1).IsTwoFactorEnabled(SessionToken, _now);
     }
 
     [Fact]
@@ -81,7 +87,7 @@ public sealed class TestTwoFactorService
     [Fact]
     public void IsTwoFactorEnabled_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService.IsTwoFactorEnabled(default!, default).ThrowsForAnyArgs(new InvalidSessionException());
 
         Action isTwoFactorEnabled = () => _twoFactorService.IsTwoFactorEnabled(SessionToken);
 
@@ -91,7 +97,7 @@ public sealed class TestTwoFactorService
     [Fact]
     public void IsTwoFactorEnabled_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService.IsTwoFactorEnabled(default!, default).ThrowsForAnyArgs(new GuestAccountException());
 
         Action isTwoFactorEnabled = () => _twoFactorService.IsTwoFactorEnabled(SessionToken);
 
@@ -103,7 +109,7 @@ public sealed class TestTwoFactorService
     [InlineData(false)]
     public void IsTwoFactorEnabled_ApplicationAnswer_ReturnsSameAnswer(bool isEnabled)
     {
-        _twoFactorSettingsService.IsEnabledAnswer = isEnabled;
+        _twoFactorSettingsService.IsTwoFactorEnabled(default!, default).ReturnsForAnyArgs(isEnabled);
 
         bool isTwoFactorEnabled = _twoFactorService.IsTwoFactorEnabled(SessionToken);
 
@@ -115,7 +121,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
-        Assert.Equal((_sessionAttempt, Password), SummarizePasswordRequest());
+        _twoFactorSettingsService.Received(1).StartEnablingTwoFactor(_sessionAttempt, Password);
     }
 
     [Fact]
@@ -123,7 +129,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.StartEnablingTwoFactor(SessionToken, null);
 
-        Assert.Equal(string.Empty, _twoFactorSettingsService.ReceivedPassword);
+        _twoFactorSettingsService.Received(1).StartEnablingTwoFactor(Arg.Any<SessionAttempt>(), string.Empty);
     }
 
     [Fact]
@@ -137,7 +143,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartEnablingTwoFactor_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new InvalidSessionException());
 
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -147,7 +154,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartEnablingTwoFactor_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new GuestAccountException());
 
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -160,7 +168,8 @@ public sealed class TestTwoFactorService
         TwoFactorRejection rejection,
         TwoFactorRejectionReason expectedReason)
     {
-        _twoFactorSettingsService.Failure = new TwoFactorRejectedException(rejection);
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new TwoFactorRejectedException(rejection));
 
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -170,7 +179,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartEnablingTwoFactor_UnknownRejection_ThrowsArgumentOutOfRangeException()
     {
-        _twoFactorSettingsService.Failure = new TwoFactorRejectedException(UnknownRejection);
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new TwoFactorRejectedException(UnknownRejection));
 
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -180,7 +190,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartEnablingTwoFactor_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _twoFactorSettingsService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action startEnabling = () => _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -190,7 +201,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartEnablingTwoFactor_AuthenticatorSetup_ReturnsSameSetup()
     {
-        _twoFactorSettingsService.SetupAnswer = new AuthenticatorSetup(SetupUri, ManualEntryKey, _pendingVerification);
+        var authenticatorSetup = new AuthenticatorSetup(SetupUri, ManualEntryKey, _pendingVerification);
+        _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!).ReturnsForAnyArgs(authenticatorSetup);
 
         TwoFactorSetup setup = _twoFactorService.StartEnablingTwoFactor(SessionToken, Password);
 
@@ -202,7 +214,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
-        Assert.Equal((_sessionAttempt, _verificationAnswer), SummarizeAnswerRequest());
+        _twoFactorSettingsService.Received(1).CompleteEnablingTwoFactor(_sessionAttempt, _verificationAnswer);
     }
 
     [Fact]
@@ -213,7 +225,7 @@ public sealed class TestTwoFactorService
 
         _twoFactorService.CompleteEnablingTwoFactor(SessionToken, answer);
 
-        Assert.Equal(expectedAnswer, _twoFactorSettingsService.ReceivedAnswer);
+        _twoFactorSettingsService.Received(1).CompleteEnablingTwoFactor(Arg.Any<SessionAttempt>(), expectedAnswer);
     }
 
     [Fact]
@@ -235,7 +247,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new InvalidSessionException());
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -245,7 +259,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new GuestAccountException());
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -255,7 +271,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_InvalidVerification_ThrowsInvalidVerificationFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidVerificationException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new InvalidVerificationException());
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -268,7 +286,9 @@ public sealed class TestTwoFactorService
         AuthenticatorCodeRejection rejection,
         TwoFactorRejectionReason expectedReason)
     {
-        _twoFactorSettingsService.Failure = new AuthenticatorCodeRejectedException(rejection, RemainingAttempts);
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
         Exception? exception = Record.Exception(completeEnabling);
@@ -280,9 +300,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_UnknownCodeRejection_ThrowsArgumentOutOfRangeException()
     {
-        _twoFactorSettingsService.Failure = new AuthenticatorCodeRejectedException(
-            UnknownCodeRejection,
-            RemainingAttempts);
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -292,7 +312,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _twoFactorSettingsService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -302,7 +324,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteEnablingTwoFactor_UnreadableAuthenticatorKey_ThrowsUntypedFault()
     {
-        _twoFactorSettingsService.Failure = new CryptographicException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
+            .Throw(new CryptographicException());
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -314,7 +338,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
 
-        Assert.Equal((_sessionAttempt, VerificationToken), SummarizeAbandonRequest());
+        _twoFactorSettingsService.Received(1).AbandonEnablingTwoFactor(_sessionAttempt, VerificationToken);
     }
 
     [Fact]
@@ -322,7 +346,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonEnablingTwoFactor(SessionToken, null);
 
-        Assert.Equal(string.Empty, _twoFactorSettingsService.ReceivedVerificationToken);
+        _twoFactorSettingsService.Received(1).AbandonEnablingTwoFactor(Arg.Any<SessionAttempt>(), string.Empty);
     }
 
     [Fact]
@@ -330,13 +354,15 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonEnablingTwoFactor(null, VerificationToken);
 
-        Assert.Equal(NoCalls, _twoFactorSettingsService.CallCount);
+        Assert.Empty(_twoFactorSettingsService.ReceivedCalls());
     }
 
     [Fact]
     public void AbandonEnablingTwoFactor_InvalidSession_ThrowsNothing()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.AbandonEnablingTwoFactor(default!, default!))
+            .Throw(new InvalidSessionException());
         Action abandonEnabling = () => _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonEnabling);
@@ -347,7 +373,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void AbandonEnablingTwoFactor_GuestAccount_ThrowsNothing()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.AbandonEnablingTwoFactor(default!, default!))
+            .Throw(new GuestAccountException());
         Action abandonEnabling = () => _twoFactorService.AbandonEnablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonEnabling);
@@ -360,7 +388,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
-        Assert.Equal((_sessionAttempt, Password), SummarizePasswordRequest());
+        _twoFactorSettingsService.Received(1).StartDisablingTwoFactor(_sessionAttempt, Password);
     }
 
     [Fact]
@@ -368,7 +396,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.StartDisablingTwoFactor(SessionToken, null);
 
-        Assert.Equal(string.Empty, _twoFactorSettingsService.ReceivedPassword);
+        _twoFactorSettingsService.Received(1).StartDisablingTwoFactor(Arg.Any<SessionAttempt>(), string.Empty);
     }
 
     [Fact]
@@ -382,7 +410,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartDisablingTwoFactor_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new InvalidSessionException());
 
         Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -392,7 +421,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartDisablingTwoFactor_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new GuestAccountException());
 
         Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -402,7 +432,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartDisablingTwoFactor_AlreadyDisabled_ThrowsAlreadyDisabledRejection()
     {
-        _twoFactorSettingsService.Failure = new TwoFactorRejectedException(TwoFactorRejection.AlreadyDisabled);
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new TwoFactorRejectedException(TwoFactorRejection.AlreadyDisabled));
 
         Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -412,7 +443,8 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartDisablingTwoFactor_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _twoFactorSettingsService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action startDisabling = () => _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -422,7 +454,7 @@ public sealed class TestTwoFactorService
     [Fact]
     public void StartDisablingTwoFactor_PendingVerification_ReturnsSameVerification()
     {
-        _twoFactorSettingsService.PendingVerificationAnswer = _pendingVerification;
+        _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!).ReturnsForAnyArgs(_pendingVerification);
 
         IssuedVerification verification = _twoFactorService.StartDisablingTwoFactor(SessionToken, Password);
 
@@ -434,7 +466,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
-        Assert.Equal((_sessionAttempt, _verificationAnswer), SummarizeAnswerRequest());
+        _twoFactorSettingsService.Received(1).CompleteDisablingTwoFactor(_sessionAttempt, _verificationAnswer);
     }
 
     [Fact]
@@ -456,7 +488,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_InvalidSession_ThrowsInvalidSessionFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new InvalidSessionException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -466,7 +500,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_GuestAccount_ThrowsGuestAccountRejection()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new GuestAccountException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -476,7 +512,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_InvalidVerification_ThrowsInvalidVerificationFault()
     {
-        _twoFactorSettingsService.Failure = new InvalidVerificationException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new InvalidVerificationException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -486,9 +524,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_WrongCode_ThrowsWrongCodeRejection()
     {
-        _twoFactorSettingsService.Failure = new AuthenticatorCodeRejectedException(
-            AuthenticatorCodeRejection.WrongCode,
-            RemainingAttempts);
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.WrongCode, RemainingAttempts));
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -498,7 +536,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_AccountRestricted_ThrowsAccountRestrictedFault()
     {
-        _twoFactorSettingsService.Failure = new AccountRestrictedException(AccountRestriction.Locked, LockMinutes);
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -508,7 +548,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_UnreadableAuthenticatorKey_ThrowsUntypedFault()
     {
-        _twoFactorSettingsService.Failure = new CryptographicException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new CryptographicException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -518,7 +560,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void CompleteDisablingTwoFactor_DatabaseFailure_LeavesFailureToFaultHandler()
     {
-        _twoFactorSettingsService.Failure = new FakeDbException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new FakeDbException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -530,7 +574,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
 
-        Assert.Equal((_sessionAttempt, VerificationToken), SummarizeAbandonRequest());
+        _twoFactorSettingsService.Received(1).AbandonDisablingTwoFactor(_sessionAttempt, VerificationToken);
     }
 
     [Fact]
@@ -538,7 +582,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonDisablingTwoFactor(SessionToken, null);
 
-        Assert.Equal(string.Empty, _twoFactorSettingsService.ReceivedVerificationToken);
+        _twoFactorSettingsService.Received(1).AbandonDisablingTwoFactor(Arg.Any<SessionAttempt>(), string.Empty);
     }
 
     [Fact]
@@ -546,13 +590,15 @@ public sealed class TestTwoFactorService
     {
         _twoFactorService.AbandonDisablingTwoFactor(null, VerificationToken);
 
-        Assert.Equal(NoCalls, _twoFactorSettingsService.CallCount);
+        Assert.Empty(_twoFactorSettingsService.ReceivedCalls());
     }
 
     [Fact]
     public void AbandonDisablingTwoFactor_InvalidSession_ThrowsNothing()
     {
-        _twoFactorSettingsService.Failure = new InvalidSessionException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.AbandonDisablingTwoFactor(default!, default!))
+            .Throw(new InvalidSessionException());
         Action abandonDisabling = () => _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonDisabling);
@@ -563,7 +609,9 @@ public sealed class TestTwoFactorService
     [Fact]
     public void AbandonDisablingTwoFactor_GuestAccount_ThrowsNothing()
     {
-        _twoFactorSettingsService.Failure = new GuestAccountException();
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.AbandonDisablingTwoFactor(default!, default!))
+            .Throw(new GuestAccountException());
         Action abandonDisabling = () => _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
 
         Exception? exception = Record.Exception(abandonDisabling);
@@ -581,25 +629,5 @@ public sealed class TestTwoFactorService
     private static (string?, string?, string?, DateTime) SummarizeSetup(TwoFactorSetup setup)
     {
         return (setup.SetupUri, setup.ManualEntryKey, setup.VerificationToken, setup.ExpiresAt);
-    }
-
-    private (string, DateTime) SummarizeEnabledQuery()
-    {
-        return (_twoFactorSettingsService.ReceivedSessionToken, _twoFactorSettingsService.ReceivedNow);
-    }
-
-    private (SessionAttempt, string) SummarizePasswordRequest()
-    {
-        return (_twoFactorSettingsService.ReceivedAttempt, _twoFactorSettingsService.ReceivedPassword);
-    }
-
-    private (SessionAttempt, VerificationAnswer) SummarizeAnswerRequest()
-    {
-        return (_twoFactorSettingsService.ReceivedAttempt, _twoFactorSettingsService.ReceivedAnswer);
-    }
-
-    private (SessionAttempt, string) SummarizeAbandonRequest()
-    {
-        return (_twoFactorSettingsService.ReceivedAttempt, _twoFactorSettingsService.ReceivedVerificationToken);
     }
 }
