@@ -3,6 +3,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Friends;
@@ -29,7 +30,7 @@ public sealed class TestFriendListService
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
-    private readonly FakePlayerPresence _playerPresence = new();
+    private readonly IPlayerPresence _playerPresence = Substitute.For<IPlayerPresence>();
     private readonly FriendListService _friendListService;
 
     public TestFriendListService()
@@ -68,7 +69,7 @@ public sealed class TestFriendListService
     public void ListFriends_ConnectedFriend_ReturnsConnectedPresence()
     {
         AddCallerWithFriend();
-        _playerPresence.ConnectedAccountIds.Add(FriendAccountId);
+        _playerPresence.IsPlayerConnected(FriendAccountId).Returns(true);
 
         FriendRoster roster = _friendListService.ListFriends(Token, _now);
 
