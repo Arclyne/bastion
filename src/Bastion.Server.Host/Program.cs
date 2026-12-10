@@ -1,8 +1,6 @@
 using System;
 using System.Globalization;
 using System.IO;
-using System.Net;
-using Bastion.Contracts;
 using Bastion.Logging;
 using Bastion.Server.Adapters;
 using Bastion.Server.Adapters.Mail;
@@ -14,6 +12,7 @@ using log4net.Repository;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
@@ -22,9 +21,6 @@ namespace Bastion.Server.Host;
 public static class Program
 {
     private const string ConnectionStringName = "Bastion";
-    private const string NetTcpPortKey = "Server:NetTcpPort";
-    private const string TwoFactorKeyKey = "Security:TwoFactorKey";
-    private const string VerificationCodeKeyKey = "Security:VerificationCodeKey";
     private const string LogConfigurationFileName = "log4net.config";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(Program));
@@ -41,14 +37,19 @@ public static class Program
             ContentRootPath = AppContext.BaseDirectory,
         };
         WebApplicationBuilder builder = WebApplication.CreateBuilder(options);
-        builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+        builder.Host.UseDefaultServiceProvider(ValidateServiceGraph);
 
         string connectionString = GetConnectionString(builder.Configuration);
-        int netTcpPort = GetNetTcpPort(builder.Configuration);
-        byte[] twoFactorKey = GetSecurityKey(builder.Configuration, TwoFactorKeyKey);
-        byte[] verificationCodeKey = GetSecurityKey(builder.Configuration, VerificationCodeKeyKey);
-        MailSettings mailSettings = GetMailSettings(builder.Configuration, builder.Environment);
-        ProfilePhotoSettings photoSettings = GetProfilePhotoSettings(builder.Configuration);
+        ServerSettings serverSettings =
+            ValidatedSettings.Load<ServerSettings>(builder.Configuration, ServerSettings.SectionName);
+        SecuritySettings securitySettings =
+            ValidatedSettings.Load<SecuritySettings>(builder.Configuration, SecuritySettings.SectionName);
+        MailSettings mailSettings = ValidatedSettings.Load<MailSettings>(builder.Configuration, MailSettings.SectionName);
+        RequireFolderMailOnlyInDevelopment(mailSettings, builder.Environment);
+        ProfilePhotoSettings photoSettings =
+            ValidatedSettings.Load<ProfilePhotoSettings>(builder.Configuration, ProfilePhotoSettings.SectionName);
+        byte[] twoFactorKey = Convert.FromBase64String(securitySettings.TwoFactorKey);
+        byte[] verificationCodeKey = Convert.FromBase64String(securitySettings.VerificationCodeKey);
         using var certificate = ServerCertificate.Load(builder.Configuration);
 
         builder.Logging.ClearProviders();
@@ -57,7 +58,7 @@ public static class Program
             ExternalConfigurationSetup = true,
         };
         builder.Logging.AddLog4Net(log4NetOptions);
-        builder.WebHost.UseNetTcp(netTcpPort);
+        builder.WebHost.UseNetTcp(serverSettings.NetTcpPort);
         builder.Services.AddServiceModelServices();
         builder.Services.AddBastionAdapters(connectionString, twoFactorKey);
         builder.Services.AddBastionVerificationCodes(verificationCodeKey);
@@ -69,7 +70,7 @@ public static class Program
         using WebApplication app = builder.Build();
         app.UseServiceModel(serviceBuilder => ConfigureServiceModel(serviceBuilder, certificate));
         app.Start();
-        _logger.Info($"Game server started. NetTcpPort={netTcpPort}");
+        _logger.Info($"Game server started. NetTcpPort={serverSettings.NetTcpPort}");
         app.WaitForShutdown();
     }
 
@@ -111,58 +112,8 @@ public static class Program
         return connectionString;
     }
 
-    private static int GetNetTcpPort(IConfiguration configuration)
+    private static void RequireFolderMailOnlyInDevelopment(MailSettings mailSettings, IHostEnvironment environment)
     {
-        int netTcpPort = configuration.GetValue<int>(NetTcpPortKey);
-        if (!EndpointCatalog.IsRegisteredPort(netTcpPort))
-        {
-            throw new InvalidOperationException(
-                $"The net.tcp port is missing or is not a registered port. Key={NetTcpPortKey}; Port={netTcpPort}; "
-                + $"FirstPort={EndpointCatalog.FirstRegisteredPort}; LastPort={EndpointCatalog.LastRegisteredPort}");
-        }
-
-        return netTcpPort;
-    }
-
-    private static byte[] GetSecurityKey(IConfiguration configuration, string configurationKey)
-    {
-        string? encodedKey = configuration[configurationKey];
-        if (string.IsNullOrWhiteSpace(encodedKey))
-        {
-            throw new InvalidOperationException($"A security key is not configured. Key={configurationKey}");
-        }
-
-        try
-        {
-            return Convert.FromBase64String(encodedKey);
-        }
-        catch (FormatException ex)
-        {
-            throw new InvalidOperationException($"A security key is not valid Base64. Key={configurationKey}", ex);
-        }
-    }
-
-    private static ProfilePhotoSettings GetProfilePhotoSettings(IConfiguration configuration)
-    {
-        IConfigurationSection photoSection = configuration.GetSection(ProfilePhotoSettings.SectionName);
-        ProfilePhotoSettings? photoSettings = photoSection.Get<ProfilePhotoSettings>();
-        return photoSettings ?? new ProfilePhotoSettings();
-    }
-
-    private static MailSettings GetMailSettings(IConfiguration configuration, IHostEnvironment environment)
-    {
-        IConfigurationSection mailSection = configuration.GetSection(MailSettings.SectionName);
-        MailSettings mailSettings = mailSection.Get<MailSettings>()
-            ?? throw new InvalidOperationException(
-                $"The mail settings are not configured. Section={MailSettings.SectionName}");
-
-        RequireMailSetting(mailSettings.SenderAddress, nameof(MailSettings.SenderAddress));
-        if (mailSettings.DeliveryMode == MailDeliveryMode.Smtp)
-        {
-            RequireMailSetting(mailSettings.SmtpHost, nameof(MailSettings.SmtpHost));
-            RequireSmtpPort(mailSettings.SmtpPort);
-        }
-
         bool isFolderOutsideDevelopment = mailSettings.DeliveryMode == MailDeliveryMode.Folder
             && !environment.IsDevelopment();
         if (isFolderOutsideDevelopment)
@@ -170,27 +121,12 @@ public static class Program
             throw new InvalidOperationException(
                 $"The folder mail mode only runs in development. Environment={environment.EnvironmentName}");
         }
-
-        return mailSettings;
     }
 
-    private static void RequireMailSetting(string value, string settingName)
+    private static void ValidateServiceGraph(ServiceProviderOptions providerOptions)
     {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            throw new InvalidOperationException(
-                $"A mail setting is missing. Key={MailSettings.SectionName}:{settingName}");
-        }
-    }
-
-    private static void RequireSmtpPort(int smtpPort)
-    {
-        if (smtpPort is <= IPEndPoint.MinPort or > IPEndPoint.MaxPort)
-        {
-            throw new InvalidOperationException(
-                $"The SMTP port is not valid. Key={MailSettings.SectionName}:{nameof(MailSettings.SmtpPort)}; "
-                + $"Port={smtpPort}");
-        }
+        providerOptions.ValidateScopes = true;
+        providerOptions.ValidateOnBuild = true;
     }
 
     private static void ConfigureServiceModel(IServiceBuilder serviceBuilder, ServerCertificate certificate)

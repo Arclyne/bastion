@@ -39,10 +39,17 @@ public static class ServerAddress
     private static int GetPort()
     {
         string? portText = Environment.GetEnvironmentVariable(PortVariable);
+        if (string.IsNullOrWhiteSpace(portText))
+        {
+            return EndpointCatalog.DefaultPort;
+        }
+
         bool isNumber = int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out int port);
         if (!isNumber || !EndpointCatalog.IsRegisteredPort(port))
         {
-            return EndpointCatalog.DefaultPort;
+            throw new InvalidOperationException(
+                $"The server port is not a registered port. Variable={PortVariable}; Value={portText}; "
+                + $"FirstPort={EndpointCatalog.FirstRegisteredPort}; LastPort={EndpointCatalog.LastRegisteredPort}");
         }
 
         return port;
