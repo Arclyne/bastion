@@ -21,7 +21,7 @@ public sealed class FakeChatClient : IChatClient
 
     public string? LastSentText { get; private set; }
 
-    public event EventHandler<MatchChatMessageReceivedEventArgs>? MatchChatMessageReceived;
+    public event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
 
     public event EventHandler<SanctionAppliedEventArgs>? SanctionApplied;
 
@@ -56,7 +56,7 @@ public sealed class FakeChatClient : IChatClient
 
     public bool HasMatchChatSubscribers()
     {
-        return MatchChatMessageReceived is not null;
+        return MatchChatMessagePosted is not null;
     }
 
     public void RaiseSanctionApplied(SanctionAppliedEventArgs e)
@@ -64,9 +64,9 @@ public sealed class FakeChatClient : IChatClient
         SanctionApplied?.Invoke(this, e);
     }
 
-    public void RaiseMatchChatMessageReceived(int matchId, ChatMessage message)
+    public void RaiseMatchChatMessagePosted(int matchId, ChatMessage message)
     {
-        var receivedMessage = new MatchChatMessageReceivedEventArgs(matchId, message);
-        MatchChatMessageReceived?.Invoke(this, receivedMessage);
+        var receivedMessage = new MatchChatMessagePostedEventArgs(matchId, message);
+        MatchChatMessagePosted?.Invoke(this, receivedMessage);
     }
 }

@@ -42,7 +42,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     }
 
     [Fact]
-    public void InvitationReceived_FromHost_ShowsTheToast()
+    public void InvitationStarted_FromHost_ShowsTheToast()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
 
@@ -50,7 +50,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     }
 
     [Fact]
-    public void InvitationReceived_FromHost_NamesTheHost()
+    public void InvitationStarted_FromHost_NamesTheHost()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
 
@@ -58,7 +58,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     }
 
     [Fact]
-    public void InvitationReceived_TenSecondsLater_CountsDown()
+    public void InvitationStarted_TenSecondsLater_CountsDown()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         string expectedSeconds = (InvitationSeconds - TenSeconds).ToString(CultureInfo.CurrentCulture);
@@ -69,7 +69,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     }
 
     [Fact]
-    public void InvitationReceived_AfterItsLifetime_ShowsItIsGone()
+    public void InvitationStarted_AfterItsLifetime_ShowsItIsGone()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
 
@@ -79,7 +79,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     }
 
     [Fact]
-    public void InvitationReceived_GoneNoticeShown_HidesTheToastAfterAWhile()
+    public void InvitationStarted_GoneNoticeShown_HidesTheToastAfterAWhile()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         _timeProvider.Advance(_invitationTime);
@@ -196,6 +196,6 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     private void InviteByHost(string hostNickname)
     {
         PrivateRoomOptions options = PrivateRoomSampleFactory.ClassicOptions;
-        _invitationClient.RaiseInvitationReceived(hostNickname, options, _invitationTime);
+        _invitationClient.RaiseInvitationStarted(hostNickname, options, _invitationTime);
     }
 }

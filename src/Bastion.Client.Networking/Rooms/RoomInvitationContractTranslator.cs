@@ -54,7 +54,7 @@ public static class RoomInvitationContractTranslator
         return rejection;
     }
 
-    public static RoomInvitationReceivedEventArgs ToReceivedEventArgs(RoomInvitationNotification notification)
+    public static RoomInvitationStartedEventArgs ToStartedEventArgs(RoomInvitationNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
@@ -62,7 +62,7 @@ public static class RoomInvitationContractTranslator
         RoomOptions options = notification.Options ?? new RoomOptions();
         var privateOptions = RoomContractTranslator.ToPrivateRoomOptions(options);
         var remainingTime = TimeSpan.FromSeconds(notification.RemainingSeconds);
-        return new RoomInvitationReceivedEventArgs(hostNickname, privateOptions, remainingTime);
+        return new RoomInvitationStartedEventArgs(hostNickname, privateOptions, remainingTime);
     }
 
     public static RoomInvitationEndedEventArgs ToEndedEventArgs(RoomInvitationEndedNotification notification)

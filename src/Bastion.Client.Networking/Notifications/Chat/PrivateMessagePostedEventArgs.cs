@@ -4,9 +4,9 @@ using Bastion.Client.Networking.PrivateChat;
 
 namespace Bastion.Client.Networking.Notifications.Chat;
 
-public sealed class PrivateMessageReceivedEventArgs : EventArgs
+public sealed class PrivateMessagePostedEventArgs : EventArgs
 {
-    public PrivateMessageReceivedEventArgs(PlayerTag sender, PrivateMessage message)
+    public PrivateMessagePostedEventArgs(PlayerTag sender, PrivateMessage message)
     {
         ArgumentNullException.ThrowIfNull(sender);
         ArgumentNullException.ThrowIfNull(message);

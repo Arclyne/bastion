@@ -48,7 +48,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         TitleText = string.Empty;
         DetailText = string.Empty;
         ErrorText = string.Empty;
-        _invitations.InvitationReceived += HandleInvitationReceived;
+        _invitations.InvitationStarted += HandleInvitationStarted;
         _invitations.InvitationEnded += HandleInvitationEnded;
     }
 
@@ -196,7 +196,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         _tickTimer.Dispose();
-        _invitations.InvitationReceived -= HandleInvitationReceived;
+        _invitations.InvitationStarted -= HandleInvitationStarted;
         _invitations.InvitationEnded -= HandleInvitationEnded;
     }
 
@@ -322,13 +322,13 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         ShowCountdown(invitation, now);
     }
 
-    private void HandleInvitationReceived(object? sender, RoomInvitationReceivedEventArgs e)
+    private void HandleInvitationStarted(object? sender, RoomInvitationStartedEventArgs e)
     {
         Action addInvitation = () => AddInvitation(e);
         UiThread.Run(_uiContext, addInvitation);
     }
 
-    private void AddInvitation(RoomInvitationReceivedEventArgs invitation)
+    private void AddInvitation(RoomInvitationStartedEventArgs invitation)
     {
         ArgumentNullException.ThrowIfNull(invitation);
 

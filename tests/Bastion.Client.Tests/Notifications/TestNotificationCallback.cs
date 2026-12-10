@@ -103,17 +103,17 @@ public sealed class TestNotificationCallback
     private static readonly DateTime _sentAt = new(2026, 11, 4, 18, 15, 0, DateTimeKind.Utc);
 
     private readonly NotificationCallback _notificationCallback = new();
-    private ChatMessageReceivedEventArgs? _chatMessage;
-    private MatchChatMessageReceivedEventArgs? _matchChatMessage;
+    private ChatMessagePostedEventArgs? _chatMessage;
+    private MatchChatMessagePostedEventArgs? _matchChatMessage;
     private ParticipationEndedEventArgs? _participationEnded;
     private MatchEndedEventArgs? _matchEnded;
     private MatchFoundEventArgs? _matchFound;
     private PresenceRequestedEventArgs? _presenceRequested;
     private SearchEndedEventArgs? _searchEnded;
     private FriendPresenceChangedEventArgs? _friendPresence;
-    private FriendRequestReceivedEventArgs? _friendRequest;
+    private FriendshipRequestedEventArgs? _friendRequest;
     private FriendshipStartedEventArgs? _friendshipStarted;
-    private PrivateMessageReceivedEventArgs? _privateMessage;
+    private PrivateMessagePostedEventArgs? _privateMessage;
     private RoomUpdatedEventArgs? _roomUpdated;
     private RoomClosedEventArgs? _roomClosed;
     private SanctionAppliedEventArgs? _sanctionApplied;
@@ -122,7 +122,7 @@ public sealed class TestNotificationCallback
     private OpponentConnectionEventArgs? _opponentConnection;
     private EventArgs? _matchTakenOver;
     private DrawEventArgs? _draw;
-    private RoomInvitationReceivedEventArgs? _roomInvitation;
+    private RoomInvitationStartedEventArgs? _roomInvitation;
     private RoomInvitationEndedEventArgs? _roomInvitationEnded;
 
     [Theory]
@@ -170,7 +170,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_FriendRequest_RaisesRequesterNickname()
     {
-        _notificationCallback.FriendRequestReceived += HandleFriendRequestReceived;
+        _notificationCallback.FriendshipRequested += HandleFriendshipRequested;
         var notification = new FriendRequestNotification
         {
             RequesterNickname = FirstNickname,
@@ -224,7 +224,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_PrivateMessage_RaisesText()
     {
-        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         var notification = new PrivateMessageNotification
         {
             SenderNickname = FirstNickname,
@@ -241,7 +241,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_ChatMessage_RaisesSenderNickname()
     {
-        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, MessageText);
 
         _notificationCallback.ReceiveNotification(notification);
@@ -254,7 +254,7 @@ public sealed class TestNotificationCallback
     [InlineData("peón_ñandú")]
     public void ReceiveNotification_EnglishOrSpanishSenderNickname_RaisesSameNickname(string nickname)
     {
-        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(nickname, MessageText);
 
         _notificationCallback.ReceiveNotification(notification);
@@ -267,7 +267,7 @@ public sealed class TestNotificationCallback
     [InlineData("¿Otra partida? ¡Qué peón, Ñandú!")]
     public void ReceiveNotification_EnglishOrSpanishChatText_RaisesSameText(string text)
     {
-        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, text);
 
         _notificationCallback.ReceiveNotification(notification);
@@ -278,7 +278,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_MatchChatMessage_RaisesMatchId()
     {
-        _notificationCallback.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        _notificationCallback.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         var notification = new MatchChatMessageNotification
         {
             MatchId = ChatMatchId,
@@ -506,7 +506,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_ChatMessage_RaisesTheMessage()
     {
-        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, MessageText);
         var expectedMessage = new ChatMessage(new ChatAuthor(FirstNickname, isOwn: false), MessageText, _sentAt);
 
@@ -518,7 +518,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_NamelessChatMessage_RaisesEmptyTexts()
     {
-        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        _notificationCallback.ChatMessagePosted += HandleChatMessagePosted;
         var notification = new ChatMessageNotification { OccurredAt = _sentAt };
         var expectedMessage = new ChatMessage(new ChatAuthor(string.Empty, isOwn: false), string.Empty, _sentAt);
 
@@ -530,7 +530,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_MatchChatMessage_RaisesTheMessage()
     {
-        _notificationCallback.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        _notificationCallback.MatchChatMessagePosted += HandleMatchChatMessagePosted;
         var notification = new MatchChatMessageNotification
         {
             MatchId = ChatMatchId,
@@ -548,7 +548,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_PrivateMessage_RaisesTheSender()
     {
-        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         PrivateMessageNotification notification = CreatePrivateMessageNotification();
 
         _notificationCallback.ReceiveNotification(notification);
@@ -559,7 +559,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_PrivateMessage_RaisesTheMessage()
     {
-        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         PrivateMessageNotification notification = CreatePrivateMessageNotification();
 
         _notificationCallback.ReceiveNotification(notification);
@@ -570,7 +570,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_EmptyPrivateMessage_RaisesEmptyText()
     {
-        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        _notificationCallback.PrivateMessagePosted += HandlePrivateMessagePosted;
         var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
 
         _notificationCallback.ReceiveNotification(notification);
@@ -605,7 +605,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_FriendRequest_RaisesTheRequest()
     {
-        _notificationCallback.FriendRequestReceived += HandleFriendRequestReceived;
+        _notificationCallback.FriendshipRequested += HandleFriendshipRequested;
         DateTime expiresAt = _sentAt.AddDays(RequestDays);
         var notification = new FriendRequestNotification
         {
@@ -939,7 +939,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_RoomInvitation_RaisesTheInvitation()
     {
-        _notificationCallback.RoomInvitationReceived += HandleRoomInvitationReceived;
+        _notificationCallback.RoomInvitationStarted += HandleRoomInvitationStarted;
         var notification = new RoomInvitationNotification
         {
             HostNickname = HostNickname,
@@ -965,7 +965,7 @@ public sealed class TestNotificationCallback
     [Fact]
     public void ReceiveNotification_EmptyRoomInvitation_RaisesDefaults()
     {
-        _notificationCallback.RoomInvitationReceived += HandleRoomInvitationReceived;
+        _notificationCallback.RoomInvitationStarted += HandleRoomInvitationStarted;
         var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
         InvitationSummary expectedInvitation = (
             string.Empty,
@@ -1050,7 +1050,7 @@ public sealed class TestNotificationCallback
         Assert.Null(_sanctionApplied);
     }
 
-    private void HandleFriendRequestReceived(object? sender, FriendRequestReceivedEventArgs e)
+    private void HandleFriendshipRequested(object? sender, FriendshipRequestedEventArgs e)
     {
         _friendRequest = e;
     }
@@ -1076,12 +1076,12 @@ public sealed class TestNotificationCallback
         };
     }
 
-    private void HandlePrivateMessageReceived(object? sender, PrivateMessageReceivedEventArgs e)
+    private void HandlePrivateMessagePosted(object? sender, PrivateMessagePostedEventArgs e)
     {
         _privateMessage = e;
     }
 
-    private void HandleChatMessageReceived(object? sender, ChatMessageReceivedEventArgs e)
+    private void HandleChatMessagePosted(object? sender, ChatMessagePostedEventArgs e)
     {
         _chatMessage = e;
     }
@@ -1096,7 +1096,7 @@ public sealed class TestNotificationCallback
         };
     }
 
-    private void HandleMatchChatMessageReceived(object? sender, MatchChatMessageReceivedEventArgs e)
+    private void HandleMatchChatMessagePosted(object? sender, MatchChatMessagePostedEventArgs e)
     {
         _matchChatMessage = e;
     }
@@ -1249,7 +1249,7 @@ public sealed class TestNotificationCallback
 
     private InvitationSummary SummarizeInvitation()
     {
-        RoomInvitationReceivedEventArgs? invitation = _roomInvitation;
+        RoomInvitationStartedEventArgs? invitation = _roomInvitation;
         return (invitation?.HostNickname, invitation?.Options, invitation?.RemainingTime);
     }
 
@@ -1284,7 +1284,7 @@ public sealed class TestNotificationCallback
         _draw = e;
     }
 
-    private void HandleRoomInvitationReceived(object? sender, RoomInvitationReceivedEventArgs e)
+    private void HandleRoomInvitationStarted(object? sender, RoomInvitationStartedEventArgs e)
     {
         _roomInvitation = e;
     }

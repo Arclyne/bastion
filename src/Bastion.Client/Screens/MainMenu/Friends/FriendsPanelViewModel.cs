@@ -76,7 +76,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         Requests.FriendshipStarted += HandleFriendshipStarted;
         Actions.MessageRequested += HandleMessageRequested;
         _notifications.FriendPresenceChanged += HandleFriendPresenceChanged;
-        _notifications.FriendRequestReceived += HandleFriendRequestReceived;
+        _notifications.FriendshipRequested += HandleFriendshipRequested;
         _notifications.FriendshipStarted += HandleRemoteFriendshipStarted;
     }
 
@@ -318,7 +318,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     public void Dispose()
     {
         _notifications.FriendPresenceChanged -= HandleFriendPresenceChanged;
-        _notifications.FriendRequestReceived -= HandleFriendRequestReceived;
+        _notifications.FriendshipRequested -= HandleFriendshipRequested;
         _notifications.FriendshipStarted -= HandleRemoteFriendshipStarted;
         Chat.Dispose();
     }
@@ -416,7 +416,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         Chat.RefreshPresence(change.Friend.Friend.FriendCode);
     }
 
-    private void HandleFriendRequestReceived(object? sender, FriendRequestReceivedEventArgs e)
+    private void HandleFriendshipRequested(object? sender, FriendshipRequestedEventArgs e)
     {
         Action addFriendRequest = () => AddFriendRequest(e.Request);
         UiThread.Run(_uiContext, addFriendRequest);

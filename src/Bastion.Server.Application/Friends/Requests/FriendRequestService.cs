@@ -94,7 +94,7 @@ public sealed class FriendRequestService : IFriendRequestService
         _unitOfWork.SaveChanges();
         DateTime expiresAt = request.GetExpirationTime();
         var requestSummary = new FriendRequestSummary(sender, request.RequestedAt, expiresAt);
-        _friendNotifier.NotifyFriendRequestReceived(recipient.AccountId, requestSummary);
+        _friendNotifier.NotifyFriendshipRequested(recipient.AccountId, requestSummary);
         return FriendRequestOutcome.RequestSent;
     }
 

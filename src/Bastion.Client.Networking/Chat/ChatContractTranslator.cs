@@ -24,14 +24,14 @@ public static class ChatContractTranslator
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        return ToReceivedMessage(notification.SenderNickname, notification.Text, notification.OccurredAt);
+        return ToOtherPlayerMessage(notification.SenderNickname, notification.Text, notification.OccurredAt);
     }
 
     public static ChatMessage ToChatMessage(MatchChatMessageNotification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        return ToReceivedMessage(notification.SenderNickname, notification.Text, notification.OccurredAt);
+        return ToOtherPlayerMessage(notification.SenderNickname, notification.Text, notification.OccurredAt);
     }
 
     public static ChatRejection ToRejection(ChatRejectionReason reason)
@@ -64,7 +64,7 @@ public static class ChatContractTranslator
         return new ChatMessage(author, text, message.SentAt);
     }
 
-    private static ChatMessage ToReceivedMessage(string? senderNickname, string? text, DateTime sentAt)
+    private static ChatMessage ToOtherPlayerMessage(string? senderNickname, string? text, DateTime sentAt)
     {
         string authorNickname = senderNickname ?? string.Empty;
         var author = new ChatAuthor(authorNickname, isOwn: false);

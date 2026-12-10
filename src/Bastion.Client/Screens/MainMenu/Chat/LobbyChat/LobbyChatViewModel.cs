@@ -46,7 +46,7 @@ public sealed class LobbyChatViewModel : ModeratedChatViewModel, IDisposable
         UnreadText = string.Empty;
         IsReadingLatest = true;
         IsEmpty = true;
-        _notifications.ChatMessageReceived += HandleChatMessageReceived;
+        _notifications.ChatMessagePosted += HandleChatMessagePosted;
     }
 
     public ObservableCollection<ChatMessageRowViewModel> Messages { get; }
@@ -170,10 +170,10 @@ public sealed class LobbyChatViewModel : ModeratedChatViewModel, IDisposable
 
     public void Dispose()
     {
-        _notifications.ChatMessageReceived -= HandleChatMessageReceived;
+        _notifications.ChatMessagePosted -= HandleChatMessagePosted;
     }
 
-    private void HandleChatMessageReceived(object? sender, ChatMessageReceivedEventArgs e)
+    private void HandleChatMessagePosted(object? sender, ChatMessagePostedEventArgs e)
     {
         var row = new ChatMessageRowViewModel(e.Message, TimeProvider);
         Action addNewMessage = () => AddNewMessage(row);
