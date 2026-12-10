@@ -33,10 +33,10 @@ public interface IMatchDrawService
     /// of a ranked match; rejecting tells the rival and the match goes on.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
-    /// <param name="response">The match and whether the player accepts.</param>
+    /// <param name="answer">The match and whether the player accepts.</param>
     /// <param name="now">The current UTC time.</param>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="sessionToken"/> or <paramref name="response"/> is null.
+    /// <paramref name="sessionToken"/> or <paramref name="answer"/> is null.
     /// </exception>
     /// <exception cref="InvalidSessionException">The session is not open.</exception>
     /// <exception cref="MatchNotJoinedException">The player is not playing that match, or the match is over.</exception>
@@ -45,5 +45,5 @@ public interface IMatchDrawService
     /// <exception cref="MatchClosurePendingException">
     /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
     /// </exception>
-    void RespondToDraw(string sessionToken, DrawResponse response, DateTime now);
+    void RespondToDraw(string sessionToken, DrawAnswer answer, DateTime now);
 }

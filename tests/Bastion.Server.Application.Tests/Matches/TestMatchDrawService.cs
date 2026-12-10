@@ -27,8 +27,8 @@ public sealed class TestMatchDrawService
     private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _offeredAt = new(2026, 11, 19, 18, 1, 0, DateTimeKind.Utc);
     private static readonly DateTime _answeredAt = new(2026, 11, 19, 18, 1, 20, DateTimeKind.Utc);
-    private static readonly DrawResponse _acceptance = new(MatchId, IsAccepted: true);
-    private static readonly DrawResponse _rejection = new(MatchId, IsAccepted: false);
+    private static readonly DrawAnswer _acceptance = new(MatchId, IsAccepted: true);
+    private static readonly DrawAnswer _rejection = new(MatchId, IsAccepted: false);
 
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly FakeMatchRepository _matchRepository = new();

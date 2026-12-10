@@ -1145,11 +1145,11 @@ public sealed class TestMatchService
     [InlineData(false)]
     public void RespondToDraw_Answer_RespondsWithSameTokenResponseAndClockTime(bool isAccepted)
     {
-        var expectedResponse = new DrawResponse(MatchId, isAccepted);
+        var expectedAnswer = new DrawAnswer(MatchId, isAccepted);
 
         _matchService.RespondToDraw(SessionToken, MatchId, isAccepted);
 
-        _matchDrawService.Received(1).RespondToDraw(SessionToken, expectedResponse, _now);
+        _matchDrawService.Received(1).RespondToDraw(SessionToken, expectedAnswer, _now);
     }
 
     [Fact]
