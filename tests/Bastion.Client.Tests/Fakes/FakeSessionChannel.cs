@@ -7,7 +7,7 @@ namespace Bastion.Client.Tests.Fakes;
 public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
 {
     private const string OperationNotSupported =
-        "The notification client only subscribes, keeps alive, closes and aborts the session channel.";
+        "The tests only subscribe, keep alive, close and abort the session channel.";
 
     public Exception? Failure { get; set; }
 

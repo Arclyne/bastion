@@ -61,6 +61,32 @@ public static class ChannelLifecycle
         factory.Credentials.ServiceCertificate.SslCertificateAuthentication = certificateAuthentication;
     }
 
+    public static TResult CallAndClose<TContract, TResult>(TContract channel, Func<TContract, TResult> operation)
+        where TContract : class
+    {
+        ArgumentNullException.ThrowIfNull(channel);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        var communicationObject = (ICommunicationObject)channel;
+        TResult result;
+        bool isAnswered = false;
+        try
+        {
+            result = operation(channel);
+            isAnswered = true;
+        }
+        finally
+        {
+            if (!isAnswered)
+            {
+                communicationObject.Abort();
+            }
+        }
+
+        CloseOrAbort(communicationObject);
+        return result;
+    }
+
     public static void CloseOrAbort(ICommunicationObject channel)
     {
         ArgumentNullException.ThrowIfNull(channel);

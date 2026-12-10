@@ -36,23 +36,7 @@ public sealed class ServiceChannel<TContract> : IServiceChannel<TContract>, IDis
         ArgumentNullException.ThrowIfNull(operation);
 
         TContract channel = _channelFactory.CreateChannel();
-        var communicationObject = (ICommunicationObject)channel;
-        try
-        {
-            TResult result = operation(channel);
-            communicationObject.Close();
-            return result;
-        }
-        catch (CommunicationException)
-        {
-            communicationObject.Abort();
-            throw;
-        }
-        catch (TimeoutException)
-        {
-            communicationObject.Abort();
-            throw;
-        }
+        return ChannelLifecycle.CallAndClose(channel, operation);
     }
 
     public void Dispose()
