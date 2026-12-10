@@ -255,7 +255,7 @@ public sealed class HowToPlayPanel : Panel
         background.StrokeWidth = KeyChipBorderWidth;
         ShapeFactory.InsertBehindContent(chipPanel.Visual, background);
         Label keyLabel = ViewFactory.CreateLabel(keyTextKey, TextStyleCatalog.HowToPlayKey);
-        keyLabel.X = KeyChipPaddingX / HorizontalSideCount;
+        keyLabel.X = KeyChipPaddingX;
         ViewFactory.CenterVertically(keyLabel);
         chipPanel.AddChild(keyLabel);
         Label actionLabel = ViewFactory.CreateLabel(actionTextKey, TextStyleCatalog.Hint);
