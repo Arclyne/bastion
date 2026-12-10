@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
@@ -22,7 +21,6 @@ public sealed class LeaderboardRowView : Panel
 
     private readonly LeaderboardViewModel _leaderboard;
     private readonly LeaderboardRowViewModel _row;
-    private readonly AvatarView _avatarView;
 
     public LeaderboardRowView(LeaderboardViewModel leaderboard, LeaderboardRowViewModel row)
     {
@@ -46,11 +44,10 @@ public sealed class LeaderboardRowView : Panel
             Spacing = ContentSpacing,
         };
         Label positionLabel = CreatePosition(row);
-        _avatarView = CreateAvatar(row);
-        row.PropertyChanged += HandleRowPropertyChanged;
+        AvatarView avatarView = CreateAvatar(row);
         FrameworkElement identityElement = CreateIdentity(row);
         contentStackPanel.AddChild(positionLabel);
-        contentStackPanel.AddChild(_avatarView);
+        contentStackPanel.AddChild(avatarView);
         contentStackPanel.AddChild(identityElement);
         contentStackPanel.Anchor(Gum.Wireframe.Anchor.Left);
         contentStackPanel.X = PanelMetrics.RowContentPaddingX;
@@ -90,19 +87,13 @@ public sealed class LeaderboardRowView : Panel
         var avatarView = new AvatarView(AvatarSize, Palette.BorderStrong, AvatarRingWidth)
         {
             IconId = row.Avatar.IconId,
-            Photo = row.PhotoBytes,
+            BindingContext = row,
         };
+        avatarView.SetBinding(nameof(AvatarView.Photo), nameof(LeaderboardRowViewModel.PhotoBytes));
         ViewFactory.CenterVertically(avatarView);
         return avatarView;
     }
 
-    private void HandleRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(LeaderboardRowViewModel.PhotoBytes))
-        {
-            _avatarView.Photo = _row.PhotoBytes;
-        }
-    }
 
     private static FrameworkElement CreateIdentity(LeaderboardRowViewModel row)
     {

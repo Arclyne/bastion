@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
@@ -81,7 +80,6 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     private readonly MatchHistoryViewModel _matchHistory;
     private readonly ReportDialogViewModel _reportDialog;
     private readonly OwnAvatarViewModel _ownAvatar;
-    private readonly AvatarView _ownAvatarView;
     private readonly Panel _identityChipPanel;
     private readonly StackPanel _menuOptionsStackPanel;
 
@@ -118,8 +116,8 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         _reportDialog = reportDialogViewModel;
         _ownAvatar = ownAvatarViewModel;
         BindingContext = viewModel;
-        _ownAvatarView = CreateOwnAvatar();
-        _identityChipPanel = CreateIdentityChip(_ownAvatarView);
+        AvatarView ownAvatarView = CreateOwnAvatar();
+        _identityChipPanel = CreateIdentityChip(ownAvatarView);
         _menuOptionsStackPanel = CreateMenuOptions();
         AddSharedControls();
         if (viewModel.IsGuest)
@@ -192,25 +190,13 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
     {
         var ownAvatarView = new AvatarView(AvatarSize, Palette.IdentityAccent, AvatarRingWidth)
         {
-            IconId = _ownAvatar.IconId,
-            Photo = _ownAvatar.PhotoBytes,
+            BindingContext = _ownAvatar,
         };
-        _ownAvatar.PropertyChanged += HandleOwnAvatarPropertyChanged;
+        ownAvatarView.SetBinding(nameof(AvatarView.IconId), nameof(OwnAvatarViewModel.IconId));
+        ownAvatarView.SetBinding(nameof(AvatarView.Photo), nameof(OwnAvatarViewModel.PhotoBytes));
         return ownAvatarView;
     }
 
-    private void HandleOwnAvatarPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(OwnAvatarViewModel.IconId))
-        {
-            _ownAvatarView.IconId = _ownAvatar.IconId;
-        }
-
-        if (e.PropertyName == nameof(OwnAvatarViewModel.PhotoBytes))
-        {
-            _ownAvatarView.Photo = _ownAvatar.PhotoBytes;
-        }
-    }
 
     private static Panel CreateIdentityChip(AvatarView ownAvatarView)
     {

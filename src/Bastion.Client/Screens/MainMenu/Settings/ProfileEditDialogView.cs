@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
@@ -61,7 +60,9 @@ public sealed class ProfileEditDialogView : DialogCard
         _viewModel = viewModel;
         _previewAvatar = new AvatarView(PreviewSize, Palette.IdentityAccent, PreviewRingWidth);
         _previewAvatar.SetBinding(nameof(AvatarView.IconId), nameof(ProfileEditViewModel.SelectedIconId));
-        _viewModel.Photo.PropertyChanged += HandlePhotoPropertyChanged;
+        _previewAvatar.SetBinding<ProfileEditViewModel>(
+            nameof(AvatarView.Photo),
+            profileEdit => profileEdit.Photo.PhotoBytes);
         BindingContext = viewModel;
         Width = CardWidth;
         Anchor(Gum.Wireframe.Anchor.Center);
@@ -185,13 +186,6 @@ public sealed class ProfileEditDialogView : DialogCard
         _viewModel.RemovePhoto();
     }
 
-    private void HandlePhotoPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ProfilePhotoViewModel.PhotoBytes))
-        {
-            _previewAvatar.Photo = _viewModel.Photo.PhotoBytes;
-        }
-    }
 
     private StackPanel CreateIconGrid()
     {
