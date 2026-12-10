@@ -2022,4 +2022,166 @@
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
     <value>Pega el enlace de tu perfil o canal, por ejemplo https://www.youtube.com/@tucanal.</value>
   </data>
+  <data name="HowToPlayTitle" xml:space="preserve">
+    <value>Cómo jugar</value>
+  </data>
+  <data name="HowToPlaySubtitle" xml:space="preserve">
+    <value>Siete lecciones cortas. Ábrelas cuando quieras, en el orden que quieras.</value>
+  </data>
+  <data name="HowToPlayCloseButton" xml:space="preserve">
+    <value>×</value>
+  </data>
+  <data name="HowToPlayBackButton" xml:space="preserve">
+    <value>← Cómo jugar</value>
+  </data>
+  <data name="HowToPlayLessonNumberFormat" xml:space="preserve">
+    <value>LECCIÓN {0} DE {1}</value>
+  </data>
+  <data name="HowToPlayPageNumberFormat" xml:space="preserve">
+    <value>Página {0} de {1}</value>
+  </data>
+  <data name="HowToPlayOnePage" xml:space="preserve">
+    <value>1 página</value>
+  </data>
+  <data name="HowToPlayPageCountFormat" xml:space="preserve">
+    <value>{0} páginas</value>
+  </data>
+  <data name="HowToPlayPreviousButton" xml:space="preserve">
+    <value>← Anterior</value>
+  </data>
+  <data name="HowToPlayNextButton" xml:space="preserve">
+    <value>Siguiente →</value>
+  </data>
+  <data name="HowToPlayNextLessonFormat" xml:space="preserve">
+    <value>Siguiente: {0} →</value>
+  </data>
+  <data name="HowToPlayCatalogButton" xml:space="preserve">
+    <value>Volver a las lecciones</value>
+  </data>
+  <data name="HowToPlayRotateKey" xml:space="preserve">
+    <value>R</value>
+  </data>
+  <data name="HowToPlayRotateAction" xml:space="preserve">
+    <value>girar</value>
+  </data>
+  <data name="HowToPlayPlaceKey" xml:space="preserve">
+    <value>Enter</value>
+  </data>
+  <data name="HowToPlayPlaceAction" xml:space="preserve">
+    <value>dejar</value>
+  </data>
+  <data name="HowToPlayCancelKey" xml:space="preserve">
+    <value>Esc</value>
+  </data>
+  <data name="HowToPlayCancelAction" xml:space="preserve">
+    <value>cancelar</value>
+  </data>
+  <data name="HowToPlayMoveTitle" xml:space="preserve">
+    <value>Mover el peón</value>
+  </data>
+  <data name="HowToPlayMoveSummary" xml:space="preserve">
+    <value>Una casilla por turno, hacia tu meta</value>
+  </data>
+  <data name="HowToPlayGoalTitle" xml:space="preserve">
+    <value>Llega al otro lado</value>
+  </data>
+  <data name="HowToPlayGoalText" xml:space="preserve">
+    <value>Gana quien lleva su peón a la fila de enfrente. Tu meta es la fila clara del otro lado del tablero.</value>
+  </data>
+  <data name="HowToPlayStepTitle" xml:space="preserve">
+    <value>Una casilla por turno</value>
+  </data>
+  <data name="HowToPlayStepText" xml:space="preserve">
+    <value>En tu turno avanzas, retrocedes o vas de lado una casilla, nunca en diagonal. Pulsa tu peón y se marcan las casillas a las que puedes ir.</value>
+  </data>
+  <data name="HowToPlayWallTitle" xml:space="preserve">
+    <value>Colocar un muro</value>
+  </data>
+  <data name="HowToPlayWallSummary" xml:space="preserve">
+    <value>Dos casillas de largo, en los surcos</value>
+  </data>
+  <data name="HowToPlayGrooveTitle" xml:space="preserve">
+    <value>Un muro en vez de mover</value>
+  </data>
+  <data name="HowToPlayGrooveText" xml:space="preserve">
+    <value>En tu turno puedes poner un muro en lugar de mover. Tapa dos casillas y va en el surco que hay entre ellas.</value>
+  </data>
+  <data name="HowToPlayRotationTitle" xml:space="preserve">
+    <value>Acostado o de pie</value>
+  </data>
+  <data name="HowToPlayRotationText" xml:space="preserve">
+    <value>Un muro puede ir acostado o de pie. Gíralo antes de dejarlo.</value>
+  </data>
+  <data name="HowToPlayCrossingTitle" xml:space="preserve">
+    <value>No se enciman ni se cruzan</value>
+  </data>
+  <data name="HowToPlayCrossingText" xml:space="preserve">
+    <value>Dos muros no pueden ocupar el mismo surco ni cruzarse en forma de cruz. Si no se puede, el muro se ve rojo.</value>
+  </data>
+  <data name="HowToPlayJumpLessonTitle" xml:space="preserve">
+    <value>Saltar al rival</value>
+  </data>
+  <data name="HowToPlayJumpLessonSummary" xml:space="preserve">
+    <value>De frente o en diagonal</value>
+  </data>
+  <data name="HowToPlayJumpTitle" xml:space="preserve">
+    <value>Cara a cara, salta</value>
+  </data>
+  <data name="HowToPlayJumpText" xml:space="preserve">
+    <value>Si el rival está pegado a ti, lo saltas y caes detrás de él. Si detrás hay un muro o el borde, saltas a uno de sus lados.</value>
+  </data>
+  <data name="HowToPlayBlockLessonTitle" xml:space="preserve">
+    <value>Bloquear sin encerrar</value>
+  </data>
+  <data name="HowToPlayBlockLessonSummary" xml:space="preserve">
+    <value>Siempre debe quedar un camino</value>
+  </data>
+  <data name="HowToPlayTrapTitle" xml:space="preserve">
+    <value>Nadie se queda sin salida</value>
+  </data>
+  <data name="HowToPlayTrapText" xml:space="preserve">
+    <value>No se puede poner un muro que deje a un peón sin ningún camino a su meta. El juego lo marca en rojo y no te deja ponerlo.</value>
+  </data>
+  <data name="HowToPlayPathLessonTitle" xml:space="preserve">
+    <value>El camino más corto</value>
+  </data>
+  <data name="HowToPlayPathLessonSummary" xml:space="preserve">
+    <value>Cuenta los pasos antes de jugar</value>
+  </data>
+  <data name="HowToPlayCountTitle" xml:space="preserve">
+    <value>Cuenta los pasos</value>
+  </data>
+  <data name="HowToPlayCountText" xml:space="preserve">
+    <value>Antes de jugar, cuenta cuántos pasos te faltan a ti y cuántos le faltan a tu rival. Si te faltan menos, avanza. Si le faltan menos a tu rival, un muro puede alargar su camino.</value>
+  </data>
+  <data name="HowToPlayDetourTitle" xml:space="preserve">
+    <value>Un buen muro lo hace rodear</value>
+  </data>
+  <data name="HowToPlayDetourText" xml:space="preserve">
+    <value>El mejor muro alarga mucho el camino de tu rival y casi nada el tuyo.</value>
+  </data>
+  <data name="HowToPlaySupplyLessonTitle" xml:space="preserve">
+    <value>Usar bien tus muros</value>
+  </data>
+  <data name="HowToPlaySupplyLessonSummary" xml:space="preserve">
+    <value>Cuándo mover y cuándo bloquear</value>
+  </data>
+  <data name="HowToPlaySupplyTitle" xml:space="preserve">
+    <value>Tus muros se acaban</value>
+  </data>
+  <data name="HowToPlaySupplyText" xml:space="preserve">
+    <value>Clásico te da 10 muros, Rápida 6 y Cuatro jugadores 5. Cuando se acaban, solo puedes mover: guárdalos para cuando tu rival esté cerca de su meta.</value>
+  </data>
+  <data name="HowToPlayFourLessonTitle" xml:space="preserve">
+    <value>Partidas de cuatro</value>
+  </data>
+  <data name="HowToPlayFourLessonSummary" xml:space="preserve">
+    <value>Cuatro metas y 5 muros cada uno</value>
+  </data>
+  <data name="HowToPlayFourTitle" xml:space="preserve">
+    <value>Cuatro peones, cuatro metas</value>
+  </data>
+  <data name="HowToPlayFourText" xml:space="preserve">
+    <value>Cada jugador sale de un lado del tablero y gana al llegar al lado de enfrente. Cada quien tiene 5 muros.</value>
+  </data>
 </root>

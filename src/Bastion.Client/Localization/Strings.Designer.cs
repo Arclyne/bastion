@@ -5748,5 +5748,491 @@ namespace Bastion.Client.Localization {
                 return ResourceManager.GetString("ProfileEditLinkNotProfileLink", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How to play.
+        /// </summary>
+        internal static string HowToPlayTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Seven short lessons. Open any of them, whenever you like..
+        /// </summary>
+        internal static string HowToPlaySubtitle {
+            get {
+                return ResourceManager.GetString("HowToPlaySubtitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ×.
+        /// </summary>
+        internal static string HowToPlayCloseButton {
+            get {
+                return ResourceManager.GetString("HowToPlayCloseButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ← How to play.
+        /// </summary>
+        internal static string HowToPlayBackButton {
+            get {
+                return ResourceManager.GetString("HowToPlayBackButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to LESSON {0} OF {1}.
+        /// </summary>
+        internal static string HowToPlayLessonNumberFormat {
+            get {
+                return ResourceManager.GetString("HowToPlayLessonNumberFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Page {0} of {1}.
+        /// </summary>
+        internal static string HowToPlayPageNumberFormat {
+            get {
+                return ResourceManager.GetString("HowToPlayPageNumberFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 page.
+        /// </summary>
+        internal static string HowToPlayOnePage {
+            get {
+                return ResourceManager.GetString("HowToPlayOnePage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} pages.
+        /// </summary>
+        internal static string HowToPlayPageCountFormat {
+            get {
+                return ResourceManager.GetString("HowToPlayPageCountFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ← Back.
+        /// </summary>
+        internal static string HowToPlayPreviousButton {
+            get {
+                return ResourceManager.GetString("HowToPlayPreviousButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next →.
+        /// </summary>
+        internal static string HowToPlayNextButton {
+            get {
+                return ResourceManager.GetString("HowToPlayNextButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Next: {0} →.
+        /// </summary>
+        internal static string HowToPlayNextLessonFormat {
+            get {
+                return ResourceManager.GetString("HowToPlayNextLessonFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the lessons.
+        /// </summary>
+        internal static string HowToPlayCatalogButton {
+            get {
+                return ResourceManager.GetString("HowToPlayCatalogButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to R.
+        /// </summary>
+        internal static string HowToPlayRotateKey {
+            get {
+                return ResourceManager.GetString("HowToPlayRotateKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to rotate.
+        /// </summary>
+        internal static string HowToPlayRotateAction {
+            get {
+                return ResourceManager.GetString("HowToPlayRotateAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enter.
+        /// </summary>
+        internal static string HowToPlayPlaceKey {
+            get {
+                return ResourceManager.GetString("HowToPlayPlaceKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to place.
+        /// </summary>
+        internal static string HowToPlayPlaceAction {
+            get {
+                return ResourceManager.GetString("HowToPlayPlaceAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Esc.
+        /// </summary>
+        internal static string HowToPlayCancelKey {
+            get {
+                return ResourceManager.GetString("HowToPlayCancelKey", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to cancel.
+        /// </summary>
+        internal static string HowToPlayCancelAction {
+            get {
+                return ResourceManager.GetString("HowToPlayCancelAction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Move your pawn.
+        /// </summary>
+        internal static string HowToPlayMoveTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayMoveTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One square per turn, toward your goal.
+        /// </summary>
+        internal static string HowToPlayMoveSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayMoveSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Reach the other side.
+        /// </summary>
+        internal static string HowToPlayGoalTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayGoalTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The first to bring their pawn to the opposite row wins. Your goal is the light row on the other side of the board..
+        /// </summary>
+        internal static string HowToPlayGoalText {
+            get {
+                return ResourceManager.GetString("HowToPlayGoalText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to One square per turn.
+        /// </summary>
+        internal static string HowToPlayStepTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayStepTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On your turn you move one square forward, back or sideways, never diagonally. Click your pawn and the squares you can reach light up..
+        /// </summary>
+        internal static string HowToPlayStepText {
+            get {
+                return ResourceManager.GetString("HowToPlayStepText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place a wall.
+        /// </summary>
+        internal static string HowToPlayWallTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayWallTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two squares long, in the grooves.
+        /// </summary>
+        internal static string HowToPlayWallSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayWallSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A wall instead of a move.
+        /// </summary>
+        internal static string HowToPlayGrooveTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayGrooveTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to On your turn you can place a wall instead of moving. It covers two squares and goes in the groove between them..
+        /// </summary>
+        internal static string HowToPlayGrooveText {
+            get {
+                return ResourceManager.GetString("HowToPlayGrooveText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Lying down or standing up.
+        /// </summary>
+        internal static string HowToPlayRotationTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayRotationTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A wall can lie down or stand up. Rotate it before you place it..
+        /// </summary>
+        internal static string HowToPlayRotationText {
+            get {
+                return ResourceManager.GetString("HowToPlayRotationText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No overlapping, no crossing.
+        /// </summary>
+        internal static string HowToPlayCrossingTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayCrossingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Two walls cannot share a groove or cross each other. If a wall does not fit, it turns red..
+        /// </summary>
+        internal static string HowToPlayCrossingText {
+            get {
+                return ResourceManager.GetString("HowToPlayCrossingText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Jump over a rival.
+        /// </summary>
+        internal static string HowToPlayJumpLessonTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayJumpLessonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Straight ahead or diagonally.
+        /// </summary>
+        internal static string HowToPlayJumpLessonSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayJumpLessonSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Face to face, jump.
+        /// </summary>
+        internal static string HowToPlayJumpTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayJumpTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If a rival is right next to you, jump over them and land behind them. If a wall or the edge is behind them, jump to one of their sides..
+        /// </summary>
+        internal static string HowToPlayJumpText {
+            get {
+                return ResourceManager.GetString("HowToPlayJumpText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Block without trapping.
+        /// </summary>
+        internal static string HowToPlayBlockLessonTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayBlockLessonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A path must always remain.
+        /// </summary>
+        internal static string HowToPlayBlockLessonSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayBlockLessonSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Nobody is left without a way out.
+        /// </summary>
+        internal static string HowToPlayTrapTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayTrapTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You cannot place a wall that leaves a pawn with no path to its goal. The game marks it red and does not let you place it..
+        /// </summary>
+        internal static string HowToPlayTrapText {
+            get {
+                return ResourceManager.GetString("HowToPlayTrapText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The shortest path.
+        /// </summary>
+        internal static string HowToPlayPathLessonTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayPathLessonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Count the steps before you play.
+        /// </summary>
+        internal static string HowToPlayPathLessonSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayPathLessonSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Count the steps.
+        /// </summary>
+        internal static string HowToPlayCountTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayCountTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Before you play, count how many steps you still need and how many your rival still needs. If you need fewer, move forward. If your rival needs fewer, a wall can make their path longer..
+        /// </summary>
+        internal static string HowToPlayCountText {
+            get {
+                return ResourceManager.GetString("HowToPlayCountText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A good wall forces a detour.
+        /// </summary>
+        internal static string HowToPlayDetourTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayDetourTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The best wall makes your rival's path much longer and yours barely longer..
+        /// </summary>
+        internal static string HowToPlayDetourText {
+            get {
+                return ResourceManager.GetString("HowToPlayDetourText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Use your walls wisely.
+        /// </summary>
+        internal static string HowToPlaySupplyLessonTitle {
+            get {
+                return ResourceManager.GetString("HowToPlaySupplyLessonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When to move and when to block.
+        /// </summary>
+        internal static string HowToPlaySupplyLessonSummary {
+            get {
+                return ResourceManager.GetString("HowToPlaySupplyLessonSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your walls run out.
+        /// </summary>
+        internal static string HowToPlaySupplyTitle {
+            get {
+                return ResourceManager.GetString("HowToPlaySupplyTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Classic gives you 10 walls, Quick 6 and Four players 5. When they run out you can only move, so save them for when your rival is close to their goal..
+        /// </summary>
+        internal static string HowToPlaySupplyText {
+            get {
+                return ResourceManager.GetString("HowToPlaySupplyText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four-player matches.
+        /// </summary>
+        internal static string HowToPlayFourLessonTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayFourLessonTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four goals and 5 walls each.
+        /// </summary>
+        internal static string HowToPlayFourLessonSummary {
+            get {
+                return ResourceManager.GetString("HowToPlayFourLessonSummary", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Four pawns, four goals.
+        /// </summary>
+        internal static string HowToPlayFourTitle {
+            get {
+                return ResourceManager.GetString("HowToPlayFourTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Each player starts on one side of the board and wins by reaching the opposite side. Everyone has 5 walls..
+        /// </summary>
+        internal static string HowToPlayFourText {
+            get {
+                return ResourceManager.GetString("HowToPlayFourText", resourceCulture);
+            }
+        }
     }
 }
