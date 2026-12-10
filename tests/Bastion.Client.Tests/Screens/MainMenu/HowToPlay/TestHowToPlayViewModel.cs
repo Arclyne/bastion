@@ -49,7 +49,7 @@ public sealed class TestHowToPlayViewModel
         _viewModel.OpenLesson(WallLessonIndex);
 
         Assert.Equal(
-            (true, nameof(Strings.HowToPlayWallTitle), nameof(Strings.HowToPlayGrooveTitle), false),
+            (true, nameof(Strings.HowToPlayWallTitle), nameof(Strings.HowToPlayGrooveTitle), true),
             (_viewModel.IsLessonShown, _viewModel.LessonTitleKey, _viewModel.PageTitleKey, _viewModel.CanGoToPreviousPage));
     }
 
@@ -155,6 +155,26 @@ public sealed class TestHowToPlayViewModel
         _viewModel.GoToPreviousPage();
 
         Assert.Equal(nameof(Strings.HowToPlayGoalTitle), _viewModel.PageTitleKey);
+    }
+
+    [Fact]
+    public void GoToPreviousPage_FirstPageOfWallLesson_ShowsTheLastPageOfMoveLesson()
+    {
+        _viewModel.OpenLesson(WallLessonIndex);
+
+        _viewModel.GoToPreviousPage();
+
+        Assert.Equal(
+            (nameof(Strings.HowToPlayMoveTitle), nameof(Strings.HowToPlayStepTitle)),
+            (_viewModel.LessonTitleKey, _viewModel.PageTitleKey));
+    }
+
+    [Fact]
+    public void OpenLesson_MoveLesson_CannotGoToPreviousPage()
+    {
+        _viewModel.OpenLesson(MoveLessonIndex);
+
+        Assert.False(_viewModel.CanGoToPreviousPage);
     }
 
     [Fact]

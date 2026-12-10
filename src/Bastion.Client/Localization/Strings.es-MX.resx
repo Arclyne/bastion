@@ -172,13 +172,13 @@
     <value>Buscar entre tus amigos</value>
   </data>
   <data name="FriendsGroupInMenuFormat" xml:space="preserve">
-    <value>En el menú · {0}</value>
+    <value>Conectados · {0}</value>
   </data>
   <data name="FriendsGroupOfflineFormat" xml:space="preserve">
     <value>Desconectados · {0}</value>
   </data>
   <data name="FriendsStatusInMenu" xml:space="preserve">
-    <value>En el menú</value>
+    <value>Conectado</value>
   </data>
   <data name="FriendsStatusOffline" xml:space="preserve">
     <value>Desconectado</value>

@@ -517,6 +517,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         ClearSelection();
         if (participationEnd.DepartingTurnOrder == _ownTurnOrder)
         {
+            StopClocks();
             IsMatchOver = true;
             OwnParticipationEnded?.Invoke(this, participationEnd);
         }

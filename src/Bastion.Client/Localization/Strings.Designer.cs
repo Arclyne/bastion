@@ -580,7 +580,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to In the menu · {0}.
+        ///   Looks up a localized string similar to Online · {0}.
         /// </summary>
         internal static string FriendsGroupInMenuFormat {
             get {
@@ -949,7 +949,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to In the menu.
+        ///   Looks up a localized string similar to Online.
         /// </summary>
         internal static string FriendsStatusInMenu {
             get {
