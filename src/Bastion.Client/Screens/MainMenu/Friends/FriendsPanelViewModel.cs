@@ -418,14 +418,14 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
 
     private void HandleFriendRequestReceived(object? sender, FriendRequestReceivedEventArgs e)
     {
-        Action receiveFriendRequest = () => ReceiveFriendRequest(e.Request);
-        UiThread.Run(_uiContext, receiveFriendRequest);
+        Action addFriendRequest = () => AddFriendRequest(e.Request);
+        UiThread.Run(_uiContext, addFriendRequest);
     }
 
-    private void ReceiveFriendRequest(PendingFriendRequest request)
+    private void AddFriendRequest(PendingFriendRequest request)
     {
         bool isRequestsTabShown = IsOpen && IsRequestsTab;
-        Requests.ReceiveRequest(request, !isRequestsTabShown);
+        Requests.AddReceivedRequest(request, !isRequestsTabShown);
     }
 
     private void HandleRemoteFriendshipStarted(object? sender, FriendshipStartedEventArgs e)

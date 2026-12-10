@@ -339,13 +339,13 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     {
         if (rejoinedMatch.Ending is not null)
         {
-            ReceiveMatchEnd(rejoinedMatch.Ending);
+            ApplyMatchEnd(rejoinedMatch.Ending);
             return;
         }
 
         if (rejoinedMatch.OwnDeparture is not null)
         {
-            ReceiveParticipationEnd(rejoinedMatch.OwnDeparture);
+            ApplyParticipationEnd(rejoinedMatch.OwnDeparture);
             return;
         }
 
@@ -369,11 +369,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        Action receivePawnMove = () => ReceivePawnMove(e);
-        UiThread.Run(_uiContext, receivePawnMove);
+        Action applyPawnMove = () => ApplyPawnMove(e);
+        UiThread.Run(_uiContext, applyPawnMove);
     }
 
-    private void ReceivePawnMove(PawnMovedEventArgs pawnMove)
+    private void ApplyPawnMove(PawnMovedEventArgs pawnMove)
     {
         BoardCoordinates destination = BoardLayout.FindSquare(pawnMove.ToSquare);
         bool isKnownMover = _turnOrdersByNickname.TryGetValue(pawnMove.MoverNickname, out byte moverTurnOrder);
@@ -473,11 +473,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        Action receiveWallPlacement = () => ReceiveWallPlacement(e);
-        UiThread.Run(_uiContext, receiveWallPlacement);
+        Action applyWallPlacement = () => ApplyWallPlacement(e);
+        UiThread.Run(_uiContext, applyWallPlacement);
     }
 
-    private void ReceiveWallPlacement(WallPlacedEventArgs wallPlacement)
+    private void ApplyWallPlacement(WallPlacedEventArgs wallPlacement)
     {
         BoardCoordinates groove = BoardLayout.FindSquare(wallPlacement.Groove);
         bool isKnownPlacer = _turnOrdersByNickname.TryGetValue(wallPlacement.PlacerNickname, out byte placerTurnOrder);
@@ -506,11 +506,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        Action receiveParticipationEnd = () => ReceiveParticipationEnd(e);
-        UiThread.Run(_uiContext, receiveParticipationEnd);
+        Action applyParticipationEnd = () => ApplyParticipationEnd(e);
+        UiThread.Run(_uiContext, applyParticipationEnd);
     }
 
-    private void ReceiveParticipationEnd(ParticipationEndedEventArgs participationEnd)
+    private void ApplyParticipationEnd(ParticipationEndedEventArgs participationEnd)
     {
         _pawnsByTurnOrder.Remove(participationEnd.DepartingTurnOrder);
         TakeServerTurn(participationEnd.NextTurnOrder, participationEnd.NextMoveNumber);
@@ -532,11 +532,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        Action receiveMatchEnd = () => ReceiveMatchEnd(e);
-        UiThread.Run(_uiContext, receiveMatchEnd);
+        Action applyMatchEnd = () => ApplyMatchEnd(e);
+        UiThread.Run(_uiContext, applyMatchEnd);
     }
 
-    private void ReceiveMatchEnd(MatchEndedEventArgs matchEnd)
+    private void ApplyMatchEnd(MatchEndedEventArgs matchEnd)
     {
         string winnerNickname = FindWinnerNickname(matchEnd.Standings);
         EndMatch(winnerNickname);

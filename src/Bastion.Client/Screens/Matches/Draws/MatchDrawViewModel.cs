@@ -151,7 +151,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
         catch (DrawOfferRejectedException ex)
         {
-            ReceiveRefusal(ex);
+            ApplyOfferRefusal(ex);
         }
         catch (MatchNotJoinedException ex)
         {
@@ -229,7 +229,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         OwnOfferChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void ReceiveRefusal(DrawOfferRejectedException refusal)
+    private void ApplyOfferRefusal(DrawOfferRejectedException refusal)
     {
         _logger.Info($"The server turned down the draw offer. Refusal={refusal.Refusal}; MovesLeft={refusal.MovesLeft}");
         switch (refusal.Refusal)
@@ -355,10 +355,10 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             return;
         }
 
-        UiThread.Run(_uiContext, ReceiveRejection);
+        UiThread.Run(_uiContext, CloseRejectedOffer);
     }
 
-    private void ReceiveRejection()
+    private void CloseRejectedOffer()
     {
         CloseOwnOffer();
         string rivalName = PlayerNameText.Show(FindRivalNickname());
@@ -386,10 +386,10 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             return;
         }
 
-        UiThread.Run(_uiContext, ReceiveExpiry);
+        UiThread.Run(_uiContext, CloseExpiredOffer);
     }
 
-    private void ReceiveExpiry()
+    private void CloseExpiredOffer()
     {
         HasRivalOffer = false;
         if (!IsOwnOfferPending)

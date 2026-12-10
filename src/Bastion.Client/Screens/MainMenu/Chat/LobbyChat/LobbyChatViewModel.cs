@@ -176,11 +176,11 @@ public sealed class LobbyChatViewModel : ModeratedChatViewModel, IDisposable
     private void HandleChatMessageReceived(object? sender, ChatMessageReceivedEventArgs e)
     {
         var row = new ChatMessageRowViewModel(e.Message, TimeProvider);
-        Action receiveMessage = () => ReceiveMessage(row);
-        UiThread.Run(_uiContext, receiveMessage);
+        Action addNewMessage = () => AddNewMessage(row);
+        UiThread.Run(_uiContext, addNewMessage);
     }
 
-    private void ReceiveMessage(ChatMessageRowViewModel row)
+    private void AddNewMessage(ChatMessageRowViewModel row)
     {
         AddMessage(row);
         if (!IsConversationOpen || IsReadingLatest)

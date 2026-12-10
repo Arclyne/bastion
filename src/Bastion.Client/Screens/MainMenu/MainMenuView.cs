@@ -25,7 +25,7 @@ using RenderingLibrary.Graphics;
 
 namespace Bastion.Client.Screens.MainMenu;
 
-public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
+public sealed class MainMenuView : ScreenView, IDismissibleScreen
 {
     private const float SettingsWidth = 116;
     private const float HowToPlayWidth = 140;
@@ -142,7 +142,7 @@ public sealed class MainMenuView : ScreenView, IEscapeKeyReceiver
         AddSharedOverlays(viewModel);
     }
 
-    public void ReceiveEscapeKey()
+    public void DismissTopmost()
     {
         if (_howToPlay.IsOpen)
         {

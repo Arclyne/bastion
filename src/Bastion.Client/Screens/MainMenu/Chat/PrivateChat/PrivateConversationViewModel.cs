@@ -169,7 +169,7 @@ public sealed class PrivateConversationViewModel : ModeratedChatViewModel
         PresenceText = presence.StatusText;
     }
 
-    public void Receive(PrivateMessage message)
+    public void AddPartnerMessage(PrivateMessage message)
     {
         ArgumentNullException.ThrowIfNull(message);
 

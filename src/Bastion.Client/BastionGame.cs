@@ -94,7 +94,7 @@ public sealed class BastionGame : Game
         GumService.Default.Update(gameTime);
         if (GumService.Default.Keyboard.KeyPushed(Keys.Escape))
         {
-            _screenNavigator?.ReceiveEscapeKey();
+            _screenNavigator?.DismissTopmost();
         }
 
         ForwardBoardInput();
