@@ -11,6 +11,7 @@ using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.History;
+using Bastion.Client.Screens.MainMenu.HowToPlay;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
 using Gum.Mvvm;
 using log4net;
@@ -60,6 +61,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         _uiContext = SynchronizationContext.Current;
         Nickname = session.Nickname;
         IsGuest = session.IsGuest;
+        HowToPlay = new HowToPlayViewModel();
         ReturningDetailText = string.Empty;
         _notifications.Disconnected += HandleDisconnected;
     }
@@ -67,6 +69,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     public string Nickname { get; }
 
     public bool IsGuest { get; }
+
+    public HowToPlayViewModel HowToPlay { get; }
 
     public string IdentityDetailKey =>
         IsGuest ? nameof(Strings.MainMenuGuestMark) : nameof(Strings.MainMenuClassicMode);
