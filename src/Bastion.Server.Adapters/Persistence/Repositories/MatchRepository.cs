@@ -285,9 +285,18 @@ public sealed class MatchRepository : IMatchRepository
 
     private static int UpdateMatchAndRoom(BastionDbContext context, Match match)
     {
-        context.Matches.Update(match);
+        TrackMatchWithStoredMoves(context, match);
         int savedRowCount = SaveMatchAndRoom(context, match);
         return savedRowCount;
+    }
+
+    private static void TrackMatchWithStoredMoves(BastionDbContext context, Match match)
+    {
+        context.Matches.Update(match);
+        foreach (Move playedMove in match.Moves)
+        {
+            context.Entry(playedMove).State = EntityState.Unchanged;
+        }
     }
 
     private static int SaveMatchAndRoom(BastionDbContext context, Match match)
@@ -326,14 +335,10 @@ public sealed class MatchRepository : IMatchRepository
 
     private static int UpdateMatchWithNewestMove(BastionDbContext context, Match match)
     {
-        context.Matches.Update(match);
-        short newestMoveNumber = match.Moves.Max(playedMove => playedMove.MoveNumber);
-        foreach (Move playedMove in match.Moves)
-        {
-            bool isNewest = playedMove.MoveNumber == newestMoveNumber;
-            context.Entry(playedMove).State = isNewest ? EntityState.Added : EntityState.Unchanged;
-        }
-
+        TrackMatchWithStoredMoves(context, match);
+        Move newestMove = match.Moves.MaxBy(playedMove => playedMove.MoveNumber)
+            ?? throw new InvalidOperationException("A match with a new move has no moves.");
+        context.Entry(newestMove).State = EntityState.Added;
         int savedRowCount = SaveMatchAndRoom(context, match);
         return savedRowCount;
     }
