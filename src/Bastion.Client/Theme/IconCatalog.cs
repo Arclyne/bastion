@@ -15,6 +15,7 @@ public static class IconCatalog
     private const string RejoinFileName = "rejoin.png";
     private const string OpenEyeFileName = "eye.png";
     private const string ClosedEyeFileName = "eye_off.png";
+    private const string PawnFileName = "pawn.png";
     private const string IconsNotLoadedMessage = "The icons were not loaded.";
     private const string SocialNetworkFileFormat = "social_{0}.png";
 
@@ -24,6 +25,7 @@ public static class IconCatalog
     private static Texture2D? _rejoin;
     private static Texture2D? _shownPassword;
     private static Texture2D? _hiddenPassword;
+    private static Texture2D? _pawn;
 
     public static Texture2D LostConnection =>
         _lostConnection ?? throw new InvalidOperationException(IconsNotLoadedMessage);
@@ -35,6 +37,8 @@ public static class IconCatalog
 
     public static Texture2D HiddenPassword =>
         _hiddenPassword ?? throw new InvalidOperationException(IconsNotLoadedMessage);
+
+    public static Texture2D Pawn => _pawn ?? throw new InvalidOperationException(IconsNotLoadedMessage);
 
     public static Texture2D GetSocialNetwork(SocialNetwork network)
     {
@@ -55,6 +59,7 @@ public static class IconCatalog
         _rejoin = TextureFiles.Load(Path.Combine(iconsPath, RejoinFileName));
         _shownPassword = TextureFiles.Load(Path.Combine(iconsPath, OpenEyeFileName));
         _hiddenPassword = TextureFiles.Load(Path.Combine(iconsPath, ClosedEyeFileName));
+        _pawn = TextureFiles.Load(Path.Combine(iconsPath, PawnFileName));
         foreach (SocialNetwork network in Enum.GetValues<SocialNetwork>())
         {
             string fileName = string.Format(
