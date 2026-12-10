@@ -1,6 +1,7 @@
 using System;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.HowToPlay;
+using Bastion.Client.Theme;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.HowToPlay;
@@ -13,6 +14,10 @@ public sealed class TestHowToPlayViewModel
     private const int FourPlayersLessonIndex = 6;
     private const int MissingLessonIndex = 7;
     private const int NegativeLessonIndex = -1;
+    private const int WallLessonNumber = 2;
+    private const int LessonCount = 7;
+    private const int FirstPageNumber = 1;
+    private const int WallPageCount = 3;
 
     private readonly HowToPlayViewModel _viewModel = new();
 
@@ -89,6 +94,56 @@ public sealed class TestHowToPlayViewModel
         _viewModel.GoForward();
 
         Assert.Equal((true, true), (_viewModel.IsOpen, _viewModel.IsCatalogShown));
+    }
+
+    [Fact]
+    public void GoForward_FirstOfThreePages_OffersTheNextPage()
+    {
+        _viewModel.OpenLesson(WallLessonIndex);
+
+        _viewModel.GoForward();
+
+        Assert.Equal(Strings.HowToPlayNextButton, _viewModel.NextButtonText);
+    }
+
+    [Fact]
+    public void GoForward_SecondToLastPage_OffersTheNextLesson()
+    {
+        _viewModel.OpenLesson(WallLessonIndex);
+        _viewModel.GoForward();
+
+        _viewModel.GoForward();
+
+        string expectedText = HowToPlayText.DescribeNextLesson(HowToPlayLessons.All[JumpLessonIndex]);
+        Assert.Equal(expectedText, _viewModel.NextButtonText);
+    }
+
+    [Fact]
+    public void GoForward_LastPageOfALesson_ShowsTheNextLessonPicture()
+    {
+        _viewModel.OpenLesson(JumpLessonIndex);
+
+        _viewModel.GoForward();
+
+        Assert.Equal(HowToPlayPicture.TrappedPawn, _viewModel.PagePicture);
+    }
+
+    [Fact]
+    public void OpenLesson_FourPlayersLesson_OffersTheCatalog()
+    {
+        _viewModel.OpenLesson(FourPlayersLessonIndex);
+
+        Assert.Equal(Strings.HowToPlayCatalogButton, _viewModel.NextButtonText);
+    }
+
+    [Fact]
+    public void OpenLesson_WallLesson_NumbersTheLessonAndPage()
+    {
+        _viewModel.OpenLesson(WallLessonIndex);
+
+        string expectedLessonText = HowToPlayText.DescribeLessonNumber(WallLessonNumber, LessonCount);
+        string expectedPageText = HowToPlayText.DescribePageNumber(FirstPageNumber, WallPageCount);
+        Assert.Equal((expectedLessonText, expectedPageText), (_viewModel.LessonNumberText, _viewModel.PageNumberText));
     }
 
     [Fact]
