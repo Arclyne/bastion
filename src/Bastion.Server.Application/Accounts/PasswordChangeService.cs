@@ -58,8 +58,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         Session currentSession = FindSession(attempt.SessionToken);
         IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
         CloseSessions(otherSessions, attempt.OccurredAt);
-        Action saveNewPassword = () => SaveNewPassword(account, change.NewPassword);
-        _unitOfWork.RunInTransaction(saveNewPassword);
+        SaveNewPassword(account, change.NewPassword);
         RecordAccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
         return otherSessions.Count;
     }

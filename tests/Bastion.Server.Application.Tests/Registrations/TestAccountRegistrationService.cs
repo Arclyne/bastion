@@ -665,7 +665,7 @@ public sealed class TestAccountRegistrationService
     public void VerifyEmail_CorrectCodeChangedByAnotherRequest_RejectsInvalid()
     {
         AddPendingRegistration();
-        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, FakeVerificationCodeGenerator.Code);
 

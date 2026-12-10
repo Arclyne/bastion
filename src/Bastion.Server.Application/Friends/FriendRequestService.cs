@@ -6,12 +6,15 @@ using Bastion.Domain.Friends;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
+using log4net;
 
 namespace Bastion.Server.Application.Friends;
 
 /// <inheritdoc/>
 public sealed class FriendRequestService : IFriendRequestService
 {
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(FriendRequestService));
+
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IFriendNotifier _friendNotifier;
@@ -165,6 +168,7 @@ public sealed class FriendRequestService : IFriendRequestService
 
         FriendRequest expiredRequest = foundRequest.GetValue();
         _unitOfWork.FriendRequests.Remove(expiredRequest);
+        _unitOfWork.SaveChanges();
         return Lookup.Missing<FriendRequest>($"AccountId={accountId}; OtherAccountId={otherAccountId}");
     }
 
@@ -186,8 +190,8 @@ public sealed class FriendRequestService : IFriendRequestService
     {
         var friendship = new Friendship(request.RequesterId, request.RecipientId, now);
         _unitOfWork.Friendships.Add(friendship);
-        _unitOfWork.SaveChanges();
         _unitOfWork.FriendRequests.Remove(request);
+        SaveRequestRemoval();
         _friendNotifier.NotifyFriendshipStarted(request.RequesterId, accepter);
     }
 
@@ -203,6 +207,20 @@ public sealed class FriendRequestService : IFriendRequestService
     {
         FriendRequest request = FindRequestSentBy(requesterAccountId, recipientAccountId, now);
         _unitOfWork.FriendRequests.Remove(request);
+        SaveRequestRemoval();
+    }
+
+    private void SaveRequestRemoval()
+    {
+        try
+        {
+            _unitOfWork.SaveChanges();
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn("Another request removed the friend request first.", ex);
+            throw new FriendshipRejectedException(FriendshipRejection.RequestNotFound);
+        }
     }
 
     private FriendRequest FindRequestSentBy(int requesterAccountId, int recipientAccountId, DateTime now)
