@@ -70,7 +70,7 @@ public sealed class RegistrationService : IRegistrationService
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(form.Email, connection, GetUtcNow());
         DomainRegistrationForm registrationForm = RegistrationTranslator.ToForm(form);
         Func<ContractVerificationCodeDelivery> register = () => RegisterThroughApplication(attempt, registrationForm);
-        return TranslateRegistrationFailures(nameof(Register), connection.IpAddress, register);
+        return TranslateRegistrationFailures(nameof(Register), register);
     }
 
     /// <inheritdoc/>
@@ -80,7 +80,7 @@ public sealed class RegistrationService : IRegistrationService
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(identifier, connection, GetUtcNow());
         string enteredCode = code ?? string.Empty;
         Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, enteredCode);
-        TranslateRegistrationFailures(nameof(VerifyEmail), connection.IpAddress, verifyEmail);
+        TranslateRegistrationFailures(nameof(VerifyEmail), verifyEmail);
     }
 
     /// <inheritdoc/>
@@ -89,10 +89,7 @@ public sealed class RegistrationService : IRegistrationService
         ClientConnection connection = RequireConnection(device);
         AccessAttempt attempt = RegistrationTranslator.ToAttempt(identifier, connection, GetUtcNow());
         Func<ContractVerificationCodeDelivery> resendVerificationCode = () => ResendThroughApplication(attempt);
-        return TranslateRegistrationFailures(
-            nameof(ResendVerificationCode),
-            connection.IpAddress,
-            resendVerificationCode);
+        return TranslateRegistrationFailures(nameof(ResendVerificationCode), resendVerificationCode);
     }
 
     private ContractVerificationCodeDelivery RegisterThroughApplication(
@@ -120,10 +117,7 @@ public sealed class RegistrationService : IRegistrationService
         return RegistrationTranslator.ToContractDelivery(delivery);
     }
 
-    private static TResult TranslateRegistrationFailures<TResult>(
-        string operationName,
-        string ipAddress,
-        Func<TResult> operation)
+    private static TResult TranslateRegistrationFailures<TResult>(string operationName, Func<TResult> operation)
     {
         try
         {
@@ -143,32 +137,30 @@ public sealed class RegistrationService : IRegistrationService
         }
         catch (FriendCodeUnavailableException ex)
         {
-            _logger.Error($"No free friend code was found. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"No free friend code was found. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (ConcurrentChangeException ex)
         {
-            _logger.Error(
-                $"Another request changed the same rows. Operation={operationName}; IpAddress={ipAddress}",
-                ex);
+            _logger.Error($"Another request changed the same rows. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (DbUpdateException ex)
         {
-            _logger.Error($"The registration could not be saved. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"The registration could not be saved. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
         catch (DbException ex)
         {
-            _logger.Error($"A database command failed. Operation={operationName}; IpAddress={ipAddress}", ex);
+            _logger.Error($"A database command failed. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
     }
 
-    private static void TranslateRegistrationFailures(string operationName, string ipAddress, Action operation)
+    private static void TranslateRegistrationFailures(string operationName, Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
-        TranslateRegistrationFailures(operationName, ipAddress, completeOperation);
+        TranslateRegistrationFailures(operationName, completeOperation);
     }
 
     private static bool CompleteOperation(Action operation)

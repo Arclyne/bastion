@@ -8,6 +8,7 @@
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
         <IsPackable>false</IsPackable>
+        <Optimize>false</Optimize>
     </PropertyGroup>
 
     <!-- CoreWCF relies on reflection; trimming and AOT remove code it needs at run time. -->

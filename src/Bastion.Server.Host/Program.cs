@@ -1,14 +1,18 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using Bastion.Contracts;
+using Bastion.Logging;
 using Bastion.Server.Adapters;
 using Bastion.Server.Adapters.Mail;
 using Bastion.Server.Adapters.Profiles;
 using CoreWCF.Configuration;
 using log4net;
 using log4net.Config;
+using log4net.Repository;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -75,7 +79,21 @@ public static class Program
     private static void ConfigureLogging()
     {
         var configurationFile = new FileInfo(Path.Combine(AppContext.BaseDirectory, LogConfigurationFileName));
-        XmlConfigurator.Configure(LogManager.GetRepository(typeof(Program).Assembly), configurationFile);
+        ILoggerRepository loggerRepository = LogManager.GetRepository(typeof(Program).Assembly);
+        XmlConfigurator.Configure(loggerRepository, configurationFile);
+        loggerRepository.RendererMap.Put(typeof(Exception), new SafeExceptionRenderer(DescribeSqlError));
+    }
+
+    private static string DescribeSqlError(Exception failure)
+    {
+        if (failure is not SqlException sqlError)
+        {
+            return string.Empty;
+        }
+
+        string errorNumber = sqlError.Number.ToString(CultureInfo.InvariantCulture);
+        string sqlDetail = $"SqlError={errorNumber}";
+        return sqlDetail;
     }
 
     private static void LogUnhandledException(object sender, UnhandledExceptionEventArgs e)

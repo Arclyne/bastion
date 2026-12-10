@@ -48,7 +48,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         account.ChangePhoto(fileName);
         _unitOfWork.SaveChanges();
         WriteOrRestore(account, fileName, photo, previousFileName);
-        DeleteReplacedPhoto(previousFileName);
+        DeleteReplacedPhoto(account, previousFileName);
         _logger.Info($"Profile photo saved. AccountId={account.AccountId}; ByteCount={photo.Length}");
         return ProfilePhotoPolicy.ToPhotoId(fileName);
     }
@@ -68,7 +68,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
 
         account.RemovePhoto();
         _unitOfWork.SaveChanges();
-        DeleteReplacedPhoto(previousFileName);
+        DeleteReplacedPhoto(account, previousFileName);
         _logger.Info($"Profile photo removed. AccountId={account.AccountId}");
     }
 
@@ -85,13 +85,14 @@ public sealed class ProfilePhotoService : IProfilePhotoService
             throw new ProfileRejectedException(ProfileRejection.PlayerNotFound, []);
         }
 
-        string fileName = foundAccount.GetValue().PhotoFileName
+        Account account = foundAccount.GetValue();
+        string fileName = account.PhotoFileName
             ?? throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
 
         Lookup<byte[]> foundPhoto = _photoFolder.Read(fileName);
         if (!foundPhoto.IsFound)
         {
-            _logger.Warn($"The account points to a photo file that is not in the folder. FileName={fileName}");
+            _logger.Warn($"The account points to a photo file that is not in the folder. AccountId={account.AccountId}");
             throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
         }
 
@@ -144,7 +145,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         _unitOfWork.SaveChanges();
     }
 
-    private void DeleteReplacedPhoto(string? previousFileName)
+    private void DeleteReplacedPhoto(Account account, string? previousFileName)
     {
         if (previousFileName is null)
         {
@@ -157,7 +158,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         }
         catch (ProfilePhotoFolderException ex)
         {
-            _logger.Warn($"The replaced profile photo could not be deleted. FileName={previousFileName}", ex);
+            _logger.Warn($"The replaced profile photo could not be deleted. AccountId={account.AccountId}", ex);
         }
     }
 }

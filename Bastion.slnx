@@ -11,6 +11,7 @@
         <Project Path="src/Bastion.Client.Networking/Bastion.Client.Networking.csproj" />
         <Project Path="src/Bastion.Contracts/Bastion.Contracts.csproj" />
         <Project Path="src/Bastion.Domain/Bastion.Domain.csproj" />
+        <Project Path="src/Bastion.Logging/Bastion.Logging.csproj" />
         <Project Path="src/Bastion.Server.Adapters/Bastion.Server.Adapters.csproj" />
         <Project Path="src/Bastion.Server.Application/Bastion.Server.Application.csproj" />
         <Project Path="src/Bastion.Server.Host/Bastion.Server.Host.csproj" />
@@ -20,6 +21,7 @@
         <Project Path="tests/Bastion.Client.Tests/Bastion.Client.Tests.csproj" />
         <Project Path="tests/Bastion.Contracts.Tests/Bastion.Contracts.Tests.csproj" />
         <Project Path="tests/Bastion.Domain.Tests/Bastion.Domain.Tests.csproj" />
+        <Project Path="tests/Bastion.Logging.Tests/Bastion.Logging.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Application.Tests/Bastion.Server.Application.Tests.csproj" />
         <Project Path="tests/Bastion.Server.Host.Tests/Bastion.Server.Host.Tests.csproj" />
     </Folder>

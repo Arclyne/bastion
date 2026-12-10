@@ -39,12 +39,12 @@ public sealed class SearchChoiceStore : ISearchChoiceStore
         }
         catch (UnauthorizedAccessException ex)
         {
-            LogFailure("loaded", filePath, ex);
+            LogFailure("loaded", ex);
             return RankedModes.DefaultChoice;
         }
         catch (IOException ex)
         {
-            LogFailure("loaded", filePath, ex);
+            LogFailure("loaded", ex);
             return RankedModes.DefaultChoice;
         }
     }
@@ -62,17 +62,17 @@ public sealed class SearchChoiceStore : ISearchChoiceStore
         }
         catch (UnauthorizedAccessException ex)
         {
-            LogFailure("saved", filePath, ex);
+            LogFailure("saved", ex);
         }
         catch (IOException ex)
         {
-            LogFailure("saved", filePath, ex);
+            LogFailure("saved", ex);
         }
     }
 
-    private static void LogFailure(string action, string filePath, Exception cause)
+    private static void LogFailure(string action, Exception cause)
     {
-        _logger.Error($"The last search choice could not be {action}. Path={filePath}", cause);
+        _logger.Error($"The last search choice could not be {action}.", cause);
     }
 
     private string GetFilePath(string nickname)

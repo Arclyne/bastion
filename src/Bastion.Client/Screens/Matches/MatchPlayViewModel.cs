@@ -377,8 +377,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         if (!isKnownMover || destination == BoardLayout.OffBoardSquare)
         {
             _logger.Warn(
-                $"A pawn move arrived that the board cannot place. MatchId={pawnMove.MatchId}; "
-                + $"Mover={pawnMove.MoverNickname}; Square={pawnMove.ToSquare}");
+                $"A pawn move arrived that the board cannot place. MatchId={pawnMove.MatchId}; Square={pawnMove.ToSquare}; "
+                + $"IsKnownMover={isKnownMover}");
             return;
         }
 
@@ -481,8 +481,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         if (!isKnownPlacer || groove == BoardLayout.OffBoardSquare)
         {
             _logger.Warn(
-                $"A wall arrived that the board cannot place. MatchId={wallPlacement.MatchId}; "
-                + $"Placer={wallPlacement.PlacerNickname}; Groove={wallPlacement.Groove}");
+                $"A wall arrived that the board cannot place. MatchId={wallPlacement.MatchId}; Groove={wallPlacement.Groove}; "
+                + $"IsKnownPlacer={isKnownPlacer}");
             return;
         }
 
