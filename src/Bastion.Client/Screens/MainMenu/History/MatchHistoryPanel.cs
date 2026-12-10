@@ -24,7 +24,6 @@ public sealed class MatchHistoryPanel : Panel
     private const float ModeTabWidth = (ContentWidth - (TabSpacing * ModeTabGapCount)) / ModeTabCount;
     private const float EndTabWidth = (ContentWidth - (TabSpacing * EndTabGapCount)) / EndTabCount;
     private const float RowsHeight = 380;
-    private const float PagerButtonWidth = 110;
     private const float EmptyActionWidth = 180;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchHistoryPanel));
@@ -96,14 +95,11 @@ public sealed class MatchHistoryPanel : Panel
             nameof(Strings.MatchHistoryTitle),
             TextStyleCatalog.LeaderboardTitle);
         ViewFactory.CenterVertically(titleLabel);
-        Button closeButton = ViewFactory.CreateButton(
+        Button closeButton = ViewFactory.CreateCloseButton(
             nameof(Strings.MatchHistoryCloseButton),
             ButtonHeight,
-            ButtonHeight);
-        ButtonSkin.CreateAndAttach(closeButton, ButtonLookCatalog.Pill);
-        closeButton.Anchor(Gum.Wireframe.Anchor.Right);
-        closeButton.Click += HandleCloseClick;
-        Panel headerPanel = CreateFullWidthRow();
+            HandleCloseClick);
+        Panel headerPanel = ViewFactory.CreateRow(ContentWidth, ButtonHeight);
         headerPanel.AddChild(titleLabel);
         headerPanel.AddChild(closeButton);
         return headerPanel;
@@ -112,17 +108,6 @@ public sealed class MatchHistoryPanel : Panel
     private void HandleCloseClick(object? sender, EventArgs e)
     {
         _viewModel.Close();
-    }
-
-    private static Panel CreateFullWidthRow()
-    {
-        return new Panel
-        {
-            Width = ContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = ButtonHeight,
-            HeightUnits = DimensionUnitType.Absolute,
-        };
     }
 
     private StackPanel CreateModeTabs()
@@ -286,7 +271,7 @@ public sealed class MatchHistoryPanel : Panel
 
     private Panel CreatePager()
     {
-        Button previousButton = CreatePagerButton(
+        Button previousButton = ViewFactory.CreatePagerButton(
             nameof(Strings.MatchHistoryPrevious),
             nameof(MatchHistoryViewModel.CanGoToPreviousPage),
             HandlePreviousClick);
@@ -296,26 +281,17 @@ public sealed class MatchHistoryPanel : Panel
             TextStyleCatalog.Hint);
         ViewFactory.CenterHorizontally(pageLabel);
         ViewFactory.CenterVertically(pageLabel);
-        Button nextButton = CreatePagerButton(
+        Button nextButton = ViewFactory.CreatePagerButton(
             nameof(Strings.MatchHistoryNext),
             nameof(MatchHistoryViewModel.CanGoToNextPage),
             HandleNextClick);
         nextButton.Anchor(Gum.Wireframe.Anchor.Right);
-        Panel pagerPanel = CreateFullWidthRow();
+        Panel pagerPanel = ViewFactory.CreateRow(ContentWidth, ButtonHeight);
         pagerPanel.AddChild(previousButton);
         pagerPanel.AddChild(pageLabel);
         pagerPanel.AddChild(nextButton);
         pagerPanel.SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.HasPage));
         return pagerPanel;
-    }
-
-    private static Button CreatePagerButton(string textKey, string enabledProperty, EventHandler handleClick)
-    {
-        Button button = ViewFactory.CreateButton(textKey, PagerButtonWidth, ButtonHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
-        button.SetBinding(nameof(IsEnabled), enabledProperty);
-        button.Click += handleClick;
-        return button;
     }
 
     private void HandlePreviousClick(object? sender, EventArgs e)

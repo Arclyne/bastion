@@ -25,7 +25,6 @@ public sealed class LeaderboardPanel : Panel
     private const float SearchFieldWidth = ContentWidth - SearchButtonWidth - ContentSpacing;
     private const float RowsHeight = 200;
     private const float SearchResultsHeight = 320;
-    private const float PagerButtonWidth = 110;
     private const float AddFriendButtonWidth = 140;
     private const float NoQualifiedFriendsTextWidth = ContentWidth - AddFriendButtonWidth - ContentSpacing;
     private const float BackButtonWidth = 180;
@@ -89,15 +88,12 @@ public sealed class LeaderboardPanel : Panel
     {
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.LeaderboardTitle), TextStyleCatalog.LeaderboardTitle);
         ViewFactory.CenterVertically(titleLabel);
-        Button closeButton = ViewFactory.CreateButton(
+        Button closeButton = ViewFactory.CreateCloseButton(
             nameof(Strings.LeaderboardCloseButton),
             ButtonHeight,
-            ButtonHeight);
-        ButtonSkin.CreateAndAttach(closeButton, ButtonLookCatalog.Pill);
-        closeButton.Anchor(Gum.Wireframe.Anchor.Right);
-        closeButton.Click += HandleCloseClick;
+            HandleCloseClick);
 
-        Panel headerPanel = CreateFullWidthRow();
+        Panel headerPanel = ViewFactory.CreateRow(ContentWidth, ButtonHeight);
         headerPanel.AddChild(titleLabel);
         headerPanel.AddChild(closeButton);
         return headerPanel;
@@ -106,17 +102,6 @@ public sealed class LeaderboardPanel : Panel
     private void HandleCloseClick(object? sender, EventArgs e)
     {
         _viewModel.Close();
-    }
-
-    private static Panel CreateFullWidthRow()
-    {
-        return new Panel
-        {
-            Width = ContentWidth,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = ButtonHeight,
-            HeightUnits = DimensionUnitType.Absolute,
-        };
     }
 
     private StackPanel CreateScopeTabs()
@@ -325,7 +310,7 @@ public sealed class LeaderboardPanel : Panel
 
     private Panel CreatePager()
     {
-        Button previousButton = CreatePagerButton(
+        Button previousButton = ViewFactory.CreatePagerButton(
             nameof(Strings.LeaderboardPrevious),
             nameof(LeaderboardViewModel.CanGoToPreviousPage),
             HandlePreviousClick);
@@ -335,27 +320,18 @@ public sealed class LeaderboardPanel : Panel
             TextStyleCatalog.Hint);
         ViewFactory.CenterHorizontally(pageLabel);
         ViewFactory.CenterVertically(pageLabel);
-        Button nextButton = CreatePagerButton(
+        Button nextButton = ViewFactory.CreatePagerButton(
             nameof(Strings.LeaderboardNext),
             nameof(LeaderboardViewModel.CanGoToNextPage),
             HandleNextClick);
         nextButton.Anchor(Gum.Wireframe.Anchor.Right);
 
-        Panel pagerPanel = CreateFullWidthRow();
+        Panel pagerPanel = ViewFactory.CreateRow(ContentWidth, ButtonHeight);
         pagerPanel.AddChild(previousButton);
         pagerPanel.AddChild(pageLabel);
         pagerPanel.AddChild(nextButton);
         pagerPanel.SetBinding(nameof(IsVisible), nameof(LeaderboardViewModel.HasPage));
         return pagerPanel;
-    }
-
-    private static Button CreatePagerButton(string textKey, string enabledProperty, EventHandler handleClick)
-    {
-        Button button = ViewFactory.CreateButton(textKey, PagerButtonWidth, ButtonHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
-        button.SetBinding(nameof(IsEnabled), enabledProperty);
-        button.Click += handleClick;
-        return button;
     }
 
     private void HandlePreviousClick(object? sender, EventArgs e)

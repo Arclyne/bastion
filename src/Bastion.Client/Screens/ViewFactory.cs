@@ -18,6 +18,8 @@ public static class ViewFactory
     private const float RetryButtonHeight = 40;
     private const float LoadFailureSpacing = 10;
     private const float VersionMarginY = 16;
+    private const float PagerButtonWidth = 110;
+    private const float PagerButtonHeight = 36;
 
     private static readonly PlayerNameConverter _playerNameConverter = new();
 
@@ -173,6 +175,42 @@ public static class ViewFactory
         Button button = CreateButton(string.Empty, width, height);
         button.SetTextNoTranslate(text);
         return button;
+    }
+
+    public static Button CreateCloseButton(string textKey, float size, EventHandler handleClick)
+    {
+        ArgumentNullException.ThrowIfNull(textKey);
+        ArgumentNullException.ThrowIfNull(handleClick);
+
+        Button closeButton = CreateButton(textKey, size, size);
+        ButtonSkin.CreateAndAttach(closeButton, ButtonLookCatalog.Pill);
+        closeButton.Anchor(Anchor.Right);
+        closeButton.Click += handleClick;
+        return closeButton;
+    }
+
+    public static Button CreatePagerButton(string textKey, string enabledProperty, EventHandler handleClick)
+    {
+        ArgumentNullException.ThrowIfNull(textKey);
+        ArgumentNullException.ThrowIfNull(enabledProperty);
+        ArgumentNullException.ThrowIfNull(handleClick);
+
+        Button pagerButton = CreateButton(textKey, PagerButtonWidth, PagerButtonHeight);
+        ButtonSkin.CreateAndAttach(pagerButton, ButtonLookCatalog.Pill);
+        pagerButton.SetBinding(nameof(Button.IsEnabled), enabledProperty);
+        pagerButton.Click += handleClick;
+        return pagerButton;
+    }
+
+    public static Panel CreateRow(float width, float height)
+    {
+        return new Panel
+        {
+            Width = width,
+            WidthUnits = DimensionUnitType.Absolute,
+            Height = height,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
     }
 
     public static StackPanel CreateLoadFailure(string messageKey, string retryKey, EventHandler handleRetryClick)
