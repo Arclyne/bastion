@@ -2,6 +2,7 @@ using System;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Profiles;
 using Bastion.Domain.Sessions;
+using Bastion.Domain.Tests.Profiles;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;

@@ -4,4 +4,8 @@
         <ProjectReference Include="..\..\src\Bastion.Server.Application\Bastion.Server.Application.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="..\Bastion.Domain.Tests\Profiles\PngSampleFactory.cs" Link="Profiles\PngSampleFactory.cs" />
+    </ItemGroup>
+
 </Project>
