@@ -1,9 +1,12 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Channels;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Accounts;
 using Xunit;
+using DeviceSummary = (string? DeviceFingerprint, string? ClientVersion);
+using SessionSummary = (string Token, string Nickname, string PreferredLanguage);
 
 namespace Bastion.Client.Tests.Accounts;
 
@@ -16,6 +19,16 @@ public sealed class TestAccountClient
     private const string Identifier = "marta_muros";
     private const string Password = "Secret#2026";
     private const int RetryAfterMinutes = 42;
+    private const int LockMinutes = 15;
+    private const string VerificationToken = "verification-token";
+    private const string AuthenticatorCode = "123456";
+    private const RestrictionReason UnknownRestriction = (RestrictionReason)99;
+    private const LoginCodeRejectionReason UnknownLoginCodeReason = (LoginCodeRejectionReason)99;
+
+    private static readonly LoginCredentials _credentials = new(Identifier, Password);
+    private static readonly DateTime _verificationExpiry = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly PendingVerification _pendingVerification =
+        new(VerificationToken, _verificationExpiry);
 
     private readonly FakeAccountService _service = new();
     private readonly AccountClient _accountClient;
@@ -26,10 +39,282 @@ public sealed class TestAccountClient
         _accountClient = new AccountClient(channel);
     }
 
+    public static TheoryData<RestrictionReason> RestrictionReasons =>
+        EnumTheoryData.ListAllValues<RestrictionReason>();
+
+    public static TheoryData<LoginCodeRejectionReason> LoginCodeRejectionReasons =>
+        EnumTheoryData.ListAllValues<LoginCodeRejectionReason>();
+
+    [Theory]
+    [MemberData(nameof(RestrictionReasons))]
+    public void LogIn_RestrictedFault_ThrowsSameRestriction(RestrictionReason reason)
+    {
+        var fault = new AccountRestrictedFault { Reason = reason };
+        _service.Failure = new FaultException<AccountRestrictedFault>(fault);
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejected = exception as AccountRestrictedException;
+        Assert.Equal(reason.ToString(), rejected?.Restriction.ToString());
+    }
+
+    [Fact]
+    public void LogIn_UnknownRestrictionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new AccountRestrictedFault { Reason = UnknownRestriction };
+        _service.Failure = new FaultException<AccountRestrictedFault>(fault);
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ArgumentOutOfRangeException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_RestrictedFault_KeepsLockMinutes()
+    {
+        var fault = new AccountRestrictedFault { Reason = RestrictionReason.Locked, LockMinutes = LockMinutes };
+        _service.Failure = new FaultException<AccountRestrictedFault>(fault);
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var restricted = exception as AccountRestrictedException;
+        Assert.Equal(LockMinutes, restricted?.LockMinutes);
+    }
+
+    [Fact]
+    public void LogIn_NullCredentials_ThrowsArgumentNullException()
+    {
+        Action logIn = () => _accountClient.LogIn(null!);
+
+        Assert.Throws<ArgumentNullException>("credentials", logIn);
+    }
+
+    [Fact]
+    public void LogIn_AnyCredentials_SendsIdentifierAndPassword()
+    {
+        _accountClient.LogIn(_credentials);
+
+        PlayerCredentials? sent = _service.ReceivedCredentials;
+        Assert.Equal((Identifier, Password), (sent?.Identifier, sent?.Password));
+    }
+
+    [Fact]
+    public void LogIn_AnyCall_SendsTheClientDevice()
+    {
+        _accountClient.LogIn(_credentials);
+
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
+    [Fact]
+    public void LogIn_RegisteredSession_ReturnsTokenNicknameAndLanguage()
+    {
+        _service.SessionAnswer = CreateSession(RegisteredNickname, isGuest: false);
+        SessionSummary expectedSession = (SessionToken, RegisteredNickname, DefaultLanguage);
+
+        LoggedInSession session = _accountClient.LogIn(_credentials);
+
+        Assert.Equal(expectedSession, (session.Token, session.Nickname, session.PreferredLanguage));
+    }
+
+    [Fact]
+    public void LogIn_SessionWithoutTexts_ReturnsEmptyTexts()
+    {
+        _service.SessionAnswer = new PlayerSession();
+        SessionSummary expectedSession = (string.Empty, string.Empty, string.Empty);
+
+        LoggedInSession session = _accountClient.LogIn(_credentials);
+
+        Assert.Equal(expectedSession, (session.Token, session.Nickname, session.PreferredLanguage));
+    }
+
+    [Fact]
+    public void LogIn_RegisteredSession_DoesNotMarkTheSessionAsGuest()
+    {
+        _service.SessionAnswer = CreateSession(RegisteredNickname, isGuest: false);
+
+        LoggedInSession session = _accountClient.LogIn(_credentials);
+
+        Assert.False(session.IsGuest);
+    }
+
+    [Fact]
+    public void LogIn_InvalidCredentialsFault_ThrowsInvalidCredentialsException()
+    {
+        _service.Failure = new FaultException<InvalidCredentialsFault>(new InvalidCredentialsFault());
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<InvalidCredentialsException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorRequiredFault_CarriesThePendingVerification()
+    {
+        var fault = new TwoFactorRequiredFault
+        {
+            VerificationToken = VerificationToken,
+            ExpiresAt = _verificationExpiry,
+        };
+        _service.Failure = new FaultException<TwoFactorRequiredFault>(fault);
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var required = exception as TwoFactorRequiredException;
+        Assert.Equal(_pendingVerification, required?.PendingVerification);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorRequiredWithoutToken_CarriesAnEmptyToken()
+    {
+        _service.Failure = new FaultException<TwoFactorRequiredFault>(new TwoFactorRequiredFault());
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var required = exception as TwoFactorRequiredException;
+        Assert.Equal(string.Empty, required?.PendingVerification.VerificationToken);
+    }
+
+    [Fact]
+    public void LogIn_UntypedFault_ThrowsServerErrorException()
+    {
+        _service.Failure = new FaultException();
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ServerErrorException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.Failure = new CommunicationException();
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ConnectionLostException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_TimedOut_ThrowsConnectionLostException()
+    {
+        _service.Failure = new TimeoutException();
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ConnectionLostException>(logIn);
+    }
+
+    [Theory]
+    [MemberData(nameof(LoginCodeRejectionReasons))]
+    public void CompleteLogIn_RejectedFault_ThrowsSameRejection(LoginCodeRejectionReason reason)
+    {
+        var fault = new LoginCodeRejectedFault { Reason = reason };
+        _service.Failure = new FaultException<LoginCodeRejectedFault>(fault);
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var rejected = exception as LoginCodeRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void CompleteLogIn_UnknownRejectionReason_ThrowsArgumentOutOfRangeException()
+    {
+        var fault = new LoginCodeRejectedFault { Reason = UnknownLoginCodeReason };
+        _service.Failure = new FaultException<LoginCodeRejectedFault>(fault);
+
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Assert.Throws<ArgumentOutOfRangeException>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogIn_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action completeLogIn = () => _accountClient.CompleteLogIn(null!, AuthenticatorCode);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogIn_NullAuthenticatorCode_ThrowsArgumentNullException()
+    {
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, null!);
+
+        Assert.Throws<ArgumentNullException>("authenticatorCode", completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogIn_AnyCode_SendsVerificationTokenAndCode()
+    {
+        _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        AuthenticatorAnswer? sent = _service.ReceivedAnswer;
+        Assert.Equal((VerificationToken, AuthenticatorCode), (sent?.VerificationToken, sent?.AuthenticatorCode));
+    }
+
+    [Fact]
+    public void CompleteLogIn_AnyCode_SendsTheClientDevice()
+    {
+        _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
+    [Fact]
+    public void CompleteLogIn_AcceptedCode_ReturnsTheServerSession()
+    {
+        _service.SessionAnswer = CreateSession(RegisteredNickname, isGuest: false);
+
+        LoggedInSession session = _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Assert.Equal(SessionToken, session.Token);
+    }
+
+    [Fact]
+    public void CompleteLogIn_InvalidVerificationFault_ThrowsInvalidVerificationException()
+    {
+        _service.Failure = new FaultException<InvalidVerificationFault>(new InvalidVerificationFault());
+
+        Action completeLogIn = () => _accountClient.CompleteLogIn(_pendingVerification, AuthenticatorCode);
+
+        Assert.Throws<InvalidVerificationException>(completeLogIn);
+    }
+
+    [Fact]
+    public void AbandonLogIn_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action abandonLogIn = () => _accountClient.AbandonLogIn(null!);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", abandonLogIn);
+    }
+
+    [Fact]
+    public void AbandonLogIn_AnyVerification_SendsTheVerificationToken()
+    {
+        _accountClient.AbandonLogIn(_pendingVerification);
+
+        Assert.Equal(VerificationToken, _service.ReceivedVerificationToken);
+    }
+
+    [Fact]
+    public void AbandonLogIn_AnyVerification_SendsTheClientDevice()
+    {
+        _accountClient.AbandonLogIn(_pendingVerification);
+
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
+    }
+
     [Fact]
     public void EnterAsGuest_GuestSession_MarksTheSessionAsGuest()
     {
-        _service.Session = CreateSession(GuestNickname, isGuest: true);
+        _service.SessionAnswer = CreateSession(GuestNickname, isGuest: true);
 
         LoggedInSession session = _accountClient.EnterAsGuest();
 
@@ -39,7 +324,7 @@ public sealed class TestAccountClient
     [Fact]
     public void EnterAsGuest_GuestSession_KeepsTheGuestNickname()
     {
-        _service.Session = CreateSession(GuestNickname, isGuest: true);
+        _service.SessionAnswer = CreateSession(GuestNickname, isGuest: true);
 
         LoggedInSession session = _accountClient.EnterAsGuest();
 
@@ -49,11 +334,11 @@ public sealed class TestAccountClient
     [Fact]
     public void EnterAsGuest_AnyCall_SendsTheClientDevice()
     {
-        _service.Session = CreateSession(GuestNickname, isGuest: true);
+        _service.SessionAnswer = CreateSession(GuestNickname, isGuest: true);
 
         _accountClient.EnterAsGuest();
 
-        Assert.NotNull(_service.LastDevice);
+        Assert.Equal(CreateExpectedDevice(), SummarizeReceivedDevice());
     }
 
     [Fact]
@@ -69,17 +354,6 @@ public sealed class TestAccountClient
         Assert.Equal(RetryAfterMinutes, rejected?.RetryAfterMinutes);
     }
 
-    [Fact]
-    public void LogIn_RegisteredSession_DoesNotMarkTheSessionAsGuest()
-    {
-        _service.Session = CreateSession(RegisteredNickname, isGuest: false);
-        var credentials = new LoginCredentials(Identifier, Password);
-
-        LoggedInSession session = _accountClient.LogIn(credentials);
-
-        Assert.False(session.IsGuest);
-    }
-
     private static PlayerSession CreateSession(string nickname, bool isGuest)
     {
         var session = new PlayerSession
@@ -90,5 +364,18 @@ public sealed class TestAccountClient
             IsGuest = isGuest,
         };
         return session;
+    }
+
+    private static DeviceSummary CreateExpectedDevice()
+    {
+        string fingerprint = DeviceIdentity.GetFingerprint();
+        string clientVersion = DeviceIdentity.GetClientVersion();
+        return (fingerprint, clientVersion);
+    }
+
+    private DeviceSummary SummarizeReceivedDevice()
+    {
+        ClientDevice? device = _service.ReceivedDevice;
+        return (device?.DeviceFingerprint, device?.ClientVersion);
     }
 }

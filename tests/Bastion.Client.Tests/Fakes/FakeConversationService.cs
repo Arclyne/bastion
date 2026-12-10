@@ -6,36 +6,60 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeConversationService : IConversationService
 {
+    public FakeConversationService()
+    {
+        EntriesAnswer = [];
+        LogAnswer = new PrivateConversationLog();
+        ReceiptAnswer = new ChatMessageReceipt();
+    }
+
+    public ConversationEntry[] EntriesAnswer { get; set; }
+
+    public PrivateConversationLog LogAnswer { get; set; }
+
+    public ChatMessageReceipt ReceiptAnswer { get; set; }
+
     public Exception? Failure { get; set; }
+
+    public string? ReceivedOperation { get; private set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public string? ReceivedFriendCode { get; private set; }
+
+    public string? ReceivedText { get; private set; }
 
     public ConversationEntry[] ListConversations(string? sessionToken)
     {
-        ThrowFailure();
-        return [];
+        Receive(nameof(ListConversations), sessionToken);
+        return EntriesAnswer;
     }
 
     public PrivateConversationLog OpenConversation(string? sessionToken, string? friendCode)
     {
-        ThrowFailure();
-        return new PrivateConversationLog();
+        ReceivedFriendCode = friendCode;
+        Receive(nameof(OpenConversation), sessionToken);
+        return LogAnswer;
     }
 
     public ChatMessageReceipt SendPrivateMessage(string? sessionToken, string? friendCode, string? text)
     {
-        ThrowFailure();
-        return new ChatMessageReceipt();
+        ReceivedFriendCode = friendCode;
+        ReceivedText = text;
+        Receive(nameof(SendPrivateMessage), sessionToken);
+        return ReceiptAnswer;
     }
 
     public void MarkConversationRead(string? sessionToken, string? friendCode)
     {
-        ThrowFailure();
+        ReceivedFriendCode = friendCode;
+        Receive(nameof(MarkConversationRead), sessionToken);
     }
 
-    private void ThrowFailure()
+    private void Receive(string operation, string? sessionToken)
     {
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedOperation = operation;
+        ReceivedSessionToken = sessionToken;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

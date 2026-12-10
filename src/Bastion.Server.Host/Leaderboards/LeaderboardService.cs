@@ -8,7 +8,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Leaderboards;
 
@@ -21,15 +20,15 @@ public sealed class LeaderboardService : ILeaderboardService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LeaderboardService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IRankingService _rankingService;
     private readonly TimeProvider _timeProvider;
 
-    public LeaderboardService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public LeaderboardService(IRankingService rankingService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(rankingService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _rankingService = rankingService;
         _timeProvider = timeProvider;
     }
 
@@ -38,7 +37,8 @@ public sealed class LeaderboardService : ILeaderboardService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RankingSelection rankingSelection = RequireSelection(selection);
-        Func<LeaderboardPage> listLeaderboardPage = () => ListLeaderboardPageInRequestScope(token, rankingSelection);
+        Func<LeaderboardPage> listLeaderboardPage =
+            () => ListLeaderboardPageThroughApplication(token, rankingSelection);
         return TranslateLeaderboardFailures(nameof(ListLeaderboardPage), listLeaderboardPage);
     }
 
@@ -47,7 +47,7 @@ public sealed class LeaderboardService : ILeaderboardService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         RankingSearchTerm rankingSearchTerm = RequireSearchTerm(searchTerm);
-        Func<LeaderboardEntry[]> searchLeaderboardPlayers = () => SearchLeaderboardPlayersInRequestScope(
+        Func<LeaderboardEntry[]> searchLeaderboardPlayers = () => SearchLeaderboardPlayersThroughApplication(
             token,
             rankingSearchTerm);
         return TranslateLeaderboardFailures(nameof(SearchLeaderboardPlayers), searchLeaderboardPlayers);
@@ -70,11 +70,9 @@ public sealed class LeaderboardService : ILeaderboardService
         return LeaderboardTranslator.ToFault(missingQuery);
     }
 
-    private LeaderboardPage ListLeaderboardPageInRequestScope(string token, RankingSelection selection)
+    private LeaderboardPage ListLeaderboardPageThroughApplication(string token, RankingSelection selection)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IRankingService rankingService = scope.ServiceProvider.GetRequiredService<IRankingService>();
-        RankingPage page = rankingService.ListRankingPage(token, selection, GetUtcNow());
+        RankingPage page = _rankingService.ListRankingPage(token, selection, GetUtcNow());
         return LeaderboardTranslator.ToLeaderboardPage(page);
     }
 
@@ -88,11 +86,9 @@ public sealed class LeaderboardService : ILeaderboardService
         return LeaderboardTranslator.ToRankingSearchTerm(searchTerm);
     }
 
-    private LeaderboardEntry[] SearchLeaderboardPlayersInRequestScope(string token, RankingSearchTerm searchTerm)
+    private LeaderboardEntry[] SearchLeaderboardPlayersThroughApplication(string token, RankingSearchTerm searchTerm)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IRankingService rankingService = scope.ServiceProvider.GetRequiredService<IRankingService>();
-        IReadOnlyList<RankingEntry> entries = rankingService.SearchRanking(token, searchTerm, GetUtcNow());
+        IReadOnlyList<RankingEntry> entries = _rankingService.SearchRanking(token, searchTerm, GetUtcNow());
         return LeaderboardTranslator.ToLeaderboardEntries(entries);
     }
 
