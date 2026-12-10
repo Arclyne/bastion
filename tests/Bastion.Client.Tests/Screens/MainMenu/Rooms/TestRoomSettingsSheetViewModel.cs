@@ -1,7 +1,7 @@
 using System;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Rooms;
-using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms.Settings;
 using Bastion.Domain.Rooms;
 using Xunit;
 

@@ -6,9 +6,11 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Chat;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.Chat;
+using Bastion.Client.Screens.MainMenu.Chat.LobbyChat;
 using Gum.Mvvm;
 using log4net;
 

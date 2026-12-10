@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Versus;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
 using Xunit;

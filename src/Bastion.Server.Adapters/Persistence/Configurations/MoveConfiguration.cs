@@ -1,5 +1,5 @@
 using System;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Moves;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

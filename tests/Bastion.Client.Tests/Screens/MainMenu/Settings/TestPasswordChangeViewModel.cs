@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;

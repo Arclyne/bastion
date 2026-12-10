@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Friends;

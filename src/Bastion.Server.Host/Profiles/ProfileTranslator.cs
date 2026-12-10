@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Profiles;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 using Bastion.Server.Application.Profiles;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;

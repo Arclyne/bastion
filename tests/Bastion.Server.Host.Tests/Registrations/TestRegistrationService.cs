@@ -1,5 +1,5 @@
 using System;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Registrations;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;

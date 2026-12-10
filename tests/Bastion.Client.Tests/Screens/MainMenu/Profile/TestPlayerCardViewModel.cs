@@ -6,7 +6,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
-using Bastion.Client.Networking.Matches;
+using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;

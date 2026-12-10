@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Channels;
-using Bastion.Client.Networking.Matches;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Connection;
+using Bastion.Client.Networking.Matches.Draws;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Draws;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Draws;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;

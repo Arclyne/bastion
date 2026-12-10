@@ -1,5 +1,5 @@
 using System.Runtime.Serialization;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 
 namespace Bastion.Contracts.Matches;
 

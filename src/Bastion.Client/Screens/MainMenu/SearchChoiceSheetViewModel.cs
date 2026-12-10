@@ -4,6 +4,7 @@ using System.Linq;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms.Settings;
 using Bastion.Domain.Matches;
 using Gum.Mvvm;
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.ServiceModel;
 using Bastion.Contracts.Chat;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 
 namespace Bastion.Client.Networking.Chat;
 

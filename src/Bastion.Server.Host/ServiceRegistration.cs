@@ -1,7 +1,9 @@
 using System;
 using System.Threading.Tasks;
 using Bastion.Contracts;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
+using Bastion.Contracts.Accounts.Settings;
+using Bastion.Contracts.Accounts.TwoFactor;
 using Bastion.Contracts.Chat;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Leaderboards;

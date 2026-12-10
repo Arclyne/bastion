@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 
 namespace Bastion.Server.Application.Profiles;
 

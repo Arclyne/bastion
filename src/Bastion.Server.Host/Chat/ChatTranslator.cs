@@ -1,6 +1,6 @@
 using System;
 using Bastion.Contracts.Chat;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Chat.LobbyChat;
 using Bastion.Server.Application.Chat.MatchChat;

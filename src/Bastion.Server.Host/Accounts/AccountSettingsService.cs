@@ -1,5 +1,5 @@
 using System;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Settings;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Sessions;

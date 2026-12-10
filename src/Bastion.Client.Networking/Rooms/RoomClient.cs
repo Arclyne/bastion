@@ -2,6 +2,7 @@ using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 
 namespace Bastion.Client.Networking.Rooms;

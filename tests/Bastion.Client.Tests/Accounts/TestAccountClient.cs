@@ -1,9 +1,11 @@
 using System;
 using System.ServiceModel;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;

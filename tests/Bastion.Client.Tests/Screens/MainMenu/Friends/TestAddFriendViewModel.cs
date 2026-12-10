@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Friends;
-using Bastion.Client.Screens.MainMenu.Friends;
+using Bastion.Client.Screens.MainMenu.Friends.Search;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;

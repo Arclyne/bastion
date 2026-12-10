@@ -3,7 +3,7 @@ using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Tests.Fakes;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Registrations;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;

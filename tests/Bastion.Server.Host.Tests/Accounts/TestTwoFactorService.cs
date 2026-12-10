@@ -1,6 +1,7 @@
 using System;
 using System.Security.Cryptography;
 using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.TwoFactor;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;

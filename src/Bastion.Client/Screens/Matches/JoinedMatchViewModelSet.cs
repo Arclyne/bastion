@@ -1,4 +1,7 @@
 using System;
+using Bastion.Client.Screens.Matches.Abandonment;
+using Bastion.Client.Screens.Matches.Connection;
+using Bastion.Client.Screens.Matches.Draws;
 using Bastion.Client.Screens.Reports;
 
 namespace Bastion.Client.Screens.Matches;

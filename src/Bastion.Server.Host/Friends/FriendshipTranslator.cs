@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Bastion.Contracts.Friends;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Friends;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Friends.Presence;

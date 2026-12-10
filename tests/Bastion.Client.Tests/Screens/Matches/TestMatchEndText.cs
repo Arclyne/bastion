@@ -1,8 +1,8 @@
 using System;
 using System.Globalization;
 using Bastion.Client.Localization;
-using Bastion.Client.Networking.Matches;
-using Bastion.Client.Screens.Matches;
+using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Screens.Matches.Closure;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;

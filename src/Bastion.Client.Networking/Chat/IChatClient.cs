@@ -1,5 +1,6 @@
 using System;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Chat;
 
 namespace Bastion.Client.Networking.Chat;
 

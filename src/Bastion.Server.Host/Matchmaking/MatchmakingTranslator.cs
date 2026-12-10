@@ -1,6 +1,6 @@
 using System;
 using Bastion.Contracts.Matchmaking;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matchmaking;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matchmaking;

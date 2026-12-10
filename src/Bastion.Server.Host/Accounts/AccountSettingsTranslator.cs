@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Settings;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Host.Common;
 using CoreWCF;

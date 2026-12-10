@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Chat;
 using Bastion.Contracts.PrivateChat;
 
 namespace Bastion.Client.Networking.PrivateChat;

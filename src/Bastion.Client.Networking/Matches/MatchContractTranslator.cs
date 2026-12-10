@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.ServiceModel;
-using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Matches.Draws;
+using Bastion.Client.Networking.Matches.Moves;
+using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Contracts.Matches;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Matches;
 
 namespace Bastion.Client.Networking.Matches;
 

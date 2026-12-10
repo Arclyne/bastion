@@ -6,6 +6,7 @@ using Bastion.Contracts.Profiles;
 using Bastion.Contracts.Sessions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.HeadToHead;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;

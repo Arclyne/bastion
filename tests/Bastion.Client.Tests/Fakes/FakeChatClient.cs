@@ -1,6 +1,7 @@
 using System;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.Notifications.Chat;
 
 namespace Bastion.Client.Tests.Fakes;
 

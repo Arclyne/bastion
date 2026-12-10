@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
+using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Tests.Fakes;

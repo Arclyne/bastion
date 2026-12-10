@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Moves;
+using Bastion.Domain.Matches.Walls;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Moves;

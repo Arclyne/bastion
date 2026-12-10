@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Notifications.Rooms;
 using Bastion.Contracts.Rooms;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
@@ -11,7 +11,7 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
 using ApplicationEndReason = Bastion.Server.Application.Rooms.Invitations.RoomInvitationEndReason;
-using RoomInvitationEndReason = Bastion.Contracts.Notifications.RoomInvitationEndReason;
+using RoomInvitationEndReason = Bastion.Contracts.Notifications.Rooms.RoomInvitationEndReason;
 
 namespace Bastion.Server.Host.Rooms;
 

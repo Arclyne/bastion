@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.Matches;
+using Bastion.Client.Screens.Matches.Abandonment;
 using Bastion.Client.Tests.Localization;
 using Bastion.Domain.Matches;
 using Xunit;

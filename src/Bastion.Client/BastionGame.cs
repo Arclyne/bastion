@@ -7,16 +7,17 @@ using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Scene;
+using Bastion.Client.Screens.Matches.Walls;
 using Bastion.Client.Theme;
-using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Gum;
 using Gum.Forms;
 using Gum.Forms.Controls;
 using Gum.Forms.Input;
 using Gum.Wireframe;
-using log4net;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using log4net;
 
 namespace Bastion.Client;
 
