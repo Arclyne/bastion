@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using System.ServiceModel;
 using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
@@ -125,6 +127,14 @@ public sealed class TestNotificationCallback
         _notificationCallback.ReceiveNotification(notification);
 
         Assert.Equal(expectedReach, _sanctionApplied?.Reach);
+    }
+
+    [Fact]
+    public void CallbackBehavior_Any_ReceivesOneNotificationAtATime()
+    {
+        CallbackBehaviorAttribute? behavior = typeof(NotificationCallback).GetCustomAttribute<CallbackBehaviorAttribute>();
+
+        Assert.Equal(ConcurrencyMode.Single, behavior?.ConcurrencyMode);
     }
 
     [Fact]
