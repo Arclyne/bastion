@@ -514,7 +514,7 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
             ForwardButtonWidth);
         nextButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.IsQuestionStep));
         BindEnabledToIdle(nextButton);
-        nextButton.Click += (_, _) => _viewModel.GoForward();
+        nextButton.Click += HandleNextClick;
         nextButton.Anchor(Gum.Wireframe.Anchor.Right);
         Button createButton = CreateNavigationButton(
             nameof(Strings.RegistrationCreateButton),
@@ -542,6 +542,18 @@ public sealed class RegistrationView : ScreenView, IEscapeKeyReceiver
         Button button = ViewFactory.CreateButton(textKey, width, NavigationButtonHeight);
         ButtonSkin.CreateAndAttach(button, buttonLook);
         return button;
+    }
+
+    private async void HandleNextClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.GoForward();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The nickname could not be checked because the connection is closed.", ex);
+        }
     }
 
     private async void HandleCreateClick(object? sender, EventArgs e)

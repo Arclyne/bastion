@@ -13,9 +13,11 @@ using CoreWCF;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using ContractNicknameAvailability = Bastion.Contracts.Registrations.NicknameAvailability;
 using ContractRegistrationField = Bastion.Contracts.Registrations.RegistrationField;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
 using ContractVerificationCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
+using DomainNicknameAvailability = Bastion.Server.Application.Registrations.NicknameAvailability;
 using DomainRegistrationField = Bastion.Server.Application.Registrations.RegistrationField;
 using DomainRegistrationForm = Bastion.Server.Application.Registrations.RegistrationForm;
 using DomainVerificationCodeDelivery = Bastion.Server.Application.Registrations.VerificationCodeDelivery;
@@ -41,6 +43,7 @@ public sealed class TestRegistrationService
     private const RegistrationProblem UnknownProblem = (RegistrationProblem)99;
     private const VerificationRejection UnknownVerificationRejection = (VerificationRejection)99;
     private const DomainVerificationCodeDelivery UnknownDelivery = (DomainVerificationCodeDelivery)99;
+    private const DomainNicknameAvailability UnknownAvailability = (DomainNicknameAvailability)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _birthDateAtMidnight = new(2004, 5, 17, 0, 0, 0, DateTimeKind.Utc);
@@ -107,6 +110,14 @@ public sealed class TestRegistrationService
     {
         { VerificationRejection.Invalid, EmailVerificationRejectionReason.Invalid },
         { VerificationRejection.Expired, EmailVerificationRejectionReason.Expired },
+    };
+
+    public static TheoryData<DomainNicknameAvailability, ContractNicknameAvailability> Availabilities => new()
+    {
+        { DomainNicknameAvailability.Available, ContractNicknameAvailability.Available },
+        { DomainNicknameAvailability.Invalid, ContractNicknameAvailability.Invalid },
+        { DomainNicknameAvailability.NotAllowed, ContractNicknameAvailability.NotAllowed },
+        { DomainNicknameAvailability.InUse, ContractNicknameAvailability.InUse },
     };
 
     public static TheoryData<DomainVerificationCodeDelivery, ContractVerificationCodeDelivery> Deliveries => new()
@@ -333,6 +344,70 @@ public sealed class TestRegistrationService
     }
 
     [Fact]
+    public void CheckNickname_Nickname_AsksWithSameNickname()
+    {
+        ReturnCheck(DomainNicknameAvailability.Available, []);
+
+        _registrationService.CheckNickname(Nickname);
+
+        _accountRegistrationService.Received(1).CheckNickname(Nickname);
+    }
+
+    [Fact]
+    public void CheckNickname_NullNickname_AsksWithEmptyNickname()
+    {
+        ReturnCheck(DomainNicknameAvailability.Invalid, []);
+
+        _registrationService.CheckNickname(null);
+
+        _accountRegistrationService.Received(1).CheckNickname(string.Empty);
+    }
+
+    [Theory]
+    [MemberData(nameof(Availabilities))]
+    public void CheckNickname_Availability_ReturnsSameAvailability(
+        DomainNicknameAvailability availability,
+        ContractNicknameAvailability expectedAvailability)
+    {
+        ReturnCheck(availability, []);
+
+        NicknameCheckResult result = _registrationService.CheckNickname(Nickname);
+
+        Assert.Equal(expectedAvailability, result.Availability);
+    }
+
+    [Fact]
+    public void CheckNickname_InUse_ReturnsSameSuggestions()
+    {
+        string[] suggestions = [NicknameSuggestion];
+        ReturnCheck(DomainNicknameAvailability.InUse, suggestions);
+
+        NicknameCheckResult result = _registrationService.CheckNickname(Nickname);
+
+        Assert.Equal(suggestions, result.Suggestions);
+    }
+
+    [Fact]
+    public void CheckNickname_UnknownAvailability_ThrowsArgumentOutOfRangeException()
+    {
+        ReturnCheck(UnknownAvailability, []);
+
+        Action checkNickname = () => _registrationService.CheckNickname(Nickname);
+
+        Assert.Throws<ArgumentOutOfRangeException>(checkNickname);
+    }
+
+    [Fact]
+    public void CheckNickname_DatabaseFailure_LeavesFailureToFaultHandler()
+    {
+        _accountRegistrationService.CheckNickname(default!).ThrowsForAnyArgs(new FakeDbException());
+
+        Action checkNickname = () => _registrationService.CheckNickname(Nickname);
+
+        Assert.Throws<FakeDbException>(checkNickname);
+    }
+
+    [Fact]
     public void VerifyEmail_PaddedIdentifier_AsksWithTrimmedIdentifierAndSameCode()
     {
         var expectedAttempt = new AccessAttempt(Email, _connection, _now);
@@ -491,5 +566,11 @@ public sealed class TestRegistrationService
             form.PreferredLanguage,
             form.TermsVersion,
             form.TermsLanguage);
+    }
+
+    private void ReturnCheck(DomainNicknameAvailability availability, string[] suggestions)
+    {
+        var check = new NicknameCheck(availability, suggestions);
+        _accountRegistrationService.CheckNickname(default!).ReturnsForAnyArgs(check);
     }
 }

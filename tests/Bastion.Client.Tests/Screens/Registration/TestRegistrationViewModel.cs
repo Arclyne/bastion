@@ -42,6 +42,7 @@ public sealed class TestRegistrationViewModel
     private const int TwoRegistrations = 2;
     private const AnswerField FieldMissingFromEnum = (AnswerField)99;
     private const RegistrationStep StepBeforeFirstQuestion = (RegistrationStep)(-1);
+    private const NicknameAvailability AvailabilityMissingFromEnum = (NicknameAvailability)99;
 
     private static readonly DateTimeOffset _now = new(2026, 11, 23, 18, 0, 0, TimeSpan.Zero);
     private static readonly AnswerField[] _noRejectedFields = [];
@@ -60,6 +61,112 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
+    public async Task GoForward_FreeNickname_GoesToEmail()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(RegistrationStep.Email, _viewModel.CurrentStep);
+    }
+
+    [Fact]
+    public async Task GoForward_PaddedNickname_ChecksTrimmedNickname()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = PaddedNickname;
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(WellFormedNickname, _registrations.LastCheckedNickname);
+    }
+
+    [Fact]
+    public async Task GoForward_TakenNickname_StaysOnNickname()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.InUse, _suggestedNicknames);
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(RegistrationStep.Nickname, _viewModel.CurrentStep);
+    }
+
+    [Fact]
+    public async Task GoForward_TakenNickname_ShowsSuggestions()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.InUse, _suggestedNicknames);
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(_suggestedNicknames, _viewModel.NicknameSuggestions);
+    }
+
+    [Fact]
+    public async Task GoForward_TakenNickname_ShowsNicknameInUse()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.InUse, _suggestedNicknames);
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(Strings.RegistrationNicknameInUse, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task GoForward_NotAllowedNickname_ClearsNickname()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.NotAllowed, _noSuggestions);
+
+        await _viewModel.GoForward();
+
+        Assert.Empty(_viewModel.Nickname);
+    }
+
+    [Fact]
+    public async Task GoForward_NicknameInvalidForServer_MarksAnswerError()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.Invalid, _noSuggestions);
+
+        await _viewModel.GoForward();
+
+        Assert.True(_viewModel.HasAnswerError);
+    }
+
+    [Fact]
+    public async Task GoForward_NicknameCheckUnreachable_GoesToEmail()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheckFailure = new ServerUnreachableException();
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(RegistrationStep.Email, _viewModel.CurrentStep);
+    }
+
+    [Fact]
+    public async Task GoForward_UnknownAvailability_ThrowsArgumentOutOfRangeException()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(AvailabilityMissingFromEnum, _noSuggestions);
+
+        Func<Task> goForward = _viewModel.GoForward;
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(goForward);
+    }
+
+    [Fact]
     public void Constructor_NewQuestionnaire_StartsOnBirthDate()
     {
         var viewModel = new RegistrationViewModel(_languages, _registrations, _timeProvider, _navigator);
@@ -68,30 +175,30 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoForward_SevenYearOld_OpensUnderAgeDialog()
+    public async Task GoForward_SevenYearOld_OpensUnderAgeDialog()
     {
         AnswerBirthDate(SevenYearOldBirthYear);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.IsUnderAgeDialogOpen);
     }
 
     [Fact]
-    public void GoForward_SevenYearOld_ForgetsBirthYear()
+    public async Task GoForward_SevenYearOld_ForgetsBirthYear()
     {
         AnswerBirthDate(SevenYearOldBirthYear);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(string.Empty, _viewModel.BirthYearText);
     }
 
     [Fact]
-    public void ShowLoginAfterUnderAge_SevenYearOld_ShowsLogin()
+    public async Task ShowLoginAfterUnderAge_SevenYearOld_ShowsLogin()
     {
         AnswerBirthDate(SevenYearOldBirthYear);
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         _viewModel.ShowLoginAfterUnderAge();
 
@@ -99,11 +206,11 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoForward_BirthYearPastAgeLimit_MarksAnswerError()
+    public async Task GoForward_BirthYearPastAgeLimit_MarksAnswerError()
     {
         AnswerBirthDate(PastAgeLimitBirthYear);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.HasAnswerError);
     }
@@ -112,53 +219,53 @@ public sealed class TestRegistrationViewModel
     [InlineData(2027)]
     [InlineData(9995)]
     [InlineData(10000)]
-    public void GoForward_BirthYearAfterThisYear_MarksAnswerError(int birthYear)
+    public async Task GoForward_BirthYearAfterThisYear_MarksAnswerError(int birthYear)
     {
         AnswerBirthDate(birthYear);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.HasAnswerError);
     }
 
     [Fact]
-    public void GoForward_MalformedNickname_StaysOnNickname()
+    public async Task GoForward_MalformedNickname_StaysOnNickname()
     {
-        AnswerUpToNickname();
+        await AnswerUpToNickname();
         _viewModel.Nickname = MalformedNickname;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Nickname, _viewModel.CurrentStep);
     }
 
     [Fact]
-    public void GoForward_MalformedNickname_MarksAnswerError()
+    public async Task GoForward_MalformedNickname_MarksAnswerError()
     {
-        AnswerUpToNickname();
+        await AnswerUpToNickname();
         _viewModel.Nickname = MalformedNickname;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.HasAnswerError);
     }
 
     [Fact]
-    public void GoForward_PasswordWithNickname_ClearsPassword()
+    public async Task GoForward_PasswordWithNickname_ClearsPassword()
     {
-        AnswerPasswordWithNickname();
+        await AnswerPasswordWithNickname();
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(string.Empty, _viewModel.Password);
     }
 
     [Fact]
-    public void GoForward_PasswordWithNickname_ClearsPasswordConfirmation()
+    public async Task GoForward_PasswordWithNickname_ClearsPasswordConfirmation()
     {
-        AnswerPasswordWithNickname();
+        await AnswerPasswordWithNickname();
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(string.Empty, _viewModel.PasswordConfirmation);
     }
@@ -174,55 +281,55 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoForward_AllAnswered_ReachesReview()
+    public async Task GoForward_AllAnswered_ReachesReview()
     {
-        AnswerUpToTerms();
+        await AnswerUpToTerms();
         _viewModel.HasAcceptedTerms = true;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Review, _viewModel.CurrentStep);
     }
 
     [Fact]
-    public void GoForward_ChangedNicknameInsidePassword_AsksPasswordAgain()
+    public async Task GoForward_ChangedNicknameInsidePassword_AsksPasswordAgain()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         ChangeNickname(NicknameInsidePassword);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Password, _viewModel.CurrentStep);
     }
 
     [Fact]
-    public void GoForward_MalformedNicknameLeftBehind_ReturnsToNickname()
+    public async Task GoForward_MalformedNicknameLeftBehind_ReturnsToNickname()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         ChangeNickname(MalformedNickname);
         _viewModel.GoBack();
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Nickname, _viewModel.CurrentStep);
     }
 
     [Fact]
-    public void GoForward_ChangedEmail_ReturnsToReview()
+    public async Task GoForward_ChangedEmail_ReturnsToReview()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _viewModel.ChangeAnswer(RegistrationStep.Email);
         _viewModel.Email = OtherEmail;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Review, _viewModel.CurrentStep);
     }
 
     [Fact]
-    public void ChangeAnswer_Review_ThrowsArgumentOutOfRangeException()
+    public async Task ChangeAnswer_Review_ThrowsArgumentOutOfRangeException()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
 
         Action changeAnswer = () => _viewModel.ChangeAnswer(RegistrationStep.Review);
 
@@ -230,9 +337,9 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void ChangeAnswer_StepBeforeFirstQuestion_ThrowsArgumentOutOfRangeException()
+    public async Task ChangeAnswer_StepBeforeFirstQuestion_ThrowsArgumentOutOfRangeException()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
 
         Action changeAnswer = () => _viewModel.ChangeAnswer(StepBeforeFirstQuestion);
 
@@ -254,47 +361,47 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoForward_AllAnswered_CaptionShowsReview()
+    public async Task GoForward_AllAnswered_CaptionShowsReview()
     {
-        AnswerUpToTerms();
+        await AnswerUpToTerms();
         _viewModel.HasAcceptedTerms = true;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(Strings.RegistrationReviewCaption, _viewModel.StepCaption);
     }
 
     [Fact]
-    public void GoForward_AllAnswered_ShowsReviewedBirthDate()
+    public async Task GoForward_AllAnswered_ShowsReviewedBirthDate()
     {
         var birthDate = new DateOnly(OldEnoughBirthYear, AnyBirthMonth, AnyBirthDayOfMonth);
         string expectedBirthDate = birthDate.ToString(ShortDatePattern, CultureInfo.CurrentCulture);
-        AnswerUpToTerms();
+        await AnswerUpToTerms();
         _viewModel.HasAcceptedTerms = true;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(expectedBirthDate, _viewModel.ReviewedBirthDate);
     }
 
     [Fact]
-    public void GoForward_AllAnswered_LeavesQuestions()
+    public async Task GoForward_AllAnswered_LeavesQuestions()
     {
-        AnswerUpToTerms();
+        await AnswerUpToTerms();
         _viewModel.HasAcceptedTerms = true;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.False(_viewModel.IsQuestionStep);
     }
 
     [Fact]
-    public void GoForward_MalformedNickname_ShowsInvalidAnswer()
+    public async Task GoForward_MalformedNickname_ShowsInvalidAnswer()
     {
-        AnswerUpToNickname();
+        await AnswerUpToNickname();
         _viewModel.Nickname = MalformedNickname;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.IsInvalidAnswerShown);
     }
@@ -302,7 +409,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameInUse_HidesInvalidAnswer()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
 
         await _viewModel.CreateAccount();
 
@@ -312,11 +419,11 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task GoForward_MalformedNicknameAfterNicknameInUse_ShowsInvalidAnswer()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
         await _viewModel.CreateAccount();
         _viewModel.Nickname = MalformedNickname;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.IsInvalidAnswerShown);
     }
@@ -325,7 +432,7 @@ public sealed class TestRegistrationViewModel
     public async Task CreateAccount_SpanishChosenAtLogin_SendsAccountLanguageCodes()
     {
         _languages.ChangeLanguage(LanguageCatalog.FindByCultureName(SpanishCultureName).GetValue());
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         (string, string) expectedLanguages = (AccountPolicy.SpanishLanguageCode, AccountPolicy.SpanishLanguageCode);
 
         await _viewModel.CreateAccount();
@@ -337,7 +444,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_OutdatedTerms_StaysOnReview()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateOutdatedTermsRejection());
 
         await _viewModel.CreateAccount();
@@ -348,7 +455,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_OutdatedTerms_AsksToUpdateTheGame()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateOutdatedTermsRejection());
 
         await _viewModel.CreateAccount();
@@ -359,7 +466,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_CodeNotSent_ShowsVerificationAsNotSent()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationDelivery = VerificationCodeDelivery.NotSent;
 
         await _viewModel.CreateAccount();
@@ -387,7 +494,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ServerUnreachable_OpensServerUnreachableDialog()
     {
-        ReachReviewWithServerUnreachable();
+        await ReachReviewWithServerUnreachable();
         (bool, string, string) expectedDialog = (
             true,
             nameof(Strings.DialogServerUnreachableTitle),
@@ -403,7 +510,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ServerError_OpensDialogWithoutRetry()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ServerErrorException();
         (bool, bool) expectedDialog = (true, false);
 
@@ -415,7 +522,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameNotAllowed_ClearsNickname()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateRejection(RegistrationProblem.NicknameNotAllowed));
         (RegistrationStep, string) expectedAnswer = (RegistrationStep.Nickname, string.Empty);
 
@@ -427,7 +534,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameNotAllowed_ShowsNicknameNotAllowed()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateRejection(RegistrationProblem.NicknameNotAllowed));
         (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.RegistrationNicknameNotAllowed);
 
@@ -439,7 +546,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameInUse_ShowsNicknameInUse()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
         (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.RegistrationNicknameInUse);
 
         await _viewModel.CreateAccount();
@@ -450,7 +557,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ProblemMissingFromEnum_ThrowsArgumentOutOfRangeException()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateRejection(ProblemMissingFromEnum));
         Func<Task> createAccount = _viewModel.CreateAccount;
 
@@ -458,27 +565,27 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoForward_MismatchedConfirmation_ShowsPasswordMismatch()
+    public async Task GoForward_MismatchedConfirmation_ShowsPasswordMismatch()
     {
-        AnswerUpToPassword();
+        await AnswerUpToPassword();
         _viewModel.Password = StrongPassword;
         _viewModel.PasswordConfirmation = StrongPassword + StrongPassword;
         (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.RegistrationPasswordMismatch);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
     }
 
     [Fact]
-    public void GoForward_WeakPassword_ShowsPasswordWeak()
+    public async Task GoForward_WeakPassword_ShowsPasswordWeak()
     {
-        AnswerUpToPassword();
+        await AnswerUpToPassword();
         _viewModel.Password = WeakPassword;
         _viewModel.PasswordConfirmation = WeakPassword;
         (NoticeTone, string) expectedNotice = (NoticeTone.Warning, Strings.RegistrationPasswordWeak);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
     }
@@ -490,27 +597,27 @@ public sealed class TestRegistrationViewModel
     [InlineData("0", "6", "2010")]
     [InlineData("15", "13", "2010")]
     [InlineData("", "6", "2010")]
-    public void GoForward_ImpossibleOrFutureBirthDate_MarksAnswerError(string dayOfMonth, string month, string year)
+    public async Task GoForward_ImpossibleOrFutureBirthDate_MarksAnswerError(string dayOfMonth, string month, string year)
     {
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
         _viewModel.BirthDayOfMonthText = dayOfMonth;
         _viewModel.BirthMonthText = month;
         _viewModel.BirthYearText = year;
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.True(_viewModel.HasAnswerError);
     }
 
     [Fact]
-    public void GoForward_SevenYearOldFromReview_ForgetsNicknameAndEmail()
+    public async Task GoForward_SevenYearOldFromReview_ForgetsNicknameAndEmail()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _viewModel.ChangeAnswer(RegistrationStep.BirthDate);
         _viewModel.BirthYearText = ToText(SevenYearOldBirthYear);
         (string, string) expectedAnswers = (string.Empty, string.Empty);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(expectedAnswers, (_viewModel.Nickname, _viewModel.Email));
     }
@@ -539,7 +646,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_OutdatedTerms_DisablesCreateAccount()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateOutdatedTermsRejection());
 
         await _viewModel.CreateAccount();
@@ -550,7 +657,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_AfterOutdatedTerms_DoesNotSendAgain()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         RejectRegistration(CreateOutdatedTermsRejection());
         await _viewModel.CreateAccount();
 
@@ -562,7 +669,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task AskToDiscardRegistration_WhileCreatingAccount_KeepsDiscardDialogClosed()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.HoldsRegistration = true;
         Task accountCreation = _viewModel.CreateAccount();
         await _registrations.RegistrationStarted.Task;
@@ -604,10 +711,10 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void CloseOpenDialog_UnderAgeDialogOpen_ShowsLogin()
+    public async Task CloseOpenDialog_UnderAgeDialogOpen_ShowsLogin()
     {
         AnswerBirthDate(SevenYearOldBirthYear);
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         _viewModel.CloseOpenDialog();
 
@@ -617,7 +724,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_FromReview_ShowsVerificationForEmail()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
 
         await _viewModel.CreateAccount();
 
@@ -630,10 +737,10 @@ public sealed class TestRegistrationViewModel
     [InlineData("a.villalobos@correo-universitario.uv.mx")]
     public async Task CreateAccount_EnglishOrSpanishEmail_SendsSameEmail(string email)
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _viewModel.ChangeAnswer(RegistrationStep.Email);
         _viewModel.Email = email;
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         await _viewModel.CreateAccount();
 
@@ -643,9 +750,9 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_PaddedNickname_SendsTrimmedNickname()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         ChangeNickname(PaddedNickname);
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         await _viewModel.CreateAccount();
 
@@ -657,9 +764,9 @@ public sealed class TestRegistrationViewModel
     [InlineData("peón_ñandú")]
     public async Task CreateAccount_EnglishOrSpanishNickname_SendsSameNickname(string nickname)
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         ChangeNickname(nickname);
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         await _viewModel.CreateAccount();
 
@@ -677,7 +784,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameInUse_ReturnsToNickname()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
 
         await _viewModel.CreateAccount();
 
@@ -687,7 +794,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_NicknameInUse_OffersNicknameSuggestions()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
 
         await _viewModel.CreateAccount();
 
@@ -697,11 +804,11 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task GoForward_SuggestionAfterNicknameInUse_ReturnsToReview()
     {
-        ReachReviewWithNicknameInUse();
+        await ReachReviewWithNicknameInUse();
         await _viewModel.CreateAccount();
         _viewModel.PickNicknameSuggestion(SuggestedNickname);
 
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
 
         Assert.Equal(RegistrationStep.Review, _viewModel.CurrentStep);
     }
@@ -709,7 +816,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_InvalidBirthDateAndEmail_ReturnsToBirthDate()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         AnswerField[] rejectedFields = [AnswerField.Email, AnswerField.BirthDate];
         var rejection = new RegistrationRejection
         {
@@ -728,7 +835,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_PreferredLanguageRejected_ReturnsToTerms()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         AnswerField[] rejectedFields = [AnswerField.PreferredLanguage];
         var rejection = new RegistrationRejection
         {
@@ -747,7 +854,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_FieldMissingFromEnum_ThrowsArgumentOutOfRangeException()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         AnswerField[] rejectedFields = [FieldMissingFromEnum];
         var rejection = new RegistrationRejection
         {
@@ -766,7 +873,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ConnectionLost_OpensOutcomeUnknownDialog()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ConnectionLostException();
 
         await _viewModel.CreateAccount();
@@ -777,7 +884,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ServerError_ReturnsToPassword()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ServerErrorException();
 
         await _viewModel.CreateAccount();
@@ -788,7 +895,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ServerError_ClearsPassword()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ServerErrorException();
 
         await _viewModel.CreateAccount();
@@ -799,7 +906,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CreateAccount_ServerUnreachable_OffersRetry()
     {
-        ReachReviewWithServerUnreachable();
+        await ReachReviewWithServerUnreachable();
 
         await _viewModel.CreateAccount();
 
@@ -818,9 +925,9 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void StepNumber_AllAnswered_GoesPastLastQuestion()
+    public async Task StepNumber_AllAnswered_GoesPastLastQuestion()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
 
         int stepNumber = _viewModel.StepNumber;
 
@@ -828,9 +935,9 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public void GoBack_OnNickname_ReturnsToBirthDate()
+    public async Task GoBack_OnNickname_ReturnsToBirthDate()
     {
-        AnswerUpToNickname();
+        await AnswerUpToNickname();
 
         _viewModel.GoBack();
 
@@ -896,7 +1003,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task ShowLoginAfterUnknownOutcome_ConnectionLost_ShowsLogin()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ConnectionLostException();
         await _viewModel.CreateAccount();
 
@@ -908,7 +1015,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task RetryCreateAccount_ServerUnreachable_SendsAgain()
     {
-        ReachReviewWithServerUnreachable();
+        await ReachReviewWithServerUnreachable();
         await _viewModel.CreateAccount();
 
         await _viewModel.RetryCreateAccount();
@@ -919,7 +1026,7 @@ public sealed class TestRegistrationViewModel
     [Fact]
     public async Task CloseServerFailureDialog_ServerUnreachable_ClosesServerFailureDialog()
     {
-        ReachReviewWithServerUnreachable();
+        await ReachReviewWithServerUnreachable();
         await _viewModel.CreateAccount();
 
         _viewModel.CloseServerFailureDialog();
@@ -927,26 +1034,26 @@ public sealed class TestRegistrationViewModel
         Assert.False(_viewModel.IsServerFailureDialogOpen);
     }
 
-    private void AnswerPasswordWithNickname()
+    private async Task AnswerPasswordWithNickname()
     {
-        AnswerUpToPassword();
+        await AnswerUpToPassword();
         _viewModel.Password = PasswordWithNickname;
         _viewModel.PasswordConfirmation = PasswordWithNickname;
     }
 
-    private void AnswerUpToPassword()
+    private async Task AnswerUpToPassword()
     {
-        AnswerUpToNickname();
+        await AnswerUpToNickname();
         _viewModel.Nickname = WellFormedNickname;
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
         _viewModel.Email = WellFormedEmail;
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
     }
 
-    private void AnswerUpToNickname()
+    private async Task AnswerUpToNickname()
     {
         AnswerBirthDate(OldEnoughBirthYear);
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
     }
 
     private void AnswerBirthDate(int birthYear)
@@ -967,9 +1074,9 @@ public sealed class TestRegistrationViewModel
         _viewModel.Nickname = nickname;
     }
 
-    private void ReachReviewWithNicknameInUse()
+    private async Task ReachReviewWithNicknameInUse()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         var rejection = new RegistrationRejection
         {
             Problem = RegistrationProblem.NicknameInUse,
@@ -980,19 +1087,19 @@ public sealed class TestRegistrationViewModel
         RejectRegistration(rejection);
     }
 
-    private void AnswerAllQuestions()
+    private async Task AnswerAllQuestions()
     {
-        AnswerUpToTerms();
+        await AnswerUpToTerms();
         _viewModel.HasAcceptedTerms = true;
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
     }
 
-    private void AnswerUpToTerms()
+    private async Task AnswerUpToTerms()
     {
-        AnswerUpToPassword();
+        await AnswerUpToPassword();
         _viewModel.Password = StrongPassword;
         _viewModel.PasswordConfirmation = StrongPassword;
-        _viewModel.GoForward();
+        await _viewModel.GoForward();
     }
 
     private void RejectRegistration(RegistrationRejection rejection)
@@ -1014,7 +1121,7 @@ public sealed class TestRegistrationViewModel
 
     private async Task OpenEmailInUseDialog()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         var rejection = new RegistrationRejection
         {
             Problem = RegistrationProblem.EmailInUse,
@@ -1026,9 +1133,9 @@ public sealed class TestRegistrationViewModel
         await _viewModel.CreateAccount();
     }
 
-    private void ReachReviewWithServerUnreachable()
+    private async Task ReachReviewWithServerUnreachable()
     {
-        AnswerAllQuestions();
+        await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ServerUnreachableException();
     }
 
@@ -1040,6 +1147,15 @@ public sealed class TestRegistrationViewModel
             RejectedFields = _noRejectedFields,
             NicknameSuggestions = _noSuggestions,
             CurrentTermsVersion = CurrentTermsVersion,
+        };
+    }
+
+    private static NicknameCheck CreateCheck(NicknameAvailability availability, string[] suggestions)
+    {
+        return new NicknameCheck
+        {
+            Availability = availability,
+            Suggestions = suggestions,
         };
     }
 }

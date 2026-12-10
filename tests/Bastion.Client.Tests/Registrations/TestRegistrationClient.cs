@@ -43,6 +43,34 @@ public sealed class TestRegistrationClient
     public static TheoryData<EmailVerificationRejectionReason> EmailVerificationRejectionReasons =>
         EnumTheoryData.ListAllValues<EmailVerificationRejectionReason>();
 
+    [Fact]
+    public void CheckNickname_Nickname_SendsSameNickname()
+    {
+        _service.CheckNickname(default).ReturnsForAnyArgs(new NicknameCheckResult());
+
+        _registrationClient.CheckNickname(Nickname);
+
+        _service.Received(1).CheckNickname(Nickname);
+    }
+
+    [Fact]
+    public void CheckNickname_NullNickname_ThrowsArgumentNullException()
+    {
+        Action checkNickname = () => _registrationClient.CheckNickname(null!);
+
+        Assert.Throws<ArgumentNullException>("nickname", checkNickname);
+    }
+
+    [Fact]
+    public void CheckNickname_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.CheckNickname(default).ThrowsForAnyArgs(new CommunicationException());
+
+        Action checkNickname = () => _registrationClient.CheckNickname(Nickname);
+
+        Assert.Throws<ConnectionLostException>(checkNickname);
+    }
+
     [Theory]
     [MemberData(nameof(RegistrationRejectionReasons))]
     public void Register_RejectedFault_ThrowsSameProblem(RegistrationRejectionReason reason)

@@ -334,6 +334,63 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
+    public void CheckNickname_FreeNickname_ReturnsAvailable()
+    {
+        NicknameCheck check = _accountRegistrationService.CheckNickname(Nickname);
+
+        Assert.Equal(NicknameAvailability.Available, check.Availability);
+    }
+
+    [Fact]
+    public void CheckNickname_MalformedNickname_ReturnsInvalid()
+    {
+        NicknameCheck check = _accountRegistrationService.CheckNickname(MalformedNickname);
+
+        Assert.Equal(NicknameAvailability.Invalid, check.Availability);
+    }
+
+    [Fact]
+    public void CheckNickname_BannedTerm_ReturnsNotAllowed()
+    {
+        _unitOfWork.BannedWordRepository.NicknameTerms.Add(BannedTerm);
+
+        NicknameCheck check = _accountRegistrationService.CheckNickname(BannedNickname);
+
+        Assert.Equal(NicknameAvailability.NotAllowed, check.Availability);
+    }
+
+    [Fact]
+    public void CheckNickname_TakenNickname_ReturnsInUse()
+    {
+        AddAccount(Nickname, OtherEmail);
+
+        NicknameCheck check = _accountRegistrationService.CheckNickname(Nickname);
+
+        Assert.Equal(NicknameAvailability.InUse, check.Availability);
+    }
+
+    [Fact]
+    public void CheckNickname_TakenNicknameAndFirstSuggestion_SuggestsNextFreeNicknames()
+    {
+        AddAccount(Nickname, OtherEmail);
+        AddAccount(FirstTakenSuggestion, MixedCaseEmail);
+
+        NicknameCheck check = _accountRegistrationService.CheckNickname(Nickname);
+
+        Assert.Equal(_expectedSuggestions, check.Suggestions);
+    }
+
+    [Fact]
+    public void CheckNickname_TakenNickname_SavesNothing()
+    {
+        AddAccount(Nickname, OtherEmail);
+
+        _accountRegistrationService.CheckNickname(Nickname);
+
+        Assert.Empty(_unitOfWork.AccessLogRepository.AccessLogs);
+    }
+
+    [Fact]
     public void Register_TakenNickname_RejectsNicknameInUse()
     {
         AddAccount(Nickname, OtherEmail);

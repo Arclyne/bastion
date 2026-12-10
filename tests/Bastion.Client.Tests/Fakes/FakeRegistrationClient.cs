@@ -26,6 +26,18 @@ public sealed class FakeRegistrationClient : IRegistrationClient
 
     public TaskCompletionSource RegistrationRelease { get; }
 
+    public int CheckNicknameCount { get; private set; }
+
+    public string? LastCheckedNickname { get; private set; }
+
+    public Exception? NicknameCheckFailure { get; set; }
+
+    public NicknameCheck NicknameCheck { get; set; } = new()
+    {
+        Availability = NicknameAvailability.Available,
+        Suggestions = [],
+    };
+
     public int VerifyEmailCount { get; private set; }
 
     public string? LastVerificationIdentifier { get; private set; }
@@ -49,6 +61,14 @@ public sealed class FakeRegistrationClient : IRegistrationClient
         HoldRegistration();
         ThrowFailure(RegistrationFailure);
         return RegistrationDelivery;
+    }
+
+    public NicknameCheck CheckNickname(string nickname)
+    {
+        CheckNicknameCount++;
+        LastCheckedNickname = nickname;
+        ThrowFailure(NicknameCheckFailure);
+        return NicknameCheck;
     }
 
     public void VerifyEmail(string identifier, string code)

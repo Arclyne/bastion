@@ -7,9 +7,11 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Registrations;
 using Bastion.Server.Host.Common;
 using CoreWCF;
+using ContractNicknameAvailability = Bastion.Contracts.Registrations.NicknameAvailability;
 using ContractRegistrationField = Bastion.Contracts.Registrations.RegistrationField;
 using ContractRegistrationForm = Bastion.Contracts.Registrations.RegistrationForm;
 using ContractVerificationCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
+using DomainNicknameAvailability = Bastion.Server.Application.Registrations.NicknameAvailability;
 using DomainRegistrationField = Bastion.Server.Application.Registrations.RegistrationField;
 using DomainRegistrationForm = Bastion.Server.Application.Registrations.RegistrationForm;
 using DomainVerificationCodeDelivery = Bastion.Server.Application.Registrations.VerificationCodeDelivery;
@@ -22,6 +24,7 @@ public static class RegistrationTranslator
     private const ContractRegistrationField NoField = (ContractRegistrationField)(-1);
     private const EmailVerificationRejectionReason NoVerificationReason = (EmailVerificationRejectionReason)(-1);
     private const ContractVerificationCodeDelivery NoDelivery = (ContractVerificationCodeDelivery)(-1);
+    private const ContractNicknameAvailability NoAvailability = (ContractNicknameAvailability)(-1);
 
     private static readonly DateOnly _unusableBirthDate = DateOnly.MinValue;
 
@@ -89,6 +92,37 @@ public static class RegistrationTranslator
 
         string enteredIdentifier = (identifier ?? string.Empty).Trim();
         return new AccessAttempt(enteredIdentifier, connection, now);
+    }
+
+    private static readonly IReadOnlyDictionary<DomainNicknameAvailability, ContractNicknameAvailability>
+        _contractAvailabilitiesByAvailability = new Dictionary<DomainNicknameAvailability, ContractNicknameAvailability>
+        {
+            [DomainNicknameAvailability.Available] = ContractNicknameAvailability.Available,
+            [DomainNicknameAvailability.Invalid] = ContractNicknameAvailability.Invalid,
+            [DomainNicknameAvailability.NotAllowed] = ContractNicknameAvailability.NotAllowed,
+            [DomainNicknameAvailability.InUse] = ContractNicknameAvailability.InUse,
+        };
+
+    public static NicknameCheckResult ToCheckResult(NicknameCheck check)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+
+        ContractNicknameAvailability availability = _contractAvailabilitiesByAvailability.GetValueOrDefault(
+            check.Availability,
+            NoAvailability);
+        if (availability == NoAvailability)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(check),
+                check.Availability,
+                "Unsupported nickname availability.");
+        }
+
+        return new NicknameCheckResult
+        {
+            Availability = availability,
+            Suggestions = [.. check.Suggestions],
+        };
     }
 
     public static ContractVerificationCodeDelivery ToContractDelivery(DomainVerificationCodeDelivery delivery)

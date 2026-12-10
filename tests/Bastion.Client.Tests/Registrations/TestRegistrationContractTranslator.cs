@@ -4,6 +4,7 @@ using Bastion.Contracts.Registrations;
 using Xunit;
 using ClientCodeDelivery = Bastion.Client.Networking.Registrations.VerificationCodeDelivery;
 using ContractCodeDelivery = Bastion.Contracts.Registrations.VerificationCodeDelivery;
+using ContractNicknameAvailability = Bastion.Contracts.Registrations.NicknameAvailability;
 using FormSummary = (
     string? Nickname,
     string? Email,
@@ -27,6 +28,7 @@ public sealed class TestRegistrationContractTranslator
     private const string SecondSuggestion = "marta_muros2";
     private const ContractCodeDelivery UnknownDelivery = (ContractCodeDelivery)99;
     private const RegistrationField UnknownField = (RegistrationField)99;
+    private const ContractNicknameAvailability UnknownAvailability = (ContractNicknameAvailability)99;
 
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
     private static readonly DateTime _birthDateAtMidnight = new(2010, 6, 15);
@@ -36,6 +38,54 @@ public sealed class TestRegistrationContractTranslator
         [RegistrationField.Email, RegistrationField.BirthDate];
 
     private static readonly AnswerField[] _answerFields = [AnswerField.Email, AnswerField.BirthDate];
+
+    public static TheoryData<ContractNicknameAvailability> Availabilities =>
+        EnumTheoryData.ListAllValues<ContractNicknameAvailability>();
+
+    [Theory]
+    [MemberData(nameof(Availabilities))]
+    public void ToCheck_Availability_ReturnsSameAvailability(ContractNicknameAvailability availability)
+    {
+        var result = new NicknameCheckResult { Availability = availability };
+
+        NicknameCheck check = RegistrationContractTranslator.ToCheck(result);
+
+        Assert.Equal(availability.ToString(), check.Availability.ToString());
+    }
+
+    [Fact]
+    public void ToCheck_InUseWithSuggestions_ReturnsSameSuggestions()
+    {
+        var result = new NicknameCheckResult
+        {
+            Availability = ContractNicknameAvailability.InUse,
+            Suggestions = _suggestions,
+        };
+
+        NicknameCheck check = RegistrationContractTranslator.ToCheck(result);
+
+        Assert.Equal(_suggestions, check.Suggestions);
+    }
+
+    [Fact]
+    public void ToCheck_NoSuggestions_ReturnsEmptySuggestions()
+    {
+        var result = new NicknameCheckResult { Availability = ContractNicknameAvailability.Available };
+
+        NicknameCheck check = RegistrationContractTranslator.ToCheck(result);
+
+        Assert.Empty(check.Suggestions);
+    }
+
+    [Fact]
+    public void ToCheck_UnknownAvailability_ThrowsArgumentOutOfRangeException()
+    {
+        var result = new NicknameCheckResult { Availability = UnknownAvailability };
+
+        Action toCheck = () => RegistrationContractTranslator.ToCheck(result);
+
+        Assert.Throws<ArgumentOutOfRangeException>(toCheck);
+    }
 
     [Fact]
     public void ToForm_AnyBirthDate_SendsMidnight()
