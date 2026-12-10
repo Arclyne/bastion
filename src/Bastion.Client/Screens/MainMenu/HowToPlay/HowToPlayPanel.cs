@@ -132,7 +132,7 @@ public sealed class HowToPlayPanel : Panel
         HowToPlayLesson lesson = _viewModel.Lessons[lessonIndex];
         int lessonNumber = lessonIndex + OneLesson;
         EventHandler openLesson = (_, _) => _viewModel.OpenLesson(lessonIndex);
-        return HowToPlayCardView.Create(lesson, lessonNumber, openLesson);
+        return HowToPlayCardFactory.Create(lesson, lessonNumber, openLesson);
     }
 
     private Panel CreateLesson()
@@ -170,8 +170,9 @@ public sealed class HowToPlayPanel : Panel
         Label lessonNumberLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(HowToPlayViewModel.LessonNumberText),
             TextStyleCatalog.StepKicker);
-        Label lessonTitleLabel = ViewFactory.CreateLabel(string.Empty, TextStyleCatalog.BadgeTitle);
-        lessonTitleLabel.SetBinding(nameof(Label.Text), nameof(HowToPlayViewModel.LessonTitleKey));
+        Label lessonTitleLabel = ViewFactory.CreateBoundLabel(
+            nameof(HowToPlayViewModel.LessonTitleKey),
+            TextStyleCatalog.BadgeTitle);
         var titleStackPanel = new StackPanel
         {
             X = BackButtonWidth + SectionSpacing,

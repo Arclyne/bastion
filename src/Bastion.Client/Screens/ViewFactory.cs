@@ -54,6 +54,16 @@ public static class ViewFactory
         return label;
     }
 
+    public static Label CreateBoundLabel(string viewModelProperty, TextStyle style)
+    {
+        ArgumentNullException.ThrowIfNull(viewModelProperty);
+        ArgumentNullException.ThrowIfNull(style);
+
+        Label label = CreateLabel(string.Empty, style);
+        label.SetBinding(nameof(Label.Text), viewModelProperty);
+        return label;
+    }
+
     public static Label CreateBoundUntranslatedLabel(string viewModelProperty, TextStyle style, float width)
     {
         ArgumentNullException.ThrowIfNull(viewModelProperty);

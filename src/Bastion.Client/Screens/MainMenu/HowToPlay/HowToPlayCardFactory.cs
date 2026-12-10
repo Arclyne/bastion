@@ -5,7 +5,7 @@ using Gum.Forms.Controls;
 
 namespace Bastion.Client.Screens.MainMenu.HowToPlay;
 
-public static class HowToPlayCardView
+public static class HowToPlayCardFactory
 {
     private const float CardWidth = 204;
     private const float CardHeight = 216;
@@ -21,10 +21,6 @@ public static class HowToPlayCardView
     private const float NumberWidth = 16;
     private const float TitleWidth = TextWidth - NumberWidth - NumberSpacing;
     private const int FirstPageIndex = 0;
-
-    public static float Width => CardWidth;
-
-    public static float Height => CardHeight;
 
     public static Button Create(HowToPlayLesson lesson, int lessonNumber, EventHandler handleClick)
     {
@@ -48,9 +44,9 @@ public static class HowToPlayCardView
         var pictureView = new HowToPlayPictureView(PictureWidth, PictureHeight)
         {
             Picture = firstPage.Picture,
+            Y = PictureY,
         };
         ViewFactory.CenterHorizontally(pictureView);
-        pictureView.Y = PictureY;
         return pictureView;
     }
 
