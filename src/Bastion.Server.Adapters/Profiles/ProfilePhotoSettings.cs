@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Bastion.Server.Adapters.Profiles;
 
 public sealed class ProfilePhotoSettings
@@ -11,5 +13,6 @@ public sealed class ProfilePhotoSettings
         FolderPath = DefaultFolderPath;
     }
 
+    [Required]
     public string FolderPath { get; init; }
 }
