@@ -12,13 +12,13 @@ namespace Bastion.Client.Screens.Reports;
 
 public sealed class ReportDialogView : DialogCard
 {
-    private const float FormSpacing = 8;
-    private const float ReasonHeight = 50;
+    private const float FormSpacing = 6;
+    private const float ReasonHeight = 46;
     private const float ReasonRadius = 12;
     private const float ReasonBorderWidth = 2;
     private const float ReasonPaddingX = 14;
     private const float ReasonTextSpacing = 1;
-    private const float DescriptionHeight = 92;
+    private const float DescriptionHeight = 64;
     private const float EvidencePadding = 12;
     private const float EvidenceRadius = 12;
     private const float EvidenceSpacing = 3;
