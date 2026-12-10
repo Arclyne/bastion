@@ -83,6 +83,96 @@ public sealed class FakeNotificationClient : INotificationClient
         SanctionApplied?.Invoke(this, e);
     }
 
+    public void RaiseMatchChatMessageReceived(MatchChatMessageReceivedEventArgs e)
+    {
+        MatchChatMessageReceived?.Invoke(this, e);
+    }
+
+    public void RaiseParticipationEnded(ParticipationEndedEventArgs e)
+    {
+        ParticipationEnded?.Invoke(this, e);
+    }
+
+    public void RaiseMatchEnded(MatchEndedEventArgs e)
+    {
+        MatchEnded?.Invoke(this, e);
+    }
+
+    public void RaisePawnMoved(PawnMovedEventArgs e)
+    {
+        PawnMoved?.Invoke(this, e);
+    }
+
+    public void RaiseWallPlaced(WallPlacedEventArgs e)
+    {
+        WallPlaced?.Invoke(this, e);
+    }
+
+    public void RaiseOpponentDisconnected(OpponentConnectionEventArgs e)
+    {
+        OpponentDisconnected?.Invoke(this, e);
+    }
+
+    public void RaiseOpponentReconnected(OpponentConnectionEventArgs e)
+    {
+        OpponentReconnected?.Invoke(this, e);
+    }
+
+    public void RaiseDrawOffered(DrawEventArgs e)
+    {
+        DrawOffered?.Invoke(this, e);
+    }
+
+    public void RaiseDrawRejected(DrawEventArgs e)
+    {
+        DrawRejected?.Invoke(this, e);
+    }
+
+    public void RaiseDrawOfferExpired(DrawEventArgs e)
+    {
+        DrawOfferExpired?.Invoke(this, e);
+    }
+
+    public void RaiseMatchFound(MatchFoundEventArgs e)
+    {
+        MatchFound?.Invoke(this, e);
+    }
+
+    public void RaisePresenceRequested(PresenceRequestedEventArgs e)
+    {
+        PresenceRequested?.Invoke(this, e);
+    }
+
+    public void RaiseSearchEnded(SearchEndedEventArgs e)
+    {
+        SearchEnded?.Invoke(this, e);
+    }
+
+    public void RaiseRoomUpdated(RoomUpdatedEventArgs e)
+    {
+        RoomUpdated?.Invoke(this, e);
+    }
+
+    public void RaiseRoomClosed(RoomClosedEventArgs e)
+    {
+        RoomClosed?.Invoke(this, e);
+    }
+
+    public void RaiseRoomInvitationReceived(RoomInvitationReceivedEventArgs e)
+    {
+        RoomInvitationReceived?.Invoke(this, e);
+    }
+
+    public void RaiseRoomInvitationEnded(RoomInvitationEndedEventArgs e)
+    {
+        RoomInvitationEnded?.Invoke(this, e);
+    }
+
+    public void RaiseMatchTakenOver()
+    {
+        MatchTakenOver?.Invoke(this, EventArgs.Empty);
+    }
+
     public bool HasAnySubscribers()
     {
         var handlers = new Delegate?[]

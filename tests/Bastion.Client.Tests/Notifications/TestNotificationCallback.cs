@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Client.Networking.Chat;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications;
+using Bastion.Client.Networking.PrivateChat;
 using Bastion.Client.Networking.Reports;
 using Bastion.Client.Networking.Rooms;
 using Bastion.Contracts.Friends;
@@ -13,6 +15,31 @@ using Bastion.Contracts.Rooms;
 using Bastion.Domain.Matches;
 using Xunit;
 using ContractMatchEndReason = Bastion.Contracts.Matches.MatchEndReason;
+using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
+using InvitationEndingSummary = (
+    string? HostNickname,
+    string? InviteeNickname,
+    Bastion.Client.Networking.Rooms.InvitationEndReason? Reason);
+using InvitationSummary = (
+    string? HostNickname,
+    Bastion.Client.Networking.Rooms.PrivateRoomOptions? Options,
+    System.TimeSpan? RemainingTime);
+using NextTurnSummary = (byte? NextTurnOrder, short? NextMoveNumber, int? RemainingClockMilliseconds);
+using PawnMoveSummary = (
+    int? MatchId,
+    string? MoverNickname,
+    string? ToSquare,
+    byte? NextTurnOrder,
+    short? NextMoveNumber,
+    int? RemainingClockMilliseconds);
+using SeatSummary = (int? MatchId, byte? TurnOrder);
+using TextsSummary = (string? First, string? Second);
+using WallSummary = (
+    int? MatchId,
+    string? PlacerNickname,
+    string? Groove,
+    Bastion.Client.Networking.Matches.PlacedWallOrientation? Orientation,
+    byte? RemainingWalls);
 
 namespace Bastion.Client.Tests.Notifications;
 
@@ -43,6 +70,19 @@ public sealed class TestNotificationCallback
     private const int TwoSeats = 2;
     private const int FirstSeatIndex = 0;
     private const int SecondSeatIndex = 1;
+    private const int NoParticipants = 0;
+    private const int RequestDays = 7;
+    private const string TargetSquare = "e2";
+    private const string WallGroove = "d5";
+    private const byte RemainingWalls = 4;
+    private const short ThirdMoveNumber = 3;
+    private const int RemainingClockMilliseconds = 45000;
+    private const int InvitationSeconds = 30;
+    private const byte NoOffererTurnOrder = 0;
+    private const SearchEndedReason UnknownSearchEndReason = (SearchEndedReason)99;
+    private const ContractWallOrientation UnknownOrientation = (ContractWallOrientation)99;
+    private const RoomInvitationEndReason UnknownInvitationEndReason = (RoomInvitationEndReason)99;
+    private const SanctionAppliedScope UnknownSanctionScope = (SanctionAppliedScope)99;
 
     private static readonly DateTime _sentAt = new(2026, 11, 4, 18, 15, 0, DateTimeKind.Utc);
 
@@ -61,6 +101,13 @@ public sealed class TestNotificationCallback
     private RoomUpdatedEventArgs? _roomUpdated;
     private RoomClosedEventArgs? _roomClosed;
     private SanctionAppliedEventArgs? _sanctionApplied;
+    private PawnMovedEventArgs? _pawnMoved;
+    private WallPlacedEventArgs? _wallPlaced;
+    private OpponentConnectionEventArgs? _opponentConnection;
+    private EventArgs? _matchTakenOver;
+    private DrawEventArgs? _draw;
+    private RoomInvitationReceivedEventArgs? _roomInvitation;
+    private RoomInvitationEndedEventArgs? _roomInvitationEnded;
 
     [Theory]
     [InlineData(SanctionAppliedScope.Chat, SanctionReach.Chat)]
@@ -411,6 +458,561 @@ public sealed class TestNotificationCallback
         Assert.Null(exception);
     }
 
+    [Fact]
+    public void ReceiveNotification_NullNotification_DoesNotThrow()
+    {
+        Action receive = () => _notificationCallback.ReceiveNotification(null);
+
+        Exception? exception = Record.Exception(receive);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void ReceiveNotification_OutOfRangeValue_DoesNotThrow()
+    {
+        var notification = new SearchEndedNotification { Reason = UnknownSearchEndReason, OccurredAt = _sentAt };
+        Action receive = () => _notificationCallback.ReceiveNotification(notification);
+
+        Exception? exception = Record.Exception(receive);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void ReceiveNotification_ChatMessage_RaisesTheMessage()
+    {
+        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        ChatMessageNotification notification = CreateChatMessageNotification(FirstNickname, MessageText);
+        var expectedMessage = new ChatMessage(new ChatAuthor(FirstNickname, isOwn: false), MessageText, _sentAt);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedMessage, _chatMessage?.Message);
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessChatMessage_RaisesEmptyTexts()
+    {
+        _notificationCallback.ChatMessageReceived += HandleChatMessageReceived;
+        var notification = new ChatMessageNotification { OccurredAt = _sentAt };
+        var expectedMessage = new ChatMessage(new ChatAuthor(string.Empty, isOwn: false), string.Empty, _sentAt);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedMessage, _chatMessage?.Message);
+    }
+
+    [Fact]
+    public void ReceiveNotification_MatchChatMessage_RaisesTheMessage()
+    {
+        _notificationCallback.MatchChatMessageReceived += HandleMatchChatMessageReceived;
+        var notification = new MatchChatMessageNotification
+        {
+            MatchId = ChatMatchId,
+            SenderNickname = SecondNickname,
+            Text = MessageText,
+            OccurredAt = _sentAt,
+        };
+        var expectedMessage = new ChatMessage(new ChatAuthor(SecondNickname, isOwn: false), MessageText, _sentAt);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedMessage, _matchChatMessage?.Message);
+    }
+
+    [Fact]
+    public void ReceiveNotification_PrivateMessage_RaisesTheSender()
+    {
+        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        PrivateMessageNotification notification = CreatePrivateMessageNotification();
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(new PlayerTag(FirstNickname, SenderFriendCode), _privateMessage?.Sender);
+    }
+
+    [Fact]
+    public void ReceiveNotification_PrivateMessage_RaisesTheMessage()
+    {
+        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        PrivateMessageNotification notification = CreatePrivateMessageNotification();
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(new PrivateMessage(MessageText, _sentAt, isOwn: false), _privateMessage?.Message);
+    }
+
+    [Fact]
+    public void ReceiveNotification_EmptyPrivateMessage_RaisesEmptyText()
+    {
+        _notificationCallback.PrivateMessageReceived += HandlePrivateMessageReceived;
+        var notification = new PrivateMessageNotification { OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(string.Empty, _privateMessage?.Message.Text);
+    }
+
+    [Fact]
+    public void ReceiveNotification_FriendPresence_RaisesTheFriend()
+    {
+        _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
+        FriendPresenceNotification notification = CreateFriendPresenceNotification();
+        notification.LastSeenAt = _sentAt;
+        var expectedFriend = new ListedFriend(new PlayerTag(FirstNickname, FriendCode), FriendPresence.Connected, _sentAt);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedFriend, _friendPresence?.Friend);
+    }
+
+    [Fact]
+    public void ReceiveNotification_FriendPresence_RaisesWhenItChanged()
+    {
+        _notificationCallback.FriendPresenceChanged += HandleFriendPresenceChanged;
+        FriendPresenceNotification notification = CreateFriendPresenceNotification();
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(_sentAt, _friendPresence?.OccurredAt);
+    }
+
+    [Fact]
+    public void ReceiveNotification_FriendRequest_RaisesTheRequest()
+    {
+        _notificationCallback.FriendRequestReceived += HandleFriendRequestReceived;
+        DateTime expiresAt = _sentAt.AddDays(RequestDays);
+        var notification = new FriendRequestNotification
+        {
+            RequesterNickname = FirstNickname,
+            RequesterFriendCode = FriendCode,
+            ExpiresAt = expiresAt,
+            OccurredAt = _sentAt,
+        };
+        var expectedRequest = new PendingFriendRequest(new PlayerTag(FirstNickname, FriendCode), _sentAt, expiresAt);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedRequest, _friendRequest?.Request);
+    }
+
+    [Fact]
+    public void ReceiveNotification_FriendshipStarted_RaisesTheFriend()
+    {
+        _notificationCallback.FriendshipStarted += HandleFriendshipStarted;
+        var notification = new FriendshipStartedNotification
+        {
+            FriendNickname = FirstNickname,
+            FriendCode = FriendCode,
+            OccurredAt = _sentAt,
+        };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(new PlayerTag(FirstNickname, FriendCode), _friendshipStarted?.Friend);
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessFriendship_RaisesEmptyTag()
+    {
+        _notificationCallback.FriendshipStarted += HandleFriendshipStarted;
+        var notification = new FriendshipStartedNotification { OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(new PlayerTag(string.Empty, string.Empty), _friendshipStarted?.Friend);
+    }
+
+    [Fact]
+    public void ReceiveNotification_PawnMoved_RaisesTheMove()
+    {
+        _notificationCallback.PawnMoved += HandlePawnMoved;
+        var notification = new PawnMovedNotification
+        {
+            MatchId = FoundMatchId,
+            MoverNickname = SecondNickname,
+            ToSquare = TargetSquare,
+            NextTurnOrder = FirstTurnOrder,
+            NextMoveNumber = ThirdMoveNumber,
+            RemainingClockMilliseconds = RemainingClockMilliseconds,
+            OccurredAt = _sentAt,
+        };
+        PawnMoveSummary expectedMove = (
+            FoundMatchId,
+            SecondNickname,
+            TargetSquare,
+            FirstTurnOrder,
+            ThirdMoveNumber,
+            RemainingClockMilliseconds);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedMove, SummarizePawnMove());
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessPawnMove_RaisesEmptyTexts()
+    {
+        _notificationCallback.PawnMoved += HandlePawnMoved;
+        var notification = new PawnMovedNotification { OccurredAt = _sentAt };
+        TextsSummary expectedTexts = (string.Empty, string.Empty);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedTexts, (_pawnMoved?.MoverNickname, _pawnMoved?.ToSquare));
+    }
+
+    [Fact]
+    public void ReceiveNotification_WallPlaced_RaisesThePlacement()
+    {
+        _notificationCallback.WallPlaced += HandleWallPlaced;
+        WallPlacedNotification notification = CreateWallPlacedNotification();
+        WallSummary expectedWall = (
+            FoundMatchId,
+            SecondNickname,
+            WallGroove,
+            PlacedWallOrientation.Vertical,
+            RemainingWalls);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedWall, SummarizeWall());
+    }
+
+    [Fact]
+    public void ReceiveNotification_WallPlaced_RaisesTheNextTurn()
+    {
+        _notificationCallback.WallPlaced += HandleWallPlaced;
+        WallPlacedNotification notification = CreateWallPlacedNotification();
+        NextTurnSummary expectedTurn = (FirstTurnOrder, ThirdMoveNumber, RemainingClockMilliseconds);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedTurn, (_wallPlaced?.NextTurnOrder, _wallPlaced?.NextMoveNumber, _wallPlaced?.RemainingClockMilliseconds));
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessWall_RaisesEmptyTexts()
+    {
+        _notificationCallback.WallPlaced += HandleWallPlaced;
+        var notification = new WallPlacedNotification { OccurredAt = _sentAt };
+        TextsSummary expectedTexts = (string.Empty, string.Empty);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedTexts, (_wallPlaced?.PlacerNickname, _wallPlaced?.Groove));
+    }
+
+    [Fact]
+    public void ReceiveNotification_UnknownWallOrientation_RaisesNothing()
+    {
+        _notificationCallback.WallPlaced += HandleWallPlaced;
+        WallPlacedNotification notification = CreateWallPlacedNotification();
+        notification.Orientation = UnknownOrientation;
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Null(_wallPlaced);
+    }
+
+    [Fact]
+    public void ReceiveNotification_OpponentDisconnected_RaisesTheOpponent()
+    {
+        _notificationCallback.OpponentDisconnected += HandleOpponentConnection;
+        var notification = new OpponentDisconnectedNotification
+        {
+            MatchId = FoundMatchId,
+            TurnOrder = SecondTurnOrder,
+            OccurredAt = _sentAt,
+        };
+        SeatSummary expectedOpponent = (FoundMatchId, SecondTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedOpponent, (_opponentConnection?.MatchId, _opponentConnection?.TurnOrder));
+    }
+
+    [Fact]
+    public void ReceiveNotification_OpponentReconnected_RaisesTheOpponent()
+    {
+        _notificationCallback.OpponentReconnected += HandleOpponentConnection;
+        var notification = new OpponentReconnectedNotification
+        {
+            MatchId = FoundMatchId,
+            TurnOrder = SecondTurnOrder,
+            OccurredAt = _sentAt,
+        };
+        SeatSummary expectedOpponent = (FoundMatchId, SecondTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedOpponent, (_opponentConnection?.MatchId, _opponentConnection?.TurnOrder));
+    }
+
+    [Fact]
+    public void ReceiveNotification_MatchTakenOver_RaisesTheTakeover()
+    {
+        _notificationCallback.MatchTakenOver += HandleMatchTakenOver;
+        var notification = new MatchTakenOverNotification { OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Same(EventArgs.Empty, _matchTakenOver);
+    }
+
+    [Fact]
+    public void ReceiveNotification_DrawOffered_RaisesTheOffer()
+    {
+        _notificationCallback.DrawOffered += HandleDraw;
+        var notification = new DrawOfferedNotification
+        {
+            MatchId = FoundMatchId,
+            OffererTurnOrder = SecondTurnOrder,
+            OccurredAt = _sentAt,
+        };
+        SeatSummary expectedOffer = (FoundMatchId, SecondTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedOffer, (_draw?.MatchId, _draw?.OffererTurnOrder));
+    }
+
+    [Fact]
+    public void ReceiveNotification_DrawRejected_RaisesTheMatchWithoutOfferer()
+    {
+        _notificationCallback.DrawRejected += HandleDraw;
+        var notification = new DrawRejectedNotification { MatchId = FoundMatchId, OccurredAt = _sentAt };
+        SeatSummary expectedDraw = (FoundMatchId, NoOffererTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedDraw, (_draw?.MatchId, _draw?.OffererTurnOrder));
+    }
+
+    [Fact]
+    public void ReceiveNotification_DrawOfferExpired_RaisesTheMatchWithoutOfferer()
+    {
+        _notificationCallback.DrawOfferExpired += HandleDraw;
+        var notification = new DrawOfferExpiredNotification { MatchId = FoundMatchId, OccurredAt = _sentAt };
+        SeatSummary expectedDraw = (FoundMatchId, NoOffererTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedDraw, (_draw?.MatchId, _draw?.OffererTurnOrder));
+    }
+
+    [Theory]
+    [InlineData(SearchEndedReason.Cancelled, SearchEndReason.Cancelled)]
+    [InlineData(SearchEndedReason.PresenceExpired, SearchEndReason.PresenceExpired)]
+    [InlineData(SearchEndedReason.MatchCreationFailed, SearchEndReason.MatchCreationFailed)]
+    public void ReceiveNotification_AnySearchEndReason_RaisesSameReason(SearchEndedReason reason, SearchEndReason expected)
+    {
+        _notificationCallback.SearchEnded += HandleSearchEnded;
+        var notification = new SearchEndedNotification { Reason = reason, OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expected, _searchEnded?.Reason);
+    }
+
+    [Fact]
+    public void ReceiveNotification_UnknownSearchEndReason_RaisesNothing()
+    {
+        _notificationCallback.SearchEnded += HandleSearchEnded;
+        var notification = new SearchEndedNotification { Reason = UnknownSearchEndReason, OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Null(_searchEnded);
+    }
+
+    [Fact]
+    public void ReceiveNotification_MatchFound_RaisesTheFirstParticipant()
+    {
+        _notificationCallback.MatchFound += HandleMatchFound;
+        MatchFoundNotification notification = CreateMatchFoundNotification();
+        var expectedParticipant = new FoundMatchParticipant(FirstNickname, FirstEloRating, FirstTurnOrder);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedParticipant, _matchFound?.Participants[0]);
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessParticipant_RaisesEmptyNickname()
+    {
+        _notificationCallback.MatchFound += HandleMatchFound;
+        var notification = new MatchFoundNotification { Participants = [new MatchFoundParticipant()], OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(string.Empty, _matchFound?.Participants[0].Nickname);
+    }
+
+    [Fact]
+    public void ReceiveNotification_MatchFoundWithoutParticipants_RaisesNoParticipants()
+    {
+        _notificationCallback.MatchFound += HandleMatchFound;
+        var notification = new MatchFoundNotification { OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(NoParticipants, _matchFound?.Participants.Count);
+    }
+
+    [Fact]
+    public void ReceiveNotification_RoomUpdatedWithoutRoom_RaisesNothing()
+    {
+        _notificationCallback.RoomUpdated += HandleRoomUpdated;
+        var notification = new RoomUpdatedNotification { OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Null(_roomUpdated);
+    }
+
+    [Fact]
+    public void ReceiveNotification_RoomClosed_RaisesClosedReason()
+    {
+        _notificationCallback.RoomClosed += HandleRoomClosed;
+        var notification = new RoomClosedNotification
+        {
+            OccurredAt = _sentAt,
+            Code = RoomCode,
+            Reason = RoomClosedReason.Kicked,
+        };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(RoomCloseReason.Kicked, _roomClosed?.Reason);
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessRoomClosed_RaisesEmptyCode()
+    {
+        _notificationCallback.RoomClosed += HandleRoomClosed;
+        var notification = new RoomClosedNotification { OccurredAt = _sentAt, Reason = RoomClosedReason.HostLeft };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(string.Empty, _roomClosed?.Code);
+    }
+
+    [Fact]
+    public void ReceiveNotification_RoomInvitation_RaisesTheInvitation()
+    {
+        _notificationCallback.RoomInvitationReceived += HandleRoomInvitationReceived;
+        var notification = new RoomInvitationNotification
+        {
+            HostNickname = HostNickname,
+            Options = new RoomOptions
+            {
+                GameMode = RoomGameMode.Quick,
+                WallsPerPlayer = RoomWallsPerPlayer,
+                ClockMinutes = RoomClockMinutes,
+            },
+            RemainingSeconds = InvitationSeconds,
+            OccurredAt = _sentAt,
+        };
+        InvitationSummary expectedInvitation = (
+            HostNickname,
+            new PrivateRoomOptions(PrivateRoomGameMode.Quick, RoomWallsPerPlayer, RoomClockMinutes),
+            TimeSpan.FromSeconds(InvitationSeconds));
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedInvitation, SummarizeInvitation());
+    }
+
+    [Fact]
+    public void ReceiveNotification_EmptyRoomInvitation_RaisesDefaults()
+    {
+        _notificationCallback.RoomInvitationReceived += HandleRoomInvitationReceived;
+        var notification = new RoomInvitationNotification { OccurredAt = _sentAt };
+        InvitationSummary expectedInvitation = (
+            string.Empty,
+            new PrivateRoomOptions(PrivateRoomGameMode.Classic, default, default),
+            TimeSpan.Zero);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedInvitation, SummarizeInvitation());
+    }
+
+    [Fact]
+    public void ReceiveNotification_RoomInvitationEnded_RaisesTheEnding()
+    {
+        _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
+        var notification = new RoomInvitationEndedNotification
+        {
+            HostNickname = HostNickname,
+            InviteeNickname = GuestNickname,
+            Reason = RoomInvitationEndReason.Expired,
+            OccurredAt = _sentAt,
+        };
+        InvitationEndingSummary expectedEnding = (HostNickname, GuestNickname, InvitationEndReason.Expired);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedEnding, SummarizeInvitationEnding());
+    }
+
+    [Theory]
+    [InlineData(RoomInvitationEndReason.Declined, InvitationEndReason.Declined)]
+    [InlineData(RoomInvitationEndReason.Expired, InvitationEndReason.Expired)]
+    [InlineData(RoomInvitationEndReason.Withdrawn, InvitationEndReason.Withdrawn)]
+    public void ReceiveNotification_AnyInvitationEndReason_RaisesSameReason(
+        RoomInvitationEndReason reason,
+        InvitationEndReason expected)
+    {
+        _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
+        var notification = new RoomInvitationEndedNotification { Reason = reason, OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expected, _roomInvitationEnded?.Reason);
+    }
+
+    [Fact]
+    public void ReceiveNotification_UnknownInvitationEndReason_RaisesNothing()
+    {
+        _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
+        var notification = new RoomInvitationEndedNotification { Reason = UnknownInvitationEndReason, OccurredAt = _sentAt };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Null(_roomInvitationEnded);
+    }
+
+    [Fact]
+    public void ReceiveNotification_NamelessRoomInvitationEnded_RaisesEmptyNicknames()
+    {
+        _notificationCallback.RoomInvitationEnded += HandleRoomInvitationEnded;
+        var notification = new RoomInvitationEndedNotification { OccurredAt = _sentAt };
+        TextsSummary expectedNicknames = (string.Empty, string.Empty);
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Equal(expectedNicknames, (_roomInvitationEnded?.HostNickname, _roomInvitationEnded?.InviteeNickname));
+    }
+
+    [Fact]
+    public void ReceiveNotification_UnknownSanctionScope_RaisesNothing()
+    {
+        _notificationCallback.SanctionApplied += HandleSanctionApplied;
+        var notification = new SanctionAppliedNotification
+        {
+            Scope = UnknownSanctionScope,
+            EndsAt = _sentAt,
+            OccurredAt = _sentAt,
+        };
+
+        _notificationCallback.ReceiveNotification(notification);
+
+        Assert.Null(_sanctionApplied);
+    }
+
     private void HandleFriendRequestReceived(object? sender, FriendRequestReceivedEventArgs e)
     {
         _friendRequest = e;
@@ -561,6 +1163,98 @@ public sealed class TestNotificationCallback
     private void HandleSanctionApplied(object? sender, SanctionAppliedEventArgs e)
     {
         _sanctionApplied = e;
+    }
+
+    private static PrivateMessageNotification CreatePrivateMessageNotification()
+    {
+        return new PrivateMessageNotification
+        {
+            SenderNickname = FirstNickname,
+            SenderFriendCode = SenderFriendCode,
+            Text = MessageText,
+            OccurredAt = _sentAt,
+        };
+    }
+
+    private static WallPlacedNotification CreateWallPlacedNotification()
+    {
+        return new WallPlacedNotification
+        {
+            MatchId = FoundMatchId,
+            PlacerNickname = SecondNickname,
+            Groove = WallGroove,
+            Orientation = ContractWallOrientation.Vertical,
+            RemainingWalls = RemainingWalls,
+            NextTurnOrder = FirstTurnOrder,
+            NextMoveNumber = ThirdMoveNumber,
+            RemainingClockMilliseconds = RemainingClockMilliseconds,
+            OccurredAt = _sentAt,
+        };
+    }
+
+    private PawnMoveSummary SummarizePawnMove()
+    {
+        PawnMovedEventArgs? move = _pawnMoved;
+        return (
+            move?.MatchId,
+            move?.MoverNickname,
+            move?.ToSquare,
+            move?.NextTurnOrder,
+            move?.NextMoveNumber,
+            move?.RemainingClockMilliseconds);
+    }
+
+    private WallSummary SummarizeWall()
+    {
+        WallPlacedEventArgs? wall = _wallPlaced;
+        return (wall?.MatchId, wall?.PlacerNickname, wall?.Groove, wall?.Orientation, wall?.RemainingWalls);
+    }
+
+    private InvitationSummary SummarizeInvitation()
+    {
+        RoomInvitationReceivedEventArgs? invitation = _roomInvitation;
+        return (invitation?.HostNickname, invitation?.Options, invitation?.RemainingTime);
+    }
+
+    private InvitationEndingSummary SummarizeInvitationEnding()
+    {
+        RoomInvitationEndedEventArgs? ending = _roomInvitationEnded;
+        return (ending?.HostNickname, ending?.InviteeNickname, ending?.Reason);
+    }
+
+    private void HandlePawnMoved(object? sender, PawnMovedEventArgs e)
+    {
+        _pawnMoved = e;
+    }
+
+    private void HandleWallPlaced(object? sender, WallPlacedEventArgs e)
+    {
+        _wallPlaced = e;
+    }
+
+    private void HandleOpponentConnection(object? sender, OpponentConnectionEventArgs e)
+    {
+        _opponentConnection = e;
+    }
+
+    private void HandleMatchTakenOver(object? sender, EventArgs e)
+    {
+        _matchTakenOver = e;
+    }
+
+    private void HandleDraw(object? sender, DrawEventArgs e)
+    {
+        _draw = e;
+    }
+
+    private void HandleRoomInvitationReceived(object? sender, RoomInvitationReceivedEventArgs e)
+    {
+        _roomInvitation = e;
+    }
+
+    private void HandleRoomInvitationEnded(object? sender, RoomInvitationEndedEventArgs e)
+    {
+        _roomInvitationEnded = e;
     }
 
     private sealed class UnknownNotification : Notification;

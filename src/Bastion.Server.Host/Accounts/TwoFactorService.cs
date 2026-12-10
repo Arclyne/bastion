@@ -9,7 +9,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -21,15 +20,15 @@ public sealed class TwoFactorService : ITwoFactorService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(TwoFactorService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly ITwoFactorSettingsService _twoFactorSettingsService;
     private readonly TimeProvider _timeProvider;
 
-    public TwoFactorService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public TwoFactorService(ITwoFactorSettingsService twoFactorSettingsService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(twoFactorSettingsService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _twoFactorSettingsService = twoFactorSettingsService;
         _timeProvider = timeProvider;
     }
 
@@ -37,7 +36,7 @@ public sealed class TwoFactorService : ITwoFactorService
     public bool IsTwoFactorEnabled(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<bool> isTwoFactorEnabled = () => IsTwoFactorEnabledInRequestScope(token);
+        Func<bool> isTwoFactorEnabled = () => IsTwoFactorEnabledThroughApplication(token);
         return TranslateTwoFactorFailures(nameof(IsTwoFactorEnabled), isTwoFactorEnabled);
     }
 
@@ -46,7 +45,7 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         string typedPassword = password ?? string.Empty;
-        Func<TwoFactorSetup> startEnabling = () => StartEnablingInRequestScope(attempt, typedPassword);
+        Func<TwoFactorSetup> startEnabling = () => StartEnablingThroughApplication(attempt, typedPassword);
         return TranslateTwoFactorFailures(nameof(StartEnablingTwoFactor), startEnabling);
     }
 
@@ -55,7 +54,8 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireAnswer(answer);
-        Action completeEnabling = () => CompleteEnablingInRequestScope(attempt, verificationAnswer);
+        Action completeEnabling =
+            () => _twoFactorSettingsService.CompleteEnablingTwoFactor(attempt, verificationAnswer);
         TranslateTwoFactorFailures(nameof(CompleteEnablingTwoFactor), completeEnabling);
     }
 
@@ -63,7 +63,8 @@ public sealed class TwoFactorService : ITwoFactorService
     public void AbandonEnablingTwoFactor(string? sessionToken, string? verificationToken)
     {
         string abandonedToken = verificationToken ?? string.Empty;
-        Action<SessionAttempt> abandonEnabling = attempt => AbandonEnablingInRequestScope(attempt, abandonedToken);
+        Action<SessionAttempt> abandonEnabling =
+            attempt => _twoFactorSettingsService.AbandonEnablingTwoFactor(attempt, abandonedToken);
         LogOneWayFailures(nameof(AbandonEnablingTwoFactor), sessionToken, abandonEnabling);
     }
 
@@ -72,7 +73,7 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         string typedPassword = password ?? string.Empty;
-        Func<IssuedVerification> startDisabling = () => StartDisablingInRequestScope(attempt, typedPassword);
+        Func<IssuedVerification> startDisabling = () => StartDisablingThroughApplication(attempt, typedPassword);
         return TranslateTwoFactorFailures(nameof(StartDisablingTwoFactor), startDisabling);
     }
 
@@ -81,7 +82,8 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         SessionAttempt attempt = CreateSessionAttempt(sessionToken);
         VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireAnswer(answer);
-        Action completeDisabling = () => CompleteDisablingInRequestScope(attempt, verificationAnswer);
+        Action completeDisabling =
+            () => _twoFactorSettingsService.CompleteDisablingTwoFactor(attempt, verificationAnswer);
         TranslateTwoFactorFailures(nameof(CompleteDisablingTwoFactor), completeDisabling);
     }
 
@@ -89,16 +91,15 @@ public sealed class TwoFactorService : ITwoFactorService
     public void AbandonDisablingTwoFactor(string? sessionToken, string? verificationToken)
     {
         string abandonedToken = verificationToken ?? string.Empty;
-        Action<SessionAttempt> abandonDisabling = attempt => AbandonDisablingInRequestScope(attempt, abandonedToken);
+        Action<SessionAttempt> abandonDisabling =
+            attempt => _twoFactorSettingsService.AbandonDisablingTwoFactor(attempt, abandonedToken);
         LogOneWayFailures(nameof(AbandonDisablingTwoFactor), sessionToken, abandonDisabling);
     }
 
-    private bool IsTwoFactorEnabledInRequestScope(string token)
+    private bool IsTwoFactorEnabledThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
         DateTime now = GetUtcNow();
-        return settings.IsTwoFactorEnabled(token, now);
+        return _twoFactorSettingsService.IsTwoFactorEnabled(token, now);
     }
 
     private static TResult TranslateTwoFactorFailures<TResult>(string operationName, Func<TResult> operation)
@@ -156,19 +157,10 @@ public sealed class TwoFactorService : ITwoFactorService
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
 
-    private TwoFactorSetup StartEnablingInRequestScope(SessionAttempt attempt, string password)
+    private TwoFactorSetup StartEnablingThroughApplication(SessionAttempt attempt, string password)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        AuthenticatorSetup setup = settings.StartEnablingTwoFactor(attempt, password);
+        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(attempt, password);
         return TwoFactorTranslator.ToSetup(setup);
-    }
-
-    private void CompleteEnablingInRequestScope(SessionAttempt attempt, VerificationAnswer answer)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        settings.CompleteEnablingTwoFactor(attempt, answer);
     }
 
     private static void TranslateTwoFactorFailures(string operationName, Action operation)
@@ -181,13 +173,6 @@ public sealed class TwoFactorService : ITwoFactorService
     {
         operation();
         return true;
-    }
-
-    private void AbandonEnablingInRequestScope(SessionAttempt attempt, string verificationToken)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        settings.AbandonEnablingTwoFactor(attempt, verificationToken);
     }
 
     private void LogOneWayFailures(string operationName, string? sessionToken, Action<SessionAttempt> operation)
@@ -225,26 +210,10 @@ public sealed class TwoFactorService : ITwoFactorService
         }
     }
 
-    private IssuedVerification StartDisablingInRequestScope(SessionAttempt attempt, string password)
+    private IssuedVerification StartDisablingThroughApplication(SessionAttempt attempt, string password)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        PendingVerification pendingVerification = settings.StartDisablingTwoFactor(attempt, password);
+        PendingVerification pendingVerification = _twoFactorSettingsService.StartDisablingTwoFactor(attempt, password);
         return TwoFactorTranslator.ToIssuedVerification(pendingVerification);
-    }
-
-    private void CompleteDisablingInRequestScope(SessionAttempt attempt, VerificationAnswer answer)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        settings.CompleteDisablingTwoFactor(attempt, answer);
-    }
-
-    private void AbandonDisablingInRequestScope(SessionAttempt attempt, string verificationToken)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        ITwoFactorSettingsService settings = scope.ServiceProvider.GetRequiredService<ITwoFactorSettingsService>();
-        settings.AbandonDisablingTwoFactor(attempt, verificationToken);
     }
 
     private DateTime GetUtcNow()

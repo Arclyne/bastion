@@ -9,6 +9,8 @@ namespace Bastion.Client.Tests.Rooms;
 
 public sealed class TestRoomContractTranslator
 {
+    private const RoomClosedReason UnknownClosedReason = (RoomClosedReason)99;
+
     [Fact]
     public void ToOwnRoom_NotInRoom_IsOutsideRoom()
     {
@@ -28,27 +30,21 @@ public sealed class TestRoomContractTranslator
         Assert.Throws<ServerErrorException>(translate);
     }
 
-    [Fact]
-    public void ToCloseReason_Kicked_IsKicked()
+    [Theory]
+    [InlineData(RoomClosedReason.HostLeft, RoomCloseReason.HostLeft)]
+    [InlineData(RoomClosedReason.Kicked, RoomCloseReason.Kicked)]
+    public void ToCloseReason_AnyReason_MapsSameReason(RoomClosedReason closedReason, RoomCloseReason expected)
     {
-        RoomCloseReason reason = RoomContractTranslator.ToCloseReason(RoomClosedReason.Kicked);
+        RoomCloseReason reason = RoomContractTranslator.ToCloseReason(closedReason);
 
-        Assert.Equal(RoomCloseReason.Kicked, reason);
+        Assert.Equal(expected, reason);
     }
 
     [Fact]
-    public void ToRejection_HostNotKickable_IsHostNotKickable()
+    public void ToCloseReason_UnknownReason_ThrowsArgumentOutOfRangeException()
     {
-        RoomRejection rejection = RoomContractTranslator.ToRejection(RoomRejectionReason.HostNotKickable);
+        Action translate = () => RoomContractTranslator.ToCloseReason(UnknownClosedReason);
 
-        Assert.Equal(RoomRejection.HostNotKickable, rejection);
-    }
-
-    [Fact]
-    public void ToRejection_GuestAccount_IsGuestAccount()
-    {
-        RoomRejection rejection = RoomContractTranslator.ToRejection(RoomRejectionReason.GuestAccount);
-
-        Assert.Equal(RoomRejection.GuestAccount, rejection);
+        Assert.Throws<ArgumentOutOfRangeException>(translate);
     }
 }

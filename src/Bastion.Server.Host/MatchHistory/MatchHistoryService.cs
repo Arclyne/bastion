@@ -6,7 +6,6 @@ using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.MatchHistory;
 
@@ -19,15 +18,15 @@ public sealed class MatchHistoryService : IMatchHistoryService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchHistoryService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPlayedMatchService _playedMatchService;
     private readonly TimeProvider _timeProvider;
 
-    public MatchHistoryService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public MatchHistoryService(IPlayedMatchService playedMatchService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(playedMatchService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _playedMatchService = playedMatchService;
         _timeProvider = timeProvider;
     }
 
@@ -36,15 +35,13 @@ public sealed class MatchHistoryService : IMatchHistoryService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         PlayedMatchSelection playedMatchSelection = MatchHistoryTranslator.RequireSelection(selection);
-        Func<MatchHistoryPage> listMatchHistory = () => ListMatchHistoryInRequestScope(token, playedMatchSelection);
+        Func<MatchHistoryPage> listMatchHistory = () => ListMatchHistoryThroughApplication(token, playedMatchSelection);
         return TranslateHistoryFailures(nameof(ListMatchHistory), listMatchHistory);
     }
 
-    private MatchHistoryPage ListMatchHistoryInRequestScope(string token, PlayedMatchSelection selection)
+    private MatchHistoryPage ListMatchHistoryThroughApplication(string token, PlayedMatchSelection selection)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPlayedMatchService playedMatches = scope.ServiceProvider.GetRequiredService<IPlayedMatchService>();
-        PlayedMatchPage page = playedMatches.ListPlayedMatches(token, selection, GetUtcNow());
+        PlayedMatchPage page = _playedMatchService.ListPlayedMatches(token, selection, GetUtcNow());
         return MatchHistoryTranslator.ToMatchHistoryPage(page);
     }
 

@@ -9,7 +9,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.Profiles;
 
@@ -22,15 +21,25 @@ public sealed class ProfileService : IProfileService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ProfileService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IProfilePhotoService _profilePhotoService;
+    private readonly IProfileEditService _profileEditService;
+    private readonly IProfileQueryService _profileQueryService;
     private readonly TimeProvider _timeProvider;
 
-    public ProfileService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public ProfileService(
+        IProfilePhotoService profilePhotoService,
+        IProfileEditService profileEditService,
+        IProfileQueryService profileQueryService,
+        TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(profilePhotoService);
+        ArgumentNullException.ThrowIfNull(profileEditService);
+        ArgumentNullException.ThrowIfNull(profileQueryService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _profilePhotoService = profilePhotoService;
+        _profileEditService = profileEditService;
+        _profileQueryService = profileQueryService;
         _timeProvider = timeProvider;
     }
 
@@ -38,7 +47,7 @@ public sealed class ProfileService : IProfileService
     public ProfileContent GetEditableProfile(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ProfileContent> getEditableProfile = () => GetEditableProfileInRequestScope(token);
+        Func<ProfileContent> getEditableProfile = () => GetEditableProfileThroughApplication(token);
         return TranslateProfileFailures(nameof(GetEditableProfile), getEditableProfile);
     }
 
@@ -49,7 +58,7 @@ public sealed class ProfileService : IProfileService
         EditableProfile editableProfile = ProfileTranslator.RequireProfile(profile);
         string ipAddress = CallerAddress.GetCurrent();
         var attempt = SessionTranslator.ToSessionAttempt(token, ipAddress, GetUtcNow());
-        Func<ProfileContent> saveProfile = () => SaveProfileInRequestScope(attempt, editableProfile);
+        Func<ProfileContent> saveProfile = () => SaveProfileThroughApplication(attempt, editableProfile);
         return TranslateProfileFailures(nameof(SaveProfile), saveProfile);
     }
 
@@ -58,7 +67,7 @@ public sealed class ProfileService : IProfileService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string shownNickname = ProfileTranslator.RequireNickname(nickname);
-        Func<PlayerProfileCard> getProfile = () => GetProfileInRequestScope(token, shownNickname);
+        Func<PlayerProfileCard> getProfile = () => GetProfileThroughApplication(token, shownNickname);
         return TranslateProfileFailures(nameof(GetProfile), getProfile);
     }
 
@@ -69,7 +78,7 @@ public sealed class ProfileService : IProfileService
         byte[] uploadedPhoto = ProfileTranslator.RequirePhoto(photo);
         string ipAddress = CallerAddress.GetCurrent();
         var attempt = SessionTranslator.ToSessionAttempt(token, ipAddress, GetUtcNow());
-        Func<string> uploadPhoto = () => UploadPhotoInRequestScope(attempt, uploadedPhoto);
+        Func<string> uploadPhoto = () => _profilePhotoService.UploadPhoto(attempt, uploadedPhoto);
         return TranslateProfileFailures(nameof(UploadPhoto), uploadPhoto);
     }
 
@@ -77,7 +86,7 @@ public sealed class ProfileService : IProfileService
     public void RemovePhoto(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Action removePhoto = () => RemovePhotoInRequestScope(token);
+        Action removePhoto = () => _profilePhotoService.RemovePhoto(token, GetUtcNow());
         TranslateProfileFailures(nameof(RemovePhoto), removePhoto);
     }
 
@@ -86,52 +95,25 @@ public sealed class ProfileService : IProfileService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string shownNickname = ProfileTranslator.RequireNickname(nickname);
-        Func<byte[]> getPhoto = () => GetPhotoInRequestScope(token, shownNickname);
+        Func<byte[]> getPhoto = () => _profilePhotoService.GetPhoto(token, shownNickname, GetUtcNow());
         return TranslateProfileFailures(nameof(GetPhoto), getPhoto);
     }
 
-    private string UploadPhotoInRequestScope(SessionAttempt attempt, byte[] photo)
+    private ProfileContent GetEditableProfileThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
-        return profilePhotos.UploadPhoto(attempt, photo);
-    }
-
-    private void RemovePhotoInRequestScope(string token)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
-        profilePhotos.RemovePhoto(token, GetUtcNow());
-    }
-
-    private byte[] GetPhotoInRequestScope(string token, string nickname)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfilePhotoService profilePhotos = scope.ServiceProvider.GetRequiredService<IProfilePhotoService>();
-        return profilePhotos.GetPhoto(token, nickname, GetUtcNow());
-    }
-
-    private ProfileContent GetEditableProfileInRequestScope(string token)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfileEditService profileEdit = scope.ServiceProvider.GetRequiredService<IProfileEditService>();
-        EditableProfile profile = profileEdit.GetEditableProfile(token, GetUtcNow());
+        EditableProfile profile = _profileEditService.GetEditableProfile(token, GetUtcNow());
         return ProfileTranslator.ToProfileContent(profile);
     }
 
-    private ProfileContent SaveProfileInRequestScope(SessionAttempt attempt, EditableProfile profile)
+    private ProfileContent SaveProfileThroughApplication(SessionAttempt attempt, EditableProfile profile)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfileEditService profileEdit = scope.ServiceProvider.GetRequiredService<IProfileEditService>();
-        EditableProfile savedProfile = profileEdit.SaveProfile(attempt, profile);
+        EditableProfile savedProfile = _profileEditService.SaveProfile(attempt, profile);
         return ProfileTranslator.ToProfileContent(savedProfile);
     }
 
-    private PlayerProfileCard GetProfileInRequestScope(string token, string nickname)
+    private PlayerProfileCard GetProfileThroughApplication(string token, string nickname)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IProfileQueryService profileQuery = scope.ServiceProvider.GetRequiredService<IProfileQueryService>();
-        PlayerProfile profile = profileQuery.GetProfile(token, nickname, GetUtcNow());
+        PlayerProfile profile = _profileQueryService.GetProfile(token, nickname, GetUtcNow());
         return ProfileTranslator.ToProfileCard(profile);
     }
 

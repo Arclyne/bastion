@@ -5,16 +5,16 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class FakeReportService : IReportService
 {
-    public PlayerReportForm? LastForm { get; private set; }
-
     public Exception? Failure { get; set; }
+
+    public string? ReceivedSessionToken { get; private set; }
+
+    public PlayerReportForm? ReceivedForm { get; private set; }
 
     public void ReportPlayer(string? sessionToken, PlayerReportForm? form)
     {
-        LastForm = form;
-        if (Failure is not null)
-        {
-            throw Failure;
-        }
+        ReceivedSessionToken = sessionToken;
+        ReceivedForm = form;
+        FakeFailure.ThrowIfSet(Failure);
     }
 }

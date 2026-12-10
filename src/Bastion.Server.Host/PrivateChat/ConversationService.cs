@@ -12,7 +12,6 @@ using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Bastion.Server.Host.PrivateChat;
 
@@ -24,15 +23,15 @@ public sealed class ConversationService : IConversationService
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ConversationService));
 
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPrivateChatService _privateChatService;
     private readonly TimeProvider _timeProvider;
 
-    public ConversationService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+    public ConversationService(IPrivateChatService privateChatService, TimeProvider timeProvider)
     {
-        ArgumentNullException.ThrowIfNull(scopeFactory);
+        ArgumentNullException.ThrowIfNull(privateChatService);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
-        _scopeFactory = scopeFactory;
+        _privateChatService = privateChatService;
         _timeProvider = timeProvider;
     }
 
@@ -40,7 +39,7 @@ public sealed class ConversationService : IConversationService
     public ConversationEntry[] ListConversations(string? sessionToken)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
-        Func<ConversationEntry[]> listConversations = () => ListConversationsInRequestScope(token);
+        Func<ConversationEntry[]> listConversations = () => ListConversationsThroughApplication(token);
         return TranslateConversationFailures(nameof(ListConversations), listConversations);
     }
 
@@ -49,7 +48,7 @@ public sealed class ConversationService : IConversationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string partnerCode = RequireFriendCode(friendCode);
-        Func<PrivateConversationLog> openConversation = () => OpenConversationInRequestScope(token, partnerCode);
+        Func<PrivateConversationLog> openConversation = () => OpenConversationThroughApplication(token, partnerCode);
         return TranslateConversationFailures(nameof(OpenConversation), openConversation);
     }
 
@@ -60,7 +59,7 @@ public sealed class ConversationService : IConversationService
         string recipientCode = RequireFriendCode(friendCode);
         string messageText = ChatTranslator.RequireText(text);
         var draft = new PrivateMessageDraft(recipientCode, messageText);
-        Func<ChatMessageReceipt> sendPrivateMessage = () => SendPrivateMessageInRequestScope(token, draft);
+        Func<ChatMessageReceipt> sendPrivateMessage = () => SendPrivateMessageThroughApplication(token, draft);
         return TranslateConversationFailures(nameof(SendPrivateMessage), sendPrivateMessage);
     }
 
@@ -69,15 +68,13 @@ public sealed class ConversationService : IConversationService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string partnerCode = RequireFriendCode(friendCode);
-        Action markConversationRead = () => MarkConversationReadInRequestScope(token, partnerCode);
+        Action markConversationRead = () => _privateChatService.MarkConversationRead(token, partnerCode, GetUtcNow());
         TranslateConversationFailures(nameof(MarkConversationRead), markConversationRead);
     }
 
-    private ConversationEntry[] ListConversationsInRequestScope(string token)
+    private ConversationEntry[] ListConversationsThroughApplication(string token)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPrivateChatService privateChat = scope.ServiceProvider.GetRequiredService<IPrivateChatService>();
-        IReadOnlyList<ConversationSummary> summaries = privateChat.ListConversations(token, GetUtcNow());
+        IReadOnlyList<ConversationSummary> summaries = _privateChatService.ListConversations(token, GetUtcNow());
         return PrivateChatTranslator.ToConversationEntries(summaries);
     }
 
@@ -92,27 +89,16 @@ public sealed class ConversationService : IConversationService
         return friendCode;
     }
 
-    private PrivateConversationLog OpenConversationInRequestScope(string token, string partnerCode)
+    private PrivateConversationLog OpenConversationThroughApplication(string token, string partnerCode)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPrivateChatService privateChat = scope.ServiceProvider.GetRequiredService<IPrivateChatService>();
-        PrivateConversation conversation = privateChat.OpenConversation(token, partnerCode, GetUtcNow());
+        PrivateConversation conversation = _privateChatService.OpenConversation(token, partnerCode, GetUtcNow());
         return PrivateChatTranslator.ToConversationLog(conversation);
     }
 
-    private ChatMessageReceipt SendPrivateMessageInRequestScope(string token, PrivateMessageDraft draft)
+    private ChatMessageReceipt SendPrivateMessageThroughApplication(string token, PrivateMessageDraft draft)
     {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPrivateChatService privateChat = scope.ServiceProvider.GetRequiredService<IPrivateChatService>();
-        Message message = privateChat.SendPrivateMessage(token, draft, GetUtcNow());
+        Message message = _privateChatService.SendPrivateMessage(token, draft, GetUtcNow());
         return PrivateChatTranslator.ToReceipt(message);
-    }
-
-    private void MarkConversationReadInRequestScope(string token, string partnerCode)
-    {
-        using IServiceScope scope = _scopeFactory.CreateScope();
-        IPrivateChatService privateChat = scope.ServiceProvider.GetRequiredService<IPrivateChatService>();
-        privateChat.MarkConversationRead(token, partnerCode, GetUtcNow());
     }
 
     private static TResult TranslateConversationFailures<TResult>(string operationName, Func<TResult> operation)
