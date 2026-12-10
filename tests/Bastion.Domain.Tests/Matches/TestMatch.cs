@@ -51,6 +51,15 @@ public sealed class TestMatch
     private const short WeakFourPlayerElo = 1400;
     private const short FirstPlaceFinalElo = 1516;
     private const short LastPlaceFinalElo = 1484;
+    private const string ClassicFirstPlayerForwardSquare = "e2";
+    private const string ClassicSecondPlayerForwardSquare = "e8";
+    private const string ClassicThirdPlayerForwardSquare = "b5";
+    private const string ClassicFourthPlayerForwardSquare = "h5";
+    private const string SecondPlayerGoalSquare = "f1";
+    private const string ThirdPlayerGoalSquare = "i5";
+    private const int ClockLeftAfterTenSeconds = 290000;
+    private const int OneMillisecondEarly = -1;
+    private const int RightOnTime = 0;
 
     private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _endedAt = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
@@ -71,6 +80,17 @@ public sealed class TestMatch
     [
         "e2", "f9", "a4", "i4", "e3", "e9", "a5", "i5", "e4", "f9", "a4", "i4", "e5", "e9",
         "a5", "i5", "e6", "f9", "a4", "i4", "e7", "e9", "a5", "i5", "e8", "f9", "a4", "i4",
+    ];
+
+    private static readonly string[] _secondGoalRunMoves =
+    [
+        "f8", "a5", "i3", "f7", "a4", "i4", "f6", "a5", "i3", "f5", "a4", "i4",
+        "f4", "a5", "i3", "f3", "a4", "i4", "f2", "a5", "i3",
+    ];
+
+    private static readonly string[] _thirdGoalRunMoves =
+    [
+        "b5", "i2", "c5", "i3", "d5", "i2", "e5", "i3", "f5", "i2", "g5", "i3", "h5", "i2",
     ];
 
     private static readonly string[] _quickMovesBeforeFirstPlayerGoal =
@@ -778,6 +798,82 @@ public sealed class TestMatch
     }
 
     [Fact]
+    public void MovePawn_FourPlayersSecondLeftWithoutTurn_PassesTurnToThirdPlayer()
+    {
+        Match match = StartFourPlayerMatch();
+        match.Abandon(SecondAccountId, _endedAt);
+
+        PlaySquare(match, FirstAccountId, ClassicFirstPlayerForwardSquare);
+
+        Assert.Equal(Match.ThirdTurnOrder, match.CurrentTurnOrder);
+    }
+
+    [Fact]
+    public void MovePawn_FourPlayersFirstLeftAndFourthMoves_PassesTurnToSecondPlayer()
+    {
+        Match match = StartFourPlayerMatchAfterFirstLeaver();
+        PlaySquare(match, SecondAccountId, ClassicSecondPlayerForwardSquare);
+        PlaySquare(match, ThirdAccountId, ClassicThirdPlayerForwardSquare);
+
+        PlaySquare(match, FourthAccountId, ClassicFourthPlayerForwardSquare);
+
+        Assert.Equal(Match.SecondTurnOrder, match.CurrentTurnOrder);
+    }
+
+    [Fact]
+    public void BuildBoard_FourPlayersFirstLeft_FreesLeaverSquare()
+    {
+        Match match = StartFourPlayerMatchAfterFirstLeaver();
+        BoardCoordinates leaverSquare = BoardLayout.ParseSquare(ClassicFirstSquare);
+
+        Board board = match.BuildBoard(GameModeSampleFactory.ClassicBoardSize);
+
+        Assert.False(board.IsOccupied(leaverSquare));
+    }
+
+    [Fact]
+    public void MovePawn_FourPlayersSecondReachesGoal_GivesSecondPlace()
+    {
+        Match match = PlayFourPlayerMatchUntilFirstGoal();
+        PlayInTurnOrder(match, [SecondAccountId, ThirdAccountId, FourthAccountId], _secondGoalRunMoves);
+        (ParticipationResult? Result, byte? Placement, MatchEndReason? EndReason) expectedOutcome =
+            (ParticipationResult.Lost, SecondPlacement, MatchEndReason.Goal);
+
+        PlaySquare(match, SecondAccountId, SecondPlayerGoalSquare);
+
+        Participation arriving = match.GetParticipation(SecondAccountId);
+        Assert.Equal(expectedOutcome, (arriving.Result, arriving.Placement, arriving.EndReason));
+    }
+
+    [Fact]
+    public void MovePawn_FourPlayersThirdReachesGoal_FinishesMatchWithFourthLast()
+    {
+        Match match = PlayFourPlayerMatchUntilFirstGoal();
+        PlayInTurnOrder(match, [SecondAccountId, ThirdAccountId, FourthAccountId], _secondGoalRunMoves);
+        PlaySquare(match, SecondAccountId, SecondPlayerGoalSquare);
+        PlayInTurnOrder(match, [ThirdAccountId, FourthAccountId], _thirdGoalRunMoves);
+        (MatchStatus Status, MatchEndReason? EndReason, byte? LastPlacement) expectedEnd =
+            (MatchStatus.Finished, MatchEndReason.Goal, LastOfFourPlacement);
+
+        PlaySquare(match, ThirdAccountId, ThirdPlayerGoalSquare);
+
+        Participation lastStanding = match.GetParticipation(FourthAccountId);
+        Assert.Equal(expectedEnd, (match.Status, match.EndReason, lastStanding.Placement));
+    }
+
+    [Fact]
+    public void MovePawn_FinishedMatch_ThrowsInvalidOperationException()
+    {
+        Match match = StartClassicMatch();
+        match.Abandon(SecondAccountId, _endedAt);
+        PawnMove forwardMove = CreateFirstPlayerForwardMove();
+
+        Action move = () => match.MovePawn(forwardMove, GameModeSampleFactory.ClassicBoardSize, _endedAt);
+
+        Assert.Throws<InvalidOperationException>(move);
+    }
+
+    [Fact]
     public void CanBeRated_RankedMatchAbandoned_ReturnsTrue()
     {
         Match match = StartClassicMatch();
@@ -1145,6 +1241,48 @@ public sealed class TestMatch
     }
 
     [Fact]
+    public void PlaceWall_ClockRanOut_ThrowsInvalidOperationException()
+    {
+        Match match = StartClassicMatch();
+        WallPlacement placement = CreateFirstPlayerWallPlacement(_centerWall);
+
+        Action placeWall = () => match.PlaceWall(placement, GameModeSampleFactory.ClassicBoardSize, _clockRunsOutAt);
+
+        Assert.Throws<InvalidOperationException>(placeWall);
+    }
+
+    [Fact]
+    public void ExpireClock_TwoActiveOfFourPlayers_EndsTheMatchByTimeout()
+    {
+        Match match = StartFourPlayerMatch();
+        match.Abandon(ThirdAccountId, _startedAt);
+        match.Abandon(FourthAccountId, _startedAt);
+        (MatchStatus Status, MatchEndReason? EndReason) expectedEnd = (MatchStatus.Finished, MatchEndReason.Timeout);
+
+        match.ExpireClock(_clockRunsOutAt);
+
+        Assert.Equal(expectedEnd, (match.Status, match.EndReason));
+    }
+
+    [Theory]
+    [InlineData(OneMillisecondEarly, false)]
+    [InlineData(RightOnTime, true)]
+    public void HasClockRunOut_TurnAfterSpendingTime_CountsOnlyTheTimeLeft(
+        int millisecondsPastTimeLeft,
+        bool expectedHasRunOut)
+    {
+        Match match = StartClassicMatch();
+        DateTime firstMoveAt = _turnOpensAt.AddMilliseconds(TenSecondsInMilliseconds);
+        match.MovePawn(CreateFirstPlayerForwardMove(), GameModeSampleFactory.ClassicBoardSize, firstMoveAt);
+        match.MovePawn(CreateSecondPlayerForwardMove(), GameModeSampleFactory.ClassicBoardSize, firstMoveAt);
+        DateTime checkedAt = firstMoveAt.AddMilliseconds(ClockLeftAfterTenSeconds + millisecondsPastTimeLeft);
+
+        bool hasRunOut = match.HasClockRunOut(checkedAt);
+
+        Assert.Equal(expectedHasRunOut, hasRunOut);
+    }
+
+    [Fact]
     public void Disconnect_ActivePlayer_MarksParticipationDisconnected()
     {
         Match match = StartClassicMatch();
@@ -1235,6 +1373,15 @@ public sealed class TestMatch
 
         PlaySquare(match, FirstAccountId, FourPlayerGoalSquare);
         return match;
+    }
+
+    private static void PlayInTurnOrder(Match match, int[] accountIdsInTurnOrder, string[] squares)
+    {
+        for (int moveIndex = 0; moveIndex < squares.Length; moveIndex++)
+        {
+            int accountId = accountIdsInTurnOrder[moveIndex % accountIdsInTurnOrder.Length];
+            PlaySquare(match, accountId, squares[moveIndex]);
+        }
     }
 
     private static void PlaySquare(Match match, int accountId, string square)

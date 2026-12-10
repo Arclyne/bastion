@@ -29,6 +29,8 @@ public sealed partial class BastionDatabase : IAsyncLifetime
     private const string NotStartedMessage = "The database container has not started yet.";
 
     private readonly MsSqlContainer _container = new MsSqlBuilder(ServerImage).Build();
+    private string? _connectionString;
+    private byte[]? _twoFactorKey;
     private ServiceProvider? _services;
     private IDbContextFactory<BastionDbContext>? _contextFactory;
 
@@ -37,12 +39,20 @@ public sealed partial class BastionDatabase : IAsyncLifetime
         await _container.StartAsync();
         string serverPassword = CreateServerPassword();
         await RunScriptsAsync(serverPassword);
-        string connectionString = BuildServerConnectionString(serverPassword);
-        byte[] twoFactorKey = RandomNumberGenerator.GetBytes(TwoFactorKeyBytes);
-        _services = new ServiceCollection()
-            .AddBastionAdapters(connectionString, twoFactorKey)
-            .BuildServiceProvider();
+        _connectionString = BuildServerConnectionString(serverPassword);
+        _twoFactorKey = RandomNumberGenerator.GetBytes(TwoFactorKeyBytes);
+        _services = CreateAdapterServices().BuildServiceProvider();
         _contextFactory = _services.GetRequiredService<IDbContextFactory<BastionDbContext>>();
+    }
+
+    public IServiceCollection CreateAdapterServices()
+    {
+        if (_connectionString is null || _twoFactorKey is null)
+        {
+            throw new InvalidOperationException(NotStartedMessage);
+        }
+
+        return new ServiceCollection().AddBastionAdapters(_connectionString, _twoFactorKey);
     }
 
     public BastionDbContext CreateContext()

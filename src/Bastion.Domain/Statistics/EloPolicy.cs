@@ -6,6 +6,8 @@ namespace Bastion.Domain.Statistics;
 
 public static class EloPolicy
 {
+    public const short LowestElo = 0;
+
     private const int KFactor = 32;
     private const double RatingScale = 400;
     private const double ExponentBase = 10;
@@ -38,7 +40,7 @@ public static class EloPolicy
 
         double roundedChange = Math.Round(eloChange, MidpointRounding.AwayFromZero);
         int wholeChange = (int)roundedChange;
-        int finalEloNumber = ownElo + wholeChange;
+        int finalEloNumber = Math.Max(ownElo + wholeChange, LowestElo);
         short finalElo = (short)finalEloNumber;
         return finalElo;
     }

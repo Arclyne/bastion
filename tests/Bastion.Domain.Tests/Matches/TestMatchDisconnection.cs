@@ -77,6 +77,19 @@ public sealed class TestMatchDisconnection
     }
 
     [Fact]
+    public void HasAbsenceToResolve_DisconnectedAgainAfterComingBack_CountsFromTheLastDisconnection()
+    {
+        Match match = StartRankedTwoPlayerMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        match.Reconnect(SecondAccountId);
+        match.Disconnect(SecondAccountId, _laterDisconnectedAt);
+
+        bool hasAbsence = match.HasAbsenceToResolve(_fullDelayAway);
+
+        Assert.False(hasAbsence);
+    }
+
+    [Fact]
     public void HasAbsenceToResolve_BothOfTwoPlayersAway_ReturnsTrue()
     {
         Match match = StartRankedTwoPlayerMatch();
