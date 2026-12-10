@@ -10,6 +10,7 @@ namespace Bastion.Client.Tests.Channels;
 public sealed class TestChannelLifecycle
 {
     private const string SessionToken = "4f1c9a7e-session";
+    private const int CloseTimeoutSeconds = 5;
 
     private readonly FakeSessionChannel _channel = new();
 
@@ -26,6 +27,26 @@ public sealed class TestChannelLifecycle
         new CommunicationException(),
         new TimeoutException(),
     ];
+
+    [Fact]
+    public void CreateBinding_Any_GivesTheCloseFiveSeconds()
+    {
+        var expectedCloseTimeout = TimeSpan.FromSeconds(CloseTimeoutSeconds);
+
+        NetTcpBinding binding = ChannelLifecycle.CreateBinding();
+
+        Assert.Equal(expectedCloseTimeout, binding.CloseTimeout);
+    }
+
+    [Fact]
+    public void CreateLargeMessageBinding_Any_GivesTheCloseFiveSeconds()
+    {
+        var expectedCloseTimeout = TimeSpan.FromSeconds(CloseTimeoutSeconds);
+
+        NetTcpBinding binding = ChannelLifecycle.CreateLargeMessageBinding();
+
+        Assert.Equal(expectedCloseTimeout, binding.CloseTimeout);
+    }
 
     [Fact]
     public void CallAndClose_NullChannel_ThrowsArgumentNull()
