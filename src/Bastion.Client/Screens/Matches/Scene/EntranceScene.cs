@@ -28,6 +28,9 @@ public sealed class EntranceScene : IDisposable
     private const float WallLength = 1.8f;
     private const float WallHeight = 0.45f;
     private const float WallThickness = 0.14f;
+    private const float StillCameraDistance = 10.1f;
+    private const float StillCameraHeight = 14f;
+    private const float StillTargetDepth = 0.25f;
 
     private static readonly Wall[] _boardWalls =
     [
@@ -58,8 +61,8 @@ public sealed class EntranceScene : IDisposable
     private static readonly PawnSymbol[] _pawnSymbols =
         [PawnSymbol.Red, PawnSymbol.Green, PawnSymbol.Blue, PawnSymbol.Yellow];
 
-    private static readonly BoardCoordinates _redPawnSquare = new(2, 4);
-    private static readonly BoardCoordinates _greenPawnSquare = new(5, 6);
+    private static readonly BoardCoordinates _redPawnSquare = new(4, 1);
+    private static readonly BoardCoordinates _greenPawnSquare = new(3, 7);
 
     private readonly GraphicsDevice _graphicsDevice;
     private readonly SceneModel _boardModel;
@@ -87,14 +90,16 @@ public sealed class EntranceScene : IDisposable
 
         float seconds = (float)gameTime.TotalGameTime.TotalSeconds;
         SceneCamera camera = CreateCamera(seconds);
-        _graphicsDevice.BlendState = BlendState.Opaque;
-        _graphicsDevice.DepthStencilState = DepthStencilState.Default;
-        _graphicsDevice.RasterizerState = RasterizerState.CullNone;
-        DrawBoard(camera);
-        DrawPawn(Matrix.CreateTranslation(BoardSceneLayout.GetCellCenter(BoardSize, _redPawnSquare)), PawnSymbol.Red, camera);
-        DrawPawn(Matrix.CreateTranslation(BoardSceneLayout.GetCellCenter(BoardSize, _greenPawnSquare)), PawnSymbol.Green, camera);
-        DrawBoardWalls(camera);
+        DrawBoardState(camera);
         DrawFloatingPieces(seconds, camera);
+    }
+
+    public void DrawStill()
+    {
+        var cameraPosition = new Vector3(0f, StillCameraHeight, StillCameraDistance);
+        var cameraTarget = new Vector3(0f, 0f, StillTargetDepth);
+        var view = Matrix.CreateLookAt(cameraPosition, cameraTarget, Vector3.Up);
+        DrawBoardState(new SceneCamera(view, CreatePerspective()));
     }
 
     public void Dispose()
@@ -122,13 +127,28 @@ public sealed class EntranceScene : IDisposable
             CameraHeight + rise,
             MathF.Cos(yaw) * CameraDistance);
         var view = Matrix.CreateLookAt(cameraPosition, Vector3.Zero, Vector3.Up);
-        var perspective = Matrix.CreatePerspectiveFieldOfView(
+        var shift = Matrix.CreateTranslation(ScreenShiftRight, 0f, 0f);
+        return new SceneCamera(view, CreatePerspective() * shift);
+    }
+
+    private Matrix CreatePerspective()
+    {
+        return Matrix.CreatePerspectiveFieldOfView(
             MathHelper.ToRadians(FieldOfViewDegrees),
             _graphicsDevice.Viewport.AspectRatio,
             NearPlaneDistance,
             FarPlaneDistance);
-        var shift = Matrix.CreateTranslation(ScreenShiftRight, 0f, 0f);
-        return new SceneCamera(view, perspective * shift);
+    }
+
+    private void DrawBoardState(SceneCamera camera)
+    {
+        _graphicsDevice.BlendState = BlendState.Opaque;
+        _graphicsDevice.DepthStencilState = DepthStencilState.Default;
+        _graphicsDevice.RasterizerState = RasterizerState.CullNone;
+        DrawBoard(camera);
+        DrawPawn(Matrix.CreateTranslation(BoardSceneLayout.GetCellCenter(BoardSize, _redPawnSquare)), PawnSymbol.Red, camera);
+        DrawPawn(Matrix.CreateTranslation(BoardSceneLayout.GetCellCenter(BoardSize, _greenPawnSquare)), PawnSymbol.Green, camera);
+        DrawBoardWalls(camera);
     }
 
     private void DrawBoard(SceneCamera camera)

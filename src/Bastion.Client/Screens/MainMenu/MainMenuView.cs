@@ -119,6 +119,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _ownAvatar = ownAvatarViewModel;
         _howToPlay = viewModel.HowToPlay;
         BindingContext = viewModel;
+        MenuBackdrop.Apply(Visual);
         AvatarView ownAvatarView = CreateOwnAvatar();
         _identityChipPanel = CreateIdentityChip(ownAvatarView);
         _menuOptionsStackPanel = CreateMenuOptions();
@@ -134,6 +135,8 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
 
         AddSharedOverlays(viewModel);
     }
+
+    public override SceneBackdrop Backdrop => SceneBackdrop.MainMenu;
 
     public void DismissTopmost()
     {

@@ -73,7 +73,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         viewModel.PropertyChanged += HandleViewModelPropertyChanged;
     }
 
-    public override bool ShowsEntranceScene => true;
+    public override SceneBackdrop Backdrop => SceneBackdrop.Entrance;
 
     public void DismissTopmost()
     {

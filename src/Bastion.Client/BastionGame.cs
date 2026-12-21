@@ -107,7 +107,7 @@ public sealed class BastionGame : Game
 
         GraphicsDevice.Clear(Palette.Background);
         DrawShownMatchBoard();
-        DrawEntranceScene(gameTime);
+        DrawBackdropScene(gameTime);
         GumService.Default.Draw();
         base.Draw(gameTime);
     }
@@ -288,14 +288,26 @@ public sealed class BastionGame : Game
         _ = RunSafely(shownMatch.MatchPlay.SelectSquare(square));
     }
 
-    private void DrawEntranceScene(GameTime gameTime)
+    private void DrawBackdropScene(GameTime gameTime)
     {
-        if (_entranceScene is null || _screenNavigator?.IsEntranceSceneShown != true)
+        if (_entranceScene is null || _screenNavigator is null)
         {
             return;
         }
 
-        _entranceScene.Draw(gameTime);
+        switch (_screenNavigator.ShownBackdrop)
+        {
+            case SceneBackdrop.Entrance:
+                _entranceScene.Draw(gameTime);
+                break;
+            case SceneBackdrop.MainMenu:
+                _entranceScene.DrawStill();
+                break;
+            case SceneBackdrop.None:
+                break;
+            default:
+                throw new InvalidOperationException("Unsupported scene backdrop.");
+        }
     }
 
     private void DrawShownMatchBoard()
