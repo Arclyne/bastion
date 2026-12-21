@@ -54,6 +54,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _uiContext = SynchronizationContext.Current;
         Stage = MatchSearchStage.Idle;
         SearchDetail = string.Empty;
+        QueueTitle = string.Empty;
+        ElapsedText = string.Empty;
         PresenceMessage = string.Empty;
         StatusKey = string.Empty;
         _matchmakingClient.MatchFound += HandleMatchFound;
@@ -91,9 +93,25 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     [DependsOn(nameof(Stage))]
     [DependsOn(nameof(IsBusy))]
+    public bool IsSearchUnavailable => !CanStartSearch && !IsSearching;
+
+    [DependsOn(nameof(Stage))]
+    [DependsOn(nameof(IsBusy))]
     public bool CanCancelSearch => Stage == MatchSearchStage.Searching && !IsBusy;
 
     public string SearchDetail
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public string QueueTitle
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public string ElapsedText
     {
         get => Get<string>();
         private set => Set(value);
@@ -386,7 +404,9 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
         TimeSpan elapsed = _timeProvider.GetUtcNow() - _searchStartedAt;
         string elapsedText = FormatElapsed(elapsed);
-        SearchDetail = string.Concat(ChoiceText, DetailSeparator, elapsedText);
+        ElapsedText = elapsedText;
+        SearchDetail = string.Concat(ChoiceText, DetailSeparator, Strings.MatchSearchRankedTag);
+        QueueTitle = string.Format(CultureInfo.CurrentCulture, Strings.MainMenuQueueTitleFormat, elapsedText);
         if (IsPresenceDialogOpen)
         {
             UpdatePresenceMessage();

@@ -50,7 +50,8 @@ public sealed class ButtonSkin : InteractiveSkin
         float sink = IsSinking(flags) ? _buttonLook.ShadowOffsetY : 0;
 
         _surface.FillColor = PickFill(flags);
-        ApplyGradient(isHovered ? _buttonLook.HoverFillEnd : _buttonLook.FillEnd, isDisabled);
+        ApplyGradient(PickFillEnd(isHovered, isDisabled));
+        _surface.DropshadowColor = PickShadowColor(isDisabled);
         _surface.StrokeColor = (isHovered ? _buttonLook.HoverBorder : _buttonLook.Border) ?? Color.Transparent;
         _surface.DropshadowOffsetY = _buttonLook.ShadowOffsetY - sink;
         _surface.Y = sink;
@@ -79,7 +80,7 @@ public sealed class ButtonSkin : InteractiveSkin
     {
         if (flags.HasFlag(InteractionStates.Disabled))
         {
-            return Palette.Disabled;
+            return _buttonLook.DisabledFill ?? Palette.Disabled;
         }
 
         if (flags.HasFlag(InteractionStates.Checked))
@@ -95,9 +96,29 @@ public sealed class ButtonSkin : InteractiveSkin
         return _buttonLook.Fill;
     }
 
-    private void ApplyGradient(Color? fillEnd, bool isDisabled)
+    private Color? PickFillEnd(bool isHovered, bool isDisabled)
     {
-        _surface.UseGradient = fillEnd is not null && !isDisabled;
+        if (isDisabled)
+        {
+            return _buttonLook.DisabledFillEnd;
+        }
+
+        return isHovered ? _buttonLook.HoverFillEnd : _buttonLook.FillEnd;
+    }
+
+    private Color PickShadowColor(bool isDisabled)
+    {
+        if (isDisabled)
+        {
+            return _buttonLook.DisabledShadowColor ?? _buttonLook.ShadowColor;
+        }
+
+        return _buttonLook.ShadowColor;
+    }
+
+    private void ApplyGradient(Color? fillEnd)
+    {
+        _surface.UseGradient = fillEnd is not null;
         if (fillEnd is not null)
         {
             _surface.Color2 = fillEnd.Value;

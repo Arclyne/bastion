@@ -132,6 +132,9 @@
   <data name="MainMenuFindMatch" xml:space="preserve">
     <value>Find a match</value>
   </data>
+  <data name="MainMenuQueueTitleFormat" xml:space="preserve">
+    <value>In queue · {0}</value>
+  </data>
   <data name="MainMenuPrivateMatch" xml:space="preserve">
     <value>Private match</value>
   </data>
@@ -445,7 +448,10 @@
     <value>Cancel</value>
   </data>
   <data name="MatchSearchSearchingTitle" xml:space="preserve">
-    <value>Looking for a rival...</value>
+    <value>Finding a match</value>
+  </data>
+  <data name="MatchSearchRankedTag" xml:space="preserve">
+    <value>ranked</value>
   </data>
   <data name="MatchSearchPresenceTitle" xml:space="preserve">
     <value>Are you still there?</value>

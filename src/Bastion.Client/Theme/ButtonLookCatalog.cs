@@ -33,6 +33,9 @@ public static class ButtonLookCatalog
         ShadowOffsetY = HeroEdge,
         Radius = HeroRadius,
         Text = TextStyleCatalog.HeroTitle,
+        DisabledFill = Palette.HeroUnavailable,
+        DisabledFillEnd = Palette.HeroUnavailableEnd,
+        DisabledShadowColor = Color.Transparent,
     };
 
     public static ButtonLook Secondary { get; } = new()

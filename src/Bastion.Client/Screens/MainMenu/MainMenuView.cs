@@ -16,18 +16,17 @@ using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
-using Gum.Converters;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
 using log4net;
+using Microsoft.Xna.Framework.Graphics;
 using RenderingLibrary.Graphics;
 
 namespace Bastion.Client.Screens.MainMenu;
 
 public sealed class MainMenuView : ScreenView, IDismissibleScreen
 {
-    private const float SettingsWidth = 116;
     private const float HowToPlayWidth = 140;
     private const float SettingsOffsetY = (ChipHeight - ScreenMetrics.MenuPillHeight) / VerticalSideCount;
     private const float ChipHeight = 62;
@@ -51,31 +50,25 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
     private const int VerticalSideCount = 2;
     private const float MenuCardSpacing = 20;
     private const float BrandSpacing = 3;
-    private const float HeroHeight = 78;
-    private const float HeroIconSize = 50;
-    private const float HeroIconRadius = 14;
-    private const float HeroGlyphSize = 26;
-    private const float HeroPaddingX = 14;
-    private const float HeroTextX = 78;
-    private const float HeroTextSpacing = 3;
     private const float PrivateButtonWidth = (MenuCardContentWidth - PrivateButtonSpacing) / PrivateButtonsPerRow;
     private const float PrivateButtonHeight = 52;
     private const float PrivateButtonSpacing = 14;
     private const int PrivateButtonsPerRow = 2;
     private const float PillSpacing = 10;
-    private const float FriendsPillWidth = 112;
-    private const float ChatPillWidth = 92;
+    private const float IconPillSize = ScreenMetrics.MenuPillHeight;
+    private const float IconPillCenterOffset = IconPillSize / IconPillCenterDivisor;
+    private const float IconPillCenterDivisor = 2;
+    private const float HintGapY = 6;
     private const float ExitPillWidth = 92;
-    private const float FriendsPillRightOffset = ScreenMetrics.MarginX + SettingsWidth + PillSpacing;
-    private const float ChatPillRightOffset = FriendsPillRightOffset + FriendsPillWidth + PillSpacing;
-    private const float LeaderboardPillWidth = 112;
-    private const float LeaderboardPillRightOffset = ChatPillRightOffset + ChatPillWidth + PillSpacing;
+    private const float FriendsPillRightOffset = ScreenMetrics.MarginX + IconPillSize + PillSpacing;
+    private const float ChatPillRightOffset = FriendsPillRightOffset + IconPillSize + PillSpacing;
+    private const float LeaderboardPillRightOffset = ChatPillRightOffset + IconPillSize + PillSpacing;
     private const float PillRowY = ScreenMetrics.MarginY + SettingsOffsetY;
     private const float SidePanelGapY = 12;
     private const float InvitationToastOffsetY = 76;
     private const float SidePanelY = PillRowY + ScreenMetrics.MenuPillHeight + SidePanelGapY;
     private const float BadgeOverlap = 8;
-    private const float SearchPanelMarginY = 88;
+    private const float SearchPanelMarginY = 44;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuView));
 
@@ -482,8 +475,9 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         Button openCardButton = CreateChipCover();
         _identityChipPanel.AddChild(openCardButton);
         AddRegisteredMenuOptions();
-        AddRegisteredPills();
+        IconPillButton[] pillButtons = AddRegisteredPills();
         AddRegisteredPanels();
+        AddPillHints(pillButtons);
         AddRegisteredDialogs();
     }
 
@@ -524,51 +518,10 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _menuOptionsStackPanel.AddChild(privateMatchButtonsStackPanel);
     }
 
-    private Button CreateFindMatchButton()
+    private FindMatchButton CreateFindMatchButton()
     {
-        Button button = ViewFactory.CreateButton(string.Empty, MenuCardContentWidth, HeroHeight);
-        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Hero);
-        button.BindingContext = _matchSearchViewModel;
-        button.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanStartSearch));
+        var button = new FindMatchButton(_matchSearchViewModel, MenuCardContentWidth);
         button.Click += HandleFindMatchClick;
-
-        button.Visual.ExposeChildrenEvents = false;
-        RectangleRuntime icon = ShapeFactory.CreateRounded(Palette.HeroIconFill, HeroIconRadius);
-        icon.Anchor(Gum.Wireframe.Anchor.Left);
-        icon.X = HeroPaddingX;
-        icon.Width = HeroIconSize;
-        icon.WidthUnits = DimensionUnitType.Absolute;
-        icon.Height = HeroIconSize;
-        icon.HeightUnits = DimensionUnitType.Absolute;
-        var glyph = new SpriteRuntime
-        {
-            Texture = IconCatalog.Pawn,
-            Width = HeroGlyphSize,
-            WidthUnits = DimensionUnitType.Absolute,
-            Height = HeroGlyphSize,
-            HeightUnits = DimensionUnitType.Absolute,
-            XOrigin = HorizontalAlignment.Center,
-            XUnits = GeneralUnitType.PixelsFromMiddle,
-            YOrigin = VerticalAlignment.Center,
-            YUnits = GeneralUnitType.PixelsFromMiddle,
-        };
-        icon.Children.Add(glyph);
-        button.AddChild(icon);
-
-        var textColumnStackPanel = new StackPanel
-        {
-            X = HeroTextX,
-            Spacing = HeroTextSpacing,
-        };
-        Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.MainMenuFindMatch), TextStyleCatalog.HeroTitle);
-        Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(MatchSearchViewModel.ChoiceText),
-            TextStyleCatalog.HeroDetail);
-        detailLabel.BindingContext = _matchSearchViewModel;
-        textColumnStackPanel.AddChild(titleLabel);
-        textColumnStackPanel.AddChild(detailLabel);
-        ViewFactory.CenterVertically(textColumnStackPanel);
-        button.AddChild(textColumnStackPanel);
         return button;
     }
 
@@ -608,12 +561,12 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _privateRoom.OpenCreateSheet();
     }
 
-    private void AddRegisteredPills()
+    private IconPillButton[] AddRegisteredPills()
     {
-        Button settingsButton = CreateSettingsButton();
-        Button friendsButton = CreateFriendsButton();
-        Button chatButton = CreateChatButton();
-        Button leaderboardButton = CreateLeaderboardButton();
+        IconPillButton settingsButton = CreateSettingsButton();
+        IconPillButton friendsButton = CreateFriendsButton();
+        IconPillButton chatButton = CreateChatButton();
+        IconPillButton leaderboardButton = CreateLeaderboardButton();
         CountBadge requestsBadge = CreateRequestsBadge();
         CountBadge unreadBadge = CreateUnreadBadge();
         AddChild(settingsButton);
@@ -622,11 +575,41 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         AddChild(leaderboardButton);
         AddChild(requestsBadge);
         AddChild(unreadBadge);
+        return [settingsButton, friendsButton, chatButton, leaderboardButton];
     }
 
-    private Button CreateSettingsButton()
+    private void AddPillHints(IconPillButton[] pillButtons)
     {
-        Button button = CreateTopRightPill(nameof(Strings.MainMenuSettings), SettingsWidth, ScreenMetrics.MarginX);
+        foreach (IconPillButton pillButton in pillButtons)
+        {
+            AddChild(pillButton.Hint);
+        }
+    }
+
+    private static IconPillButton CreateTopRightIconPill(Texture2D icon, string hintKey, float rightOffset)
+    {
+        var button = new IconPillButton(icon, hintKey, IconPillSize);
+        button.Anchor(Gum.Wireframe.Anchor.TopRight);
+        button.X = -rightOffset;
+        button.Y = PillRowY;
+        PlaceHint(button.Hint, rightOffset);
+        return button;
+    }
+
+    private static void PlaceHint(HoverHint hint, float pillRightOffset)
+    {
+        hint.Anchor(Gum.Wireframe.Anchor.TopRight);
+        hint.XOrigin = HorizontalAlignment.Center;
+        hint.X = -(pillRightOffset + IconPillCenterOffset);
+        hint.Y = PillRowY + IconPillSize + HintGapY;
+    }
+
+    private IconPillButton CreateSettingsButton()
+    {
+        IconPillButton button = CreateTopRightIconPill(
+            IconCatalog.Settings,
+            nameof(Strings.MainMenuSettings),
+            ScreenMetrics.MarginX);
         button.Click += HandleSettingsClick;
         return button;
     }
@@ -646,9 +629,12 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         }
     }
 
-    private Button CreateFriendsButton()
+    private IconPillButton CreateFriendsButton()
     {
-        Button button = CreateTopRightPill(nameof(Strings.MainMenuFriends), FriendsPillWidth, FriendsPillRightOffset);
+        IconPillButton button = CreateTopRightIconPill(
+            IconCatalog.Friends,
+            nameof(Strings.MainMenuFriends),
+            FriendsPillRightOffset);
         button.Click += HandleFriendsClick;
         return button;
     }
@@ -666,9 +652,12 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _friendsPanelViewModel.Open(tab);
     }
 
-    private Button CreateChatButton()
+    private IconPillButton CreateChatButton()
     {
-        Button button = CreateTopRightPill(nameof(Strings.MainMenuChat), ChatPillWidth, ChatPillRightOffset);
+        IconPillButton button = CreateTopRightIconPill(
+            IconCatalog.Chat,
+            nameof(Strings.MainMenuChat),
+            ChatPillRightOffset);
         button.Click += HandleChatClick;
         return button;
     }
@@ -678,11 +667,11 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         ShowFriendsPanel(FriendsTab.Chat);
     }
 
-    private Button CreateLeaderboardButton()
+    private IconPillButton CreateLeaderboardButton()
     {
-        Button button = CreateTopRightPill(
+        IconPillButton button = CreateTopRightIconPill(
+            IconCatalog.Leaderboard,
             nameof(Strings.MainMenuLeaderboard),
-            LeaderboardPillWidth,
             LeaderboardPillRightOffset);
         button.Click += HandleLeaderboardClick;
         return button;
@@ -752,7 +741,8 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
     private MatchSearchPanel CreateMatchSearchPanel()
     {
         var matchSearchPanel = new MatchSearchPanel(_matchSearchViewModel);
-        matchSearchPanel.Anchor(Gum.Wireframe.Anchor.Bottom);
+        matchSearchPanel.Anchor(Gum.Wireframe.Anchor.BottomRight);
+        matchSearchPanel.X = -ScreenMetrics.MarginX;
         matchSearchPanel.Y = -SearchPanelMarginY;
         return matchSearchPanel;
     }
