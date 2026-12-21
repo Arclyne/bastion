@@ -279,7 +279,7 @@ public sealed class LoginView : ScreenView
         return hintLabel;
     }
 
-    public override bool ShowsEntranceScene => true;
+    public override SceneBackdrop Backdrop => SceneBackdrop.Entrance;
 
     private ChoiceDialogView CreateGuestNoticeDialog()
     {

@@ -14,6 +14,8 @@ public static class Palette
     private const byte EntranceVeilStrongAlpha = 0xEB;
     private const byte EntranceVeilSoftAlpha = 0xBF;
     private const byte EntranceVeilClearAlpha = 0x00;
+    private const byte MenuVeilTopAlpha = 0x4D;
+    private const byte MenuVeilBottomAlpha = 0x24;
 
     private static readonly Color _pawnBlue = new(0x2F, 0x6F, 0xB8);
     private static readonly Color _pawnRed = new(0xC2, 0x3B, 0x2E);
@@ -125,6 +127,12 @@ public static class Palette
     public static Color EntranceVeilSoft { get; } = new(Background, EntranceVeilSoftAlpha);
 
     public static Color EntranceVeilClear { get; } = new(Background, EntranceVeilClearAlpha);
+
+    public static Color MenuVeilTop { get; } = new(Background, MenuVeilTopAlpha);
+
+    public static Color MenuVeilBottom { get; } = new(Shadow, MenuVeilBottomAlpha);
+
+    public static Color MenuVeilBottomClear { get; } = new(Shadow, EntranceVeilClearAlpha);
 
     public static Color QuietHover { get; } = new(0xFB, 0xF6, 0xEE);
 

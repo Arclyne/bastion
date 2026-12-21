@@ -16,7 +16,7 @@ public abstract class ScreenView : Panel
 
     public IReadOnlyList<ModalLayer> Dialogs => _dialogs;
 
-    public virtual bool ShowsEntranceScene => false;
+    public virtual SceneBackdrop Backdrop => SceneBackdrop.None;
 
     protected void AddDialog(FrameworkElement content, object viewModel, string isOpenProperty)
     {
