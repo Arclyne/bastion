@@ -35,6 +35,8 @@ public static class TextStyleCatalog
 
     public static TextStyle SmallButton { get; } = new(FontCatalog.ExtraBold, fontSize: 14, Palette.Body);
 
+    public static TextStyle HoverHint { get; } = new(FontCatalog.ExtraBold, fontSize: 13, Palette.White);
+
     public static TextStyle Picker { get; } = new(FontCatalog.ExtraBold, fontSize: 13, Palette.Body);
 
     public static TextStyle Divider { get; } = new(FontCatalog.Bold, fontSize: 13, Palette.Muted);
@@ -58,6 +60,26 @@ public static class TextStyleCatalog
     public static TextStyle HeroTitle { get; } = new(FontCatalog.Display, fontSize: 23, Palette.White);
 
     public static TextStyle HeroDetail { get; } = new(FontCatalog.Bold, fontSize: 14, Palette.HeroDetail);
+
+    public static TextStyle SearchToastTitle { get; } = new(FontCatalog.ExtraBold, fontSize: 15, Palette.Ink);
+
+    public static TextStyle SearchToastDetail { get; } = new(FontCatalog.Bold, fontSize: 13, Palette.Body);
+
+    public static TextStyle SearchToastElapsed { get; } = new(FontCatalog.ExtraBold, fontSize: 18, Palette.Accent);
+
+    public static TextStyle HeroQueuedTitle { get; } = new(FontCatalog.Display, fontSize: 23, Palette.AccentDark);
+
+    public static TextStyle HeroQueuedDetail { get; } = new(FontCatalog.Bold, fontSize: 14, Palette.Body);
+
+    public static TextStyle HeroUnavailableTitle { get; } = new(
+        FontCatalog.Display,
+        fontSize: 23,
+        Palette.HeroUnavailableInk);
+
+    public static TextStyle HeroUnavailableDetail { get; } = new(
+        FontCatalog.Bold,
+        fontSize: 14,
+        Palette.HeroUnavailableInk);
 
     public static TextStyle IdentityName { get; } = new(FontCatalog.ExtraBold, fontSize: 17, Palette.Ink);
 

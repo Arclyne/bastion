@@ -1,14 +1,33 @@
 using System;
+using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
+using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.GueDeriving;
 using log4net;
 
 namespace Bastion.Client.Screens.MainMenu;
 
-public sealed class MatchSearchPanel : DialogCard
+public sealed class MatchSearchPanel : Panel
 {
-    private const float ButtonWidth = 160;
+    private const float PanelWidth = 360;
+    private const float PanelHeight = PaddingY + IconSize + RowSpacing + CancelButtonHeight + PaddingY;
+    private const float PanelRadius = 18;
+    private const float PanelShadowOffsetY = 18;
+    private const float PanelShadowBlur = 44;
+    private const float PaddingX = 16;
+    private const float PaddingY = 14;
+    private const float RowSpacing = 12;
+    private const float IconSize = 44;
+    private const float IconRadius = 13;
+    private const float SpinnerSize = 24;
+    private const float TextX = IconSize + RowSpacing;
+    private const float TextSpacing = 2;
+    private const float ElapsedOffsetY = 2;
+    private const float CancelButtonWidth = 100;
+    private const float CancelButtonHeight = 36;
+    private const int HorizontalSideCount = 2;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchSearchPanel));
 
@@ -20,28 +39,91 @@ public sealed class MatchSearchPanel : DialogCard
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        Width = PanelWidth;
+        WidthUnits = DimensionUnitType.Absolute;
+        Height = PanelHeight;
+        HeightUnits = DimensionUnitType.Absolute;
         SetBinding(nameof(IsVisible), nameof(MatchSearchViewModel.IsSearching));
+        Panel statusRowPanel = CreateStatusRow(viewModel);
+        Button cancelButton = CreateCancelButton();
+        AddChild(statusRowPanel);
+        AddChild(cancelButton);
+        RectangleRuntime surface = ShapeFactory.CreateRaisedSurface(PanelRadius, PanelShadowOffsetY, PanelShadowBlur);
+        ShapeFactory.InsertBehindContent(Visual, surface);
+    }
+
+    private static Panel CreateStatusRow(MatchSearchViewModel viewModel)
+    {
+        var statusRowPanel = new Panel
+        {
+            X = PaddingX,
+            Y = PaddingY,
+            Width = -(PaddingX * HorizontalSideCount),
+            WidthUnits = DimensionUnitType.RelativeToParent,
+            Height = IconSize,
+            HeightUnits = DimensionUnitType.Absolute,
+        };
+        statusRowPanel.Visual.Children.Add(CreateIconBox());
+        statusRowPanel.AddChild(CreateTextColumn(viewModel));
+        statusRowPanel.AddChild(CreateElapsedLabel(viewModel));
+        return statusRowPanel;
+    }
+
+    private static RectangleRuntime CreateIconBox()
+    {
+        RectangleRuntime iconBox = ShapeFactory.CreateRounded(Palette.RejoinSoft, IconRadius);
+        iconBox.Dock(Gum.Wireframe.Dock.Left);
+        iconBox.Width = IconSize;
+        iconBox.WidthUnits = DimensionUnitType.Absolute;
+        var spinner = new LoadingSpinner(SpinnerSize);
+        ViewFactory.CenterHorizontally(spinner);
+        ViewFactory.CenterVertically(spinner);
+        iconBox.Children.Add(spinner.Visual);
+        return iconBox;
+    }
+
+    private static StackPanel CreateTextColumn(MatchSearchViewModel viewModel)
+    {
         Label titleLabel = ViewFactory.CreateLabel(
             nameof(Strings.MatchSearchSearchingTitle),
-            TextStyleCatalog.DialogTitle);
+            TextStyleCatalog.SearchToastTitle);
         Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(MatchSearchViewModel.SearchDetail),
-            TextStyleCatalog.DialogMessage,
-            DialogMetrics.ContentWidth);
-        Button cancelButton = CreateCancelButton();
-        Content.AddChild(titleLabel);
-        Content.AddChild(detailLabel);
-        Content.AddChild(cancelButton);
+            TextStyleCatalog.SearchToastDetail);
+        detailLabel.BindingContext = viewModel;
+        var textColumnStackPanel = new StackPanel
+        {
+            X = TextX,
+            Spacing = TextSpacing,
+        };
+        textColumnStackPanel.AddChild(titleLabel);
+        textColumnStackPanel.AddChild(detailLabel);
+        ViewFactory.CenterVertically(textColumnStackPanel);
+        return textColumnStackPanel;
+    }
+
+    private static Label CreateElapsedLabel(MatchSearchViewModel viewModel)
+    {
+        Label elapsedLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(MatchSearchViewModel.ElapsedText),
+            TextStyleCatalog.SearchToastElapsed);
+        elapsedLabel.BindingContext = viewModel;
+        elapsedLabel.Anchor(Gum.Wireframe.Anchor.TopRight);
+        elapsedLabel.Y = ElapsedOffsetY;
+        return elapsedLabel;
     }
 
     private Button CreateCancelButton()
     {
         Button cancelButton = ViewFactory.CreateButton(
             nameof(Strings.CommonCancelButton),
-            ButtonWidth,
-            DialogMetrics.ButtonHeight);
+            CancelButtonWidth,
+            CancelButtonHeight);
         ButtonSkin.CreateAndAttach(cancelButton, ButtonLookCatalog.Secondary);
         cancelButton.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanCancelSearch));
+        cancelButton.Anchor(Gum.Wireframe.Anchor.BottomRight);
+        cancelButton.X = -PaddingX;
+        cancelButton.Y = -PaddingY;
         cancelButton.Click += HandleCancelClick;
         return cancelButton;
     }

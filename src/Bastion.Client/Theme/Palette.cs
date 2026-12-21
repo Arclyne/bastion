@@ -10,6 +10,7 @@ public static class Palette
     private const byte ErrorHaloAlpha = 0x1A;
     private const byte ReachableSquareAlpha = 0xC8;
     private const byte HeroIconFillAlpha = 0x29;
+    private const byte HeroUnavailableIconFillAlpha = 0x80;
     private const byte EntranceVeilStrongAlpha = 0xEB;
     private const byte EntranceVeilSoftAlpha = 0xBF;
     private const byte EntranceVeilClearAlpha = 0x00;
@@ -104,6 +105,20 @@ public static class Palette
     public static Color HeroIconFill { get; } = new(White, HeroIconFillAlpha);
 
     public static Color HeroDetail { get; } = new(0xFF, 0xF2, 0xEC);
+
+    public static Color Wood { get; } = new(0xC9, 0x9A, 0x5B);
+
+    public static Color HeroQueued { get; } = new(0xFF, 0xF6, 0xEA);
+
+    public static Color HeroQueuedEnd { get; } = new(0xF6, 0xE7, 0xD3);
+
+    public static Color HeroUnavailable { get; } = new(0xE4, 0xD9, 0xCB);
+
+    public static Color HeroUnavailableEnd { get; } = new(0xDD, 0xD1, 0xC2);
+
+    public static Color HeroUnavailableInk { get; } = new(0x9A, 0x8B, 0x7E);
+
+    public static Color HeroUnavailableIconFill { get; } = new(White, HeroUnavailableIconFillAlpha);
 
     public static Color EntranceVeilStrong { get; } = new(Background, EntranceVeilStrongAlpha);
 

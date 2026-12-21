@@ -1546,6 +1546,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to In queue · {0}.
+        /// </summary>
+        internal static string MainMenuQueueTitleFormat {
+            get {
+                return ResourceManager.GetString("MainMenuQueueTitleFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Friends.
         /// </summary>
         internal static string MainMenuFriends {
@@ -1789,11 +1798,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Looking for a rival....
+        ///   Looks up a localized string similar to Finding a match.
         /// </summary>
         internal static string MatchSearchSearchingTitle {
             get {
                 return ResourceManager.GetString("MatchSearchSearchingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ranked.
+        /// </summary>
+        internal static string MatchSearchRankedTag {
+            get {
+                return ResourceManager.GetString("MatchSearchRankedTag", resourceCulture);
             }
         }
         

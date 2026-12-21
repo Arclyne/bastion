@@ -20,6 +20,12 @@ public sealed record ButtonLook
 
     public required Color ShadowColor { get; init; }
 
+    public Color? DisabledFill { get; init; }
+
+    public Color? DisabledFillEnd { get; init; }
+
+    public Color? DisabledShadowColor { get; init; }
+
     public float ShadowOffsetY { get; init; }
 
     public float ShadowBlur { get; init; }

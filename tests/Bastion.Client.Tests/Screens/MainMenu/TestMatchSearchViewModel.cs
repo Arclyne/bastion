@@ -184,6 +184,14 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public async Task StartSearch_Accepted_DetailEndsWithRankedTag()
+    {
+        await _viewModel.StartSearch();
+
+        Assert.EndsWith(Strings.MatchSearchRankedTag, _viewModel.SearchDetail, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task StartSearch_NotificationsUnavailable_ShowsNotificationsStatus()
     {
         var cause = new InvalidOperationException(NotificationsUnavailableMessage);
@@ -381,7 +389,44 @@ public sealed class TestMatchSearchViewModel : IDisposable
 
         _timeProvider.Advance(elapsed);
 
-        Assert.EndsWith(ExpectedElapsedText, _viewModel.SearchDetail, StringComparison.Ordinal);
+        Assert.Equal(ExpectedElapsedText, _viewModel.ElapsedText);
+    }
+
+    [Fact]
+    public async Task ClockTick_WhileSearching_ShowsElapsedTimeInQueueTitle()
+    {
+        await _viewModel.StartSearch();
+        var elapsed = TimeSpan.FromSeconds(ElapsedSeconds);
+
+        _timeProvider.Advance(elapsed);
+
+        Assert.EndsWith(ExpectedElapsedText, _viewModel.QueueTitle, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void IsSearchUnavailable_Idle_IsFalse()
+    {
+        bool isSearchUnavailable = _viewModel.IsSearchUnavailable;
+
+        Assert.False(isSearchUnavailable);
+    }
+
+    [Fact]
+    public async Task IsSearchUnavailable_WhileSearching_IsFalse()
+    {
+        await _viewModel.StartSearch();
+
+        Assert.False(_viewModel.IsSearchUnavailable);
+    }
+
+    [Fact]
+    public async Task IsSearchUnavailable_MatchFound_IsTrue()
+    {
+        await _viewModel.StartSearch();
+
+        _matchmakingClient.RaiseMatchFound(_foundMatchParticipants);
+
+        Assert.True(_viewModel.IsSearchUnavailable);
     }
 
     [Fact]
