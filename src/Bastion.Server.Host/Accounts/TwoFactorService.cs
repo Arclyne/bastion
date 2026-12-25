@@ -93,6 +93,25 @@ public sealed class TwoFactorService : ITwoFactorService
     }
 
     /// <inheritdoc/>
+    public void SendRemovalEmailCode(string? sessionToken, string? verificationToken)
+    {
+        SessionAttempt attempt = CreateSessionAttempt(sessionToken);
+        string token = TwoFactorTranslator.RequireVerificationToken(verificationToken);
+        Action sendRemovalEmailCode = () => _twoFactorSettingsService.SendRemovalEmailCode(attempt, token);
+        TranslateTwoFactorFailures(nameof(SendRemovalEmailCode), sendRemovalEmailCode);
+    }
+
+    /// <inheritdoc/>
+    public void CompleteDisablingWithEmailCode(string? sessionToken, EmailCodeAnswer? answer)
+    {
+        SessionAttempt attempt = CreateSessionAttempt(sessionToken);
+        VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireEmailAnswer(answer);
+        Action completeDisabling =
+            () => _twoFactorSettingsService.CompleteDisablingWithEmailCode(attempt, verificationAnswer);
+        TranslateTwoFactorFailures(nameof(CompleteDisablingWithEmailCode), completeDisabling);
+    }
+
+    /// <inheritdoc/>
     public void AbandonDisablingTwoFactor(string? sessionToken, string? verificationToken)
     {
         string abandonedToken = verificationToken ?? string.Empty;
@@ -123,7 +142,11 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             throw TwoFactorTranslator.ToFault(ex);
         }
-        catch (AuthenticatorCodeRejectedException ex)
+        catch (TwoFactorCodeRejectedException ex)
+        {
+            throw TwoFactorTranslator.ToFault(ex);
+        }
+        catch (EmailCodeNotSentException ex)
         {
             throw TwoFactorTranslator.ToFault(ex);
         }

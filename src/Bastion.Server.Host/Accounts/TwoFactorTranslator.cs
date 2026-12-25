@@ -8,6 +8,8 @@ using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using CoreWCF;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
+using DomainEmailCodeNotSentReason = Bastion.Server.Application.Accounts.TwoFactor.EmailCodeNotSentReason;
 
 namespace Bastion.Server.Host.Accounts;
 
@@ -27,13 +29,36 @@ public static class TwoFactorTranslator
     {
         if (answer is null)
         {
-            var missingAnswer = new InvalidVerificationException();
-            throw ToFault(missingAnswer);
+            throw CreateMissingVerificationFault();
         }
 
-        string verificationToken = answer.VerificationToken ?? string.Empty;
-        string authenticatorCode = answer.AuthenticatorCode ?? string.Empty;
-        return new VerificationAnswer(verificationToken, authenticatorCode);
+        return ToVerificationAnswer(answer.VerificationToken, answer.AuthenticatorCode);
+    }
+
+    public static VerificationAnswer RequireEmailAnswer(EmailCodeAnswer? answer)
+    {
+        if (answer is null)
+        {
+            throw CreateMissingVerificationFault();
+        }
+
+        return ToVerificationAnswer(answer.VerificationToken, answer.EmailCode);
+    }
+
+    public static string RequireVerificationToken(string? verificationToken)
+    {
+        if (verificationToken is null)
+        {
+            throw CreateMissingVerificationFault();
+        }
+
+        return verificationToken;
+    }
+
+    public static FaultException<InvalidVerificationFault> CreateMissingVerificationFault()
+    {
+        var missingVerification = new InvalidVerificationException();
+        return ToFault(missingVerification);
     }
 
     public static IssuedVerification ToIssuedVerification(PendingVerification pendingVerification)
@@ -88,7 +113,7 @@ public static class TwoFactorTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
-    public static FaultException<TwoFactorRejectedFault> ToFault(AuthenticatorCodeRejectedException rejection)
+    public static FaultException<TwoFactorRejectedFault> ToFault(TwoFactorCodeRejectedException rejection)
     {
         ArgumentNullException.ThrowIfNull(rejection);
 
@@ -120,6 +145,26 @@ public static class TwoFactorTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
+    public static FaultException<EmailCodeNotSentFault> ToFault(EmailCodeNotSentException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        ContractEmailCodeNotSentReason reason = ToReason(rejection.Reason);
+        var fault = new EmailCodeNotSentFault
+        {
+            Reason = reason,
+            RetryAfterSeconds = rejection.RemainingSeconds,
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
+    private static VerificationAnswer ToVerificationAnswer(string? verificationToken, string? code)
+    {
+        string enteredToken = verificationToken ?? string.Empty;
+        string enteredCode = code ?? string.Empty;
+        return new VerificationAnswer(enteredToken, enteredCode);
+    }
+
     private static TwoFactorRejectionReason ToReason(TwoFactorRejection rejection)
     {
         TwoFactorRejectionReason reason = _reasonsByRejection.GetValueOrDefault(rejection, NoReason);
@@ -131,14 +176,24 @@ public static class TwoFactorTranslator
         return reason;
     }
 
-    private static TwoFactorRejectionReason ToReason(AuthenticatorCodeRejection rejection)
+    private static TwoFactorRejectionReason ToReason(TwoFactorCodeRejection rejection)
     {
         return rejection switch
         {
-            AuthenticatorCodeRejection.WrongCode => TwoFactorRejectionReason.WrongCode,
-            AuthenticatorCodeRejection.AttemptsExhausted => TwoFactorRejectionReason.AttemptsExhausted,
-            AuthenticatorCodeRejection.CodeAlreadyUsed => TwoFactorRejectionReason.CodeAlreadyUsed,
-            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection."),
+            TwoFactorCodeRejection.WrongCode => TwoFactorRejectionReason.WrongCode,
+            TwoFactorCodeRejection.AttemptsExhausted => TwoFactorRejectionReason.AttemptsExhausted,
+            TwoFactorCodeRejection.CodeAlreadyUsed => TwoFactorRejectionReason.CodeAlreadyUsed,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported second factor code rejection."),
+        };
+    }
+
+    private static ContractEmailCodeNotSentReason ToReason(DomainEmailCodeNotSentReason reason)
+    {
+        return reason switch
+        {
+            DomainEmailCodeNotSentReason.TooSoon => ContractEmailCodeNotSentReason.TooSoon,
+            DomainEmailCodeNotSentReason.DeliveryFailed => ContractEmailCodeNotSentReason.DeliveryFailed,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported email code failure."),
         };
     }
 }

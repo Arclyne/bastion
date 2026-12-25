@@ -12,6 +12,7 @@ public static class VerificationCodePolicy
     private const int RegistrationValidityHours = 24;
     private const int TwoFactorValidityMinutes = 5;
     private const int ResendIntervalMinutes = 5;
+    private const int EmailCodeIntervalMinutes = 1;
 
     private static readonly Regex _codePattern = TextPattern.Create($@"^[{Alphabet}]{{{Length}}}\z");
 
@@ -20,6 +21,8 @@ public static class VerificationCodePolicy
     public static TimeSpan TwoFactorValidity { get; } = TimeSpan.FromMinutes(TwoFactorValidityMinutes);
 
     public static TimeSpan ResendInterval { get; } = TimeSpan.FromMinutes(ResendIntervalMinutes);
+
+    public static TimeSpan EmailCodeInterval { get; } = TimeSpan.FromMinutes(EmailCodeIntervalMinutes);
 
     public static bool IsValid(string? code)
     {

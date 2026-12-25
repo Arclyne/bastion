@@ -1140,6 +1140,27 @@
   <data name="TwoFactorCloseButton" xml:space="preserve">
     <value>Cerrar</value>
   </data>
+  <data name="TwoFactorEmailCodeButton" xml:space="preserve">
+    <value>Enviar un código a mi correo</value>
+  </data>
+  <data name="TwoFactorEmailCodeSending" xml:space="preserve">
+    <value>Enviando...</value>
+  </data>
+  <data name="TwoFactorEmailCodeSentHint" xml:space="preserve">
+    <value>Te enviamos un código al correo de tu cuenta. Escríbelo aquí.</value>
+  </data>
+  <data name="TwoFactorDisableEmailHint" xml:space="preserve">
+    <value>Te enviamos un código al correo de tu cuenta. Escríbelo para desactivar la verificación en dos pasos.</value>
+  </data>
+  <data name="TwoFactorUseAppButton" xml:space="preserve">
+    <value>Mejor usar mi app</value>
+  </data>
+  <data name="TwoFactorEmailCodeRequired" xml:space="preserve">
+    <value>Escribe el código del correo.</value>
+  </data>
+  <data name="TwoFactorEmailCodeWrong" xml:space="preserve">
+    <value>Ese código no es el correcto. Revisa el correo que te enviamos.</value>
+  </data>
   <data name="LeaderboardNoValue" xml:space="preserve">
     <value>-</value>
   </data>

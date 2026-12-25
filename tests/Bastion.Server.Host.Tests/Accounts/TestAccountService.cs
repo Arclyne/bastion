@@ -15,6 +15,8 @@ using CoreWCF;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
+using DomainEmailCodeNotSentReason = Bastion.Server.Application.Accounts.TwoFactor.EmailCodeNotSentReason;
 
 namespace Bastion.Server.Host.Tests.Accounts;
 
@@ -33,12 +35,15 @@ public sealed class TestAccountService
     private const string CallerAddressOutsideCall = "0.0.0.0";
     private const string VerificationToken = "verification-token";
     private const string AuthenticatorCode = "123456";
+    private const string EmailCode = "482913";
     private const char FillerCharacter = 'a';
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
     private const int RetryAfterMinutes = 42;
+    private const int RetryAfterSeconds = 37;
     private const AccountRestriction UnknownRestriction = (AccountRestriction)99;
-    private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
+    private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
+    private const DomainEmailCodeNotSentReason UnknownNotSentReason = (DomainEmailCodeNotSentReason)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
@@ -65,6 +70,12 @@ public sealed class TestAccountService
         AuthenticatorCode = AuthenticatorCode,
     };
 
+    private static readonly EmailCodeAnswer _emailAnswer = new()
+    {
+        VerificationToken = VerificationToken,
+        EmailCode = EmailCode,
+    };
+
     private static readonly LoggedInPlayer _noPlayer = new(string.Empty, string.Empty, string.Empty);
 
     private readonly ILoginService _loginService = Substitute.For<ILoginService>();
@@ -75,6 +86,7 @@ public sealed class TestAccountService
     {
         _loginService.LogIn(default!, default!).ReturnsForAnyArgs(_noPlayer);
         _loginService.CompleteLogIn(default!, default!, default).ReturnsForAnyArgs(_noPlayer);
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default).ReturnsForAnyArgs(_noPlayer);
         _guestEntryService.EnterAsGuest(default!, default).ReturnsForAnyArgs(_noPlayer);
         var clock = new FixedTimeProvider(_now);
         _accountService = new AccountService(_loginService, _guestEntryService, clock);
@@ -88,11 +100,17 @@ public sealed class TestAccountService
         { AccountRestriction.Banned, RestrictionReason.Banned },
     };
 
-    public static TheoryData<AuthenticatorCodeRejection, LoginCodeRejectionReason> CodeRejections => new()
+    public static TheoryData<TwoFactorCodeRejection, LoginCodeRejectionReason> CodeRejections => new()
     {
-        { AuthenticatorCodeRejection.WrongCode, LoginCodeRejectionReason.WrongCode },
-        { AuthenticatorCodeRejection.AttemptsExhausted, LoginCodeRejectionReason.AttemptsExhausted },
-        { AuthenticatorCodeRejection.CodeAlreadyUsed, LoginCodeRejectionReason.CodeAlreadyUsed },
+        { TwoFactorCodeRejection.WrongCode, LoginCodeRejectionReason.WrongCode },
+        { TwoFactorCodeRejection.AttemptsExhausted, LoginCodeRejectionReason.AttemptsExhausted },
+        { TwoFactorCodeRejection.CodeAlreadyUsed, LoginCodeRejectionReason.CodeAlreadyUsed },
+    };
+
+    public static TheoryData<DomainEmailCodeNotSentReason, ContractEmailCodeNotSentReason> NotSentReasons => new()
+    {
+        { DomainEmailCodeNotSentReason.TooSoon, ContractEmailCodeNotSentReason.TooSoon },
+        { DomainEmailCodeNotSentReason.DeliveryFailed, ContractEmailCodeNotSentReason.DeliveryFailed },
     };
 
     [Fact]
@@ -292,11 +310,11 @@ public sealed class TestAccountService
     [Theory]
     [MemberData(nameof(CodeRejections))]
     public void CompleteLogIn_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
-        AuthenticatorCodeRejection rejection,
+        TwoFactorCodeRejection rejection,
         LoginCodeRejectionReason expectedReason)
     {
         _loginService.CompleteLogIn(default!, default!, default)
-            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
+            .ThrowsForAnyArgs(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
         Exception? exception = Record.Exception(completeLogIn);
@@ -309,7 +327,7 @@ public sealed class TestAccountService
     public void CompleteLogIn_UnknownCodeRejection_ThrowsArgumentOutOfRangeException()
     {
         _loginService.CompleteLogIn(default!, default!, default)
-            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
+            .ThrowsForAnyArgs(new TwoFactorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
@@ -354,6 +372,192 @@ public sealed class TestAccountService
         _loginService.CompleteLogIn(default!, default!, default).ReturnsForAnyArgs(player);
 
         PlayerSession session = _accountService.CompleteLogIn(_answer, _device);
+
+        Assert.Equal((SessionToken, Identifier, PreferredLanguage, false), SummarizeSession(session));
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_VerificationToken_AsksWithSameTokenConnectionAndClockTime()
+    {
+        _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        _loginService.Received(1).SendEmailCode(VerificationToken, _connection, _now);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_NullVerificationToken_ThrowsInvalidVerificationFault()
+    {
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(null, _device);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_NullDevice_ThrowsInvalidVerificationFault()
+    {
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, null);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_InvalidVerification_ThrowsInvalidVerificationFault()
+    {
+        _loginService
+            .WhenForAnyArgs(service => service.SendEmailCode(default!, default!, default))
+            .Throw(new InvalidVerificationException());
+
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_AccountRestricted_ThrowsAccountRestrictedFault()
+    {
+        _loginService
+            .WhenForAnyArgs(service => service.SendEmailCode(default!, default!, default))
+            .Throw(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
+
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        Assert.Throws<FaultException<AccountRestrictedFault>>(sendEmailCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(NotSentReasons))]
+    public void SendLoginEmailCode_EmailCodeNotSent_ThrowsSameReasonAndRetrySeconds(
+        DomainEmailCodeNotSentReason reason,
+        ContractEmailCodeNotSentReason expectedReason)
+    {
+        _loginService
+            .WhenForAnyArgs(service => service.SendEmailCode(default!, default!, default))
+            .Throw(new EmailCodeNotSentException(reason, RetryAfterSeconds));
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var fault = exception as FaultException<EmailCodeNotSentFault>;
+        Assert.Equal((expectedReason, RetryAfterSeconds), (fault?.Detail.Reason, fault?.Detail.RetryAfterSeconds));
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_UnknownNotSentReason_ThrowsArgumentOutOfRangeException()
+    {
+        _loginService
+            .WhenForAnyArgs(service => service.SendEmailCode(default!, default!, default))
+            .Throw(new EmailCodeNotSentException(UnknownNotSentReason, RetryAfterSeconds));
+
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        Assert.Throws<ArgumentOutOfRangeException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_DatabaseFailure_LeavesFailureToFaultHandler()
+    {
+        _loginService
+            .WhenForAnyArgs(service => service.SendEmailCode(default!, default!, default))
+            .Throw(new FakeDbException());
+
+        Action sendEmailCode = () => _accountService.SendLoginEmailCode(VerificationToken, _device);
+
+        Assert.Throws<FakeDbException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_Answer_AsksWithSameAnswerConnectionAndClockTime()
+    {
+        var expectedAnswer = new VerificationAnswer(VerificationToken, EmailCode);
+
+        _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
+
+        _loginService.Received(1).CompleteLogInWithEmailCode(expectedAnswer, _connection, _now);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_AnswerWithoutValues_AsksWithEmptyValues()
+    {
+        var answer = new EmailCodeAnswer();
+        var expectedAnswer = new VerificationAnswer(string.Empty, string.Empty);
+
+        _accountService.CompleteLogInWithEmailCode(answer, _device);
+
+        _loginService.Received(1)
+            .CompleteLogInWithEmailCode(expectedAnswer, Arg.Any<ClientConnection>(), Arg.Any<DateTime>());
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_NullDevice_ThrowsInvalidVerificationFault()
+    {
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(_emailAnswer, null);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_NullAnswer_ThrowsInvalidVerificationFault()
+    {
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(null, _device);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_InvalidVerification_ThrowsInvalidVerificationFault()
+    {
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default)
+            .ThrowsForAnyArgs(new InvalidVerificationException());
+
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(completeLogIn);
+    }
+
+    [Theory]
+    [MemberData(nameof(CodeRejections))]
+    public void CompleteLogInWithEmailCode_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
+        TwoFactorCodeRejection rejection,
+        LoginCodeRejectionReason expectedReason)
+    {
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default)
+            .ThrowsForAnyArgs(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var fault = exception as FaultException<LoginCodeRejectedFault>;
+        Assert.Equal((expectedReason, RemainingAttempts), (fault?.Detail.Reason, fault?.Detail.RemainingAttempts));
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_AccountRestricted_ThrowsAccountRestrictedFault()
+    {
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
+
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
+
+        Assert.Throws<FaultException<AccountRestrictedFault>>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_DatabaseFailure_LeavesFailureToFaultHandler()
+    {
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default).ThrowsForAnyArgs(new FakeDbException());
+
+        Action completeLogIn = () => _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
+
+        Assert.Throws<FakeDbException>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_LoggedInPlayer_ReturnsSessionWithSameData()
+    {
+        var player = new LoggedInPlayer(SessionToken, Identifier, PreferredLanguage);
+        _loginService.CompleteLogInWithEmailCode(default!, default!, default).ReturnsForAnyArgs(player);
+
+        PlayerSession session = _accountService.CompleteLogInWithEmailCode(_emailAnswer, _device);
 
         Assert.Equal((SessionToken, Identifier, PreferredLanguage, false), SummarizeSession(session));
     }

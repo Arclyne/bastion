@@ -22,4 +22,34 @@ Your Bastion verification code is {1}. Enter it in the game to activate your acc
 
 If you did not create a Bastion account, you can ignore this email.</value>
   </data>
+  <data name="LoginSubject" xml:space="preserve">
+    <value>Your Bastion login code</value>
+  </data>
+  <data name="LoginBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+Your code to log in to Bastion is {1}. It works only once, while the code screen is open in the game.
+
+If you did not try to log in, change your password: someone may know it.</value>
+  </data>
+  <data name="RemovalSubject" xml:space="preserve">
+    <value>Your code to turn off two-step verification</value>
+  </data>
+  <data name="RemovalBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+Your code to turn off two-step verification in Bastion is {1}. It works only once, while the code screen is open in the game.
+
+If you did not ask for it, change your password: someone may know it.</value>
+  </data>
+  <data name="RemovedNoticeSubject" xml:space="preserve">
+    <value>Two-step verification was turned off</value>
+  </data>
+  <data name="RemovedNoticeBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+Two-step verification was turned off for your Bastion account. From now on you log in with your password only.
+
+If you did not do it, change your password and turn it on again in Settings.</value>
+  </data>
 </root>

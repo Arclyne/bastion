@@ -22,6 +22,14 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public Exception? CodeFailure { get; set; }
 
+    public Exception? EmailCodeFailure { get; set; }
+
+    public int EmailCodesSent { get; private set; }
+
+    public Action? WhileSendingEmailCode { get; set; }
+
+    public bool WasDisabledByEmail { get; private set; }
+
     public bool IsTwoFactorEnabled(string sessionToken)
     {
         if (StatusFailure is not null)
@@ -74,6 +82,28 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
         }
 
         IsEnabled = false;
+    }
+
+    public void SendRemovalEmailCode(string sessionToken, PendingVerification pendingVerification)
+    {
+        WhileSendingEmailCode?.Invoke();
+        if (EmailCodeFailure is not null)
+        {
+            throw EmailCodeFailure;
+        }
+
+        EmailCodesSent++;
+    }
+
+    public void CompleteDisablingWithEmailCode(string sessionToken, PendingVerification pendingVerification, string emailCode)
+    {
+        if (CodeFailure is not null)
+        {
+            throw CodeFailure;
+        }
+
+        IsEnabled = false;
+        WasDisabledByEmail = true;
     }
 
     public void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification)

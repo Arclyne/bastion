@@ -22,4 +22,34 @@ Tu código de verificación de Bastion es {1}. Escríbelo en el juego para activ
 
 Si no creaste una cuenta de Bastion, puedes ignorar este correo.</value>
   </data>
+  <data name="LoginSubject" xml:space="preserve">
+    <value>Tu código para entrar a Bastion</value>
+  </data>
+  <data name="LoginBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Tu código para entrar a Bastion es {1}. Sirve una sola vez, mientras esté abierta la pantalla del código en el juego.
+
+Si no intentaste entrar, cambia tu contraseña: alguien podría conocerla.</value>
+  </data>
+  <data name="RemovalSubject" xml:space="preserve">
+    <value>Tu código para desactivar la verificación en dos pasos</value>
+  </data>
+  <data name="RemovalBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Tu código para desactivar la verificación en dos pasos de Bastion es {1}. Sirve una sola vez, mientras esté abierta la pantalla del código en el juego.
+
+Si no lo pediste, cambia tu contraseña: alguien podría conocerla.</value>
+  </data>
+  <data name="RemovedNoticeSubject" xml:space="preserve">
+    <value>Se desactivó la verificación en dos pasos de tu cuenta</value>
+  </data>
+  <data name="RemovedNoticeBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Se desactivó la verificación en dos pasos de tu cuenta de Bastion. Desde ahora entras solo con tu contraseña.
+
+Si no fuiste tú, cambia tu contraseña y vuelve a activarla en Ajustes.</value>
+  </data>
 </root>

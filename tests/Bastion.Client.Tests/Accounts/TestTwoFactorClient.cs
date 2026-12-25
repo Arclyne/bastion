@@ -9,6 +9,7 @@ using Bastion.Contracts.Accounts.TwoFactor;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
 using SetupSummary = (string SetupUri, string ManualEntryKey, string VerificationToken);
 
 namespace Bastion.Client.Tests.Accounts;
@@ -23,6 +24,8 @@ public sealed class TestTwoFactorClient
     private const string ManualEntryKey = "ABCDEFGHIJKLMNOP";
     private const int RemainingAttempts = 2;
     private const TwoFactorRejectionReason UnknownReason = (TwoFactorRejectionReason)99;
+    private const string EmailCode = "482913";
+    private const int RetryAfterSeconds = 37;
 
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
     private static readonly PendingVerification _pendingVerification =
@@ -316,6 +319,149 @@ public sealed class TestTwoFactorClient
     }
 
     [Fact]
+    public void SendRemovalEmailCode_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action sendEmailCode = () => _twoFactorClient.SendRemovalEmailCode(null!, _pendingVerification);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", sendEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action sendEmailCode = () => _twoFactorClient.SendRemovalEmailCode(SessionToken, null!);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", sendEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_AnyVerification_SendsBothTokens()
+    {
+        _twoFactorClient.SendRemovalEmailCode(SessionToken, _pendingVerification);
+
+        _service.Received(1).SendRemovalEmailCode(SessionToken, VerificationToken);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_NotSentFault_ThrowsEmailCodeNotSentException()
+    {
+        var fault = new EmailCodeNotSentFault
+        {
+            Reason = ContractEmailCodeNotSentReason.TooSoon,
+            RetryAfterSeconds = RetryAfterSeconds,
+        };
+        _service.WhenForAnyArgs(service => service.SendRemovalEmailCode(default, default))
+            .Throw(new FaultException<EmailCodeNotSentFault>(fault));
+        Action sendEmailCode = () => _twoFactorClient.SendRemovalEmailCode(SessionToken, _pendingVerification);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(TimeSpan.FromSeconds(RetryAfterSeconds), notSent?.RetryDelay);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.WhenForAnyArgs(service => service.SendRemovalEmailCode(default, default))
+            .Throw(new CommunicationException());
+
+        Action sendEmailCode = () => _twoFactorClient.SendRemovalEmailCode(SessionToken, _pendingVerification);
+
+        Assert.Throws<ConnectionLostException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            null!,
+            _pendingVerification,
+            EmailCode);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            SessionToken,
+            null!,
+            EmailCode);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NullEmailCode_ThrowsArgumentNullException()
+    {
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            SessionToken,
+            _pendingVerification,
+            null!);
+
+        Assert.Throws<ArgumentNullException>("emailCode", completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_AnyCode_SendsTokenAndAnswer()
+    {
+        _twoFactorClient.CompleteDisablingWithEmailCode(SessionToken, _pendingVerification, EmailCode);
+
+        _service.Received(1).CompleteDisablingWithEmailCode(
+            SessionToken,
+            Arg.Is<EmailCodeAnswer>(answer => IsExpectedEmailAnswer(answer)));
+    }
+
+    [Theory]
+    [MemberData(nameof(RejectionReasons))]
+    public void CompleteDisablingWithEmailCode_RejectedFault_ThrowsSameRejection(TwoFactorRejectionReason reason)
+    {
+        var fault = new TwoFactorRejectedFault { Reason = reason };
+        _service.WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default, default))
+            .Throw(new FaultException<TwoFactorRejectedFault>(fault));
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            SessionToken,
+            _pendingVerification,
+            EmailCode);
+
+        Exception? exception = Record.Exception(completeDisabling);
+
+        var rejected = exception as TwoFactorRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_InvalidVerificationFault_ThrowsInvalidVerificationException()
+    {
+        _service
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default, default))
+            .Throw(new FaultException<InvalidVerificationFault>(new InvalidVerificationFault()));
+
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            SessionToken,
+            _pendingVerification,
+            EmailCode);
+
+        Assert.Throws<InvalidVerificationException>(completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default, default))
+            .Throw(new CommunicationException());
+
+        Action completeDisabling = () => _twoFactorClient.CompleteDisablingWithEmailCode(
+            SessionToken,
+            _pendingVerification,
+            EmailCode);
+
+        Assert.Throws<ConnectionLostException>(completeDisabling);
+    }
+
+    [Fact]
     public void AbandonDisablingTwoFactor_NullSessionToken_ThrowsArgumentNullException()
     {
         Action abandonDisabling = () => _twoFactorClient.AbandonDisablingTwoFactor(null!, _pendingVerification);
@@ -401,6 +547,11 @@ public sealed class TestTwoFactorClient
     {
         string verificationToken = setup.PendingVerification.VerificationToken;
         return (setup.SetupUri, setup.ManualEntryKey, verificationToken);
+    }
+
+    private static bool IsExpectedEmailAnswer(EmailCodeAnswer answer)
+    {
+        return answer.VerificationToken == VerificationToken && answer.EmailCode == EmailCode;
     }
 
     private static bool IsExpectedAnswer(AuthenticatorAnswer answer)

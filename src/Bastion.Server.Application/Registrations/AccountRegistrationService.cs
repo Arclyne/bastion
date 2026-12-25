@@ -10,6 +10,7 @@ using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using log4net;
 
@@ -404,14 +405,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private VerificationCodeDelivery DeliverVerificationCode(Account account, string code)
     {
-        string recipient = RequireEmail(account);
-        var verificationEmail = new VerificationEmail
-        {
-            Recipient = recipient,
-            Nickname = account.Nickname,
-            Code = code,
-            Language = account.PreferredLanguage,
-        };
+        var verificationEmail = VerificationEmail.Create(account, code, VerificationEmailKind.Registration);
         try
         {
             _emailSender.Send(verificationEmail);
@@ -423,16 +417,6 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         }
 
         return VerificationCodeDelivery.Sent;
-    }
-
-    private static string RequireEmail(Account account)
-    {
-        if (account.Email is null)
-        {
-            throw new InvalidOperationException($"A registered account has an email. AccountId={account.AccountId}");
-        }
-
-        return account.Email;
     }
 
     private Account FindPendingAccount(string identifier)

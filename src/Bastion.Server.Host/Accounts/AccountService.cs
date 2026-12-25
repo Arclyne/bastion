@@ -59,17 +59,33 @@ public sealed class AccountService : IAccountService
     /// <inheritdoc/>
     public PlayerSession CompleteLogIn(AuthenticatorAnswer? answer, ClientDevice? device)
     {
-        if (device is null)
-        {
-            var missingDevice = new InvalidVerificationException();
-            throw TwoFactorTranslator.ToFault(missingDevice);
-        }
-
+        ClientConnection connection = RequireVerificationConnection(device);
         VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireAnswer(answer);
-        ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
         Func<LoggedInPlayer> completeLogIn = () => _loginService.CompleteLogIn(verificationAnswer, connection, now);
         LoggedInPlayer player = TranslateLoginFailures(nameof(CompleteLogIn), completeLogIn);
+        return LoginTranslator.ToSession(player);
+    }
+
+    /// <inheritdoc/>
+    public void SendLoginEmailCode(string? verificationToken, ClientDevice? device)
+    {
+        ClientConnection connection = RequireVerificationConnection(device);
+        string token = TwoFactorTranslator.RequireVerificationToken(verificationToken);
+        DateTime now = GetUtcNow();
+        Action sendEmailCode = () => _loginService.SendEmailCode(token, connection, now);
+        TranslateLoginFailures(nameof(SendLoginEmailCode), sendEmailCode);
+    }
+
+    /// <inheritdoc/>
+    public PlayerSession CompleteLogInWithEmailCode(EmailCodeAnswer? answer, ClientDevice? device)
+    {
+        ClientConnection connection = RequireVerificationConnection(device);
+        VerificationAnswer verificationAnswer = TwoFactorTranslator.RequireEmailAnswer(answer);
+        DateTime now = GetUtcNow();
+        Func<LoggedInPlayer> completeLogIn =
+            () => _loginService.CompleteLogInWithEmailCode(verificationAnswer, connection, now);
+        LoggedInPlayer player = TranslateLoginFailures(nameof(CompleteLogInWithEmailCode), completeLogIn);
         return LoginTranslator.ToSession(player);
     }
 
@@ -103,7 +119,19 @@ public sealed class AccountService : IAccountService
         return LoginTranslator.ToSession(guest);
     }
 
-    private static LoggedInPlayer TranslateLoginFailures(string operationName, Func<LoggedInPlayer> operation)
+    private static ClientConnection RequireVerificationConnection(ClientDevice? device)
+    {
+        if (device is null)
+        {
+            throw TwoFactorTranslator.CreateMissingVerificationFault();
+        }
+
+        string ipAddress = CallerAddress.GetCurrent();
+        ClientConnection connection = LoginTranslator.ToConnection(device, ipAddress);
+        return connection;
+    }
+
+    private static TResult TranslateLoginFailures<TResult>(string operationName, Func<TResult> operation)
     {
         try
         {
@@ -125,9 +153,13 @@ public sealed class AccountService : IAccountService
         {
             throw TwoFactorTranslator.ToFault(ex);
         }
-        catch (AuthenticatorCodeRejectedException ex)
+        catch (TwoFactorCodeRejectedException ex)
         {
             throw LoginTranslator.ToFault(ex);
+        }
+        catch (EmailCodeNotSentException ex)
+        {
+            throw TwoFactorTranslator.ToFault(ex);
         }
         catch (GuestEntryRejectedException ex)
         {
@@ -148,6 +180,18 @@ public sealed class AccountService : IAccountService
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
+    }
+
+    private static void TranslateLoginFailures(string operationName, Action operation)
+    {
+        Func<bool> completeOperation = () => CompleteOperation(operation);
+        TranslateLoginFailures(operationName, completeOperation);
+    }
+
+    private static bool CompleteOperation(Action operation)
+    {
+        operation();
+        return true;
     }
 
     private DateTime GetUtcNow()

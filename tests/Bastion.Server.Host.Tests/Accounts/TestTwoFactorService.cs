@@ -13,6 +13,8 @@ using CoreWCF;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
+using DomainEmailCodeNotSentReason = Bastion.Server.Application.Accounts.TwoFactor.EmailCodeNotSentReason;
 
 namespace Bastion.Server.Host.Tests.Accounts;
 
@@ -23,12 +25,14 @@ public sealed class TestTwoFactorService
     private const string CallerAddressOutsideCall = "0.0.0.0";
     private const string VerificationToken = "verification-token";
     private const string AuthenticatorCode = "123456";
+    private const string EmailCode = "482913";
     private const string SetupUri = "otpauth://totp/Bastion:luis_quo?secret=JBSWY3DPEHPK3PXP";
     private const string ManualEntryKey = "JBSWY3DPEHPK3PXP";
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
+    private const int RetryAfterSeconds = 37;
     private const TwoFactorRejection UnknownRejection = (TwoFactorRejection)99;
-    private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
+    private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
@@ -40,6 +44,12 @@ public sealed class TestTwoFactorService
     {
         VerificationToken = VerificationToken,
         AuthenticatorCode = AuthenticatorCode,
+    };
+
+    private static readonly EmailCodeAnswer _emailAnswer = new()
+    {
+        VerificationToken = VerificationToken,
+        EmailCode = EmailCode,
     };
 
     private static readonly PendingVerification _noVerification = new(string.Empty, DateTime.MinValue);
@@ -63,11 +73,17 @@ public sealed class TestTwoFactorService
         { TwoFactorRejection.AlreadyDisabled, TwoFactorRejectionReason.AlreadyDisabled },
     };
 
-    public static TheoryData<AuthenticatorCodeRejection, TwoFactorRejectionReason> CodeRejections => new()
+    public static TheoryData<TwoFactorCodeRejection, TwoFactorRejectionReason> CodeRejections => new()
     {
-        { AuthenticatorCodeRejection.WrongCode, TwoFactorRejectionReason.WrongCode },
-        { AuthenticatorCodeRejection.AttemptsExhausted, TwoFactorRejectionReason.AttemptsExhausted },
-        { AuthenticatorCodeRejection.CodeAlreadyUsed, TwoFactorRejectionReason.CodeAlreadyUsed },
+        { TwoFactorCodeRejection.WrongCode, TwoFactorRejectionReason.WrongCode },
+        { TwoFactorCodeRejection.AttemptsExhausted, TwoFactorRejectionReason.AttemptsExhausted },
+        { TwoFactorCodeRejection.CodeAlreadyUsed, TwoFactorRejectionReason.CodeAlreadyUsed },
+    };
+
+    public static TheoryData<DomainEmailCodeNotSentReason, ContractEmailCodeNotSentReason> NotSentReasons => new()
+    {
+        { DomainEmailCodeNotSentReason.TooSoon, ContractEmailCodeNotSentReason.TooSoon },
+        { DomainEmailCodeNotSentReason.DeliveryFailed, ContractEmailCodeNotSentReason.DeliveryFailed },
     };
 
     [Fact]
@@ -285,12 +301,12 @@ public sealed class TestTwoFactorService
     [Theory]
     [MemberData(nameof(CodeRejections))]
     public void CompleteEnablingTwoFactor_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
-        AuthenticatorCodeRejection rejection,
+        TwoFactorCodeRejection rejection,
         TwoFactorRejectionReason expectedReason)
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
         Exception? exception = Record.Exception(completeEnabling);
@@ -304,7 +320,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -528,7 +544,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.WrongCode, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, RemainingAttempts));
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 
@@ -567,6 +583,221 @@ public sealed class TestTwoFactorService
             .Throw(new FakeDbException());
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
+
+        Assert.Throws<FakeDbException>(completeDisabling);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_VerificationToken_AsksWithSameAttemptAndToken()
+    {
+        _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        _twoFactorSettingsService.Received(1).SendRemovalEmailCode(_sessionAttempt, VerificationToken);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_NullSessionToken_ThrowsInvalidSessionFault()
+    {
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(null, VerificationToken);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_NullVerificationToken_ThrowsInvalidVerificationFault()
+    {
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, null);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_InvalidSession_ThrowsInvalidSessionFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new InvalidSessionException());
+
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_GuestAccount_ThrowsGuestAccountRejection()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new GuestAccountException());
+
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Assert.Equal(TwoFactorRejectionReason.GuestAccount, RecordRejectionReason(sendRemovalEmailCode));
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_InvalidVerification_ThrowsInvalidVerificationFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new InvalidVerificationException());
+
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_AccountRestricted_ThrowsAccountRestrictedFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
+
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Assert.Throws<FaultException<AccountRestrictedFault>>(sendRemovalEmailCode);
+    }
+
+    [Theory]
+    [MemberData(nameof(NotSentReasons))]
+    public void SendRemovalEmailCode_EmailCodeNotSent_ThrowsSameReasonAndRetrySeconds(
+        DomainEmailCodeNotSentReason reason,
+        ContractEmailCodeNotSentReason expectedReason)
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new EmailCodeNotSentException(reason, RetryAfterSeconds));
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Exception? exception = Record.Exception(sendRemovalEmailCode);
+
+        var fault = exception as FaultException<EmailCodeNotSentFault>;
+        Assert.Equal((expectedReason, RetryAfterSeconds), (fault?.Detail.Reason, fault?.Detail.RetryAfterSeconds));
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_DatabaseFailure_LeavesFailureToFaultHandler()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.SendRemovalEmailCode(default!, default!))
+            .Throw(new FakeDbException());
+
+        Action sendRemovalEmailCode = () => _twoFactorService.SendRemovalEmailCode(SessionToken, VerificationToken);
+
+        Assert.Throws<FakeDbException>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_Answer_AsksWithSameAttemptAndAnswer()
+    {
+        var expectedAnswer = new VerificationAnswer(VerificationToken, EmailCode);
+
+        _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        _twoFactorSettingsService.Received(1).CompleteDisablingWithEmailCode(_sessionAttempt, expectedAnswer);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_AnswerWithoutValues_AsksWithEmptyValues()
+    {
+        var answer = new EmailCodeAnswer();
+        var expectedAnswer = new VerificationAnswer(string.Empty, string.Empty);
+
+        _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, answer);
+
+        _twoFactorSettingsService.Received(1).CompleteDisablingWithEmailCode(Arg.Any<SessionAttempt>(), expectedAnswer);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NullSessionToken_ThrowsInvalidSessionFault()
+    {
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(null, _emailAnswer);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NullAnswer_ThrowsInvalidVerificationFault()
+    {
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, null);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_InvalidSession_ThrowsInvalidSessionFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new InvalidSessionException());
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_GuestAccount_ThrowsGuestAccountRejection()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new GuestAccountException());
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        Assert.Equal(TwoFactorRejectionReason.GuestAccount, RecordRejectionReason(completeDisabling));
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_InvalidVerification_ThrowsInvalidVerificationFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new InvalidVerificationException());
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        Assert.Throws<FaultException<InvalidVerificationFault>>(completeDisabling);
+    }
+
+    [Theory]
+    [MemberData(nameof(CodeRejections))]
+    public void CompleteDisablingWithEmailCode_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
+        TwoFactorCodeRejection rejection,
+        TwoFactorRejectionReason expectedReason)
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        Exception? exception = Record.Exception(completeDisabling);
+
+        var fault = exception as FaultException<TwoFactorRejectedFault>;
+        Assert.Equal((expectedReason, RemainingAttempts), (fault?.Detail.Reason, fault?.Detail.RemainingAttempts));
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_AccountRestricted_ThrowsAccountRestrictedFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new AccountRestrictedException(AccountRestriction.Locked, LockMinutes));
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
+
+        Assert.Throws<FaultException<AccountRestrictedFault>>(completeDisabling);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_DatabaseFailure_LeavesFailureToFaultHandler()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingWithEmailCode(default!, default!))
+            .Throw(new FakeDbException());
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingWithEmailCode(SessionToken, _emailAnswer);
 
         Assert.Throws<FakeDbException>(completeDisabling);
     }

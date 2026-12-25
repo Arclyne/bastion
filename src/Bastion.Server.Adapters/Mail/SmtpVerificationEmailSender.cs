@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Net.Sockets;
 using System.Threading;
-using Bastion.Server.Application.Registrations;
+using Bastion.Server.Application.Mail;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;

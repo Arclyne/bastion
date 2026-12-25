@@ -8,6 +8,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Registrations;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
@@ -180,6 +181,18 @@ public sealed class TestAccountRegistrationService
 
         _emailSender.Received(1).Send(
             Arg.Is<VerificationEmail>(email => email.Code == FakeVerificationCodeGenerator.Code));
+    }
+
+    [Fact]
+    public void Register_ValidForm_SendsTheRegistrationEmail()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.Register(attempt, form);
+
+        _emailSender.Received(1).Send(
+            Arg.Is<VerificationEmail>(email => email.Kind == VerificationEmailKind.Registration));
     }
 
     [Fact]

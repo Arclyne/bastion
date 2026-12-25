@@ -9,6 +9,7 @@ using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Accounts.Settings;
 using Bastion.Contracts.Accounts.TwoFactor;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
 
 namespace Bastion.Client.Networking.Accounts;
 
@@ -18,6 +19,7 @@ public static class AccountContractTranslator
     private const TwoFactorRejection NoRejection = (TwoFactorRejection)(-1);
     private const LoginCodeRejection NoLoginCodeRejection = (LoginCodeRejection)(-1);
     private const PasswordChangeRejection NoPasswordChangeRejection = (PasswordChangeRejection)(-1);
+    private const EmailCodeNotSentReason NoNotSentReason = (EmailCodeNotSentReason)(-1);
 
     private static readonly IReadOnlyDictionary<RestrictionReason, AccountRestriction> _restrictionsByReason =
         new Dictionary<RestrictionReason, AccountRestriction>
@@ -58,6 +60,13 @@ public static class AccountContractTranslator
             [PasswordChangeRejectionReason.GuestAccount] = PasswordChangeRejection.GuestAccount,
         };
 
+    private static readonly IReadOnlyDictionary<ContractEmailCodeNotSentReason, EmailCodeNotSentReason>
+        _notSentReasonsByReason = new Dictionary<ContractEmailCodeNotSentReason, EmailCodeNotSentReason>
+        {
+            [ContractEmailCodeNotSentReason.TooSoon] = EmailCodeNotSentReason.TooSoon,
+            [ContractEmailCodeNotSentReason.DeliveryFailed] = EmailCodeNotSentReason.DeliveryFailed,
+        };
+
     public static Exception ToServiceCallException(Exception cause)
     {
         ArgumentNullException.ThrowIfNull(cause);
@@ -72,6 +81,7 @@ public static class AccountContractTranslator
             FaultException<InvalidVerificationFault> => new InvalidVerificationException(cause),
             FaultException<PasswordChangeRejectedFault> passwordChangeRejected => ToPasswordChangeRejectedException(passwordChangeRejected),
             FaultException<GuestEntryRejectedFault> guestEntryRejected => new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause),
+            FaultException<EmailCodeNotSentFault> notSent => ToEmailCodeNotSentException(notSent),
             _ => ServiceFailureTranslator.ToServiceCallException(cause),
         };
         return translated;
@@ -105,6 +115,19 @@ public static class AccountContractTranslator
         {
             VerificationToken = pendingVerification.VerificationToken,
             AuthenticatorCode = authenticatorCode,
+        };
+        return answer;
+    }
+
+    public static EmailCodeAnswer ToEmailAnswer(PendingVerification pendingVerification, string emailCode)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(emailCode);
+
+        var answer = new EmailCodeAnswer
+        {
+            VerificationToken = pendingVerification.VerificationToken,
+            EmailCode = emailCode,
         };
         return answer;
     }
@@ -170,5 +193,18 @@ public static class AccountContractTranslator
         }
 
         return new PasswordChangeRejectedException(rejection, rejected);
+    }
+
+    private static EmailCodeNotSentException ToEmailCodeNotSentException(FaultException<EmailCodeNotSentFault> notSent)
+    {
+        EmailCodeNotSentFault fault = notSent.Detail;
+        EmailCodeNotSentReason reason = _notSentReasonsByReason.GetValueOrDefault(fault.Reason, NoNotSentReason);
+        if (reason == NoNotSentReason)
+        {
+            throw new ArgumentOutOfRangeException(nameof(notSent), fault.Reason, "Unsupported email code failure.");
+        }
+
+        var retryDelay = TimeSpan.FromSeconds(fault.RetryAfterSeconds);
+        return new EmailCodeNotSentException(reason, retryDelay, notSent);
     }
 }

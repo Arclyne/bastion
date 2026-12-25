@@ -89,6 +89,34 @@ public sealed class TwoFactorClient : ITwoFactorClient
         Call(completeDisabling);
     }
 
+    public void SendRemovalEmailCode(string sessionToken, PendingVerification pendingVerification)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+
+        string verificationToken = pendingVerification.VerificationToken;
+        Action<ITwoFactorService> sendEmailCode = service => service.SendRemovalEmailCode(
+            sessionToken,
+            verificationToken);
+        Call(sendEmailCode);
+    }
+
+    public void CompleteDisablingWithEmailCode(
+        string sessionToken,
+        PendingVerification pendingVerification,
+        string emailCode)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(emailCode);
+
+        EmailCodeAnswer answer = AccountContractTranslator.ToEmailAnswer(pendingVerification, emailCode);
+        Action<ITwoFactorService> completeDisabling = service => service.CompleteDisablingWithEmailCode(
+            sessionToken,
+            answer);
+        Call(completeDisabling);
+    }
+
     public void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

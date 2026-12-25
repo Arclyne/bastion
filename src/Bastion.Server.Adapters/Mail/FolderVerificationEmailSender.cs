@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
-using Bastion.Server.Application.Registrations;
+using Bastion.Server.Application.Mail;
 using MimeKit;
 
 namespace Bastion.Server.Adapters.Mail;

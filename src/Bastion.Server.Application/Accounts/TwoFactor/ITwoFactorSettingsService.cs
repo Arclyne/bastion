@@ -6,7 +6,8 @@ namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 /// <summary>
 /// Turns the second factor of a logged-in player's account on and off. Every change asks first for the current
-/// password and then for a code of the authenticator app, and every result is recorded in the access log.
+/// password and then for a code of the authenticator app, or, to turn it off, for a code sent to the email of the
+/// account. Every result is recorded in the access log.
 /// </summary>
 public interface ITwoFactorSettingsService
 {
@@ -56,7 +57,7 @@ public interface ITwoFactorSettingsService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
-    /// <exception cref="AuthenticatorCodeRejectedException">
+    /// <exception cref="TwoFactorCodeRejectedException">
     /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
@@ -104,7 +105,7 @@ public interface ITwoFactorSettingsService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
     /// </exception>
-    /// <exception cref="AuthenticatorCodeRejectedException">
+    /// <exception cref="TwoFactorCodeRejectedException">
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>
@@ -113,8 +114,51 @@ public interface ITwoFactorSettingsService
     void CompleteDisablingTwoFactor(SessionAttempt attempt, VerificationAnswer answer);
 
     /// <summary>
-    /// Cancels turning off the second factor, so the verification token can no longer be used. An unknown or finished
-    /// verification, or one of another account, is ignored.
+    /// Sends a code of six digits to the email of the logged-in player's account, for a player who lost the
+    /// authenticator app and wants to turn off the second factor. A new code replaces the one sent before, and one code
+    /// can be asked for each minute. The code works until the verification token expires and shares its three attempts
+    /// with the codes of the app.
+    /// </summary>
+    /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
+    /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="verificationToken"/> is null.</exception>
+    /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
+    /// <exception cref="InvalidVerificationException">
+    /// The verification token is unknown, expired, already used, abandoned, or belongs to another account, or the
+    /// second factor is not on yet.
+    /// </exception>
+    /// <exception cref="AccountRestrictedException">The account was locked while the player was waiting for the code.</exception>
+    /// <exception cref="EmailCodeNotSentException">
+    /// A code was sent less than a minute ago, or the email could not be delivered; the exception says which and how
+    /// many seconds are left before another code can be asked for.
+    /// </exception>
+    void SendRemovalEmailCode(SessionAttempt attempt, string verificationToken);
+
+    /// <summary>
+    /// Turns off the second factor of the logged-in player's account once the code sent to its email is accepted. A
+    /// code that was never asked for counts as a wrong code, and wrong codes count toward the same three attempts as
+    /// the codes of the app.
+    /// </summary>
+    /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
+    /// <param name="answer">
+    /// The verification token that <see cref="StartDisablingTwoFactor"/> handed out and the code of the email.
+    /// </param>
+    /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="answer"/> is null.</exception>
+    /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
+    /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
+    /// <exception cref="InvalidVerificationException">
+    /// The verification token is unknown, expired, already used, abandoned, or belongs to another account.
+    /// </exception>
+    /// <exception cref="TwoFactorCodeRejectedException">
+    /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
+    /// </exception>
+    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    void CompleteDisablingWithEmailCode(SessionAttempt attempt, VerificationAnswer answer);
+
+    /// <summary>
+    /// Cancels turning off the second factor, so the verification token and any code sent to the email can no longer
+    /// be used. An unknown or finished verification, or one of another account, is ignored.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>

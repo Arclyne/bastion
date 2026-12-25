@@ -1,0 +1,151 @@
+using System;
+using System.Linq;
+using Bastion.Domain.Accounts;
+using Bastion.Server.Adapters.Mail;
+using Bastion.Server.Application.Mail;
+using MimeKit;
+using Xunit;
+
+namespace Bastion.Server.Adapters.Tests.Mail;
+
+public sealed class TestVerificationEmailComposer
+{
+    private const string SenderName = "Bastion";
+    private const string SenderAddress = "no-reply@bastion.test";
+    private const string Recipient = "marta@example.com";
+    private const string Nickname = "marta_muros";
+    private const string Code = "482913";
+    private const string English = AccountPolicy.EnglishLanguageCode;
+    private const string Spanish = AccountPolicy.SpanishLanguageCode;
+    private const VerificationEmailKind UnknownKind = (VerificationEmailKind)99;
+
+    private readonly VerificationEmailComposer _composer = new(SenderName, SenderAddress);
+
+    [Theory]
+    [InlineData(VerificationEmailKind.Registration, English, "Your Bastion verification code")]
+    [InlineData(VerificationEmailKind.Registration, Spanish, "Tu código de verificación de Bastion")]
+    [InlineData(VerificationEmailKind.LogIn, English, "Your Bastion login code")]
+    [InlineData(VerificationEmailKind.LogIn, Spanish, "Tu código para entrar a Bastion")]
+    [InlineData(VerificationEmailKind.TwoFactorRemoval, English, "Your code to turn off two-step verification")]
+    [InlineData(VerificationEmailKind.TwoFactorRemoval, Spanish, "Tu código para desactivar la verificación en dos pasos")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, English, "Two-step verification was turned off")]
+    [InlineData(
+        VerificationEmailKind.TwoFactorRemovedNotice,
+        Spanish,
+        "Se desactivó la verificación en dos pasos de tu cuenta")]
+    public void Compose_EachKindAndLanguage_UsesItsSubject(
+        VerificationEmailKind kind,
+        string language,
+        string expectedSubject)
+    {
+        VerificationEmail verificationEmail = CreateEmail(kind, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Equal(expectedSubject, message.Subject);
+    }
+
+    [Theory]
+    [InlineData(VerificationEmailKind.Registration, English, "Your Bastion verification code is 482913.")]
+    [InlineData(VerificationEmailKind.Registration, Spanish, "Tu código de verificación de Bastion es 482913.")]
+    [InlineData(VerificationEmailKind.LogIn, English, "Your code to log in to Bastion is 482913.")]
+    [InlineData(VerificationEmailKind.LogIn, Spanish, "Tu código para entrar a Bastion es 482913.")]
+    [InlineData(
+        VerificationEmailKind.TwoFactorRemoval,
+        English,
+        "Your code to turn off two-step verification in Bastion is 482913.")]
+    [InlineData(
+        VerificationEmailKind.TwoFactorRemoval,
+        Spanish,
+        "Tu código para desactivar la verificación en dos pasos de Bastion es 482913.")]
+    public void Compose_EachKindAndLanguage_PutsTheCodeInItsSentence(
+        VerificationEmailKind kind,
+        string language,
+        string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(kind, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(VerificationEmailKind.LogIn, English, "Hi marta_muros,")]
+    [InlineData(VerificationEmailKind.LogIn, Spanish, "Hola, marta_muros:")]
+    [InlineData(VerificationEmailKind.TwoFactorRemoval, English, "Hi marta_muros,")]
+    [InlineData(VerificationEmailKind.TwoFactorRemoval, Spanish, "Hola, marta_muros:")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, English, "Hi marta_muros,")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, Spanish, "Hola, marta_muros:")]
+    public void Compose_SecondFactorKind_GreetsThePlayerByNickname(
+        VerificationEmailKind kind,
+        string language,
+        string expectedGreeting)
+    {
+        VerificationEmail verificationEmail = CreateEmail(kind, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.StartsWith(expectedGreeting, message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(VerificationEmailKind.Registration)]
+    [InlineData(VerificationEmailKind.LogIn)]
+    [InlineData(VerificationEmailKind.TwoFactorRemoval)]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice)]
+    public void Compose_EachKind_SendsToTheRecipient(VerificationEmailKind kind)
+    {
+        VerificationEmail verificationEmail = CreateEmail(kind, English);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Equal(Recipient, message.To.Mailboxes.Single().Address);
+    }
+
+    [Theory]
+    [InlineData(English, "Two-step verification was turned off for your Bastion account.")]
+    [InlineData(Spanish, "Se desactivó la verificación en dos pasos de tu cuenta de Bastion.")]
+    public void Compose_RemovedNotice_SaysTheSecondFactorIsOff(string language, string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.TwoFactorRemovedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(English)]
+    [InlineData(Spanish)]
+    public void Compose_RemovedNotice_LeavesTheCodeOut(string language)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.TwoFactorRemovedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.DoesNotContain(Code, message.TextBody);
+    }
+
+    [Fact]
+    public void Compose_UnknownKind_ThrowsArgumentOutOfRangeException()
+    {
+        VerificationEmail verificationEmail = CreateEmail(UnknownKind, English);
+
+        Action compose = () => _composer.Compose(verificationEmail);
+
+        Assert.Throws<ArgumentOutOfRangeException>(compose);
+    }
+
+    private static VerificationEmail CreateEmail(VerificationEmailKind kind, string language)
+    {
+        return new VerificationEmail
+        {
+            Recipient = Recipient,
+            Nickname = Nickname,
+            Code = Code,
+            Language = language,
+            Kind = kind,
+        };
+    }
+}

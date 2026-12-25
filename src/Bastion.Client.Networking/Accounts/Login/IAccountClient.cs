@@ -6,6 +6,10 @@ public interface IAccountClient
 
     LoggedInSession CompleteLogIn(PendingVerification pendingVerification, string authenticatorCode);
 
+    void SendLoginEmailCode(PendingVerification pendingVerification);
+
+    LoggedInSession CompleteLogInWithEmailCode(PendingVerification pendingVerification, string emailCode);
+
     void AbandonLogIn(PendingVerification pendingVerification);
 
     LoggedInSession EnterAsGuest();
