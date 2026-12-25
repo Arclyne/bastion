@@ -114,9 +114,30 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(answer);
 
         Account account = VerifyOwnCode(attempt, answer);
-        account.DisableTwoFactor();
-        AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
-        RecordAccessLog(AccessLogResult.TwoFactorDisabled, accessAttempt, account.AccountId);
+        TurnOffTwoFactor(account, attempt, AccessLogResult.TwoFactorDisabled);
+    }
+
+    /// <inheritdoc/>
+    public void SendRemovalEmailCode(SessionAttempt attempt, string verificationToken)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(verificationToken);
+
+        RequireOwnStep(attempt, verificationToken);
+        var requestedCode = new RequestedEmailCode(verificationToken, EmailCodeUse.TwoFactorRemoval);
+        _twoFactorVerifier.SendEmailCode(requestedCode, attempt.Connection, attempt.OccurredAt);
+    }
+
+    /// <inheritdoc/>
+    public void CompleteDisablingWithEmailCode(SessionAttempt attempt, VerificationAnswer answer)
+    {
+        ArgumentNullException.ThrowIfNull(attempt);
+        ArgumentNullException.ThrowIfNull(answer);
+
+        RequireOwnStep(attempt, answer.VerificationToken);
+        var enteredCode = new EnteredEmailCode(answer.VerificationToken, answer.Code, EmailCodeUse.TwoFactorRemoval);
+        Account account = _twoFactorVerifier.VerifyEmailCode(enteredCode, attempt.Connection, attempt.OccurredAt);
+        TurnOffTwoFactor(account, attempt, AccessLogResult.TwoFactorDisabledByEmail);
     }
 
     /// <inheritdoc/>
@@ -169,9 +190,21 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private Account VerifyOwnCode(SessionAttempt attempt, VerificationAnswer answer)
     {
-        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
-        RequireOwnVerification(player, answer.VerificationToken);
+        RequireOwnStep(attempt, answer.VerificationToken);
         return _twoFactorVerifier.Verify(answer, attempt.Connection, attempt.OccurredAt);
+    }
+
+    private void RequireOwnStep(SessionAttempt attempt, string verificationToken)
+    {
+        ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
+        RequireOwnVerification(player, verificationToken);
+    }
+
+    private void TurnOffTwoFactor(Account account, SessionAttempt attempt, AccessLogResult result)
+    {
+        account.DisableTwoFactor();
+        AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
+        RecordAccessLog(result, accessAttempt, account.AccountId);
     }
 
     private void RequireOwnVerification(ConnectedPlayer player, string verificationToken)
@@ -203,7 +236,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
             return;
         }
 
-        verificationCode.Invalidate();
+        _twoFactorVerifier.Cancel(verificationCode);
     }
 
     private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
@@ -212,7 +245,9 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         _unitOfWork.AccessLogs.Add(accessLog);
         _unitOfWork.SaveChanges();
         string message = $"Second factor change processed. Result={result}; AccountId={accountId}";
-        bool isChangeApplied = result == AccessLogResult.TwoFactorEnabled || result == AccessLogResult.TwoFactorDisabled;
+        bool isChangeApplied = result == AccessLogResult.TwoFactorEnabled
+            || result == AccessLogResult.TwoFactorDisabled
+            || result == AccessLogResult.TwoFactorDisabledByEmail;
         if (isChangeApplied)
         {
             _logger.Info(message);

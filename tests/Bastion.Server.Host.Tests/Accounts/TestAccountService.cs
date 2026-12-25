@@ -38,7 +38,7 @@ public sealed class TestAccountService
     private const int RemainingAttempts = 2;
     private const int RetryAfterMinutes = 42;
     private const AccountRestriction UnknownRestriction = (AccountRestriction)99;
-    private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
+    private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
@@ -88,11 +88,11 @@ public sealed class TestAccountService
         { AccountRestriction.Banned, RestrictionReason.Banned },
     };
 
-    public static TheoryData<AuthenticatorCodeRejection, LoginCodeRejectionReason> CodeRejections => new()
+    public static TheoryData<TwoFactorCodeRejection, LoginCodeRejectionReason> CodeRejections => new()
     {
-        { AuthenticatorCodeRejection.WrongCode, LoginCodeRejectionReason.WrongCode },
-        { AuthenticatorCodeRejection.AttemptsExhausted, LoginCodeRejectionReason.AttemptsExhausted },
-        { AuthenticatorCodeRejection.CodeAlreadyUsed, LoginCodeRejectionReason.CodeAlreadyUsed },
+        { TwoFactorCodeRejection.WrongCode, LoginCodeRejectionReason.WrongCode },
+        { TwoFactorCodeRejection.AttemptsExhausted, LoginCodeRejectionReason.AttemptsExhausted },
+        { TwoFactorCodeRejection.CodeAlreadyUsed, LoginCodeRejectionReason.CodeAlreadyUsed },
     };
 
     [Fact]
@@ -292,11 +292,11 @@ public sealed class TestAccountService
     [Theory]
     [MemberData(nameof(CodeRejections))]
     public void CompleteLogIn_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
-        AuthenticatorCodeRejection rejection,
+        TwoFactorCodeRejection rejection,
         LoginCodeRejectionReason expectedReason)
     {
         _loginService.CompleteLogIn(default!, default!, default)
-            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
+            .ThrowsForAnyArgs(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
         Exception? exception = Record.Exception(completeLogIn);
@@ -309,7 +309,7 @@ public sealed class TestAccountService
     public void CompleteLogIn_UnknownCodeRejection_ThrowsArgumentOutOfRangeException()
     {
         _loginService.CompleteLogIn(default!, default!, default)
-            .ThrowsForAnyArgs(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
+            .ThrowsForAnyArgs(new TwoFactorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 

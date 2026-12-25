@@ -28,7 +28,7 @@ public sealed class TestTwoFactorService
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
     private const TwoFactorRejection UnknownRejection = (TwoFactorRejection)99;
-    private const AuthenticatorCodeRejection UnknownCodeRejection = (AuthenticatorCodeRejection)99;
+    private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
@@ -63,11 +63,11 @@ public sealed class TestTwoFactorService
         { TwoFactorRejection.AlreadyDisabled, TwoFactorRejectionReason.AlreadyDisabled },
     };
 
-    public static TheoryData<AuthenticatorCodeRejection, TwoFactorRejectionReason> CodeRejections => new()
+    public static TheoryData<TwoFactorCodeRejection, TwoFactorRejectionReason> CodeRejections => new()
     {
-        { AuthenticatorCodeRejection.WrongCode, TwoFactorRejectionReason.WrongCode },
-        { AuthenticatorCodeRejection.AttemptsExhausted, TwoFactorRejectionReason.AttemptsExhausted },
-        { AuthenticatorCodeRejection.CodeAlreadyUsed, TwoFactorRejectionReason.CodeAlreadyUsed },
+        { TwoFactorCodeRejection.WrongCode, TwoFactorRejectionReason.WrongCode },
+        { TwoFactorCodeRejection.AttemptsExhausted, TwoFactorRejectionReason.AttemptsExhausted },
+        { TwoFactorCodeRejection.CodeAlreadyUsed, TwoFactorRejectionReason.CodeAlreadyUsed },
     };
 
     [Fact]
@@ -285,12 +285,12 @@ public sealed class TestTwoFactorService
     [Theory]
     [MemberData(nameof(CodeRejections))]
     public void CompleteEnablingTwoFactor_CodeRejected_ThrowsSameRejectionAndRemainingAttempts(
-        AuthenticatorCodeRejection rejection,
+        TwoFactorCodeRejection rejection,
         TwoFactorRejectionReason expectedReason)
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(rejection, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(rejection, RemainingAttempts));
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
         Exception? exception = Record.Exception(completeEnabling);
@@ -304,7 +304,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteEnablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(UnknownCodeRejection, RemainingAttempts));
 
         Action completeEnabling = () => _twoFactorService.CompleteEnablingTwoFactor(SessionToken, _answer);
 
@@ -528,7 +528,7 @@ public sealed class TestTwoFactorService
     {
         _twoFactorSettingsService
             .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
-            .Throw(new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.WrongCode, RemainingAttempts));
+            .Throw(new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, RemainingAttempts));
 
         Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
 

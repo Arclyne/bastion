@@ -123,7 +123,7 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             throw TwoFactorTranslator.ToFault(ex);
         }
-        catch (AuthenticatorCodeRejectedException ex)
+        catch (TwoFactorCodeRejectedException ex)
         {
             throw TwoFactorTranslator.ToFault(ex);
         }

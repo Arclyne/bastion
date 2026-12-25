@@ -88,7 +88,7 @@ public static class TwoFactorTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
-    public static FaultException<TwoFactorRejectedFault> ToFault(AuthenticatorCodeRejectedException rejection)
+    public static FaultException<TwoFactorRejectedFault> ToFault(TwoFactorCodeRejectedException rejection)
     {
         ArgumentNullException.ThrowIfNull(rejection);
 
@@ -131,14 +131,14 @@ public static class TwoFactorTranslator
         return reason;
     }
 
-    private static TwoFactorRejectionReason ToReason(AuthenticatorCodeRejection rejection)
+    private static TwoFactorRejectionReason ToReason(TwoFactorCodeRejection rejection)
     {
         return rejection switch
         {
-            AuthenticatorCodeRejection.WrongCode => TwoFactorRejectionReason.WrongCode,
-            AuthenticatorCodeRejection.AttemptsExhausted => TwoFactorRejectionReason.AttemptsExhausted,
-            AuthenticatorCodeRejection.CodeAlreadyUsed => TwoFactorRejectionReason.CodeAlreadyUsed,
-            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported authenticator code rejection."),
+            TwoFactorCodeRejection.WrongCode => TwoFactorRejectionReason.WrongCode,
+            TwoFactorCodeRejection.AttemptsExhausted => TwoFactorRejectionReason.AttemptsExhausted,
+            TwoFactorCodeRejection.CodeAlreadyUsed => TwoFactorRejectionReason.CodeAlreadyUsed,
+            _ => throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported second factor code rejection."),
         };
     }
 }

@@ -1,11 +1,14 @@
 using System;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -23,6 +26,9 @@ public sealed class TestTwoFactorSettingsService
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
     private const byte OneFailure = 1;
     private const int FailuresThatLock = 3;
+    private const string EmailCode = FakeVerificationCodeGenerator.Code;
+    private const int OtherAccountId = 99;
+    private const int VerificationMinutes = 5;
 
     private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -30,6 +36,7 @@ public sealed class TestTwoFactorSettingsService
     private static readonly SessionAttempt _unknownSessionAttempt = new(UnknownSessionToken, _connection, _now);
     private static readonly SessionAttempt _guestAttempt = new(GuestToken, _connection, _now);
     private static readonly byte[] _salt = [9];
+    private static readonly byte[] _verificationTokenHash = new FakeSessionTokenGenerator().Generate().TokenHash;
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
@@ -40,7 +47,14 @@ public sealed class TestTwoFactorSettingsService
         var passwordHasher = new FakePasswordHasher();
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
-        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var codeGenerator = new FakeVerificationCodeGenerator();
+        IVerificationEmailSender emailSender = Substitute.For<IVerificationEmailSender>();
+        var twoFactorVerifier = new TwoFactorVerifier(
+            _unitOfWork,
+            tokenGenerator,
+            twoFactorProvider,
+            codeGenerator,
+            emailSender);
         _twoFactorSettingsService = new TwoFactorSettingsService(
             _unitOfWork, _sessionVerifier, passwordHasher, twoFactorVerifier);
     }
@@ -328,6 +342,129 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void SendRemovalEmailCode_OwnStep_RecordsRemovalEmailCodeSent()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.RemovalEmailCodeSent, accessLog.Result);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_StepOfAnotherAccount_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount();
+        AddStepOfAnotherAccount();
+
+        Action sendRemovalEmailCode = () => _twoFactorSettingsService.SendRemovalEmailCode(
+            _sessionAttempt,
+            FakeSessionTokenGenerator.Token);
+
+        Assert.Throws<InvalidVerificationException>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void SendRemovalEmailCode_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+        Action sendRemovalEmailCode = () => _twoFactorSettingsService.SendRemovalEmailCode(
+            _guestAttempt,
+            FakeSessionTokenGenerator.Token);
+
+        Assert.Throws<GuestAccountException>(sendRemovalEmailCode);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_RightCode_TurnsTheSecondFactorOff()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _twoFactorSettingsService.CompleteDisablingWithEmailCode(_sessionAttempt, answer);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_RightCode_RecordsTwoFactorDisabledByEmail()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _twoFactorSettingsService.CompleteDisablingWithEmailCode(_sessionAttempt, answer);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.TwoFactorDisabledByEmail, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_WrongCode_KeepsTheSecondFactorOn()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingWithEmailCode(
+            _sessionAttempt,
+            answer);
+
+        _ = Record.Exception(completeDisabling);
+
+        Assert.True(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_WrongCode_RecordsRemovalEmailCodeRejected()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingWithEmailCode(
+            _sessionAttempt,
+            answer);
+
+        _ = Record.Exception(completeDisabling);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.RemovalEmailCodeRejected, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_StepOfAnotherAccount_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount();
+        AddStepOfAnotherAccount();
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingWithEmailCode(
+            _sessionAttempt,
+            answer);
+
+        Assert.Throws<InvalidVerificationException>(completeDisabling);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_WithAnEmailCode_InvalidatesTheEmailCode()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        _twoFactorSettingsService.AbandonDisablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        VerificationCode emailCode = _unitOfWork.VerificationCodeRepository.VerificationCodes.Last();
+        Assert.Equal(VerificationStatus.Invalidated, emailCode.Status);
+    }
+
+    [Fact]
     public void AbandonDisablingTwoFactor_PendingVerification_InvalidatesIt()
     {
         AddTwoFactorAccount();
@@ -369,6 +506,17 @@ public sealed class TestTwoFactorSettingsService
         var player = new ConnectedPlayer(account.AccountId, Nickname);
         _sessionVerifier.Add(SessionToken, player);
         return account;
+    }
+
+    private void AddStepOfAnotherAccount()
+    {
+        var stepOfAnotherAccount = new VerificationCode(
+            OtherAccountId,
+            VerificationPurpose.TwoFactor,
+            _verificationTokenHash,
+            _now,
+            _now.AddMinutes(VerificationMinutes));
+        _unitOfWork.VerificationCodeRepository.Add(stepOfAnotherAccount);
     }
 
     private static VerificationAnswer CreateAnswer(string code)

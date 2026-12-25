@@ -125,7 +125,7 @@ public sealed class AccountService : IAccountService
         {
             throw TwoFactorTranslator.ToFault(ex);
         }
-        catch (AuthenticatorCodeRejectedException ex)
+        catch (TwoFactorCodeRejectedException ex)
         {
             throw LoginTranslator.ToFault(ex);
         }

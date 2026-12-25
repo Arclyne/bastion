@@ -10,6 +10,7 @@ using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using log4net;
 
@@ -411,6 +412,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
             Nickname = account.Nickname,
             Code = code,
             Language = account.PreferredLanguage,
+            Kind = VerificationEmailKind.Registration,
         };
         try
         {
