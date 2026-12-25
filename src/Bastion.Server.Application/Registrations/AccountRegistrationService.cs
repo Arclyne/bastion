@@ -404,7 +404,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private VerificationCodeDelivery DeliverVerificationCode(Account account, string code)
     {
-        string recipient = RequireEmail(account);
+        string recipient = account.RequireEmail();
         var verificationEmail = new VerificationEmail
         {
             Recipient = recipient,
@@ -423,16 +423,6 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         }
 
         return VerificationCodeDelivery.Sent;
-    }
-
-    private static string RequireEmail(Account account)
-    {
-        if (account.Email is null)
-        {
-            throw new InvalidOperationException($"A registered account has an email. AccountId={account.AccountId}");
-        }
-
-        return account.Email;
     }
 
     private Account FindPendingAccount(string identifier)

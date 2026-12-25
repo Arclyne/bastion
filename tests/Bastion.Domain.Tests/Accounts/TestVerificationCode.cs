@@ -9,6 +9,7 @@ public sealed class TestVerificationCode
     private const int AccountId = 4;
     private const int VerificationMinutes = 5;
     private const int OneAttemptLeft = 1;
+    private const int SecondsBeforeStepExpiry = 1;
 
     private static readonly DateTime _issuedAt = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expiresAt = _issuedAt.AddMinutes(VerificationMinutes);
@@ -185,9 +186,125 @@ public sealed class TestVerificationCode
         Assert.Equal(VerificationStatus.Invalidated, code.Status);
     }
 
+    [Fact]
+    public void IssueEmailCode_OpenStep_KeepsTheAccountAndExpiryOfTheStep()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+        (int AccountId, DateTime ExpiresAt) expectedLink = (AccountId, _expiresAt);
+
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _issuedAt);
+
+        (int AccountId, DateTime ExpiresAt) link = (emailCode.AccountId, emailCode.ExpiresAt);
+        Assert.Equal(expectedLink, link);
+    }
+
+    [Fact]
+    public void IssueEmailCode_OpenStep_HasEmailCodePurpose()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _issuedAt);
+
+        Assert.Equal(VerificationPurpose.EmailCode, emailCode.Purpose);
+    }
+
+    [Fact]
+    public void IssueEmailCode_OpenStep_StoresTheNewCodeHash()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _issuedAt);
+
+        Assert.Equal(_otherCodeHash, emailCode.CodeHash);
+    }
+
+    [Fact]
+    public void IssueEmailCode_OneSecondBeforeStepExpiry_LastsFromThenUntilTheStepExpires()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+        DateTime lastSecond = _expiresAt.AddSeconds(-SecondsBeforeStepExpiry);
+        (DateTime IssuedAt, DateTime ExpiresAt) expectedLifetime = (lastSecond, _expiresAt);
+
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, lastSecond);
+
+        (DateTime IssuedAt, DateTime ExpiresAt) lifetime = (emailCode.IssuedAt, emailCode.ExpiresAt);
+        Assert.Equal(expectedLifetime, lifetime);
+    }
+
+    [Fact]
+    public void IssueEmailCode_AtStepExpiry_ThrowsArgumentException()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+
+        Func<VerificationCode> issueEmailCode =
+            () => VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _expiresAt);
+
+        Assert.Throws<ArgumentException>(issueEmailCode);
+    }
+
+    [Fact]
+    public void IssueEmailCode_UsedStep_ThrowsArgumentException()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+        twoFactorStep.MarkUsed();
+
+        Func<VerificationCode> issueEmailCode =
+            () => VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _issuedAt);
+
+        Assert.Throws<ArgumentException>(issueEmailCode);
+    }
+
+    [Fact]
+    public void IssueEmailCode_InvalidatedStep_ThrowsArgumentException()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+        twoFactorStep.Invalidate();
+
+        Func<VerificationCode> issueEmailCode =
+            () => VerificationCode.IssueEmailCode(twoFactorStep, _otherCodeHash, _issuedAt);
+
+        Assert.Throws<ArgumentException>(issueEmailCode);
+    }
+
+    [Theory]
+    [InlineData(VerificationPurpose.Registration)]
+    [InlineData(VerificationPurpose.EmailCode)]
+    public void IssueEmailCode_CodeOfAnotherPurpose_ThrowsArgumentException(VerificationPurpose purpose)
+    {
+        VerificationCode otherCode = CreateCode(purpose);
+
+        Func<VerificationCode> issueEmailCode =
+            () => VerificationCode.IssueEmailCode(otherCode, _otherCodeHash, _issuedAt);
+
+        Assert.Throws<ArgumentException>(issueEmailCode);
+    }
+
+    [Fact]
+    public void IssueEmailCode_NoStep_ThrowsArgumentNullException()
+    {
+        Func<VerificationCode> issueEmailCode = () => VerificationCode.IssueEmailCode(null!, _otherCodeHash, _issuedAt);
+
+        Assert.Throws<ArgumentNullException>(issueEmailCode);
+    }
+
+    [Fact]
+    public void IssueEmailCode_NoCodeHash_ThrowsArgumentNullException()
+    {
+        VerificationCode twoFactorStep = CreateCode();
+
+        Func<VerificationCode> issueEmailCode = () => VerificationCode.IssueEmailCode(twoFactorStep, null!, _issuedAt);
+
+        Assert.Throws<ArgumentNullException>(issueEmailCode);
+    }
+
     private static VerificationCode CreateCode()
     {
-        return new VerificationCode(AccountId, VerificationPurpose.TwoFactor, _codeHash, _issuedAt, _expiresAt);
+        return CreateCode(VerificationPurpose.TwoFactor);
+    }
+
+    private static VerificationCode CreateCode(VerificationPurpose purpose)
+    {
+        return new VerificationCode(AccountId, purpose, _codeHash, _issuedAt, _expiresAt);
     }
 
     private static VerificationCode IssueRegistrationCode()

@@ -112,6 +112,16 @@ public class Account
         return PasswordHash is not null && PasswordSalt is not null;
     }
 
+    public string RequireEmail()
+    {
+        if (Email is null)
+        {
+            throw new InvalidOperationException($"A registered account has an email. AccountId={AccountId}");
+        }
+
+        return Email;
+    }
+
     public void ChangePreferredLanguage(string languageCode)
     {
         if (!AccountPolicy.IsSupportedLanguage(languageCode))
@@ -205,16 +215,12 @@ public class Account
 
     public int GetRemainingResendSeconds(DateTime now)
     {
-        if (LastVerificationSentAt is null)
-        {
-            return 0;
-        }
+        return CountRemainingSendSeconds(VerificationCodePolicy.ResendInterval, now);
+    }
 
-        DateTime nextResendAt = LastVerificationSentAt.Value + VerificationCodePolicy.ResendInterval;
-        TimeSpan remainingWait = nextResendAt - now;
-        double roundedUpSeconds = Math.Ceiling(remainingWait.TotalSeconds);
-        int remainingSeconds = (int)roundedUpSeconds;
-        return Math.Max(remainingSeconds, 0);
+    public int GetRemainingEmailCodeSeconds(DateTime now)
+    {
+        return CountRemainingSendSeconds(VerificationCodePolicy.EmailCodeInterval, now);
     }
 
     public bool IsLockedAt(DateTime now)
@@ -337,6 +343,20 @@ public class Account
         long extraTicks = time.Ticks % TimeSpan.TicksPerSecond;
         long wholeSecondTicks = time.Ticks - extraTicks;
         return new DateTime(wholeSecondTicks, time.Kind);
+    }
+
+    private int CountRemainingSendSeconds(TimeSpan interval, DateTime now)
+    {
+        if (LastVerificationSentAt is null)
+        {
+            return 0;
+        }
+
+        DateTime nextSendAt = LastVerificationSentAt.Value + interval;
+        TimeSpan remainingWait = nextSendAt - now;
+        double roundedUpSeconds = Math.Ceiling(remainingWait.TotalSeconds);
+        int remainingSeconds = (int)roundedUpSeconds;
+        return Math.Max(remainingSeconds, 0);
     }
 
     private DateTime GetLockEnd(DateTime now)
