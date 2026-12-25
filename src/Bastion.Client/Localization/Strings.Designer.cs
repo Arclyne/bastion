@@ -3795,6 +3795,12 @@ namespace Bastion.Client.Localization {
             }
         }
     
+        internal static string TwoFactorDisableEmailHint {
+            get {
+                return ResourceManager.GetString("TwoFactorDisableEmailHint", resourceCulture);
+            }
+        }
+    
         internal static string TwoFactorUseAppButton {
             get {
                 return ResourceManager.GetString("TwoFactorUseAppButton", resourceCulture);

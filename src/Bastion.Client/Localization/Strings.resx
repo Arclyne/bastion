@@ -1149,6 +1149,9 @@
   <data name="TwoFactorEmailCodeSentHint" xml:space="preserve">
     <value>We sent a code to your account's email. Type it here.</value>
   </data>
+  <data name="TwoFactorDisableEmailHint" xml:space="preserve">
+    <value>We sent a code to your account's email. Type it to turn off two-step verification.</value>
+  </data>
   <data name="TwoFactorUseAppButton" xml:space="preserve">
     <value>Use my app instead</value>
   </data>
