@@ -4,8 +4,13 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
+using System.ServiceModel;
 using System.Xml;
+using Bastion.Contracts.Accounts;
+using Bastion.Contracts.Accounts.Login;
+using Bastion.Contracts.Accounts.TwoFactor;
 using Bastion.Contracts.Notifications;
+using Bastion.Contracts.Sessions;
 using Xunit;
 
 namespace Bastion.Contracts.Tests;
@@ -16,6 +21,41 @@ public sealed class TestContractAssembly
     private const BindingFlags EnumValues = BindingFlags.Public | BindingFlags.Static;
 
     private static readonly IReadOnlyList<Type> _dataContracts = ListDataContracts();
+
+    public static TheoryData<Type, string, Type[]> EmailCodeOperations => new()
+    {
+        {
+            typeof(IAccountService),
+            nameof(IAccountService.SendLoginEmailCode),
+            [typeof(InvalidVerificationFault), typeof(AccountRestrictedFault), typeof(EmailCodeNotSentFault)]
+        },
+        {
+            typeof(IAccountService),
+            nameof(IAccountService.CompleteLogInWithEmailCode),
+            [typeof(InvalidVerificationFault), typeof(LoginCodeRejectedFault), typeof(AccountRestrictedFault)]
+        },
+        {
+            typeof(ITwoFactorService),
+            nameof(ITwoFactorService.SendRemovalEmailCode),
+            [
+                typeof(InvalidSessionFault),
+                typeof(InvalidVerificationFault),
+                typeof(TwoFactorRejectedFault),
+                typeof(AccountRestrictedFault),
+                typeof(EmailCodeNotSentFault),
+            ]
+        },
+        {
+            typeof(ITwoFactorService),
+            nameof(ITwoFactorService.CompleteDisablingWithEmailCode),
+            [
+                typeof(InvalidSessionFault),
+                typeof(InvalidVerificationFault),
+                typeof(TwoFactorRejectedFault),
+                typeof(AccountRestrictedFault),
+            ]
+        },
+    };
 
     [Fact]
     public void PublicProperties_AnyDataContractClass_AreDataMembers()
@@ -69,6 +109,20 @@ public sealed class TestContractAssembly
         Assert.Empty(missingKnownTypes);
     }
 
+    [Theory]
+    [MemberData(nameof(EmailCodeOperations))]
+    public void FaultContracts_EmailCodeOperation_MatchTheDocumentedFaults(
+        Type serviceContract,
+        string operationName,
+        Type[] documentedFaults)
+    {
+        IReadOnlyList<string> expectedFaults = ListFaultNames(documentedFaults);
+
+        IReadOnlyList<string> declaredFaults = ListDeclaredFaultNames(serviceContract, operationName);
+
+        Assert.Equal(expectedFaults, declaredFaults);
+    }
+
     private static IReadOnlyList<Type> ListDataContracts()
     {
         IEnumerable<Type> markedTypes = typeof(Notification).Assembly
@@ -85,6 +139,24 @@ public sealed class TestContractAssembly
             .Select(member => $"{member.DeclaringType?.Name}.{member.Name}");
         IReadOnlyList<string> unmarkedMembers = [.. unmarkedMemberNames];
         return unmarkedMembers;
+    }
+
+    private static IReadOnlyList<string> ListDeclaredFaultNames(Type serviceContract, string operationName)
+    {
+        MethodInfo? operation = serviceContract.GetMethod(operationName);
+        IEnumerable<Type> declaredFaults = operation?
+            .GetCustomAttributes<FaultContractAttribute>(false)
+            .Select(faultContract => faultContract.DetailType) ?? [];
+        return ListFaultNames(declaredFaults);
+    }
+
+    private static IReadOnlyList<string> ListFaultNames(IEnumerable<Type> faultTypes)
+    {
+        IEnumerable<string> sortedNames = faultTypes
+            .Select(faultType => faultType.Name)
+            .Order(StringComparer.Ordinal);
+        IReadOnlyList<string> faultNames = [.. sortedNames];
+        return faultNames;
     }
 
     private static bool IsChangedByRoundTrip(Type dataContractClass)
