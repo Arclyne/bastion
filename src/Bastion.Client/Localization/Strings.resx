@@ -1140,6 +1140,24 @@
   <data name="TwoFactorCloseButton" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="TwoFactorEmailCodeButton" xml:space="preserve">
+    <value>Send a code to my email</value>
+  </data>
+  <data name="TwoFactorEmailCodeSending" xml:space="preserve">
+    <value>Sending...</value>
+  </data>
+  <data name="TwoFactorEmailCodeSentHint" xml:space="preserve">
+    <value>We sent a code to your account's email. Type it here.</value>
+  </data>
+  <data name="TwoFactorUseAppButton" xml:space="preserve">
+    <value>Use my app instead</value>
+  </data>
+  <data name="TwoFactorEmailCodeRequired" xml:space="preserve">
+    <value>Type the code from the email.</value>
+  </data>
+  <data name="TwoFactorEmailCodeWrong" xml:space="preserve">
+    <value>That code isn't right. Check the email we sent you.</value>
+  </data>
   <data name="LeaderboardNoValue" xml:space="preserve">
     <value>-</value>
   </data>

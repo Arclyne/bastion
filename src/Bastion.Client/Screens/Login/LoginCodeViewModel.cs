@@ -5,7 +5,6 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
-using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Gum.Mvvm;
 using log4net;
@@ -20,6 +19,7 @@ public sealed class LoginCodeViewModel : ViewModel
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
+    private bool _hasSentEmailCode;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
@@ -39,14 +39,14 @@ public sealed class LoginCodeViewModel : ViewModel
         DateTime expiresAt = pendingVerification.ExpiresAt;
         DateTime localExpiry = expiresAt.ToLocalTime();
         ExpiryText = FormatWithCurrentCulture(Strings.TwoFactorExpiryFormat, localExpiry);
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         NoticeTitle = string.Empty;
         NoticeMessage = string.Empty;
     }
 
     public string ExpiryText { get; }
 
-    public string AuthenticatorCode
+    public string Code
     {
         get => Get<string>();
         set
@@ -77,6 +77,47 @@ public sealed class LoginCodeViewModel : ViewModel
     [DependsOn(nameof(IsCodeMalformed))]
     public bool HasCodeError => IsCodeMissing || IsCodeMalformed;
 
+    public TwoFactorCodeSource CodeSource
+    {
+        get => Get<TwoFactorCodeSource>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(CodeSource))]
+    public bool IsEmailCode
+    {
+        get
+        {
+            bool isEmailCode = CodeSource == TwoFactorCodeSource.Email;
+            return isEmailCode;
+        }
+    }
+
+    [DependsOn(nameof(CodeSource))]
+    public string HintTextKey
+    {
+        get
+        {
+            string textKey = CodeSource switch
+            {
+                TwoFactorCodeSource.Authenticator => nameof(Strings.TwoFactorCodeHint),
+                TwoFactorCodeSource.Email => nameof(Strings.TwoFactorEmailCodeSentHint),
+                _ => throw new InvalidOperationException("Unsupported code source."),
+            };
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(CodeSource))]
+    public string MissingCodeTextKey
+    {
+        get
+        {
+            string textKey = TwoFactorCodeEntry.ChooseMissingCodeKey(CodeSource);
+            return textKey;
+        }
+    }
+
     public bool HasEnded
     {
         get => Get<bool>();
@@ -89,12 +130,32 @@ public sealed class LoginCodeViewModel : ViewModel
         set => Set(value);
     }
 
-    [DependsOn(nameof(IsBusy))]
-    public bool IsIdle => !IsBusy;
+    private bool IsSendingEmailCode
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
 
     [DependsOn(nameof(IsBusy))]
+    [DependsOn(nameof(IsSendingEmailCode))]
+    public bool IsIdle => !IsBusy && !IsSendingEmailCode;
+
+    [DependsOn(nameof(IsIdle))]
     [DependsOn(nameof(HasEnded))]
-    public bool CanVerify => !IsBusy && !HasEnded;
+    public bool CanVerify => IsIdle && !HasEnded;
+
+    [DependsOn(nameof(IsSendingEmailCode))]
+    [DependsOn(nameof(CodeSource))]
+    public string EmailCodeButtonTextKey
+    {
+        get
+        {
+            string textKey = IsSendingEmailCode
+                ? nameof(Strings.TwoFactorEmailCodeSending)
+                : TwoFactorCodeEntry.ChooseEmailCodeButtonKey(CodeSource);
+            return textKey;
+        }
+    }
 
     [DependsOn(nameof(IsBusy))]
     public string VerifyButtonTextKey
@@ -134,9 +195,9 @@ public sealed class LoginCodeViewModel : ViewModel
             return;
         }
 
-        string code = AuthenticatorCode.Trim();
+        string code = Code.Trim();
         IsCodeMissing = code.Length == 0;
-        IsCodeMalformed = !IsCodeMissing && !AuthenticatorCodePolicy.IsWellFormedCode(code);
+        IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)
         {
             return;
@@ -144,14 +205,46 @@ public sealed class LoginCodeViewModel : ViewModel
 
         ClearNotice();
         IsBusy = true;
+        Func<Task> submitCode = () => SubmitCode(code);
         try
         {
-            await SubmitCode(code);
+            await RunVerificationStep(submitCode);
         }
         finally
         {
             IsBusy = false;
         }
+    }
+
+    public async Task SendEmailCode()
+    {
+        if (!CanVerify)
+        {
+            return;
+        }
+
+        ClearNotice();
+        IsSendingEmailCode = true;
+        try
+        {
+            await RunVerificationStep(RequestEmailCode);
+        }
+        finally
+        {
+            IsSendingEmailCode = false;
+        }
+    }
+
+    public void UseAuthenticator()
+    {
+        if (!CanVerify)
+        {
+            return;
+        }
+
+        CodeSource = TwoFactorCodeSource.Authenticator;
+        Code = string.Empty;
+        ClearNotice();
     }
 
     public void Cancel()
@@ -181,17 +274,21 @@ public sealed class LoginCodeViewModel : ViewModel
         NoticeTone = tone;
     }
 
-    private async Task SubmitCode(string code)
+    private async Task RunVerificationStep(Func<Task> step)
     {
         try
         {
-            LoggedInSession session = await Task.Run(() => CompleteLogIn(code));
-            EnterMainMenu(session);
+            await step();
         }
         catch (LoginCodeRejectedException ex)
         {
-            _logger.Warn($"The server turned down the authenticator code. Rejection={ex.Rejection}", ex);
+            _logger.Warn($"The server turned down the second-factor code. Rejection={ex.Rejection}", ex);
             ShowRejection(ex.Rejection);
+        }
+        catch (EmailCodeNotSentException ex)
+        {
+            _logger.Warn($"The server did not send the email code. Reason={ex.Reason}", ex);
+            ShowEmailCodeNotSent(ex);
         }
         catch (InvalidVerificationException ex)
         {
@@ -201,8 +298,7 @@ public sealed class LoginCodeViewModel : ViewModel
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The account was locked during the login. Restriction={ex.Restriction}", ex);
-            string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, ex.LockMinutes);
-            EndVerification(lockedMessage);
+            EndLockedVerification(ex.LockMinutes);
         }
         catch (ServerUnreachableException ex)
         {
@@ -221,9 +317,55 @@ public sealed class LoginCodeViewModel : ViewModel
         }
     }
 
-    private LoggedInSession CompleteLogIn(string code)
+    private async Task SubmitCode(string code)
     {
+        TwoFactorCodeSource codeSource = CodeSource;
+        LoggedInSession session = await Task.Run(() => CompleteLogIn(code, codeSource));
+        EnterMainMenu(session);
+    }
+
+    private LoggedInSession CompleteLogIn(string code, TwoFactorCodeSource codeSource)
+    {
+        if (codeSource == TwoFactorCodeSource.Email)
+        {
+            return _accounts.CompleteLogInWithEmailCode(_pendingVerification, code);
+        }
+
         return _accounts.CompleteLogIn(_pendingVerification, code);
+    }
+
+    private async Task RequestEmailCode()
+    {
+        await Task.Run(SendLoginEmailCode);
+        ShowEmailCodeSent();
+    }
+
+    private void SendLoginEmailCode()
+    {
+        _accounts.SendLoginEmailCode(_pendingVerification);
+    }
+
+    private void ShowEmailCodeSent()
+    {
+        if (IsEmailCode)
+        {
+            ShowNotice(NoticeTone.Success, Strings.VerificationResent);
+        }
+
+        _hasSentEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        Code = string.Empty;
+    }
+
+    private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
+    {
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _hasSentEmailCode, notSent))
+        {
+            CodeSource = TwoFactorCodeSource.Email;
+            Code = string.Empty;
+        }
+
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
     }
 
     private void EnterMainMenu(LoggedInSession session)
@@ -243,7 +385,7 @@ public sealed class LoginCodeViewModel : ViewModel
         switch (rejection)
         {
             case LoginCodeRejection.WrongCode:
-                ShowRejectedCode(Strings.TwoFactorWrongCode);
+                ShowRejectedCode(TwoFactorCodeEntry.ChooseWrongCodeMessage(CodeSource));
                 break;
             case LoginCodeRejection.CodeAlreadyUsed:
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
@@ -258,14 +400,20 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private void ShowRejectedCode(string message)
     {
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         ShowNotice(NoticeTone.Warning, message);
+    }
+
+    private void EndLockedVerification(int lockMinutes)
+    {
+        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, lockMinutes);
+        EndVerification(lockedMessage);
     }
 
     private void EndVerification(string message)
     {
         HasEnded = true;
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         ShowNotice(NoticeTone.Error, message);
     }
 

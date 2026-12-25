@@ -3777,6 +3777,42 @@ namespace Bastion.Client.Localization {
             }
         }
     
+        internal static string TwoFactorEmailCodeButton {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeButton", resourceCulture);
+            }
+        }
+    
+        internal static string TwoFactorEmailCodeSending {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeSending", resourceCulture);
+            }
+        }
+    
+        internal static string TwoFactorEmailCodeSentHint {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeSentHint", resourceCulture);
+            }
+        }
+    
+        internal static string TwoFactorUseAppButton {
+            get {
+                return ResourceManager.GetString("TwoFactorUseAppButton", resourceCulture);
+            }
+        }
+    
+        internal static string TwoFactorEmailCodeRequired {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeRequired", resourceCulture);
+            }
+        }
+    
+        internal static string TwoFactorEmailCodeWrong {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeWrong", resourceCulture);
+            }
+        }
+    
         internal static string RegistrationPasswordMismatch {
             get {
                 return ResourceManager.GetString("RegistrationPasswordMismatch", resourceCulture);
