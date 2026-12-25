@@ -42,4 +42,14 @@ Tu código para desactivar la verificación en dos pasos de Bastion es {1}. Sirv
 
 Si no lo pediste, cambia tu contraseña: alguien podría conocerla.</value>
   </data>
+  <data name="RemovedNoticeSubject" xml:space="preserve">
+    <value>Se desactivó la verificación en dos pasos de tu cuenta</value>
+  </data>
+  <data name="RemovedNoticeBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Se desactivó la verificación en dos pasos de tu cuenta de Bastion. Desde ahora entras solo con tu contraseña.
+
+Si no fuiste tú, cambia tu contraseña y vuelve a activarla en Ajustes.</value>
+  </data>
 </root>

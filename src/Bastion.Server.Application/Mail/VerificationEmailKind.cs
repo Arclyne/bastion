@@ -5,4 +5,5 @@ public enum VerificationEmailKind
     Registration,
     LogIn,
     TwoFactorRemoval,
+    TwoFactorRemovedNotice,
 }

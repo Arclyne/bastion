@@ -9,6 +9,7 @@ using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
+using NSubstitute.Core;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -40,7 +41,9 @@ public sealed class TestTwoFactorSettingsService
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
+    private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly TwoFactorSettingsService _twoFactorSettingsService;
+    private int _savesBeforeNotice;
 
     public TestTwoFactorSettingsService()
     {
@@ -48,15 +51,18 @@ public sealed class TestTwoFactorSettingsService
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
         var codeGenerator = new FakeVerificationCodeGenerator();
-        IVerificationEmailSender emailSender = Substitute.For<IVerificationEmailSender>();
         var twoFactorVerifier = new TwoFactorVerifier(
             _unitOfWork,
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
-            emailSender);
+            _emailSender);
         _twoFactorSettingsService = new TwoFactorSettingsService(
-            _unitOfWork, _sessionVerifier, passwordHasher, twoFactorVerifier);
+            _unitOfWork,
+            _sessionVerifier,
+            passwordHasher,
+            twoFactorVerifier,
+            _emailSender);
     }
 
     [Fact]
@@ -452,6 +458,138 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void CompleteDisablingTwoFactor_ValidCode_SendsTheRemovalNotice()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => IsRemovalNotice(email)));
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_ValidCode_SendsTheNoticeToTheAccountEmail()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Recipient == Email));
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_WrongCode_SendsNoNotice()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        _ = Record.Exception(completeDisabling);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_NoticeNotDelivered_KeepsTheSecondFactorOff()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        FailRemovalNotice();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_NoticeNotDelivered_KeepsTheAccessLog()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        FailRemovalNotice();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.TwoFactorDisabled, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_RightCode_SendsTheRemovalNotice()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _twoFactorSettingsService.CompleteDisablingWithEmailCode(_sessionAttempt, answer);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => IsRemovalNotice(email)));
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NoticeNotDelivered_KeepsTheSecondFactorOff()
+    {
+        Account account = AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        FailRemovalNotice();
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _twoFactorSettingsService.CompleteDisablingWithEmailCode(_sessionAttempt, answer);
+
+        Assert.False(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NoticeNotDelivered_KeepsTheAccessLog()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        _twoFactorSettingsService.SendRemovalEmailCode(_sessionAttempt, FakeSessionTokenGenerator.Token);
+        FailRemovalNotice();
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _twoFactorSettingsService.CompleteDisablingWithEmailCode(_sessionAttempt, answer);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.TwoFactorDisabledByEmail, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_ValidCode_SendsTheNoticeAfterSaving()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+        _emailSender.When(SendRemovalNotice).Do(RecordSavesBeforeNotice);
+        int savesBeforeCompleting = _unitOfWork.SaveCount;
+
+        _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.True(_savesBeforeNotice > savesBeforeCompleting);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ValidCode_SendsNoNotice()
+    {
+        AddActiveAccount();
+        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        var answer = new VerificationAnswer(setup.PendingVerification.VerificationToken, FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
     public void AbandonDisablingTwoFactor_WithAnEmailCode_InvalidatesTheEmailCode()
     {
         AddTwoFactorAccount();
@@ -517,6 +655,26 @@ public sealed class TestTwoFactorSettingsService
             _now,
             _now.AddMinutes(VerificationMinutes));
         _unitOfWork.VerificationCodeRepository.Add(stepOfAnotherAccount);
+    }
+
+    private static bool IsRemovalNotice(VerificationEmail email)
+    {
+        return email.Kind == VerificationEmailKind.TwoFactorRemovedNotice && email.Code.Length == 0;
+    }
+
+    private void FailRemovalNotice()
+    {
+        _emailSender.When(SendRemovalNotice).Throw(new VerificationEmailException());
+    }
+
+    private static void SendRemovalNotice(IVerificationEmailSender sender)
+    {
+        sender.Send(Arg.Is<VerificationEmail>(email => IsRemovalNotice(email)));
+    }
+
+    private void RecordSavesBeforeNotice(CallInfo call)
+    {
+        _savesBeforeNotice = _unitOfWork.SaveCount;
     }
 
     private static VerificationAnswer CreateAnswer(string code)

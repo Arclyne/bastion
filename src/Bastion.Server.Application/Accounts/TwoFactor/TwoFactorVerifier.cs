@@ -289,15 +289,8 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
 
     private static VerificationEmail ComposeEmail(Account account, string code, EmailCodeUse use)
     {
-        string recipient = account.RequireEmail();
-        var email = new VerificationEmail
-        {
-            Recipient = recipient,
-            Nickname = account.Nickname,
-            Code = code,
-            Language = account.PreferredLanguage,
-            Kind = SelectEmailKind(use),
-        };
+        VerificationEmailKind kind = SelectEmailKind(use);
+        var email = VerificationEmail.Create(account, code, kind);
         return email;
     }
 

@@ -405,15 +405,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private VerificationCodeDelivery DeliverVerificationCode(Account account, string code)
     {
-        string recipient = account.RequireEmail();
-        var verificationEmail = new VerificationEmail
-        {
-            Recipient = recipient,
-            Nickname = account.Nickname,
-            Code = code,
-            Language = account.PreferredLanguage,
-            Kind = VerificationEmailKind.Registration,
-        };
+        var verificationEmail = VerificationEmail.Create(account, code, VerificationEmailKind.Registration);
         try
         {
             _emailSender.Send(verificationEmail);

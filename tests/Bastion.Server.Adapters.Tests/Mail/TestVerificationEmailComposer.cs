@@ -28,6 +28,11 @@ public sealed class TestVerificationEmailComposer
     [InlineData(VerificationEmailKind.LogIn, Spanish, "Tu código para entrar a Bastion")]
     [InlineData(VerificationEmailKind.TwoFactorRemoval, English, "Your code to turn off two-step verification")]
     [InlineData(VerificationEmailKind.TwoFactorRemoval, Spanish, "Tu código para desactivar la verificación en dos pasos")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, English, "Two-step verification was turned off")]
+    [InlineData(
+        VerificationEmailKind.TwoFactorRemovedNotice,
+        Spanish,
+        "Se desactivó la verificación en dos pasos de tu cuenta")]
     public void Compose_EachKindAndLanguage_UsesItsSubject(
         VerificationEmailKind kind,
         string language,
@@ -70,6 +75,8 @@ public sealed class TestVerificationEmailComposer
     [InlineData(VerificationEmailKind.LogIn, Spanish, "Hola, marta_muros:")]
     [InlineData(VerificationEmailKind.TwoFactorRemoval, English, "Hi marta_muros,")]
     [InlineData(VerificationEmailKind.TwoFactorRemoval, Spanish, "Hola, marta_muros:")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, English, "Hi marta_muros,")]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, Spanish, "Hola, marta_muros:")]
     public void Compose_SecondFactorKind_GreetsThePlayerByNickname(
         VerificationEmailKind kind,
         string language,
@@ -86,6 +93,7 @@ public sealed class TestVerificationEmailComposer
     [InlineData(VerificationEmailKind.Registration)]
     [InlineData(VerificationEmailKind.LogIn)]
     [InlineData(VerificationEmailKind.TwoFactorRemoval)]
+    [InlineData(VerificationEmailKind.TwoFactorRemovedNotice)]
     public void Compose_EachKind_SendsToTheRecipient(VerificationEmailKind kind)
     {
         VerificationEmail verificationEmail = CreateEmail(kind, English);
@@ -93,6 +101,30 @@ public sealed class TestVerificationEmailComposer
         MimeMessage message = _composer.Compose(verificationEmail);
 
         Assert.Equal(Recipient, message.To.Mailboxes.Single().Address);
+    }
+
+    [Theory]
+    [InlineData(English, "Two-step verification was turned off for your Bastion account.")]
+    [InlineData(Spanish, "Se desactivó la verificación en dos pasos de tu cuenta de Bastion.")]
+    public void Compose_RemovedNotice_SaysTheSecondFactorIsOff(string language, string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.TwoFactorRemovedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(English)]
+    [InlineData(Spanish)]
+    public void Compose_RemovedNotice_LeavesTheCodeOut(string language)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.TwoFactorRemovedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.DoesNotContain(Code, message.TextBody);
     }
 
     [Fact]

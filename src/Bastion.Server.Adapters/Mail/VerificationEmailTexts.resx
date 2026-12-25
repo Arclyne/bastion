@@ -42,4 +42,14 @@ Your code to turn off two-step verification in Bastion is {1}. It works only onc
 
 If you did not ask for it, change your password: someone may know it.</value>
   </data>
+  <data name="RemovedNoticeSubject" xml:space="preserve">
+    <value>Two-step verification was turned off</value>
+  </data>
+  <data name="RemovedNoticeBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+Two-step verification was turned off for your Bastion account. From now on you log in with your password only.
+
+If you did not do it, change your password and turn it on again in Settings.</value>
+  </data>
 </root>

@@ -184,6 +184,18 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
+    public void Register_ValidForm_SendsTheRegistrationEmail()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.Register(attempt, form);
+
+        _emailSender.Received(1).Send(
+            Arg.Is<VerificationEmail>(email => email.Kind == VerificationEmailKind.Registration));
+    }
+
+    [Fact]
     public void Register_ValidForm_RecordsVerificationSent()
     {
         RegistrationForm form = CreateForm(Nickname, Email);

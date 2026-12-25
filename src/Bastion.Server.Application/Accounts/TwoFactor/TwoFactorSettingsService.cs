@@ -3,6 +3,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
@@ -18,22 +19,26 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITwoFactorVerifier _twoFactorVerifier;
+    private readonly IVerificationEmailSender _emailSender;
 
     public TwoFactorSettingsService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
         IPasswordHasher passwordHasher,
-        ITwoFactorVerifier twoFactorVerifier)
+        ITwoFactorVerifier twoFactorVerifier,
+        IVerificationEmailSender emailSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(passwordHasher);
         ArgumentNullException.ThrowIfNull(twoFactorVerifier);
+        ArgumentNullException.ThrowIfNull(emailSender);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
         _passwordHasher = passwordHasher;
         _twoFactorVerifier = twoFactorVerifier;
+        _emailSender = emailSender;
     }
 
     /// <inheritdoc/>
@@ -205,6 +210,20 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         account.DisableTwoFactor();
         AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
         RecordAccessLog(result, accessAttempt, account.AccountId);
+        SendRemovalNotice(account);
+    }
+
+    private void SendRemovalNotice(Account account)
+    {
+        var notice = VerificationEmail.Create(account, string.Empty, VerificationEmailKind.TwoFactorRemovedNotice);
+        try
+        {
+            _emailSender.Send(notice);
+        }
+        catch (VerificationEmailException ex)
+        {
+            _logger.Error($"The notice of the second factor removal could not be delivered. AccountId={account.AccountId}", ex);
+        }
     }
 
     private void RequireOwnVerification(ConnectedPlayer player, string verificationToken)
