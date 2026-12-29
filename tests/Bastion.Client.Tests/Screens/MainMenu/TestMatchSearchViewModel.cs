@@ -341,6 +341,34 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public async Task MatchTakenOver_WhileSearching_StopsSearching()
+    {
+        await _viewModel.StartSearch();
+
+        _matchmakingClient.RaiseMatchTakenOver();
+
+        Assert.False(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task MatchTakenOver_WhileSearching_SaysPlayContinuesElsewhere()
+    {
+        await _viewModel.StartSearch();
+
+        _matchmakingClient.RaiseMatchTakenOver();
+
+        Assert.Equal(nameof(Strings.MatchTakenOverTitle), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public void MatchTakenOver_NotSearching_ShowsNoStatus()
+    {
+        _matchmakingClient.RaiseMatchTakenOver();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
     public async Task Disconnected_WhileSearching_ShowsConnectionLostStatus()
     {
         await _viewModel.StartSearch();

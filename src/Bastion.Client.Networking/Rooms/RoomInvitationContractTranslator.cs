@@ -28,6 +28,7 @@ public static class RoomInvitationContractTranslator
             [ContractEndReason.Declined] = InvitationEndReason.Declined,
             [ContractEndReason.Expired] = InvitationEndReason.Expired,
             [ContractEndReason.Withdrawn] = InvitationEndReason.Withdrawn,
+            [ContractEndReason.Accepted] = InvitationEndReason.Accepted,
         };
 
     public static FriendChallenge ToFriendChallenge(string friendCode, PrivateRoomOptions options)

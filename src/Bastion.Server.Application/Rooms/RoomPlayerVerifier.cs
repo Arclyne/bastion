@@ -14,25 +14,29 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
     private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly IRoomRegistry _roomRegistry;
+    private readonly IPlayingDevice _playingDevice;
 
     public RoomPlayerVerifier(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
         IMatchmakingNotifier matchmakingNotifier,
         IMatchmakingPool matchmakingPool,
-        IRoomRegistry roomRegistry)
+        IRoomRegistry roomRegistry,
+        IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(roomRegistry);
+        ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
         _matchmakingNotifier = matchmakingNotifier;
         _matchmakingPool = matchmakingPool;
         _roomRegistry = roomRegistry;
+        _playingDevice = playingDevice;
     }
 
     public ConnectedPlayer VerifyPlayerCanEnterRoom(string sessionToken, DateTime now)
@@ -40,7 +44,7 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        VerifyAccountCanEnterRoom(player.AccountId);
+        VerifySessionCanEnterRoom(sessionToken, now);
         return player;
     }
 
@@ -49,7 +53,7 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(sessionToken, now);
-        VerifyAccountCanEnterRoom(player.AccountId);
+        VerifySessionCanEnterRoom(sessionToken, now);
         return player;
     }
 
@@ -76,9 +80,11 @@ public sealed class RoomPlayerVerifier : IRoomPlayerVerifier
         }
     }
 
-    private void VerifyAccountCanEnterRoom(int accountId)
+    private void VerifySessionCanEnterRoom(string sessionToken, DateTime now)
     {
-        if (!_matchmakingNotifier.HasNotificationChannel(accountId))
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        int accountId = session.AccountId;
+        if (!_playingDevice.IsConnected(session))
         {
             throw new RoomRejectedException(RoomRejection.NotificationsUnavailable);
         }

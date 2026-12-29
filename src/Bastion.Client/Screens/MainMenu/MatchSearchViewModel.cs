@@ -61,6 +61,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient.MatchFound += HandleMatchFound;
         _matchmakingClient.PresenceRequested += HandlePresenceRequested;
         _matchmakingClient.SearchEnded += HandleSearchEnded;
+        _matchmakingClient.MatchTakenOver += HandleMatchTakenOver;
         _matchmakingClient.Disconnected += HandleDisconnected;
     }
 
@@ -243,6 +244,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient.MatchFound -= HandleMatchFound;
         _matchmakingClient.PresenceRequested -= HandlePresenceRequested;
         _matchmakingClient.SearchEnded -= HandleSearchEnded;
+        _matchmakingClient.MatchTakenOver -= HandleMatchTakenOver;
         _matchmakingClient.Disconnected -= HandleDisconnected;
     }
 
@@ -340,6 +342,12 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         IsPresenceDialogOpen = false;
         Stage = MatchSearchStage.Idle;
         StatusKey = statusKey;
+    }
+
+    private void HandleMatchTakenOver(object? sender, EventArgs e)
+    {
+        Action endActiveSearch = () => EndActiveSearch(nameof(Strings.MatchTakenOverTitle));
+        UiThread.Run(_uiContext, endActiveSearch);
     }
 
     private void HandleDisconnected(object? sender, EventArgs e)

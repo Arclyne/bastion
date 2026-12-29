@@ -10,23 +10,23 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
 {
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IMatchRepository _matchRepository;
-    private readonly IMatchmakingNotifier _matchmakingNotifier;
+    private readonly IPlayingDevice _playingDevice;
     private readonly IRoomRegistry _roomRegistry;
 
     public MatchmakingPlayerVerifier(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
-        IMatchmakingNotifier matchmakingNotifier,
+        IPlayingDevice playingDevice,
         IRoomRegistry roomRegistry)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
-        ArgumentNullException.ThrowIfNull(matchmakingNotifier);
+        ArgumentNullException.ThrowIfNull(playingDevice);
         ArgumentNullException.ThrowIfNull(roomRegistry);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
-        _matchmakingNotifier = matchmakingNotifier;
+        _playingDevice = playingDevice;
         _roomRegistry = roomRegistry;
     }
 
@@ -41,7 +41,8 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
             throw new SearchRejectedException(SearchRejection.InvalidChoice);
         }
 
-        if (!_matchmakingNotifier.HasNotificationChannel(player.AccountId))
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (!_playingDevice.IsConnected(session))
         {
             throw new SearchRejectedException(SearchRejection.NotificationsUnavailable);
         }

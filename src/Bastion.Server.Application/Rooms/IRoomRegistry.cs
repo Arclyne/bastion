@@ -32,7 +32,7 @@ public interface IRoomRegistry
 
     RoomSnapshot Invite(int hostAccountId, RoomInvitation invitation, DateTime now);
 
-    RoomSnapshot AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now);
+    EndedInvitation AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now);
 
     EndedInvitation DeclineInvitation(string hostNickname, int inviteeAccountId);
 

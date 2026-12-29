@@ -5,4 +5,5 @@ public enum InvitationEndReason
     Declined,
     Expired,
     Withdrawn,
+    Accepted,
 }

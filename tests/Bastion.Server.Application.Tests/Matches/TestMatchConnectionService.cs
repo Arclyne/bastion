@@ -44,6 +44,7 @@ public sealed class TestMatchConnectionService
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new();
+    private readonly FakePlayingDevice _playingDevice = new();
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
@@ -51,7 +52,7 @@ public sealed class TestMatchConnectionService
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
         var matchGate = new MatchGate(_closureStore);
         _connectionService = new MatchConnectionService(
-            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate);
+            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate, _playingDevice);
         _sessionVerifier.Add(FirstToken, _firstPlayer);
         _sessionVerifier.Add(SecondToken, _secondPlayer);
         _sessionVerifier.Add(OutsiderToken, _outsider);
@@ -170,6 +171,27 @@ public sealed class TestMatchConnectionService
         _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
 
         Assert.Empty(_connectionNotifier.ReconnectedTurnOrders);
+    }
+
+    [Fact]
+    public void RejoinMatch_OngoingMatch_PlaysFromThatDevice()
+    {
+        AddMatch();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, SecondAccountId);
+        Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void RejoinMatch_DecidedWhileAway_KeepsThePlayingDevice()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
     }
 
     [Fact]

@@ -19,25 +19,29 @@ public sealed class MatchConnectionService : IMatchConnectionService
     private readonly IMatchCloser _matchCloser;
     private readonly IMatchConnectionNotifier _connectionNotifier;
     private readonly IMatchGate _matchGate;
+    private readonly IPlayingDevice _playingDevice;
 
     public MatchConnectionService(
         ISessionVerifier sessionVerifier,
         IMatchRepository matchRepository,
         IMatchCloser matchCloser,
         IMatchConnectionNotifier connectionNotifier,
-        IMatchGate matchGate)
+        IMatchGate matchGate,
+        IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchCloser);
         ArgumentNullException.ThrowIfNull(connectionNotifier);
         ArgumentNullException.ThrowIfNull(matchGate);
+        ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _matchRepository = matchRepository;
         _matchCloser = matchCloser;
         _connectionNotifier = connectionNotifier;
         _matchGate = matchGate;
+        _playingDevice = playingDevice;
     }
 
     /// <inheritdoc/>
@@ -87,6 +91,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
         Match match = FindParticipatedMatch(player, matchId);
         if (match.HasClockRunOut(now))
         {
@@ -108,6 +113,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
             return departedSnapshot;
         }
 
+        _playingDevice.MoveTo(session);
         ReconnectToMatch(match, player.AccountId);
         return TakeSnapshot(match, player.AccountId, now);
     }

@@ -151,6 +151,7 @@ public static class ServiceRegistration
         services.AddSingleton<IRoomNotifier>(GetChannelRegistry);
         services.AddSingleton<ISanctionNotifier>(GetChannelRegistry);
         services.AddSingleton<ISessionChannelCloser>(GetChannelRegistry);
+        services.AddSingleton<IPlayingDevice>(GetChannelRegistry);
         services.AddScoped<IPlayerConnector, PlayerConnector>();
         services.AddHostedService<MatchmakingBackgroundService>();
         services.AddHostedService<MatchConnectionWatcher>();

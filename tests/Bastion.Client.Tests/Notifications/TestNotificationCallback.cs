@@ -999,6 +999,7 @@ public sealed class TestNotificationCallback
     [InlineData(RoomInvitationEndReason.Declined, InvitationEndReason.Declined)]
     [InlineData(RoomInvitationEndReason.Expired, InvitationEndReason.Expired)]
     [InlineData(RoomInvitationEndReason.Withdrawn, InvitationEndReason.Withdrawn)]
+    [InlineData(RoomInvitationEndReason.Accepted, InvitationEndReason.Accepted)]
     public void Notify_AnyInvitationEndReason_RaisesSameReason(
         RoomInvitationEndReason reason,
         InvitationEndReason expected)

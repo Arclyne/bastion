@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -57,11 +56,12 @@ public sealed class NotificationChannelRegistry
     IPrivateMessageNotifier,
     IRoomNotifier,
     ISanctionNotifier,
-    ISessionChannelCloser
+    ISessionChannelCloser,
+    IPlayingDevice
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationChannelRegistry));
 
-    private readonly ConcurrentDictionary<int, NotificationSubscription> _subscriptionsByAccountId = new();
+    private readonly DeviceDirectory _devices = new();
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly IFriendPresenceReporter _presenceReporter;
     private readonly TimeProvider _timeProvider;
@@ -91,37 +91,30 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(callback);
 
-        NotificationSubscription? currentSubscription = _subscriptionsByAccountId.GetValueOrDefault(session.AccountId);
-        if (currentSubscription is not null && ReferenceEquals(currentSubscription.Callback, callback))
+        Lookup<NotificationSubscription> foundDevice = _devices.Find(session);
+        if (foundDevice.IsFound && ReferenceEquals(foundDevice.GetValue().Callback, callback))
         {
             return true;
         }
 
-        var subscription = new NotificationSubscription(
+        var device = new NotificationSubscription(
             session,
             callback,
             _deliveryScheduler,
             CloseChannel,
             AbortFailedChannel);
-        Lookup<NotificationSubscription> foundReplacedSubscription =
-            ReplaceSubscription(session.AccountId, subscription);
+        _devices.Add(device);
         var callbackChannel = (ICommunicationObject)callback;
-        EventHandler unregisterChannel = (_, _) => UnregisterChannel(session.AccountId, subscription);
+        EventHandler unregisterChannel = (_, _) => UnregisterChannel(device);
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;
-        if (foundReplacedSubscription.IsFound)
-        {
-            NotificationSubscription replacedSubscription = foundReplacedSubscription.GetValue();
-            TakeOverChannel(session.AccountId, replacedSubscription);
-        }
-
         if (callbackChannel.State != CommunicationState.Opened)
         {
-            UnregisterChannel(session.AccountId, subscription);
+            UnregisterChannel(device);
             return false;
         }
 
-        _logger.Info($"Player subscribed to notifications. AccountId={session.AccountId}");
+        _logger.Info($"Player subscribed to notifications. {Describe(session)}");
         return true;
     }
 
@@ -129,18 +122,48 @@ public sealed class NotificationChannelRegistry
     {
         ArgumentNullException.ThrowIfNull(sessionIds);
 
-        IEnumerable<NotificationSubscription> closedSubscriptions = _subscriptionsByAccountId.Values
-            .Where(subscription => sessionIds.Contains(subscription.Session.SessionId));
-        foreach (NotificationSubscription subscription in closedSubscriptions)
+        IEnumerable<NotificationSubscription> closedDevices = _devices.ListAll()
+            .Where(device => sessionIds.Contains(device.Session.SessionId));
+        foreach (NotificationSubscription device in closedDevices)
         {
-            subscription.CloseAfterPending();
+            device.CloseAfterPending();
         }
     }
 
     public void CloseAccountChannels(int accountId)
     {
-        NotificationSubscription? subscription = _subscriptionsByAccountId.GetValueOrDefault(accountId);
-        subscription?.CloseAfterPending();
+        foreach (NotificationSubscription device in _devices.ListDevicesOf(accountId))
+        {
+            device.CloseAfterPending();
+        }
+    }
+
+    public bool IsConnected(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        Lookup<NotificationSubscription> foundDevice = _devices.Find(session);
+        return foundDevice.IsFound;
+    }
+
+    public void MoveTo(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        Lookup<NotificationSubscription> foundPreviousDevice = _devices.MovePlayTo(session);
+        if (!foundPreviousDevice.IsFound)
+        {
+            return;
+        }
+
+        _logger.Info($"A player continues on another device. {Describe(session)}");
+        EndSearch(session.AccountId);
+        var notification = new MatchTakenOverNotification
+        {
+            OccurredAt = GetUtcNow(),
+        };
+        NotificationSubscription previousDevice = foundPreviousDevice.GetValue();
+        previousDevice.Enqueue(notification);
     }
 
     public void Broadcast(PostedChatLine postedLine)
@@ -149,23 +172,23 @@ public sealed class NotificationChannelRegistry
 
         ChatMessageNotification notification = ChatTranslator.ToLobbyChatNotification(postedLine);
         int senderAccountId = postedLine.Line.Sender.AccountId;
-        foreach ((int accountId, NotificationSubscription subscription) in _subscriptionsByAccountId)
+        IEnumerable<NotificationSubscription> listeningDevices = _devices.ListAll()
+            .Where(device => device.AccountId != senderAccountId);
+        foreach (NotificationSubscription device in listeningDevices)
         {
-            if (accountId != senderAccountId)
-            {
-                subscription.Enqueue(notification);
-            }
+            device.Enqueue(notification);
         }
     }
 
     public int CountListeners()
     {
-        return _subscriptionsByAccountId.Count;
+        return _devices.CountPlayers();
     }
 
     public bool HasNotificationChannel(int accountId)
     {
-        return _subscriptionsByAccountId.ContainsKey(accountId);
+        IReadOnlyList<NotificationSubscription> devices = _devices.ListDevicesOf(accountId);
+        return devices.Count > 0;
     }
 
     public bool IsPlayerConnected(int accountId)
@@ -180,7 +203,7 @@ public sealed class NotificationChannelRegistry
         var notification = MatchmakingTranslator.ToMatchFoundNotification(createdMatch, GetUtcNow());
         foreach (CreatedMatchParticipant participant in createdMatch.Participants)
         {
-            NotifyPlayer(participant.Player.AccountId, notification);
+            NotifyPlayingDevice(participant.Player.AccountId, notification);
         }
     }
 
@@ -193,7 +216,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(postedLine);
 
         MatchChatMessageNotification notification = ChatTranslator.ToMatchChatNotification(matchId, postedLine);
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyParticipationEnded(
@@ -205,7 +228,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(notice);
 
         var notification = MatchTranslator.ToParticipationEndedNotification(matchId, notice, GetUtcNow());
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyMatchEnded(int matchId, IReadOnlyCollection<int> recipientAccountIds, MatchEndNotice notice)
@@ -214,7 +237,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(notice);
 
         var notification = MatchTranslator.ToMatchEndedNotification(matchId, notice, GetUtcNow());
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyPawnMoved(int matchId, IReadOnlyCollection<int> recipientAccountIds, PawnMoveNotice notice)
@@ -223,7 +246,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(notice);
 
         var notification = MatchTranslator.ToPawnMovedNotification(matchId, notice, GetUtcNow());
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyWallPlaced(int matchId, IReadOnlyCollection<int> recipientAccountIds, WallPlacementNotice notice)
@@ -232,7 +255,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(notice);
 
         var notification = MatchTranslator.ToWallPlacedNotification(matchId, notice, GetUtcNow());
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyOpponentDisconnected(
@@ -249,7 +272,7 @@ public sealed class NotificationChannelRegistry
             TurnOrder = disconnection.TurnOrder,
             OccurredAt = disconnection.DisconnectedAt,
         };
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyOpponentReconnected(int matchId, IReadOnlyCollection<int> recipientAccountIds, byte turnOrder)
@@ -262,7 +285,7 @@ public sealed class NotificationChannelRegistry
             TurnOrder = turnOrder,
             OccurredAt = GetUtcNow(),
         };
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyDrawOffered(int matchId, IReadOnlyCollection<int> recipientAccountIds, byte offererTurnOrder)
@@ -275,7 +298,7 @@ public sealed class NotificationChannelRegistry
             OffererTurnOrder = offererTurnOrder,
             OccurredAt = GetUtcNow(),
         };
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyDrawRejected(int matchId, IReadOnlyCollection<int> recipientAccountIds)
@@ -287,7 +310,7 @@ public sealed class NotificationChannelRegistry
             MatchId = matchId,
             OccurredAt = GetUtcNow(),
         };
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyDrawExpired(int matchId, IReadOnlyCollection<int> recipientAccountIds)
@@ -299,7 +322,7 @@ public sealed class NotificationChannelRegistry
             MatchId = matchId,
             OccurredAt = GetUtcNow(),
         };
-        NotifyPlayers(recipientAccountIds, notification);
+        NotifyPlayingDevices(recipientAccountIds, notification);
     }
 
     public void NotifyPresenceRequested(PresenceRequest request)
@@ -307,13 +330,13 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(request);
 
         var notification = MatchmakingTranslator.ToPresenceRequestedNotification(request, GetUtcNow());
-        NotifyPlayer(request.AccountId, notification);
+        NotifyPlayingDevice(request.AccountId, notification);
     }
 
     public void NotifySearchEnded(int accountId, SearchEndReason reason)
     {
         var notification = MatchmakingTranslator.ToSearchEndedNotification(reason, GetUtcNow());
-        NotifyPlayer(accountId, notification);
+        NotifyPlayingDevice(accountId, notification);
     }
 
     public void NotifyPresenceChanged(IReadOnlyList<int> recipientAccountIds, FriendPresenceChange change)
@@ -322,7 +345,10 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(change);
 
         FriendPresenceNotification notification = FriendshipTranslator.ToPresenceNotification(change, GetUtcNow());
-        NotifyPlayers(recipientAccountIds, notification);
+        foreach (int accountId in recipientAccountIds)
+        {
+            NotifyEveryDevice(accountId, notification);
+        }
     }
 
     public void NotifyFriendshipRequested(int recipientAccountId, FriendRequestSummary request)
@@ -330,7 +356,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(request);
 
         FriendRequestNotification notification = FriendshipTranslator.ToRequestNotification(request, GetUtcNow());
-        NotifyPlayer(recipientAccountId, notification);
+        NotifyEveryDevice(recipientAccountId, notification);
     }
 
     public void NotifyFriendshipStarted(int recipientAccountId, PlayerIdentity friend)
@@ -338,7 +364,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(friend);
 
         var notification = FriendshipTranslator.ToFriendshipStartedNotification(friend, GetUtcNow());
-        NotifyPlayer(recipientAccountId, notification);
+        NotifyEveryDevice(recipientAccountId, notification);
     }
 
     public void NotifyPrivateMessage(PrivateMessageDelivery delivery)
@@ -348,7 +374,7 @@ public sealed class NotificationChannelRegistry
         int recipientAccountId = delivery.Message.RecipientId
             ?? throw new InvalidOperationException("A private message has no recipient.");
         var notification = PrivateChatTranslator.ToPrivateMessageNotification(delivery);
-        NotifyPlayer(recipientAccountId, notification);
+        NotifyEveryDevice(recipientAccountId, notification);
     }
 
     public void NotifyRoomUpdated(RoomSnapshot room, int originAccountId)
@@ -356,7 +382,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(room);
 
         RoomUpdatedNotification notification = RoomTranslator.ToUpdatedNotification(room, GetUtcNow());
-        NotifyPlayers(room.ListAccountIdsExcept(originAccountId), notification);
+        NotifyPlayingDevices(room.ListAccountIdsExcept(originAccountId), notification);
     }
 
     public void NotifyRoomClosed(RoomSnapshot room, int originAccountId)
@@ -367,7 +393,7 @@ public sealed class NotificationChannelRegistry
             room,
             RoomClosedReason.HostLeft,
             GetUtcNow());
-        NotifyPlayers(room.ListAccountIdsExcept(originAccountId), notification);
+        NotifyPlayingDevices(room.ListAccountIdsExcept(originAccountId), notification);
     }
 
     public void NotifyKicked(RoomSnapshot room, int kickedAccountId)
@@ -378,7 +404,7 @@ public sealed class NotificationChannelRegistry
             room,
             RoomClosedReason.Kicked,
             GetUtcNow());
-        NotifyPlayer(kickedAccountId, notification);
+        NotifyPlayingDevice(kickedAccountId, notification);
     }
 
     public void NotifyInvited(RoomSnapshot room, InvitationSnapshot invitation)
@@ -387,7 +413,7 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(invitation);
 
         var notification = RoomTranslator.ToRoomInvitationNotification(room, invitation, GetUtcNow());
-        NotifyPlayer(invitation.AccountId, notification);
+        NotifyEveryDevice(invitation.AccountId, notification);
     }
 
     public void NotifyInvitationEnded(EndedInvitation endedInvitation)
@@ -397,15 +423,13 @@ public sealed class NotificationChannelRegistry
         var notification = RoomTranslator.ToRoomInvitationEndedNotification(endedInvitation, GetUtcNow());
         int hostAccountId = endedInvitation.Room.GetHost().AccountId;
         int inviteeAccountId = endedInvitation.Invitation.AccountId;
-        if (endedInvitation.Reason != InvitationEndReason.Withdrawn)
+        bool isNewsForHost = endedInvitation.Reason is InvitationEndReason.Declined or InvitationEndReason.Expired;
+        if (isNewsForHost)
         {
-            NotifyPlayer(hostAccountId, notification);
+            NotifyPlayingDevice(hostAccountId, notification);
         }
 
-        if (endedInvitation.Reason != InvitationEndReason.Declined)
-        {
-            NotifyPlayer(inviteeAccountId, notification);
-        }
+        NotifyEveryDevice(inviteeAccountId, notification);
     }
 
     public void NotifySanctionApplied(Sanction sanction)
@@ -413,102 +437,102 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(sanction);
 
         var notification = ReportTranslator.ToSanctionAppliedNotification(sanction, GetUtcNow());
-        NotifyPlayer(sanction.AccountId, notification);
+        NotifyEveryDevice(sanction.AccountId, notification);
     }
 
-    private Lookup<NotificationSubscription> ReplaceSubscription(int accountId, NotificationSubscription subscription)
-    {
-        while (true)
-        {
-            if (_subscriptionsByAccountId.TryGetValue(accountId, out NotificationSubscription? currentSubscription))
-            {
-                if (_subscriptionsByAccountId.TryUpdate(accountId, subscription, currentSubscription))
-                {
-                    return Lookup.Found(currentSubscription);
-                }
-            }
-            else if (_subscriptionsByAccountId.TryAdd(accountId, subscription))
-            {
-                return Lookup.Missing<NotificationSubscription>($"AccountId={accountId}");
-            }
-        }
-    }
-
-    private void TakeOverChannel(int accountId, NotificationSubscription replacedSubscription)
-    {
-        var replacedChannel = (ICommunicationObject)replacedSubscription.Callback;
-        if (replacedChannel.State != CommunicationState.Opened)
-        {
-            return;
-        }
-
-        _logger.Info($"The notifications of a player moved to another device. AccountId={accountId}");
-        var notification = new MatchTakenOverNotification
-        {
-            OccurredAt = GetUtcNow(),
-        };
-        replacedSubscription.Enqueue(notification);
-    }
-
-    private void NotifyPlayers(IEnumerable<int> accountIds, Notification notification)
+    private void NotifyPlayingDevices(IEnumerable<int> accountIds, Notification notification)
     {
         foreach (int accountId in accountIds)
         {
-            NotifyPlayer(accountId, notification);
+            NotifyPlayingDevice(accountId, notification);
         }
     }
 
-    private void NotifyPlayer(int accountId, Notification notification)
+    private void NotifyPlayingDevice(int accountId, Notification notification)
     {
-        NotificationSubscription? subscription = _subscriptionsByAccountId.GetValueOrDefault(accountId);
-        subscription?.Enqueue(notification);
+        Lookup<NotificationSubscription> foundDevice = _devices.FindPlaying(accountId);
+        if (foundDevice.IsFound)
+        {
+            NotificationSubscription playingDevice = foundDevice.GetValue();
+            playingDevice.Enqueue(notification);
+        }
     }
 
-    private void CloseChannel(NotificationSubscription subscription)
+    private void NotifyEveryDevice(int accountId, Notification notification)
     {
-        _logger.Info(
-            "The notifications of a closed session were stopped. " +
-            $"AccountId={subscription.AccountId}; SessionId={subscription.Session.SessionId}");
-        var callbackChannel = (ICommunicationObject)subscription.Callback;
+        foreach (NotificationSubscription device in _devices.ListDevicesOf(accountId))
+        {
+            device.Enqueue(notification);
+        }
+    }
+
+    private void CloseChannel(NotificationSubscription device)
+    {
+        _logger.Info($"The notifications of a closed session were stopped. {Describe(device.Session)}");
+        var callbackChannel = (ICommunicationObject)device.Callback;
         callbackChannel.Abort();
-        UnregisterChannel(subscription.AccountId, subscription);
+        UnregisterChannel(device);
     }
 
-    private void AbortFailedChannel(NotificationSubscription subscription, Exception cause)
+    private void AbortFailedChannel(NotificationSubscription device, Exception cause)
     {
-        _logger.Warn($"A notification could not be delivered. AccountId={subscription.AccountId}", cause);
+        _logger.Warn($"A notification could not be delivered. {Describe(device.Session)}", cause);
         if (cause is not ObjectDisposedException)
         {
-            var callbackChannel = (ICommunicationObject)subscription.Callback;
+            var callbackChannel = (ICommunicationObject)device.Callback;
             callbackChannel.Abort();
         }
 
-        UnregisterChannel(subscription.AccountId, subscription);
+        UnregisterChannel(device);
     }
 
-    private void UnregisterChannel(int accountId, NotificationSubscription subscription)
+    private void UnregisterChannel(NotificationSubscription device)
     {
-        var registration = new KeyValuePair<int, NotificationSubscription>(accountId, subscription);
-        if (!_subscriptionsByAccountId.TryRemove(registration))
+        DeviceRemoval removal = _devices.Remove(device);
+        if (!removal.IsRemoved)
         {
             return;
         }
 
-        _logger.Info($"Player unsubscribed from notifications. AccountId={accountId}");
-        _presenceReporter.ReportDisconnected(accountId);
-
-        if (_matchmakingPool.TryRemove(accountId))
+        _logger.Info($"Player unsubscribed from notifications. {Describe(device.Session)}");
+        if (!removal.HasOtherDevices)
         {
-            _logger.Info($"Match search ended because the player disconnected. AccountId={accountId}");
+            _presenceReporter.ReportDisconnected(device.AccountId);
         }
 
-        var disconnection = new PlayerDisconnectedEventArgs(accountId);
+        Lookup<NotificationSubscription> foundPlayingDevice = _devices.FindPlaying(device.AccountId);
+        if (!removal.HasPlayingDevice && !foundPlayingDevice.IsFound)
+        {
+            StopPlaying(device.AccountId, removal.HasOtherDevices);
+        }
+    }
+
+    private void StopPlaying(int accountId, bool hasOtherDevices)
+    {
+        EndSearch(accountId);
+        var disconnection = new PlayerDisconnectedEventArgs(accountId)
+        {
+            HasOtherDevices = hasOtherDevices,
+        };
         OnPlayerDisconnected(disconnection);
+    }
+
+    private void EndSearch(int accountId)
+    {
+        if (_matchmakingPool.TryRemove(accountId))
+        {
+            _logger.Info($"Match search ended because its device stopped playing. AccountId={accountId}");
+        }
     }
 
     private void OnPlayerDisconnected(PlayerDisconnectedEventArgs e)
     {
         PlayerDisconnected?.Invoke(this, e);
+    }
+
+    private static string Describe(PlayerSession session)
+    {
+        return $"AccountId={session.AccountId}; SessionId={session.SessionId}";
     }
 
     private DateTime GetUtcNow()

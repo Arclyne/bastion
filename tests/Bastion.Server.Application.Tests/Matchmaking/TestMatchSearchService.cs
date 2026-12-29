@@ -26,6 +26,7 @@ public sealed class TestMatchSearchService
     private const string RoomCode = "K7MTQ3";
     private const byte PrivateRoomClockMinutes = 10;
     private const byte FourMinutes = 4;
+    private const int OtherSessionId = 2;
     private const int RivalAccountId = 8;
     private const string RivalNickname = "leo_peon";
     private const short StrongEloRating = 1300;
@@ -40,6 +41,7 @@ public sealed class TestMatchSearchService
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly MatchmakingPool _matchmakingPool = new();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly FakePlayingDevice _playingDevice = new();
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly RoomRegistry _roomRegistry;
     private readonly MatchSearchService _matchSearchService;
@@ -51,14 +53,15 @@ public sealed class TestMatchSearchService
         var playerVerifier = new MatchmakingPlayerVerifier(
             _sessionVerifier,
             _matchRepository,
-            _matchmakingNotifier,
+            _playingDevice,
             _roomRegistry);
         _matchSearchService = new MatchSearchService(
             _sessionVerifier,
             playerVerifier,
             _matchmakingPool,
             _matchmakingNotifier,
-            _matchRepository);
+            _matchRepository,
+            _playingDevice);
     }
 
     [Fact]
@@ -101,6 +104,43 @@ public sealed class TestMatchSearchService
 
         var rejection = exception as SearchRejectedException;
         Assert.Equal(SearchRejection.UnfinishedMatch, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_OnlyOtherDeviceConnected_RejectsNotificationsUnavailable()
+    {
+        _sessionVerifier.Add(Token, _player);
+        var otherSession = new PlayerSession(OtherSessionId, AccountId);
+        _playingDevice.ConnectedSessions.Add(otherSession);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as SearchRejectedException;
+        Assert.Equal(SearchRejection.NotificationsUnavailable, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_SubscribedPlayer_PlaysFromThatDevice()
+    {
+        AddPlayer();
+
+        _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, AccountId);
+        Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void StartSearch_RejectedSearch_KeepsThePlayingDevice()
+    {
+        AddPlayer();
+        var choice = new SearchChoice(GameModeCode.Classic, FourMinutes);
+        Action start = () => _matchSearchService.StartSearch(Token, choice, _now);
+
+        Record.Exception(start);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
     }
 
     [Fact]
@@ -230,6 +270,6 @@ public sealed class TestMatchSearchService
     private void AddPlayer()
     {
         _sessionVerifier.Add(Token, _player);
-        _matchmakingNotifier.SubscribedAccountIds.Add(AccountId);
+        _playingDevice.Connect(AccountId);
     }
 }

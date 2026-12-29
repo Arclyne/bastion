@@ -7,7 +7,7 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeSessionVerifier : ISessionVerifier
 {
-    private const int OnlySessionId = 1;
+    public const int OnlySessionId = 1;
 
     private readonly Dictionary<string, ConnectedPlayer> _players = [];
     private readonly Dictionary<string, PlayerIdentity> _identities = [];

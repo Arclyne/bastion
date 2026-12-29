@@ -21,6 +21,8 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
 
     public Exception? Failure { get; set; }
 
+    public string InviteeEndedDuringAnswer { get; set; } = string.Empty;
+
     public List<string> InvitedFriendCodes { get; }
 
     public PrivateRoomOptions? InvitedOptions { get; private set; }
@@ -37,11 +39,13 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
     public PrivateRoom AcceptInvitation(string sessionToken, string hostNickname)
     {
         AcceptedHostNicknames.Add(hostNickname);
+        RaiseEndDuringAnswer(hostNickname, InvitationEndReason.Accepted);
         return AnswerRoom();
     }
 
     public void DeclineInvitation(string sessionToken, string hostNickname)
     {
+        RaiseEndDuringAnswer(hostNickname, InvitationEndReason.Declined);
         ThrowFailure();
     }
 
@@ -55,6 +59,14 @@ public sealed class FakeRoomInvitationClient : IRoomInvitationClient
     {
         var endedInvitation = new RoomInvitationEndedEventArgs(hostNickname, inviteeNickname, reason);
         InvitationEnded?.Invoke(this, endedInvitation);
+    }
+
+    private void RaiseEndDuringAnswer(string hostNickname, InvitationEndReason reason)
+    {
+        if (InviteeEndedDuringAnswer.Length > 0)
+        {
+            RaiseInvitationEnded(hostNickname, InviteeEndedDuringAnswer, reason);
+        }
     }
 
     private PrivateRoom AnswerRoom()

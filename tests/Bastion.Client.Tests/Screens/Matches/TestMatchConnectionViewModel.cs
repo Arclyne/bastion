@@ -341,6 +341,18 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
+    public async Task MatchTakenOver_RightAfterReconnecting_ShowsTakenOver()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _notificationClient.RaiseDisconnected();
+        await _connection.ReconnectNow();
+
+        _matchClient.RaiseMatchTakenOver();
+
+        Assert.True(_connection.IsTakenOver);
+    }
+
+    [Fact]
     public void GoToMenu_TakenOver_AsksForTheMenu()
     {
         bool isMenuRequested = false;

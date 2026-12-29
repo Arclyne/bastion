@@ -19,25 +19,29 @@ public sealed class FriendInvitationService : IFriendInvitationService
     private readonly IRoomPlayerVerifier _playerVerifier;
     private readonly IRoomSettingsValidator _settingsValidator;
     private readonly IRoomKeeper _roomKeeper;
+    private readonly IPlayingDevice _playingDevice;
 
     public FriendInvitationService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
         IRoomPlayerVerifier playerVerifier,
         IRoomSettingsValidator settingsValidator,
-        IRoomKeeper roomKeeper)
+        IRoomKeeper roomKeeper,
+        IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(settingsValidator);
         ArgumentNullException.ThrowIfNull(roomKeeper);
+        ArgumentNullException.ThrowIfNull(playingDevice);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _settingsValidator = settingsValidator;
         _roomKeeper = roomKeeper;
+        _playingDevice = playingDevice;
     }
 
     /// <inheritdoc/>
@@ -61,7 +65,9 @@ public sealed class FriendInvitationService : IFriendInvitationService
         {
             Avatar = new ProfileAvatar(friend.IconId, friend.PhotoId),
         };
-        return _roomKeeper.Invite(inviter.AccountId, invitee, now);
+        RoomSnapshot room = _roomKeeper.Invite(inviter.AccountId, invitee, now);
+        PlayFromThisDevice(sessionToken, now);
+        return room;
     }
 
     /// <inheritdoc/>
@@ -71,6 +77,7 @@ public sealed class FriendInvitationService : IFriendInvitationService
         ArgumentNullException.ThrowIfNull(hostNickname);
 
         ConnectedPlayer invitee = _playerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
+        PlayFromThisDevice(sessionToken, now);
         return _roomKeeper.JoinInvited(hostNickname, invitee.AccountId, now);
     }
 
@@ -82,6 +89,12 @@ public sealed class FriendInvitationService : IFriendInvitationService
 
         ConnectedPlayer invitee = _sessionVerifier.VerifyRegistered(sessionToken, now);
         _roomKeeper.DeclineInvitation(hostNickname, invitee.AccountId);
+    }
+
+    private void PlayFromThisDevice(string sessionToken, DateTime now)
+    {
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        _playingDevice.MoveTo(session);
     }
 
     private PlayerIdentity FindFriend(int accountId, string friendCode)

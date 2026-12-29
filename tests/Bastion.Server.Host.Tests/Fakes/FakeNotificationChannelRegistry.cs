@@ -19,4 +19,13 @@ public sealed class FakeNotificationChannelRegistry : INotificationChannelRegist
         var disconnection = new PlayerDisconnectedEventArgs(accountId);
         PlayerDisconnected?.Invoke(this, disconnection);
     }
+
+    public void RaisePlayingDeviceDisconnected(int accountId)
+    {
+        var disconnection = new PlayerDisconnectedEventArgs(accountId)
+        {
+            HasOtherDevices = true,
+        };
+        PlayerDisconnected?.Invoke(this, disconnection);
+    }
 }

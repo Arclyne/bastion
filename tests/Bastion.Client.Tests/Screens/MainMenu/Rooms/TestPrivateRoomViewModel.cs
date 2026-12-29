@@ -341,6 +341,36 @@ public sealed class TestPrivateRoomViewModel : IDisposable
     }
 
     [Fact]
+    public void MatchTakenOver_NotInRoom_ShowsNoNotice()
+    {
+        PrivateRoomViewModel host = CreateViewModel(PrivateRoomSampleFactory.HostNickname);
+
+        _roomClient.RaiseMatchTakenOver();
+
+        Assert.False(host.HasNotice);
+    }
+
+    [Fact]
+    public async Task MatchTakenOver_InRoom_LeavesTheRoomView()
+    {
+        PrivateRoomViewModel guest = await JoinRoomAsWaitingGuest();
+
+        _roomClient.RaiseMatchTakenOver();
+
+        Assert.False(guest.IsInRoom);
+    }
+
+    [Fact]
+    public async Task MatchTakenOver_InRoom_SaysPlayContinuesElsewhere()
+    {
+        PrivateRoomViewModel guest = await JoinRoomAsWaitingGuest();
+
+        _roomClient.RaiseMatchTakenOver();
+
+        Assert.Equal(Strings.MatchTakenOverTitle, guest.NoticeText);
+    }
+
+    [Fact]
     public async Task Disconnected_InRoom_ExplainsWhyThePlayerLeft()
     {
         PrivateRoomViewModel guest = await JoinRoomAsWaitingGuest();

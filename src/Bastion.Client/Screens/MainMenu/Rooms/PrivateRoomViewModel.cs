@@ -80,6 +80,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         KickTitleText = string.Empty;
         _rooms.RoomUpdated += HandleRoomUpdated;
         _rooms.RoomClosed += HandleRoomClosed;
+        _rooms.MatchTakenOver += HandleMatchTakenOver;
         _rooms.Disconnected += HandleDisconnected;
         _invitations.InvitationEnded += HandleInvitationEnded;
         Invitation.InvitationAccepted += HandleInvitationAccepted;
@@ -632,6 +633,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _invitations.InvitationEnded -= HandleInvitationEnded;
         _rooms.RoomUpdated -= HandleRoomUpdated;
         _rooms.RoomClosed -= HandleRoomClosed;
+        _rooms.MatchTakenOver -= HandleMatchTakenOver;
         _rooms.Disconnected -= HandleDisconnected;
     }
 
@@ -949,6 +951,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
                     inviteeName);
                 break;
             case InvitationEndReason.Withdrawn:
+            case InvitationEndReason.Accepted:
                 break;
             default:
                 throw new ArgumentOutOfRangeException(
@@ -958,12 +961,19 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
     }
 
-    private void HandleDisconnected(object? sender, EventArgs e)
+    private void HandleMatchTakenOver(object? sender, EventArgs e)
     {
-        UiThread.Run(_uiContext, LeaveAfterDisconnection);
+        Action leaveRoomView = () => LeaveRoomView(Strings.MatchTakenOverTitle);
+        UiThread.Run(_uiContext, leaveRoomView);
     }
 
-    private void LeaveAfterDisconnection()
+    private void HandleDisconnected(object? sender, EventArgs e)
+    {
+        Action leaveRoomView = () => LeaveRoomView(Strings.RoomLostConnectionNotice);
+        UiThread.Run(_uiContext, leaveRoomView);
+    }
+
+    private void LeaveRoomView(string notice)
     {
         if (!IsInRoom)
         {
@@ -971,6 +981,6 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         ClearRoom();
-        NoticeText = Strings.RoomLostConnectionNotice;
+        NoticeText = notice;
     }
 }

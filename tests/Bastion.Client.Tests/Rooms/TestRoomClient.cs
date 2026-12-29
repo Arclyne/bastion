@@ -96,6 +96,27 @@ public sealed class TestRoomClient
     }
 
     [Fact]
+    public void MatchTakenOver_Subscribed_ReceivesTheNotification()
+    {
+        _roomClient.MatchTakenOver += RecordEvent;
+
+        _notificationClient.RaiseMatchTakenOver();
+
+        Assert.Same(EventArgs.Empty, _receivedEventArgs);
+    }
+
+    [Fact]
+    public void MatchTakenOver_Unsubscribed_IgnoresTheNotification()
+    {
+        _roomClient.MatchTakenOver += RecordEvent;
+        _roomClient.MatchTakenOver -= RecordEvent;
+
+        _notificationClient.RaiseMatchTakenOver();
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
     public void Disconnected_Subscribed_ReceivesTheNotification()
     {
         _roomClient.Disconnected += RecordEvent;

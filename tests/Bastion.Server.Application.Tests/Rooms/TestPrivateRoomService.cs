@@ -57,6 +57,7 @@ public sealed class TestPrivateRoomService
 
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly FakePlayingDevice _playingDevice = new();
     private readonly MatchmakingPool _matchmakingPool = new();
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeRoomCodeGenerator _codeGenerator = new();
@@ -74,11 +75,13 @@ public sealed class TestPrivateRoomService
             _matchRepository,
             _matchmakingNotifier,
             _matchmakingPool,
-            _roomRegistry);
+            _roomRegistry,
+            _playingDevice);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, _turnOrderShuffler);
         var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
-        _privateRoomService = new PrivateRoomService(_sessionVerifier, playerVerifier, settingsValidator, roomKeeper);
+        _privateRoomService = new PrivateRoomService(
+            _sessionVerifier, playerVerifier, settingsValidator, roomKeeper, _playingDevice);
     }
 
     [Fact]
@@ -781,6 +784,66 @@ public sealed class TestPrivateRoomService
         Assert.False(foundRoom.IsFound);
     }
 
+    [Fact]
+    public void CreateRoom_ConnectedHost_PlaysFromThatDevice()
+    {
+        AddHostWithCode();
+
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, HostAccountId);
+        Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void CreateRoom_PlayerAlreadyInRoom_KeepsThePlayingDevice()
+    {
+        AddHostWithCode();
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+        _playingDevice.TakenBySessions.Clear();
+        Action create = () => _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+
+        Record.Exception(create);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void JoinRoom_OpenRoom_PlaysFromThatDevice()
+    {
+        AddHostWithCode();
+        AddPlayer(GuestToken, _guest);
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+
+        _privateRoomService.JoinRoom(GuestToken, FirstCode, _now);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, GuestAccountId);
+        Assert.Equal(expectedSession, _playingDevice.TakenBySessions[^1]);
+    }
+
+    [Fact]
+    public void FindOwnRoom_PlayerInRoom_PlaysFromThatDevice()
+    {
+        AddHostWithCode();
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+        _playingDevice.TakenBySessions.Clear();
+
+        _privateRoomService.FindOwnRoom(HostToken, _now);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, HostAccountId);
+        Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void FindOwnRoom_PlayerNotInRoom_KeepsThePlayingDevice()
+    {
+        AddPlayer(GuestToken, _guest);
+
+        _privateRoomService.FindOwnRoom(GuestToken, _now);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
     private void QueueTakenCodesUpToLimit()
     {
         _roomRepository.TakenCodes.Add(FirstCode);
@@ -824,6 +887,7 @@ public sealed class TestPrivateRoomService
     {
         _sessionVerifier.Add(sessionToken, player);
         _matchmakingNotifier.SubscribedAccountIds.Add(player.AccountId);
+        _playingDevice.Connect(player.AccountId);
     }
 
     private static RequestedRoomSettings CreateClassicSettings()

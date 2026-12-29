@@ -27,6 +27,7 @@ public static class RoomTranslator
             [ApplicationEndReason.Declined] = RoomInvitationEndReason.Declined,
             [ApplicationEndReason.Expired] = RoomInvitationEndReason.Expired,
             [ApplicationEndReason.Withdrawn] = RoomInvitationEndReason.Withdrawn,
+            [ApplicationEndReason.Accepted] = RoomInvitationEndReason.Accepted,
         };
 
     private static readonly IReadOnlyDictionary<RoomInvitationRejection, RoomInvitationRejectionReason>

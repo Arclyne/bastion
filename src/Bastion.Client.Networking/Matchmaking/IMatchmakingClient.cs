@@ -11,6 +11,8 @@ public interface IMatchmakingClient
 
     event EventHandler<SearchEndedEventArgs>? SearchEnded;
 
+    event EventHandler? MatchTakenOver;
+
     event EventHandler? Disconnected;
 
     void StartSearch(string sessionToken, RankedSearchChoice choice);

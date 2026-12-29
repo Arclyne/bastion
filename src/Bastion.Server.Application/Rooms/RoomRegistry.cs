@@ -255,7 +255,7 @@ public sealed class RoomRegistry : IRoomRegistry
         }
     }
 
-    public RoomSnapshot AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now)
+    public EndedInvitation AdmitInvitee(string hostNickname, int inviteeAccountId, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(hostNickname);
 
@@ -273,9 +273,11 @@ public sealed class RoomRegistry : IRoomRegistry
                 throw new RoomRejectedException(RoomRejection.InRoom);
             }
 
+            var acceptedInvitation = InvitationSnapshot.Capture(invitation);
             room.AdmitInvitee(inviteeAccountId);
             _roomsByAccountId.Add(inviteeAccountId, room);
-            return RoomSnapshot.Capture(room);
+            var joinedRoom = RoomSnapshot.Capture(room);
+            return new EndedInvitation(joinedRoom, acceptedInvitation, RoomInvitationEndReason.Accepted);
         }
     }
 

@@ -33,6 +33,12 @@ public sealed class RoomClient : IRoomClient
         remove => _notificationClient.RoomClosed -= value;
     }
 
+    public event EventHandler? MatchTakenOver
+    {
+        add => _notificationClient.MatchTakenOver += value;
+        remove => _notificationClient.MatchTakenOver -= value;
+    }
+
     public event EventHandler? Disconnected
     {
         add => _notificationClient.Disconnected += value;
