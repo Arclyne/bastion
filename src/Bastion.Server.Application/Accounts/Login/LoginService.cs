@@ -6,6 +6,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
@@ -30,22 +31,26 @@ public sealed class LoginService : ILoginService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IPasswordVerifier _passwordVerifier;
     private readonly ISessionTokenGenerator _tokenGenerator;
     private readonly ITwoFactorVerifier _twoFactorVerifier;
 
     public LoginService(
         IUnitOfWork unitOfWork,
         IPasswordHasher passwordHasher,
+        IPasswordVerifier passwordVerifier,
         ISessionTokenGenerator tokenGenerator,
         ITwoFactorVerifier twoFactorVerifier)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
         ArgumentNullException.ThrowIfNull(twoFactorVerifier);
 
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _passwordVerifier = passwordVerifier;
         _tokenGenerator = tokenGenerator;
         _twoFactorVerifier = twoFactorVerifier;
     }
@@ -68,20 +73,10 @@ public sealed class LoginService : ILoginService
             throw RejectUnknownAccount(password, attempt, account.AccountId);
         }
 
-        if (account.IsLockedAt(attempt.OccurredAt))
+        var passwordAttempt = new PasswordAttempt(password, attempt, PasswordUse.LogIn);
+        if (!_passwordVerifier.CheckPassword(account, passwordAttempt))
         {
-            RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
-        }
-
-        if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
-        {
-            throw RejectPassword(account, attempt);
-        }
-
-        if (!account.IsTwoFactorEnabled)
-        {
-            account.RecordSuccessfulLogin();
+            throw new InvalidCredentialsException();
         }
 
         return AdmitByAccountStatus(account, attempt);
@@ -148,18 +143,6 @@ public sealed class LoginService : ILoginService
     {
         _passwordHasher.SimulatePasswordCheck(password);
         RecordAccessLog(AccessLogResult.AccountNotFound, attempt, accountId);
-        return new InvalidCredentialsException();
-    }
-
-    private Exception RejectPassword(Account account, AccessAttempt attempt)
-    {
-        account.RecordFailedLogin(attempt.OccurredAt);
-        RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
-        if (account.IsLockedAt(attempt.OccurredAt))
-        {
-            return AccountRestrictedException.ForLockStarted(account, attempt.OccurredAt);
-        }
-
         return new InvalidCredentialsException();
     }
 

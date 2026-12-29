@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
+using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Tests.Fakes;
@@ -22,6 +23,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
     private const int WaitSeconds = 37;
+    private const int LockMinutes = 5;
 
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly TwoFactorSettingsViewModel _viewModel;
@@ -227,6 +229,148 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         bool isEmailCodeOffered = _viewModel.OffersEmailCode;
 
         Assert.True(isEmailCodeOffered);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_LockStarted_RaisesAccountLocked()
+    {
+        RestrictPassword(AccountRestriction.TooManyAttempts);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+        await OpenAndBeginChange();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.True(isAccountLocked);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_LockStarted_ClosesTheDialog()
+    {
+        RestrictPassword(AccountRestriction.TooManyAttempts);
+        await OpenAndBeginChange();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_AccountAlreadyLocked_StaysOpen()
+    {
+        RestrictPassword(AccountRestriction.Locked);
+        await OpenAndBeginChange();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.True(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_AccountAlreadyLocked_SaysForHowLong()
+    {
+        RestrictPassword(AccountRestriction.Locked);
+        await OpenAndBeginChange();
+        _viewModel.Password = Password;
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TwoFactorAccountLockedFormat,
+            LockMinutes);
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_VerificationNoLongerValid_AsksToTryAgain()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorChangeFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostAfterTurningOn_SaysItIsOn()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _twoFactor.IsEnabled = true;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorEnabledNotice, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostAfterTurningOff_SaysItIsOff()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _twoFactor.IsEnabled = false;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorDisabledNotice, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostWithoutChange_AsksToTryAgain()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorChangeFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostWithoutChange_ReturnsToTheOverview()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.IsOverviewStep);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostAndStatusUnreachable_ReturnsToTheOverview()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.IsOverviewStep);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostAndStatusUnreachable_ShowsAnError()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorServerFailure, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -588,6 +732,12 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         _viewModel.Cancel();
 
         Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    private void RestrictPassword(AccountRestriction restriction)
+    {
+        var cause = new InvalidOperationException();
+        _twoFactor.PasswordFailure = new AccountRestrictedException(restriction, LockMinutes, cause);
     }
 
     private void RecordWhileSending()

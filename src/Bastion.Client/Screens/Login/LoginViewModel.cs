@@ -274,6 +274,11 @@ public sealed class LoginViewModel : ViewModel
         ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginSessionEnded);
     }
 
+    public void ShowTooManyAttempts()
+    {
+        ShowNotice(NoticeTone.Warning, Strings.LoginTooManyAttemptsTitle, Strings.LoginTooManyAttemptsMessage);
+    }
+
     public void ShowSanction(SanctionAppliedEventArgs sanction, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(sanction);
@@ -411,7 +416,7 @@ public sealed class LoginViewModel : ViewModel
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
             case AccountRestriction.TooManyAttempts:
-                ShowNotice(NoticeTone.Warning, Strings.LoginTooManyAttemptsTitle, Strings.LoginTooManyAttemptsMessage);
+                ShowTooManyAttempts();
                 break;
             case AccountRestriction.Pending:
                 ShowEmailVerification();

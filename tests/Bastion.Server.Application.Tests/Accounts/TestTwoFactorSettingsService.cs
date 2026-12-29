@@ -4,6 +4,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
@@ -37,6 +38,7 @@ public sealed class TestTwoFactorSettingsService
     private static readonly SessionAttempt _unknownSessionAttempt = new(UnknownSessionToken, _connection, _now);
     private static readonly SessionAttempt _guestAttempt = new(GuestToken, _connection, _now);
     private static readonly byte[] _salt = [9];
+    private static readonly byte[] _sessionTokenHash = [4, 5, 6];
     private static readonly byte[] _verificationTokenHash = new FakeSessionTokenGenerator().Generate().TokenHash;
 
     private readonly FakeUnitOfWork _unitOfWork = new();
@@ -57,10 +59,11 @@ public sealed class TestTwoFactorSettingsService
             twoFactorProvider,
             codeGenerator,
             _emailSender);
+        var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher);
         _twoFactorSettingsService = new TwoFactorSettingsService(
             _unitOfWork,
             _sessionVerifier,
-            passwordHasher,
+            passwordVerifier,
             twoFactorVerifier,
             _emailSender);
     }
@@ -242,7 +245,7 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
-    public void StartDisablingTwoFactor_ThirdWrongPassword_ThrowsAccountLocked()
+    public void StartDisablingTwoFactor_ThirdWrongPassword_SaysTooManyAttempts()
     {
         AddTwoFactorAccount();
         Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
@@ -252,7 +255,22 @@ public sealed class TestTwoFactorSettingsService
         Exception? exception = Record.Exception(startDisabling);
 
         var restriction = exception as AccountRestrictedException;
-        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+        Assert.Equal(AccountRestriction.TooManyAttempts, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_ThirdWrongPassword_ClosesTheSession()
+    {
+        Account account = AddTwoFactorAccount();
+        var session = new Session(account.AccountId, _sessionTokenHash, _now, _connection);
+        _unitOfWork.SessionRepository.Add(session);
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, WrongPassword);
+        _ = Record.Exception(startDisabling);
+        _ = Record.Exception(startDisabling);
+
+        _ = Record.Exception(startDisabling);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
     }
 
     [Fact]

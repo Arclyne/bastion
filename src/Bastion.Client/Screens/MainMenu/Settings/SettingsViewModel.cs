@@ -40,9 +40,11 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         _session = session;
         _accountSettings = accountSettings;
         TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        TwoFactor.AccountLocked += HandleAccountLocked;
         PasswordChange = new PasswordChangeViewModel(session, accountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
         PasswordChange.SessionEnded += HandleSessionEnded;
+        PasswordChange.AccountLocked += HandleAccountLocked;
         ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer);
         ProfileEdit.ProfileSaved += HandleProfileSaved;
         ProfileEdit.SessionEnded += HandleSessionEnded;
@@ -54,6 +56,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     public event EventHandler? LoggedOut;
 
     public event EventHandler? SessionEnded;
+
+    public event EventHandler? AccountLocked;
 
     public TwoFactorSettingsViewModel TwoFactor { get; }
 
@@ -266,9 +270,11 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     {
         PasswordChange.PasswordChanged -= HandlePasswordChanged;
         PasswordChange.SessionEnded -= HandleSessionEnded;
+        PasswordChange.AccountLocked -= HandleAccountLocked;
         ProfileEdit.ProfileSaved -= HandleProfileSaved;
         ProfileEdit.SessionEnded -= HandleSessionEnded;
         Language.SessionEnded -= HandleSessionEnded;
+        TwoFactor.AccountLocked -= HandleAccountLocked;
         TwoFactor.Dispose();
     }
 
@@ -298,6 +304,12 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     {
         CloseSettings();
         SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleAccountLocked(object? sender, EventArgs e)
+    {
+        CloseSettings();
+        AccountLocked?.Invoke(this, EventArgs.Empty);
     }
 
     private void ClearNotice()

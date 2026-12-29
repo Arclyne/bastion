@@ -161,7 +161,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         byte[] enteredCodeHash = _codeGenerator.Hash(enteredCode.Code);
         if (!IsMatchingEmailCode(foundEmailCode, enteredCodeHash, now))
         {
-            RecordFailure(SelectRejectedResult(enteredCode.Use), attempt, account.AccountId);
+            AddAccessLog(SelectRejectedResult(enteredCode.Use), attempt, account.AccountId);
             int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
             throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, remainingAttempts);
         }
@@ -385,9 +385,14 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
 
     private void SaveAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
     {
+        AddAccessLog(result, attempt, accountId);
+        _unitOfWork.SaveChanges();
+    }
+
+    private void AddAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
+    {
         var accessLog = new AccessLog(result, attempt, accountId);
         _unitOfWork.AccessLogs.Add(accessLog);
-        _unitOfWork.SaveChanges();
     }
 
     private static AccessLogResult SelectSentResult(EmailCodeUse use)

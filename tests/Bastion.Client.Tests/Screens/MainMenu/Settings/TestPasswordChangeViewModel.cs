@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
@@ -24,6 +26,7 @@ public sealed class TestPasswordChangeViewModel
     private const string PasswordWithNickname = Nickname + "#A1";
     private const int TwoClosedSessions = 2;
     private const int NoReport = -1;
+    private const int LockMinutes = 5;
 
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly PasswordChangeViewModel _viewModel;
@@ -145,6 +148,52 @@ public sealed class TestPasswordChangeViewModel
     }
 
     [Fact]
+    public async Task Save_LockStarted_RaisesAccountLocked()
+    {
+        RestrictChange(AccountRestriction.TooManyAttempts);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+
+        await _viewModel.Save();
+
+        Assert.True(isAccountLocked);
+    }
+
+    [Fact]
+    public async Task Save_LockStarted_ClosesTheDialog()
+    {
+        RestrictChange(AccountRestriction.TooManyAttempts);
+
+        await _viewModel.Save();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Save_AccountAlreadyLocked_StaysOpen()
+    {
+        RestrictChange(AccountRestriction.Locked);
+
+        await _viewModel.Save();
+
+        Assert.True(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Save_AccountAlreadyLocked_SaysForHowLong()
+    {
+        RestrictChange(AccountRestriction.Locked);
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TwoFactorAccountLockedFormat,
+            LockMinutes);
+
+        await _viewModel.Save();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task Save_ConnectionLost_ShowsAnError()
     {
         _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ConnectionLostException());
@@ -163,6 +212,14 @@ public sealed class TestPasswordChangeViewModel
         _viewModel.Cancel();
 
         Assert.Equal(string.Empty, _viewModel.NewPassword);
+    }
+
+    private void RestrictChange(AccountRestriction restriction)
+    {
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(restriction, LockMinutes, cause);
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(rejection);
+        FillForm(CurrentPassword, NewPassword, NewPassword);
     }
 
     private void FillForm(string currentPassword, string newPassword, string confirmation)

@@ -8,6 +8,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
@@ -41,6 +42,7 @@ public sealed class TestAccountService
     private const int RemainingAttempts = 2;
     private const int RetryAfterMinutes = 42;
     private const int RetryAfterSeconds = 37;
+    private const int TwoTries = 2;
     private const AccountRestriction UnknownRestriction = (AccountRestriction)99;
     private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
     private const DomainEmailCodeNotSentReason UnknownNotSentReason = (DomainEmailCodeNotSentReason)99;
@@ -90,7 +92,8 @@ public sealed class TestAccountService
         _loginService.CompleteLogInWithEmailCode(default!, default!, default).ReturnsForAnyArgs(_noPlayer);
         _guestEntryService.EnterAsGuest(default!, default).ReturnsForAnyArgs(_noPlayer);
         var clock = new FixedTimeProvider(_now);
-        _accountService = new AccountService(_loginService, _guestEntryService, clock);
+        var changeRetry = new ConcurrentChangeRetry(Substitute.For<IUnitOfWork>());
+        _accountService = new AccountService(_loginService, _guestEntryService, changeRetry, clock);
     }
 
     public static TheoryData<AccountRestriction, RestrictionReason> Restrictions => new()
@@ -360,6 +363,37 @@ public sealed class TestAccountService
     }
 
     [Fact]
+    public void LogIn_ConcurrentChange_TriesOnceMore()
+    {
+        _loginService.LogIn(default!, default!).ReturnsForAnyArgs(_ => throw new ConcurrentChangeException(), _ => _noPlayer);
+
+        _accountService.LogIn(_credentials, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).LogIn(default!, default!);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ConcurrentChange_TriesOnceMore()
+    {
+        _loginService.CompleteLogIn(default!, default!, default)
+            .ReturnsForAnyArgs(_ => throw new ConcurrentChangeException(), _ => _noPlayer);
+
+        _accountService.CompleteLogIn(_answer, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).CompleteLogIn(default!, default!, default);
+    }
+
+    [Fact]
+    public void CompleteLogIn_TwoConcurrentChanges_ThrowsUntypedFault()
+    {
+        _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new ConcurrentChangeException());
+
+        Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
+
+        Assert.Throws<FaultException>(completeLogIn);
+    }
+
+    [Fact]
     public void CompleteLogIn_UnreadableAuthenticatorKey_ThrowsUntypedFault()
     {
         _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new CryptographicException());
@@ -582,6 +616,17 @@ public sealed class TestAccountService
         _accountService.AbandonLogIn(VerificationToken, _device);
 
         _loginService.Received(1).AbandonLogIn(VerificationToken, _connection, _now);
+    }
+
+    [Fact]
+    public void AbandonLogIn_TwoConcurrentChanges_TriesTwiceWithoutFailing()
+    {
+        _loginService.WhenForAnyArgs(service => service.AbandonLogIn(default!, default!, default))
+            .Throw(new ConcurrentChangeException());
+
+        _accountService.AbandonLogIn(VerificationToken, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).AbandonLogIn(default!, default!, default);
     }
 
     [Fact]

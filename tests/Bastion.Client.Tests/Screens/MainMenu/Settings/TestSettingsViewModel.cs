@@ -9,6 +9,7 @@ using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
@@ -21,6 +22,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
     private const int TwoClosedSessions = 2;
+    private const int LockMinutes = 5;
 
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
@@ -84,6 +86,43 @@ public sealed class TestSettingsViewModel : IDisposable
         await _viewModel.Language.ChangeLanguage(LanguageCatalog.Languages[0]);
 
         Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task SavePasswordChange_LockStarted_RaisesAccountLocked()
+    {
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(AccountRestriction.TooManyAttempts, LockMinutes, cause);
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(rejection);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+        _viewModel.PasswordChange.Open();
+        _viewModel.PasswordChange.CurrentPassword = CurrentPassword;
+        _viewModel.PasswordChange.NewPassword = NewPassword;
+        _viewModel.PasswordChange.NewPasswordConfirmation = NewPassword;
+
+        await _viewModel.PasswordChange.Save();
+
+        Assert.True(isAccountLocked);
+    }
+
+    [Fact]
+    public async Task ConfirmTwoFactorPassword_LockStarted_RaisesAccountLocked()
+    {
+        var cause = new InvalidOperationException();
+        _twoFactor.PasswordFailure = new AccountRestrictedException(
+            AccountRestriction.TooManyAttempts,
+            LockMinutes,
+            cause);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+        await _viewModel.TwoFactor.Open();
+        _viewModel.TwoFactor.BeginChange();
+        _viewModel.TwoFactor.Password = CurrentPassword;
+
+        await _viewModel.TwoFactor.ConfirmPassword();
+
+        Assert.True(isAccountLocked);
     }
 
     [Fact]

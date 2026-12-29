@@ -6,6 +6,7 @@ using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Tests.Fakes;
@@ -26,7 +27,7 @@ public sealed class TestLoginService
     private const int OneSimulatedCheck = 1;
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
-    private const int OneSave = 1;
+    private const int CountAndSessionSaves = 2;
     private const string WrongCode = "000000";
     private const int SuspendingStrike = 2;
     private const int BanningStrike = 3;
@@ -53,7 +54,13 @@ public sealed class TestLoginService
             twoFactorProvider,
             codeGenerator,
             emailSender);
-        _loginService = new LoginService(_unitOfWork, _passwordHasher, tokenGenerator, twoFactorVerifier);
+        var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher);
+        _loginService = new LoginService(
+            _unitOfWork,
+            _passwordHasher,
+            passwordVerifier,
+            tokenGenerator,
+            twoFactorVerifier);
     }
 
     [Fact]
@@ -182,6 +189,19 @@ public sealed class TestLoginService
         _ = Record.Exception(logIn);
 
         Assert.Equal(expectedLockEnd, account.LockedUntil);
+    }
+
+    [Fact]
+    public void LogIn_LockedMeanwhile_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccount;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
 
     [Fact]
@@ -320,14 +340,14 @@ public sealed class TestLoginService
     }
 
     [Fact]
-    public void LogIn_ValidCredentials_SavesEverythingOnce()
+    public void LogIn_ValidCredentials_SavesTheCountAndThenTheSession()
     {
         AddActiveAccount(Nickname);
         AccessAttempt attempt = CreateAttempt(Nickname);
 
         _loginService.LogIn(attempt, Password);
 
-        Assert.Equal(OneSave, _unitOfWork.SaveCount);
+        Assert.Equal(CountAndSessionSaves, _unitOfWork.SaveCount);
     }
 
     [Fact]

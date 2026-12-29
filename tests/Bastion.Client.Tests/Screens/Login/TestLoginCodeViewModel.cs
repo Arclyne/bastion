@@ -135,6 +135,30 @@ public sealed class TestLoginCodeViewModel
     }
 
     [Fact]
+    public async Task Verify_AttemptsExhausted_AsksToLogInAgain()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft));
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.LoginCodeAttemptsExhausted, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Verify_ExpiredVerification_AsksToLogInAgain()
+    {
+        var cause = new InvalidOperationException();
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(new InvalidVerificationException(cause));
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.LoginCodeVerificationEnded, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task Verify_ExpiredVerification_EndsTheVerification()
     {
         var cause = new InvalidOperationException();

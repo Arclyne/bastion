@@ -121,6 +121,11 @@ public sealed class UnitOfWork : IUnitOfWork
         }
     }
 
+    public void DiscardChanges()
+    {
+        _context.ChangeTracker.Clear();
+    }
+
     public void RunInTransaction(Action transactionalWork)
     {
         ArgumentNullException.ThrowIfNull(transactionalWork);
@@ -137,7 +142,29 @@ public sealed class UnitOfWork : IUnitOfWork
         {
             if (!isCommitted)
             {
-                _context.ChangeTracker.Clear();
+                DiscardChanges();
+            }
+        }
+    }
+
+    public TResult RunInTransaction<TResult>(Func<TResult> transactionalWork)
+    {
+        ArgumentNullException.ThrowIfNull(transactionalWork);
+
+        using IDbContextTransaction transaction = _context.Database.BeginTransaction();
+        bool isCommitted = false;
+        try
+        {
+            TResult result = transactionalWork();
+            transaction.Commit();
+            isCommitted = true;
+            return result;
+        }
+        finally
+        {
+            if (!isCommitted)
+            {
+                DiscardChanges();
             }
         }
     }

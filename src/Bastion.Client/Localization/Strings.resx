@@ -1080,11 +1080,17 @@
   <data name="TwoFactorCodeAlreadyUsed" xml:space="preserve">
     <value>That code was already used. Wait for your app to show a new one.</value>
   </data>
-  <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
-    <value>You used up the attempts. Start again.</value>
+  <data name="LoginCodeAttemptsExhausted" xml:space="preserve">
+    <value>You used up the attempts. Log in again.</value>
   </data>
-  <data name="TwoFactorVerificationExpired" xml:space="preserve">
-    <value>Time ran out. Start again.</value>
+  <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
+    <value>You entered several wrong codes. Try again.</value>
+  </data>
+  <data name="LoginCodeVerificationEnded" xml:space="preserve">
+    <value>Sorry, something went wrong. Log in again.</value>
+  </data>
+  <data name="TwoFactorChangeFailed" xml:space="preserve">
+    <value>Sorry, something went wrong. Try again.</value>
   </data>
   <data name="TwoFactorAccountLockedFormat" xml:space="preserve">
     <value>Too many attempts. Try again in {0} minutes.</value>

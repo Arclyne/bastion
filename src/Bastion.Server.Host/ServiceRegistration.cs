@@ -24,6 +24,7 @@ using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Chat.LobbyChat;
 using Bastion.Server.Application.Chat.MatchChat;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Friends.Requests;
@@ -77,6 +78,8 @@ public static class ServiceRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<IConcurrentChangeRetry, ConcurrentChangeRetry>();
+        services.AddScoped<IPasswordVerifier, PasswordVerifier>();
         services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddScoped<IGuestEntryService, GuestEntryService>();

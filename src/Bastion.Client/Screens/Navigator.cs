@@ -249,6 +249,7 @@ public sealed class Navigator : INavigator, IDisposable
             _languages);
         settingsViewModel.LoggedOut += HandleLoggedOut;
         settingsViewModel.SessionEnded += HandleSessionExpired;
+        settingsViewModel.AccountLocked += HandleAccountLocked;
         var ownAvatarViewModel = new OwnAvatarViewModel(
             session,
             _connection.Profiles,
@@ -326,11 +327,27 @@ public sealed class Navigator : INavigator, IDisposable
             return;
         }
 
-        string identifier = _loggedInSession.IsGuest ? string.Empty : _loggedInSession.Nickname;
+        LoginViewModel loginViewModel = ReturnToLogin(_loggedInSession);
+        loginViewModel.ShowSessionEnded();
+    }
+
+    private void HandleAccountLocked(object? sender, EventArgs e)
+    {
+        if (_loggedInSession is null)
+        {
+            return;
+        }
+
+        LoginViewModel loginViewModel = ReturnToLogin(_loggedInSession);
+        loginViewModel.ShowTooManyAttempts();
+    }
+
+    private LoginViewModel ReturnToLogin(LoggedInSession endedSession)
+    {
+        string identifier = endedSession.IsGuest ? string.Empty : endedSession.Nickname;
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
-        LoginViewModel loginViewModel = OpenLogin(identifier);
-        loginViewModel.ShowSessionEnded();
+        return OpenLogin(identifier);
     }
 
     private void HandleLoggedOut(object? sender, EventArgs e)

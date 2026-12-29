@@ -51,8 +51,13 @@ public sealed class TestPasswordChangeService
     {
         var passwordHasher = new FakePasswordHasher();
         var tokenGenerator = new FakeSessionTokenGenerator();
+        var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher);
         _passwordChangeService = new PasswordChangeService(
-            _unitOfWork, _sessionVerifier, passwordHasher, tokenGenerator);
+            _unitOfWork,
+            _sessionVerifier,
+            passwordHasher,
+            passwordVerifier,
+            tokenGenerator);
     }
 
     [Fact]
@@ -171,7 +176,7 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
-    public void ChangePassword_WrongPasswordThatLocks_ThrowsAccountLocked()
+    public void ChangePassword_WrongPasswordThatLocks_SaysTooManyAttempts()
     {
         Account account = AddActiveAccount();
         RecordFailures(account, FailuresBeforeLock);
@@ -181,7 +186,7 @@ public sealed class TestPasswordChangeService
         Exception? exception = Record.Exception(changePassword);
 
         var restriction = exception as AccountRestrictedException;
-        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+        Assert.Equal(AccountRestriction.TooManyAttempts, restriction?.Restriction);
     }
 
     [Fact]
@@ -196,6 +201,32 @@ public sealed class TestPasswordChangeService
         _ = Record.Exception(changePassword);
 
         Assert.Equal(SessionCloseReason.CredentialsChanged, currentSession.CloseReason);
+    }
+
+    [Fact]
+    public void ChangePassword_LockedAccount_KeepsTheCurrentSessionOpen()
+    {
+        Account account = AddActiveAccount();
+        RecordFailures(account, FailuresThatLock);
+        Session currentSession = _unitOfWork.SessionRepository.Sessions[0];
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        Assert.True(currentSession.IsActiveAt(_now));
+    }
+
+    [Fact]
+    public void ChangePassword_LockedAccount_ThrowsAccountLocked()
+    {
+        Account account = AddActiveAccount();
+        RecordFailures(account, FailuresThatLock);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
     }
 
     [Fact]

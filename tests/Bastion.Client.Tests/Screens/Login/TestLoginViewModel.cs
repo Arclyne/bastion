@@ -246,6 +246,14 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public void ShowTooManyAttempts_Always_ShowsTheLockNotice()
+    {
+        _viewModel.ShowTooManyAttempts();
+
+        Assert.Equal(Strings.LoginTooManyAttemptsMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public void ShowSanction_Suspension_ShowsSuspensionTitle()
     {
         var sanction = new SanctionAppliedEventArgs(SanctionReach.Account, _expiresAt);

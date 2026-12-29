@@ -35,6 +35,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         NoticeMessage = string.Empty;
     }
 
+    public event EventHandler? AccountLocked;
+
     public bool IsOpen
     {
         get => Get<bool>();
@@ -431,13 +433,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (InvalidVerificationException ex)
         {
             _logger.Warn("The verification of the second-factor change is no longer valid.", ex);
-            EndChange(Strings.TwoFactorVerificationExpired);
+            EndChange(Strings.TwoFactorChangeFailed);
         }
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The account was locked during the second-factor change. Restriction={ex.Restriction}", ex);
-            string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, ex.LockMinutes);
-            EndChange(lockedMessage);
+            ShowLock(ex);
         }
         catch (InvalidSessionException ex)
         {
@@ -481,6 +482,19 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         return string.Format(CultureInfo.CurrentCulture, format, argument);
     }
 
+    private void ShowLock(AccountRestrictedException rejection)
+    {
+        if (rejection.Restriction == AccountRestriction.TooManyAttempts)
+        {
+            CloseDialog();
+            AccountLocked?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, rejection.LockMinutes);
+        EndChange(lockedMessage);
+    }
+
     private async Task LoadStatus()
     {
         string sessionToken = _session.Token;
@@ -521,8 +535,31 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private async Task SubmitCode(PendingVerification pendingVerification, string code)
     {
         Action completeChange = CreateCompletion(pendingVerification, code);
-        await Task.Run(completeChange);
+        try
+        {
+            await Task.Run(completeChange);
+        }
+        catch (ConnectionLostException ex)
+        {
+            _logger.Error("The answer to the second-factor change was lost.", ex);
+            await ConfirmLostChange();
+            return;
+        }
+
         FinishChange();
+    }
+
+    private async Task ConfirmLostChange()
+    {
+        ReturnToOverview();
+        await LoadStatus();
+        if (IsTwoFactorEnabled == IsEnabling)
+        {
+            FinishChange();
+            return;
+        }
+
+        EndChange(Strings.TwoFactorChangeFailed);
     }
 
     private Action CreateCompletion(PendingVerification pendingVerification, string code)

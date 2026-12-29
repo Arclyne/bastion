@@ -46,5 +46,9 @@ public interface IUnitOfWork
 
     void SaveChanges();
 
+    void DiscardChanges();
+
     void RunInTransaction(Action transactionalWork);
+
+    TResult RunInTransaction<TResult>(Func<TResult> transactionalWork);
 }

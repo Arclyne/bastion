@@ -298,7 +298,7 @@ public sealed class LoginCodeViewModel : ViewModel
         catch (InvalidVerificationException ex)
         {
             _logger.Warn("The verification of the login is no longer valid.", ex);
-            EndVerification(Strings.TwoFactorVerificationExpired);
+            EndVerification(Strings.LoginCodeVerificationEnded);
         }
         catch (AccountRestrictedException ex)
         {
@@ -396,7 +396,7 @@ public sealed class LoginCodeViewModel : ViewModel
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case LoginCodeRejection.AttemptsExhausted:
-                EndVerification(Strings.TwoFactorAttemptsExhausted);
+                EndVerification(Strings.LoginCodeAttemptsExhausted);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported login rejection.");

@@ -39,7 +39,9 @@ public interface ITwoFactorSettingsService
     /// <exception cref="TwoFactorRejectedException">
     /// The second factor was already on, or the password is wrong; the exception says which.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account is locked, or this wrong password locked it.</exception>
+    /// <exception cref="AccountRestrictedException">
+    /// The account is locked, or this wrong password locked it and closed all its sessions.
+    /// </exception>
     AuthenticatorSetup StartEnablingTwoFactor(SessionAttempt attempt, string password);
 
     /// <summary>
@@ -88,7 +90,9 @@ public interface ITwoFactorSettingsService
     /// <exception cref="TwoFactorRejectedException">
     /// The second factor was already off, so no code is asked for, or the password is wrong; the exception says which.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account is locked, or this wrong password locked it.</exception>
+    /// <exception cref="AccountRestrictedException">
+    /// The account is locked, or this wrong password locked it and closed all its sessions.
+    /// </exception>
     PendingVerification StartDisablingTwoFactor(SessionAttempt attempt, string password);
 
     /// <summary>

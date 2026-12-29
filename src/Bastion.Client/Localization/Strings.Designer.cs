@@ -3598,7 +3598,16 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You used up the attempts. Start again..
+        ///   Looks up a localized string similar to You used up the attempts. Log in again..
+        /// </summary>
+        internal static string LoginCodeAttemptsExhausted {
+            get {
+                return ResourceManager.GetString("LoginCodeAttemptsExhausted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You entered several wrong codes. Try again..
         /// </summary>
         internal static string TwoFactorAttemptsExhausted {
             get {
@@ -3607,11 +3616,20 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Time ran out. Start again..
+        ///   Looks up a localized string similar to Sorry, something went wrong. Log in again..
         /// </summary>
-        internal static string TwoFactorVerificationExpired {
+        internal static string LoginCodeVerificationEnded {
             get {
-                return ResourceManager.GetString("TwoFactorVerificationExpired", resourceCulture);
+                return ResourceManager.GetString("LoginCodeVerificationEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sorry, something went wrong. Try again..
+        /// </summary>
+        internal static string TwoFactorChangeFailed {
+            get {
+                return ResourceManager.GetString("TwoFactorChangeFailed", resourceCulture);
             }
         }
         

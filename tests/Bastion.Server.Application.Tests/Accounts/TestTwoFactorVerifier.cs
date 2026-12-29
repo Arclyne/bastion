@@ -23,6 +23,7 @@ public sealed class TestTwoFactorVerifier
     private const string WrongCode = "000000";
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
+    private const int OneSave = 1;
     private const int VerificationMinutes = 5;
     private const int MinutesAfterExpiry = 6;
     private const int TwoAttemptsLeft = 2;
@@ -832,6 +833,20 @@ public sealed class TestTwoFactorVerifier
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
         Assert.Equal(expectedResult, accessLog.Result);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_WrongCode_SavesTheRejectionWithItsCount()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        int savesBeforeVerifying = _unitOfWork.SaveCount;
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        Assert.Equal(savesBeforeVerifying + OneSave, _unitOfWork.SaveCount);
     }
 
     [Fact]
