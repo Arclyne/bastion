@@ -50,7 +50,8 @@ public interface ILoginService
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    /// <exception cref="AccountRestrictedException">The account was locked, suspended or banned while the player was typing the code.</exception>
+    /// <exception cref="InvalidCredentialsException">The account was deleted; no operation deletes accounts yet.</exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
     LoggedInPlayer CompleteLogIn(VerificationAnswer answer, ClientConnection connection, DateTime now);
 

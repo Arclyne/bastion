@@ -7,6 +7,17 @@ public sealed class TestAuthenticatorCodePolicy
 {
     private const string SixDigits = "123456";
 
+    [Theory]
+    [InlineData("123 456")]
+    [InlineData(" 123456 ")]
+    [InlineData("123\u00A0456")]
+    public void RemoveSpaces_SpacedCode_KeepsTheDigits(string typedCode)
+    {
+        string code = AuthenticatorCodePolicy.RemoveSpaces(typedCode);
+
+        Assert.Equal(SixDigits, code);
+    }
+
     [Fact]
     public void IsWellFormedCode_SixDigits_ReturnsTrue()
     {

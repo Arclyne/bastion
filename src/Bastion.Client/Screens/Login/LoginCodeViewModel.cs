@@ -17,22 +17,26 @@ public sealed class LoginCodeViewModel : ViewModel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
+    private readonly string _identifier;
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
+        string identifier,
         ILanguageService languages,
         IAccountClient accounts,
         INavigator navigator)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(identifier);
         ArgumentNullException.ThrowIfNull(languages);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(navigator);
 
         _pendingVerification = pendingVerification;
+        _identifier = identifier;
         _languages = languages;
         _accounts = accounts;
         _navigator = navigator;
@@ -134,7 +138,7 @@ public sealed class LoginCodeViewModel : ViewModel
             return;
         }
 
-        string code = AuthenticatorCode.Trim();
+        string code = AuthenticatorCodePolicy.RemoveSpaces(AuthenticatorCode);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !AuthenticatorCodePolicy.IsWellFormedCode(code);
         if (HasCodeError)
@@ -161,7 +165,7 @@ public sealed class LoginCodeViewModel : ViewModel
             _ = Task.Run(AbandonLogIn);
         }
 
-        _navigator.ShowLogin();
+        _navigator.ReturnToLogin(_identifier);
     }
 
     private static string FormatWithCurrentCulture(string format, object? argument)
@@ -200,9 +204,8 @@ public sealed class LoginCodeViewModel : ViewModel
         }
         catch (AccountRestrictedException ex)
         {
-            _logger.Warn($"The account was locked during the login. Restriction={ex.Restriction}", ex);
-            string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, ex.LockMinutes);
-            EndVerification(lockedMessage);
+            _logger.Warn($"The account was restricted during the login. Restriction={ex.Restriction}", ex);
+            EndRestrictedVerification(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -260,6 +263,24 @@ public sealed class LoginCodeViewModel : ViewModel
     {
         AuthenticatorCode = string.Empty;
         ShowNotice(NoticeTone.Warning, message);
+    }
+
+    private void EndRestrictedVerification(AccountRestrictedException rejection)
+    {
+        if (rejection.Restriction == AccountRestriction.Banned)
+        {
+            EndVerification(Strings.SanctionBannedMessage);
+            return;
+        }
+
+        if (rejection.Restriction == AccountRestriction.Suspended)
+        {
+            EndVerification(Strings.LoginAccountSanctioned);
+            return;
+        }
+
+        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, rejection.LockMinutes);
+        EndVerification(lockedMessage);
     }
 
     private void EndVerification(string message)

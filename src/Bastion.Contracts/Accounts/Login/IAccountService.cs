@@ -54,7 +54,8 @@ public interface IAccountService
     /// detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked, suspended or banned while the player was typing
+    /// the code.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not record the login, read the database, or read the key of the authenticator app.

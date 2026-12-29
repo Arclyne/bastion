@@ -7,7 +7,9 @@ public interface INavigator
 {
     void ShowLogin();
 
-    void ShowLoginCode(PendingVerification pendingVerification);
+    void ReturnToLogin(string identifier);
+
+    void ShowLoginCode(PendingVerification pendingVerification, string identifier);
 
     void ShowMainMenu(LoggedInSession session);
 

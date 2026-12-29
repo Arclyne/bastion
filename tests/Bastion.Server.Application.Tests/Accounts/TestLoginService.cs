@@ -25,6 +25,8 @@ public sealed class TestLoginService
     private const byte NoFailures = 0;
     private const int OneSave = 1;
     private const string WrongCode = "000000";
+    private const int SuspendingStrike = 2;
+    private const int BanningStrike = 3;
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
 
     private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
@@ -494,6 +496,83 @@ public sealed class TestLoginService
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
         Assert.Throws<AccountRestrictedException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_ActiveAccountWithSuspensionInEffect_ThrowsSuspended()
+    {
+        Account account = AddActiveAccount(Nickname);
+        AddSanction(account, SuspendingStrike);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Suspended, rejection?.Restriction);
+    }
+
+    [Fact]
+    public void LogIn_ActiveAccountWithBanInEffect_RestoresTheBannedStatus()
+    {
+        Account account = AddActiveAccount(Nickname);
+        AddSanction(account, SuspendingStrike);
+        AddSanction(account, BanningStrike);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Equal(AccountStatus.Banned, account.AccountStatus);
+    }
+
+    [Fact]
+    public void LogIn_ActiveAccountWithBanInEffect_RecordsAccountSanctioned()
+    {
+        Account account = AddActiveAccount(Nickname);
+        AddSanction(account, BanningStrike);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountSanctioned, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteLogIn_SanctionedAfterThePassword_ThrowsBanned()
+    {
+        Account account = AddTwoFactorAccount();
+        StartVerification();
+        Sanction ban = AddSanction(account, BanningStrike);
+        account.ApplySanction(ban);
+        Action completeLogIn = CreateCompleteLogIn(FakeTwoFactorProvider.ValidCode);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Banned, rejection?.Restriction);
+    }
+
+    [Fact]
+    public void CompleteLogIn_SanctionedAfterThePassword_OpensNoSession()
+    {
+        Account account = AddTwoFactorAccount();
+        StartVerification();
+        AddSanction(account, BanningStrike);
+        Action completeLogIn = CreateCompleteLogIn(FakeTwoFactorProvider.ValidCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    private Sanction AddSanction(Account account, int strikeNumber)
+    {
+        var sanction = Sanction.ForStrike(account.AccountId, strikeNumber, _now);
+        _unitOfWork.SanctionRepository.AddSanction(sanction);
+        return sanction;
     }
 
     private static AccessAttempt CreateAttempt(string identifier)

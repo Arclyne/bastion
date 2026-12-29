@@ -253,7 +253,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         PendingVerification pendingVerification = _pendingVerification;
-        string code = AuthenticatorCode.Trim();
+        string code = AuthenticatorCodePolicy.RemoveSpaces(AuthenticatorCode);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !AuthenticatorCodePolicy.IsWellFormedCode(code);
         if (HasCodeError)

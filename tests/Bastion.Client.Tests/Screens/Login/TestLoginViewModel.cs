@@ -65,7 +65,23 @@ public sealed class TestLoginViewModel
         await _viewModel.LogIn();
 
         _navigator.Received(1).ShowLoginCode(
-            Arg.Is<PendingVerification>(verification => verification.VerificationToken == VerificationToken));
+            Arg.Is<PendingVerification>(verification => verification.VerificationToken == VerificationToken),
+            WellFormedNickname);
+    }
+
+    [Theory]
+    [InlineData(AccountRestriction.Locked)]
+    [InlineData(AccountRestriction.TooManyAttempts)]
+    [InlineData(AccountRestriction.Suspended)]
+    [InlineData(AccountRestriction.Banned)]
+    public async Task LogIn_RestrictedAccount_ClearsThePassword(AccountRestriction restriction)
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(restriction);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(string.Empty, _viewModel.Password);
     }
 
     [Fact]

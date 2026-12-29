@@ -342,6 +342,7 @@ public sealed class LoginViewModel : ViewModel
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The server turned down a restricted account. Restriction={ex.Restriction}", ex);
+            Password = string.Empty;
             ShowRestriction(ex.Restriction, ex.LockMinutes);
         }
         catch (TwoFactorRequiredException ex)
@@ -368,8 +369,9 @@ public sealed class LoginViewModel : ViewModel
 
     private void AskForAuthenticatorCode(PendingVerification pendingVerification)
     {
+        string identifier = Identifier.Trim();
         Password = string.Empty;
-        _navigator.ShowLoginCode(pendingVerification);
+        _navigator.ShowLoginCode(pendingVerification, identifier);
     }
 
     private void EnterMainMenu(LoggedInSession session)
