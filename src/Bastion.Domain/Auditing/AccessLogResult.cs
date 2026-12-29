@@ -27,4 +27,5 @@ public enum AccessLogResult
     RemovalEmailCodeNotSent,
     RemovalEmailCodeRejected,
     TwoFactorDisabledByEmail,
+    SessionExpired,
 }

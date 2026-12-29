@@ -41,6 +41,14 @@ public sealed class SessionRepository : ISessionRepository
         return foundSessions;
     }
 
+    public IReadOnlyList<Session> ListExpired(DateTime now)
+    {
+        IQueryable<Session> expiredSessions = _context.Sessions
+            .Where(session => !session.EndedAt.HasValue && session.ExpiresAt <= now);
+        IReadOnlyList<Session> foundSessions = [.. expiredSessions];
+        return foundSessions;
+    }
+
     public bool IsOpen(int sessionId)
     {
         bool isOpen = _context.Sessions

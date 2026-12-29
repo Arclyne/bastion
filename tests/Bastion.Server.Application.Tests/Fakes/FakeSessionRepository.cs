@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Common;
@@ -31,6 +32,14 @@ public sealed class FakeSessionRepository : ISessionRepository
         IEnumerable<Session> openSessions = Sessions
             .Where(session => session.AccountId == accountId && session.EndedAt is null);
         IReadOnlyList<Session> foundSessions = [.. openSessions];
+        return foundSessions;
+    }
+
+    public IReadOnlyList<Session> ListExpired(DateTime now)
+    {
+        IEnumerable<Session> expiredSessions = Sessions
+            .Where(session => session.EndedAt is null && session.ExpiresAt <= now);
+        IReadOnlyList<Session> foundSessions = [.. expiredSessions];
         return foundSessions;
     }
 

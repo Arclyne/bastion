@@ -93,6 +93,7 @@ public static class ServiceRegistration
         services.AddScoped<IProfileQueryService, ProfileQueryService>();
         services.AddScoped<IPlayedMatchService, PlayedMatchService>();
         services.AddScoped<ISessionVerifier, SessionVerifier>();
+        services.AddScoped<ISessionExpiryService, SessionExpiryService>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
         services.AddScoped<IMatchAbandonmentService, MatchAbandonmentService>();
@@ -159,6 +160,7 @@ public static class ServiceRegistration
         services.AddHostedService<MatchClosureRetryBackgroundService>();
         services.AddHostedService<RoomCleanupService>();
         services.AddHostedService<RoomInvitationExpiryService>();
+        services.AddHostedService<SessionExpiryBackgroundService>();
         services.AddTransient<AccountService>();
         services.AddTransient<TwoFactorService>();
         services.AddTransient<AccountSettingsService>();

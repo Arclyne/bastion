@@ -224,7 +224,8 @@ public sealed class PlayerReportService : IPlayerReportService
     private void CloseOpenSessions(int accountId, DateTime now)
     {
         IReadOnlyList<Session> openSessions = _unitOfWork.Sessions.ListOpen(accountId);
-        foreach (Session session in openSessions)
+        IEnumerable<Session> activeSessions = openSessions.Where(session => session.IsActiveAt(now));
+        foreach (Session session in activeSessions)
         {
             session.Close(SessionCloseReason.Sanction, now);
         }

@@ -5,4 +5,5 @@ public enum SessionCloseReason
     VoluntaryLogout,
     CredentialsChanged,
     Sanction,
+    Expired,
 }
