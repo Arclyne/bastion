@@ -56,7 +56,7 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Turns on the second factor once the first code of the authenticator app is accepted. Three wrong codes end the
-    /// change and count as one failed attempt toward the lock of the account.
+    /// change, and every three wrong codes of an account count as one failed attempt toward its lock.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="answer">The verification token of the change and the six digits the app shows.</param>
@@ -117,8 +117,8 @@ public interface ITwoFactorService
     IssuedVerification StartDisablingTwoFactor(string? sessionToken, string? password);
 
     /// <summary>
-    /// Turns off the second factor once the code of the authenticator app is accepted. Three wrong codes end the change
-    /// and count as one failed attempt toward the lock of the account.
+    /// Turns off the second factor once the code of the authenticator app is accepted. Three wrong codes end the change,
+    /// and every three wrong codes of an account count as one failed attempt toward its lock.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="answer">The verification token of the change and the six digits the app shows.</param>

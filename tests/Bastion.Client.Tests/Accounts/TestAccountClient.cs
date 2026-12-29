@@ -30,6 +30,7 @@ public sealed class TestAccountClient
 
     private static readonly LoginCredentials _credentials = new(Identifier, Password);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _suspensionEnd = new(2026, 12, 16, 18, 0, 0, DateTimeKind.Utc);
     private static readonly PendingVerification _pendingVerification =
         new(VerificationToken, _verificationExpiry);
 
@@ -38,7 +39,7 @@ public sealed class TestAccountClient
 
     public TestAccountClient()
     {
-        AnswerWithSession(new PlayerSession());
+        AnswerWithSession(CreateSession(RegisteredNickname, isGuest: false));
         var channel = new FakeServiceChannel<IAccountService>(_service);
         _accountClient = new AccountClient(channel);
     }
@@ -88,6 +89,23 @@ public sealed class TestAccountClient
     }
 
     [Fact]
+    public void LogIn_RestrictedFault_KeepsTheSuspensionEnd()
+    {
+        var fault = new AccountRestrictedFault
+        {
+            Reason = RestrictionReason.Suspended,
+            SuspendedUntil = _suspensionEnd,
+        };
+        _service.LogIn(default, default).ThrowsForAnyArgs(new FaultException<AccountRestrictedFault>(fault));
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var restricted = exception as AccountRestrictedException;
+        Assert.Equal(_suspensionEnd, restricted?.SuspendedUntil);
+    }
+
+    [Fact]
     public void LogIn_NullCredentials_ThrowsArgumentNullException()
     {
         Action logIn = () => _accountClient.LogIn(null!);
@@ -126,15 +144,38 @@ public sealed class TestAccountClient
         Assert.Equal(expectedSession, (session.Token, session.Nickname, session.PreferredLanguage));
     }
 
-    [Fact]
-    public void LogIn_SessionWithoutTexts_ReturnsEmptyTexts()
+    [Theory]
+    [InlineData(null, RegisteredNickname)]
+    [InlineData("", RegisteredNickname)]
+    [InlineData(SessionToken, null)]
+    [InlineData(SessionToken, "")]
+    public void LogIn_IncompleteSession_ThrowsServerErrorException(string? token, string? nickname)
     {
-        AnswerWithSession(new PlayerSession());
-        SessionSummary expectedSession = (string.Empty, string.Empty, string.Empty);
+        var incompleteSession = new PlayerSession
+        {
+            Token = token,
+            Nickname = nickname,
+        };
+        AnswerWithSession(incompleteSession);
+
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Assert.Throws<ServerErrorException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_SessionWithoutLanguage_ReturnsAnEmptyLanguage()
+    {
+        var sessionWithoutLanguage = new PlayerSession
+        {
+            Token = SessionToken,
+            Nickname = RegisteredNickname,
+        };
+        AnswerWithSession(sessionWithoutLanguage);
 
         LoggedInSession session = _accountClient.LogIn(_credentials);
 
-        Assert.Equal(expectedSession, (session.Token, session.Nickname, session.PreferredLanguage));
+        Assert.Equal(string.Empty, session.PreferredLanguage);
     }
 
     [Fact]

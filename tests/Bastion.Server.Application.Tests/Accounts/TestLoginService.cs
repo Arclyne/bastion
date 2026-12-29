@@ -499,6 +499,20 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_SuspensionInEffect_SaysWhenItEnds()
+    {
+        DateTime suspensionEnd = _now.AddDays(1);
+        AddSuspendedAccount(suspensionEnd);
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(suspensionEnd, rejection?.SuspendedUntil);
+    }
+
+    [Fact]
     public void LogIn_ActiveAccountWithSuspensionInEffect_ThrowsSuspended()
     {
         Account account = AddActiveAccount(Nickname);

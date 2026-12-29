@@ -8,6 +8,8 @@ namespace Bastion.Client.Networking.Accounts.Login;
 
 public sealed class AccountClient : IAccountClient
 {
+    private const string IncompleteSessionMessage = "The server answered with a session without token or nickname.";
+
     private readonly IServiceChannel<IAccountService> _channel;
 
     public AccountClient(IServiceChannel<IAccountService> channel)
@@ -95,11 +97,18 @@ public sealed class AccountClient : IAccountClient
         string token = session.Token ?? string.Empty;
         string nickname = session.Nickname ?? string.Empty;
         string preferredLanguage = session.PreferredLanguage ?? string.Empty;
-        var loggedInSession = new LoggedInSession(token, nickname, preferredLanguage)
+        try
         {
-            IsGuest = session.IsGuest,
-        };
-        return loggedInSession;
+            var loggedInSession = new LoggedInSession(token, nickname, preferredLanguage)
+            {
+                IsGuest = session.IsGuest,
+            };
+            return loggedInSession;
+        }
+        catch (ArgumentException ex)
+        {
+            throw new ServerErrorException(IncompleteSessionMessage, ex);
+        }
     }
 
     private static bool AbandonOnService(IAccountService service, string verificationToken, ClientDevice device)

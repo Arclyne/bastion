@@ -25,7 +25,7 @@ public interface ILoginService
     /// <exception cref="InvalidCredentialsException">
     /// No account matches the identifier, the account has no password or was deleted, or the password is wrong.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account is locked, pending, suspended or banned; the exception says which, and for how many minutes it stays locked.</exception>
+    /// <exception cref="AccountRestrictedException">The account is locked, pending, suspended or banned; the exception says which, for how many minutes it stays locked and when its suspension ends.</exception>
     /// <exception cref="TwoFactorRequiredException">
     /// The password is right and the account has a second factor; the exception carries the verification token that
     /// <see cref="CompleteLogIn"/> needs and the moment it expires.
@@ -34,8 +34,9 @@ public interface ILoginService
 
     /// <summary>
     /// Finishes a login that is waiting for the code of the authenticator app. A code is accepted once, inside a window
-    /// of thirty seconds before or after the current one. Three wrong codes end the login and count as one failed
-    /// attempt toward the lock of the account. The access log records the nickname of the account the verification
+    /// of thirty seconds before or after the current one. Three wrong codes end the login. Every three
+    /// wrong codes of an account, in one login or in several, count as one failed attempt toward its lock; an accepted
+    /// code clears that count. The access log records the nickname of the account the verification
     /// token belongs to.
     /// </summary>
     /// <param name="answer">The verification token that <see cref="LogIn"/> handed out and the code of the authenticator app.</param>

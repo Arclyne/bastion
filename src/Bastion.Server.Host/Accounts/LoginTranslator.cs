@@ -66,6 +66,7 @@ public static class LoginTranslator
         {
             Reason = ToReason(rejection.Restriction),
             LockMinutes = rejection.LockMinutes,
+            SuspendedUntil = rejection.SuspendedUntil,
         };
         return FaultExceptionFactory.Create(fault, rejection);
     }

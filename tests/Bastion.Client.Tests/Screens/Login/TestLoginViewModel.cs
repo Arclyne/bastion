@@ -48,7 +48,7 @@ public sealed class TestLoginViewModel
         _accounts.LogIn(default!)
             .ReturnsForAnyArgs(new LoggedInSession(SessionToken, WellFormedNickname, string.Empty));
         _accounts.EnterAsGuest().Returns(CreateGuestSession(SpanishLanguageCode));
-        _viewModel = new LoginViewModel(_languages, _accounts, _navigator)
+        _viewModel = new LoginViewModel(_languages, _accounts, _navigator, TimeProvider.System)
         {
             Password = AnyPassword,
         };
@@ -176,6 +176,47 @@ public sealed class TestLoginViewModel
         await _viewModel.LogIn();
 
         Assert.Equal(Strings.LoginTooManyAttemptsTitle, _viewModel.NoticeTitle);
+    }
+
+    [Fact]
+    public async Task LogIn_BannedAccount_SaysTheBanIsPermanent()
+    {
+        (string, string) expectedNotice = (Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(AccountRestriction.Banned);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTitle, _viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task LogIn_SuspendedAccount_SaysItIsSuspended()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(AccountRestriction.Suspended);
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(Strings.LoginAccountSanctioned, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task LogIn_SuspendedAccountWithEnd_SaysWhenItEnds()
+    {
+        string localEnd = ChatTimeText.FormatMoment(_expiresAt, TimeProvider.System);
+        string expectedMessage = string.Format(CultureInfo.CurrentCulture, Strings.SanctionSuspendedUntilFormat, localEnd);
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(AccountRestriction.Suspended, NoLockMinutes, cause)
+        {
+            SuspendedUntil = _expiresAt,
+        };
+        _accounts.LogIn(default!).ThrowsForAnyArgs(rejection);
+        _viewModel.Identifier = WellFormedNickname;
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
     }
 
     [Fact]

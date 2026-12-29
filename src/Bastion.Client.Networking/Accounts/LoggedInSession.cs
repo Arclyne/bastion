@@ -6,8 +6,8 @@ public sealed class LoggedInSession
 {
     public LoggedInSession(string token, string nickname, string preferredLanguage)
     {
-        ArgumentNullException.ThrowIfNull(token);
-        ArgumentNullException.ThrowIfNull(nickname);
+        ArgumentException.ThrowIfNullOrEmpty(token);
+        ArgumentException.ThrowIfNullOrEmpty(nickname);
         ArgumentNullException.ThrowIfNull(preferredLanguage);
 
         Token = token;

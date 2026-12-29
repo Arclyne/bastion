@@ -198,7 +198,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     private LoginViewModel OpenLogin(string identifier)
     {
-        var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this)
+        var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this, _timeProvider)
         {
             Identifier = identifier,
         };

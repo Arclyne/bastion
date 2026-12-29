@@ -212,7 +212,21 @@ public sealed class LoginService : ILoginService
             ? AccessLogResult.AccountPending
             : AccessLogResult.AccountSanctioned;
         RecordAccessLog(result, attempt, account.AccountId);
+        if (restriction == AccountRestriction.Suspended)
+        {
+            return RestrictSuspendedAccount(account.AccountId, attempt.OccurredAt);
+        }
+
         return new AccountRestrictedException(restriction);
+    }
+
+    private AccountRestrictedException RestrictSuspendedAccount(int accountId, DateTime now)
+    {
+        IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(accountId);
+        DateTime? suspendedUntil = accountSanctions
+            .Where(sanction => sanction.IsInEffectAt(now))
+            .Max(sanction => sanction.EndsAt);
+        return AccountRestrictedException.ForSuspension(suspendedUntil);
     }
 
     private LoggedInPlayer AdmitActiveAccount(Account account, AccessAttempt attempt)

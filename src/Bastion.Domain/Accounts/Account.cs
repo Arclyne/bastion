@@ -72,6 +72,10 @@ public class Account
 
     public long? LastTwoFactorTimeStep { get; private set; }
 
+    public byte FailedTwoFactorCodeCount { get; private set; }
+
+    public DateTime? FailedTwoFactorCodesSince { get; private set; }
+
     public string FriendCode { get; private set; }
 
     public byte IconId { get; private set; }
@@ -252,6 +256,25 @@ public class Account
         }
     }
 
+    public bool RecordFailedTwoFactorCode(DateTime now)
+    {
+        if (HasTwoFactorPeriodPassed(now))
+        {
+            ClearFailedTwoFactorCodes();
+        }
+
+        FailedTwoFactorCodesSince ??= now;
+        FailedTwoFactorCodeCount++;
+        if (FailedTwoFactorCodeCount < LockoutPolicy.TwoFactorCodesPerFailure)
+        {
+            return false;
+        }
+
+        ClearFailedTwoFactorCodes();
+        RecordFailedLogin(now);
+        return true;
+    }
+
     public void RecordSuccessfulLogin()
     {
         FailedLoginCount = 0;
@@ -330,6 +353,7 @@ public class Account
         }
 
         LastTwoFactorTimeStep = timeStep;
+        ClearFailedTwoFactorCodes();
     }
 
     private static DateTime TruncateToWholeSeconds(DateTime time)
@@ -358,5 +382,22 @@ public class Account
 
         TimeSpan timeSinceLastFailure = now - LastFailedLoginAt.Value;
         return timeSinceLastFailure >= LockoutPolicy.FailedLoginCountResetPeriod;
+    }
+
+    private bool HasTwoFactorPeriodPassed(DateTime now)
+    {
+        if (FailedTwoFactorCodesSince is null)
+        {
+            return false;
+        }
+
+        TimeSpan timeSinceFirstCode = now - FailedTwoFactorCodesSince.Value;
+        return timeSinceFirstCode >= LockoutPolicy.FailedLoginCountResetPeriod;
+    }
+
+    private void ClearFailedTwoFactorCodes()
+    {
+        FailedTwoFactorCodeCount = 0;
+        FailedTwoFactorCodesSince = null;
     }
 }

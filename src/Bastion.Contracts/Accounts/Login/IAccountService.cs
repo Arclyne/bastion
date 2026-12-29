@@ -24,7 +24,7 @@ public interface IAccountService
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account is locked, pending, suspended or banned; the detail says
-    /// which, and for how many minutes it stays locked.
+    /// which, for how many minutes it stays locked and when its suspension ends.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="TwoFactorRequiredFault"/>: the password is right and the account asks for the code of its
@@ -39,8 +39,8 @@ public interface IAccountService
 
     /// <summary>
     /// Finishes a login that is waiting for the code of the authenticator app and opens the session. A code is accepted
-    /// once; three wrong codes end the login and count as one failed attempt toward the lock of the account. The access
-    /// log records the nickname of the account the verification token belongs to.
+    /// once; three wrong codes end the login. Every three wrong codes of an account, in one login or in several, count as
+    /// one failed attempt toward its lock. The access log records the nickname of the account the verification token belongs to.
     /// </summary>
     /// <param name="answer">The verification token of the login and the six digits the authenticator app shows.</param>
     /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>

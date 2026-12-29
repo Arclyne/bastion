@@ -43,8 +43,8 @@ public interface ITwoFactorSettingsService
 
     /// <summary>
     /// Turns on the second factor of the logged-in player's account once the first code of the authenticator app is
-    /// accepted, which proves that the app holds the key. Three wrong codes end the change and count as one failed
-    /// attempt toward the lock of the account.
+    /// accepted, which proves that the app holds the key. Three wrong codes end the change, and every three wrong
+    /// codes of an account count as one failed attempt toward its lock.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -92,7 +92,8 @@ public interface ITwoFactorSettingsService
 
     /// <summary>
     /// Turns off the second factor of the logged-in player's account once the code of the authenticator app is accepted.
-    /// Three wrong codes end the change and count as one failed attempt toward the lock of the account.
+    /// Three wrong codes end the change, and every three wrong codes of an account count as one failed attempt
+    /// toward its lock.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">

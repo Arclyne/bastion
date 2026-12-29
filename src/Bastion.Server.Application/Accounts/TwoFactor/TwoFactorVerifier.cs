@@ -74,9 +74,16 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode verificationCode = FindUsable(answer.VerificationToken, now);
+        VerificationCode verificationCode = GetPending(answer.VerificationToken);
         Account account = FindAccount(verificationCode.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
+        if (!verificationCode.IsUsableAt(attempt.OccurredAt))
+        {
+            verificationCode.Invalidate();
+            RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
+            throw new InvalidVerificationException();
+        }
+
         if (account.IsLockedAt(attempt.OccurredAt))
         {
             verificationCode.Invalidate();
@@ -113,7 +120,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         }
     }
 
-    private VerificationCode FindUsable(string verificationToken, DateTime now)
+    private VerificationCode GetPending(string verificationToken)
     {
         Lookup<VerificationCode> foundVerification = FindPending(verificationToken);
         if (!foundVerification.IsFound)
@@ -121,15 +128,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             throw new InvalidVerificationException();
         }
 
-        VerificationCode verificationCode = foundVerification.GetValue();
-        if (!verificationCode.IsUsableAt(now))
-        {
-            verificationCode.Invalidate();
-            _unitOfWork.SaveChanges();
-            throw new InvalidVerificationException();
-        }
-
-        return verificationCode;
+        return foundVerification.GetValue();
     }
 
     private Account FindAccount(int accountId)
@@ -142,20 +141,36 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     {
         verificationCode.RecordFailedAttempt();
         int remainingAttempts = verificationCode.GetRemainingAttempts();
-        if (remainingAttempts > 0)
+        bool isFailureCounted = account.RecordFailedTwoFactorCode(attempt.OccurredAt);
+        bool isLocked = account.IsLockedAt(attempt.OccurredAt);
+        if (isLocked && remainingAttempts > 0)
         {
-            _unitOfWork.SaveChanges();
-            return remainingAttempts;
+            verificationCode.Invalidate();
         }
 
-        account.RecordFailedLogin(attempt.OccurredAt);
-        RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
-        if (account.IsLockedAt(attempt.OccurredAt))
+        SaveFailedCode(isFailureCounted || remainingAttempts == 0, attempt, account.AccountId);
+        if (isLocked)
         {
             throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
-        throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.AttemptsExhausted);
+        if (remainingAttempts == 0)
+        {
+            throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.AttemptsExhausted);
+        }
+
+        return remainingAttempts;
+    }
+
+    private void SaveFailedCode(bool isRecorded, AccessAttempt attempt, int accountId)
+    {
+        if (isRecorded)
+        {
+            RecordFailure(AccessLogResult.TwoFactorFailed, attempt, accountId);
+            return;
+        }
+
+        _unitOfWork.SaveChanges();
     }
 
     private void RecordFailure(AccessLogResult result, AccessAttempt attempt, int accountId)

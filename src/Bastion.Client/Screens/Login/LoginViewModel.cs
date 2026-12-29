@@ -24,17 +24,24 @@ public sealed class LoginViewModel : ViewModel
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
+    private readonly TimeProvider _timeProvider;
     private bool _lastRequestWasGuestEntry;
 
-    public LoginViewModel(ILanguageService languages, IAccountClient accounts, INavigator navigator)
+    public LoginViewModel(
+        ILanguageService languages,
+        IAccountClient accounts,
+        INavigator navigator,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(languages);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(navigator);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _languages = languages;
         _accounts = accounts;
         _navigator = navigator;
+        _timeProvider = timeProvider;
         Identifier = string.Empty;
         Password = string.Empty;
         NoticeTitle = string.Empty;
@@ -343,7 +350,7 @@ public sealed class LoginViewModel : ViewModel
         {
             _logger.Warn($"The server turned down a restricted account. Restriction={ex.Restriction}", ex);
             Password = string.Empty;
-            ShowRestriction(ex.Restriction, ex.LockMinutes);
+            ShowRestriction(ex);
         }
         catch (TwoFactorRequiredException ex)
         {
@@ -395,12 +402,12 @@ public sealed class LoginViewModel : ViewModel
         SelectedLanguage = foundLanguage.GetValue();
     }
 
-    private void ShowRestriction(AccountRestriction restriction, int lockMinutes)
+    private void ShowRestriction(AccountRestrictedException rejection)
     {
-        switch (restriction)
+        switch (rejection.Restriction)
         {
             case AccountRestriction.Locked:
-                string lockedTitle = FormatWithCurrentCulture(Strings.LoginAccountLockedTitleFormat, lockMinutes);
+                string lockedTitle = FormatWithCurrentCulture(Strings.LoginAccountLockedTitleFormat, rejection.LockMinutes);
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
             case AccountRestriction.TooManyAttempts:
@@ -410,15 +417,30 @@ public sealed class LoginViewModel : ViewModel
                 ShowEmailVerification();
                 break;
             case AccountRestriction.Suspended:
+                ShowSuspension(rejection.SuspendedUntil);
+                break;
             case AccountRestriction.Banned:
-                ShowNotice(NoticeTone.Error, string.Empty, Strings.LoginAccountSanctioned);
+                ShowNotice(NoticeTone.Error, Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(
-                    nameof(restriction),
-                    restriction,
+                    nameof(rejection),
+                    rejection.Restriction,
                     "Unsupported account restriction.");
         }
+    }
+
+    private void ShowSuspension(DateTime? suspendedUntil)
+    {
+        if (suspendedUntil is null)
+        {
+            ShowNotice(NoticeTone.Error, string.Empty, Strings.LoginAccountSanctioned);
+            return;
+        }
+
+        string localEnd = ChatTimeText.FormatMoment(suspendedUntil.Value, _timeProvider);
+        string message = FormatWithCurrentCulture(Strings.SanctionSuspendedUntilFormat, localEnd);
+        ShowNotice(NoticeTone.Error, Strings.SanctionSuspendedTitle, message);
     }
 
     private static string FormatWithCurrentCulture(string format, object? argument)

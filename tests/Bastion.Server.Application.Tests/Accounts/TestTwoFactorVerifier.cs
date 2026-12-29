@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
+using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
@@ -152,6 +155,64 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void Verify_ThirdWrongCodeAcrossTwoSteps_CountsTheFailure()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        FailTwoCodesInANewStep(account);
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(OneFailure, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void Verify_ThirdWrongCodeAcrossTwoSteps_RecordsTwoFactorFailed()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        FailTwoCodesInANewStep(account);
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        IEnumerable<AccessLogResult> recordedResults =
+            _unitOfWork.AccessLogRepository.AccessLogs.Select(accessLog => accessLog.Result);
+        Assert.Equal([AccessLogResult.TwoFactorFailed], recordedResults);
+    }
+
+    [Fact]
+    public void Verify_WrongCodeThatLocksMidStep_ThrowsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        RecordFailedLogins(account, FailuresBeforeLock);
+        FailTwoCodesInANewStep(account);
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+
+        Exception? exception = Record.Exception(verify);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void Verify_WrongCodeThatLocksMidStep_EndsTheStep()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        RecordFailedLogins(account, FailuresBeforeLock);
+        FailTwoCodesInANewStep(account);
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Lookup<VerificationCode> pendingStep = _verifier.FindPending(FakeSessionTokenGenerator.Token);
+        Assert.False(pendingStep.IsFound);
+    }
+
+    [Fact]
     public void Verify_CodeOfAUsedTimeStep_ThrowsCodeAlreadyUsed()
     {
         Account account = AddTwoFactorAccount(FakeTwoFactorProvider.ValidCodeTimeStep);
@@ -205,6 +266,20 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void Verify_AfterExpiry_RecordsTwoFactorFailed()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_afterExpiry, FakeTwoFactorProvider.ValidCode);
+
+        _ = Record.Exception(verify);
+
+        IEnumerable<AccessLogResult> recordedResults =
+            _unitOfWork.AccessLogRepository.AccessLogs.Select(accessLog => accessLog.Result);
+        Assert.Equal([AccessLogResult.TwoFactorFailed], recordedResults);
+    }
+
+    [Fact]
     public void Verify_UsedVerification_ThrowsInvalidVerificationException()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
@@ -240,6 +315,14 @@ public sealed class TestTwoFactorVerifier
         account.EnableTwoFactor();
         _unitOfWork.AccountRepository.AddAccount(account);
         return account;
+    }
+
+    private void FailTwoCodesInANewStep(Account account)
+    {
+        _verifier.Start(account, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
     }
 
     private Action CreateVerify(DateTime now, string code)
