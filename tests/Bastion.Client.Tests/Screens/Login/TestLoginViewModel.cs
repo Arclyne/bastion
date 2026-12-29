@@ -30,6 +30,7 @@ public sealed class TestLoginViewModel
     private const string VerificationToken = "verification-token";
     private const int NoLockMinutes = 0;
     private const int NoServerCalls = 0;
+    private const int TwoServerCalls = 2;
     private const int GuestRetryAfterMinutes = 12;
     private const string SpanishLanguageCode = "es-MX";
     private const string SessionToken = "session-token";
@@ -65,6 +66,57 @@ public sealed class TestLoginViewModel
 
         _navigator.Received(1).ShowLoginCode(
             Arg.Is<PendingVerification>(verification => verification.VerificationToken == VerificationToken));
+    }
+
+    [Fact]
+    public async Task LogIn_FailureDialogOpen_SendsNothingElse()
+    {
+        await OpenFailureDialog();
+
+        await _viewModel.LogIn();
+
+        _accounts.ReceivedWithAnyArgs(1).LogIn(default!);
+    }
+
+    [Fact]
+    public async Task LogIn_GuestNoticeOpen_SendsNothing()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.LogIn();
+
+        _accounts.DidNotReceiveWithAnyArgs().LogIn(default!);
+    }
+
+    [Fact]
+    public async Task RetryLogIn_FailureDialogOpen_SendsTheCredentialsAgain()
+    {
+        await OpenFailureDialog();
+
+        await _viewModel.RetryLogIn();
+
+        _accounts.ReceivedWithAnyArgs(TwoServerCalls).LogIn(default!);
+    }
+
+    [Fact]
+    public async Task CloseOpenDialog_FailureDialogOpen_ClosesIt()
+    {
+        await OpenFailureDialog();
+
+        _viewModel.CloseOpenDialog();
+
+        Assert.False(_viewModel.IsDialogOpen);
+    }
+
+    [Fact]
+    public void CloseOpenDialog_GuestNoticeOpen_ClosesIt()
+    {
+        _viewModel.AskToEnterAsGuest();
+
+        _viewModel.CloseOpenDialog();
+
+        Assert.False(_viewModel.IsGuestNoticeOpen);
     }
 
     [Fact]
@@ -305,6 +357,14 @@ public sealed class TestLoginViewModel
         await _viewModel.RetryLogIn();
 
         _accounts.Received(2).EnterAsGuest();
+    }
+
+    private async Task OpenFailureDialog()
+    {
+        var cause = new InvalidOperationException();
+        _accounts.LogIn(default!).ThrowsForAnyArgs(new ServerUnreachableException(cause));
+        _viewModel.Identifier = WellFormedNickname;
+        await _viewModel.LogIn();
     }
 
     private void RestrictLogIn(AccountRestriction restriction)

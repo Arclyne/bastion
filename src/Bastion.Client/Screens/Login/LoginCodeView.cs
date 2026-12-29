@@ -8,7 +8,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Login;
 
-public sealed class LoginCodeView : ScreenView
+public sealed class LoginCodeView : ScreenView, IFocusableScreen
 {
     private const float CardX = 96;
     private const float CardWidth = 440;
@@ -24,6 +24,7 @@ public sealed class LoginCodeView : ScreenView
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeView));
 
     private readonly LoginCodeViewModel _viewModel;
+    private readonly TextField _codeTextField;
 
     public LoginCodeView(LoginCodeViewModel viewModel)
     {
@@ -31,10 +32,16 @@ public sealed class LoginCodeView : ScreenView
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _codeTextField = CreateCodeInput();
         Panel cardPanel = CreateCard();
         Label versionLabel = ViewFactory.CreateVersionLabel();
         AddChild(cardPanel);
         AddChild(versionLabel);
+    }
+
+    public void FocusFirstField()
+    {
+        _codeTextField.IsFocused = true;
     }
 
     private Panel CreateCard()
@@ -91,7 +98,7 @@ public sealed class LoginCodeView : ScreenView
         return hintLabel;
     }
 
-    private static StackPanel CreateCodeField()
+    private TextField CreateCodeInput()
     {
         var codeTextField = new TextField
         {
@@ -102,7 +109,13 @@ public sealed class LoginCodeView : ScreenView
         codeTextField.SetBinding(nameof(TextField.Text), nameof(LoginCodeViewModel.AuthenticatorCode));
         codeTextField.SetBinding(nameof(TextField.HasError), nameof(LoginCodeViewModel.HasCodeError));
         codeTextField.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
+        SingleLineInput.Attach(codeTextField);
+        codeTextField.EditCommitted += HandleVerifyRequested;
+        return codeTextField;
+    }
 
+    private StackPanel CreateCodeField()
+    {
         Label captionLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorCodeLabel), TextStyleCatalog.FieldLabel);
         Label missingWarningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.TwoFactorCodeRequired),
@@ -117,7 +130,7 @@ public sealed class LoginCodeView : ScreenView
             Spacing = ScreenMetrics.FieldSpacing,
         };
         groupStackPanel.AddChild(captionLabel);
-        groupStackPanel.AddChild(codeTextField);
+        groupStackPanel.AddChild(_codeTextField);
         groupStackPanel.AddChild(missingWarningLabel);
         groupStackPanel.AddChild(malformedWarningLabel);
         return groupStackPanel;
@@ -142,15 +155,19 @@ public sealed class LoginCodeView : ScreenView
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Primary);
         button.SetBinding(nameof(Button.Text), nameof(LoginCodeViewModel.VerifyButtonTextKey));
         button.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
-        button.Click += HandleVerifyClick;
+        button.Click += HandleVerifyRequested;
         return button;
     }
 
-    private async void HandleVerifyClick(object? sender, EventArgs e)
+    private async void HandleVerifyRequested(object? sender, EventArgs e)
     {
         try
         {
             await _viewModel.Verify();
+            if (_viewModel.HasNotice && _viewModel.CanVerify)
+            {
+                FocusFirstField();
+            }
         }
         catch (ObjectDisposedException ex)
         {

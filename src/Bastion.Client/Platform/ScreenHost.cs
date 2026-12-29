@@ -33,6 +33,10 @@ public sealed class ScreenHost : IScreenHost
         }
 
         _root.AddChild(screen);
+        if (screen is IFocusableScreen focusableScreen)
+        {
+            focusableScreen.FocusFirstField();
+        }
     }
 
     private void RemoveShownScreen()

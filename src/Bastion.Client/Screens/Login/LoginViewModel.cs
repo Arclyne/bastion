@@ -187,7 +187,7 @@ public sealed class LoginViewModel : ViewModel
 
     public async Task LogIn()
     {
-        if (IsBusy)
+        if (IsBusy || HasOpenDialog())
         {
             return;
         }
@@ -286,6 +286,17 @@ public sealed class LoginViewModel : ViewModel
     public void CloseDialog()
     {
         IsDialogOpen = false;
+    }
+
+    public void CloseOpenDialog()
+    {
+        CancelGuestEntry();
+        CloseDialog();
+    }
+
+    public bool HasOpenDialog()
+    {
+        return IsDialogOpen || IsGuestNoticeOpen;
     }
 
     private void ClearNotice()

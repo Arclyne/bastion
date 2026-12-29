@@ -4,11 +4,12 @@ using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.Forms.Input;
 using log4net;
 
 namespace Bastion.Client.Screens.Login;
 
-public sealed class LoginView : ScreenView
+public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
 {
     private const float ContentWidth = EntranceMetrics.ColumnWidth;
     private const float LogoSize = 64;
@@ -28,6 +29,9 @@ public sealed class LoginView : ScreenView
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginView));
 
     private readonly LoginViewModel _viewModel;
+    private readonly TextField _identifierTextField;
+    private readonly PasswordField _maskedPasswordField;
+    private readonly TextField _revealedPasswordTextField;
 
     public LoginView(LoginViewModel viewModel)
     {
@@ -35,6 +39,11 @@ public sealed class LoginView : ScreenView
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _identifierTextField = CreateIdentifierInput();
+        _maskedPasswordField = CreateMaskedPasswordInput();
+        _revealedPasswordTextField = CreateRevealedPasswordInput();
+        KeepInputsInOneLine();
+        ListenToKeyboard();
         StackPanel columnStackPanel = CreateColumn();
         LanguagePicker languagePicker = CreateLanguagePicker();
         Label versionLabel = ViewFactory.CreateVersionLabel();
@@ -46,6 +55,70 @@ public sealed class LoginView : ScreenView
         AddDialog(serverFailureDialogView, viewModel, nameof(LoginViewModel.IsDialogOpen));
         ChoiceDialogView guestNoticeDialogView = CreateGuestNoticeDialog();
         AddDialog(guestNoticeDialogView, viewModel, nameof(LoginViewModel.IsGuestNoticeOpen));
+    }
+
+    public override SceneBackdrop Backdrop => SceneBackdrop.Entrance;
+
+    public void DismissTopmost()
+    {
+        if (!_viewModel.HasOpenDialog())
+        {
+            return;
+        }
+
+        _viewModel.CloseOpenDialog();
+        FocusFirstField();
+    }
+
+    public void FocusFirstField()
+    {
+        if (_viewModel.Identifier.Length == 0)
+        {
+            _identifierTextField.IsFocused = true;
+            return;
+        }
+
+        FocusPassword();
+    }
+
+    private void KeepInputsInOneLine()
+    {
+        SingleLineInput.Attach(_identifierTextField);
+        SingleLineInput.Attach(_revealedPasswordTextField);
+    }
+
+    private void ListenToKeyboard()
+    {
+        _identifierTextField.KeyDown += HandleIdentifierKeyDown;
+        _maskedPasswordField.KeyDown += HandlePasswordKeyDown;
+        _revealedPasswordTextField.KeyDown += HandlePasswordKeyDown;
+        _identifierTextField.EditCommitted += HandleLogInRequested;
+        _maskedPasswordField.EditCommitted += HandleLogInRequested;
+        _revealedPasswordTextField.EditCommitted += HandleLogInRequested;
+    }
+
+    private void HandleIdentifierKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Keys.Tab)
+        {
+            FocusPassword();
+        }
+    }
+
+    private void HandlePasswordKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Keys.Tab)
+        {
+            _identifierTextField.IsFocused = true;
+        }
+    }
+
+    private void FocusPassword()
+    {
+        TextBoxBase shownPasswordInput = _viewModel.IsPasswordRevealed
+            ? _revealedPasswordTextField
+            : _maskedPasswordField;
+        shownPasswordInput.IsFocused = true;
     }
 
     private StackPanel CreateColumn()
@@ -124,7 +197,7 @@ public sealed class LoginView : ScreenView
         control.SetBinding(nameof(IsEnabled), nameof(LoginViewModel.IsIdle));
     }
 
-    private static StackPanel CreateIdentifierField()
+    private static TextField CreateIdentifierInput()
     {
         var inputTextField = new TextField
         {
@@ -135,7 +208,11 @@ public sealed class LoginView : ScreenView
         inputTextField.SetBinding(nameof(TextField.Text), nameof(LoginViewModel.Identifier));
         inputTextField.SetBinding(nameof(TextField.HasError), nameof(LoginViewModel.HasIdentifierError));
         BindEnabledToIdle(inputTextField);
+        return inputTextField;
+    }
 
+    private StackPanel CreateIdentifierField()
+    {
         Label missingWarningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.LoginIdentifierRequired),
             nameof(LoginViewModel.IsIdentifierMissing),
@@ -146,7 +223,7 @@ public sealed class LoginView : ScreenView
             TextStyleCatalog.FieldError);
         return CreateFieldGroup(
             nameof(Strings.LoginIdentifierLabel),
-            inputTextField,
+            _identifierTextField,
             missingWarningLabel,
             malformedWarningLabel);
     }
@@ -168,7 +245,7 @@ public sealed class LoginView : ScreenView
         return groupStackPanel;
     }
 
-    private static StackPanel CreatePasswordField()
+    private StackPanel CreatePasswordField()
     {
         StackPanel inputsStackPanel = CreatePasswordInputs();
         Label warningLabel = ViewFactory.CreateToggledLabel(
@@ -178,7 +255,7 @@ public sealed class LoginView : ScreenView
         return CreateFieldGroup(nameof(Strings.LoginPasswordLabel), inputsStackPanel, warningLabel);
     }
 
-    private static StackPanel CreatePasswordInputs()
+    private static PasswordField CreateMaskedPasswordInput()
     {
         var maskedInputPasswordField = new PasswordField
         {
@@ -190,7 +267,11 @@ public sealed class LoginView : ScreenView
         maskedInputPasswordField.SetBinding(nameof(PasswordField.HasError), nameof(LoginViewModel.IsPasswordMissing));
         maskedInputPasswordField.SetBinding(nameof(IsVisible), nameof(LoginViewModel.IsPasswordMasked));
         BindEnabledToIdle(maskedInputPasswordField);
+        return maskedInputPasswordField;
+    }
 
+    private static TextField CreateRevealedPasswordInput()
+    {
         var revealedInputTextField = new TextField
         {
             Placeholder = string.Empty,
@@ -201,7 +282,11 @@ public sealed class LoginView : ScreenView
         revealedInputTextField.SetBinding(nameof(TextField.HasError), nameof(LoginViewModel.IsPasswordMissing));
         revealedInputTextField.SetBinding(nameof(IsVisible), nameof(LoginViewModel.IsPasswordRevealed));
         BindEnabledToIdle(revealedInputTextField);
+        return revealedInputTextField;
+    }
 
+    private StackPanel CreatePasswordInputs()
+    {
         var revealToggle = new RevealToggle(ScreenMetrics.FieldHeight);
         revealToggle.SetBinding(nameof(RevealToggle.IsChecked), nameof(LoginViewModel.IsPasswordRevealed));
         BindEnabledToIdle(revealToggle);
@@ -211,8 +296,8 @@ public sealed class LoginView : ScreenView
             Orientation = Orientation.Horizontal,
             Spacing = RevealButtonSpacing,
         };
-        rowStackPanel.AddChild(maskedInputPasswordField);
-        rowStackPanel.AddChild(revealedInputTextField);
+        rowStackPanel.AddChild(_maskedPasswordField);
+        rowStackPanel.AddChild(_revealedPasswordTextField);
         rowStackPanel.AddChild(revealToggle);
         return rowStackPanel;
     }
@@ -232,15 +317,19 @@ public sealed class LoginView : ScreenView
         Button button = ViewFactory.CreateButton(nameof(Strings.LoginButton), ContentWidth, PrimaryButtonHeight);
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Primary);
         button.SetBinding(nameof(Button.Text), nameof(LoginViewModel.LogInButtonTextKey));
-        button.Click += HandleLogInClick;
+        button.Click += HandleLogInRequested;
         return button;
     }
 
-    private async void HandleLogInClick(object? sender, EventArgs e)
+    private async void HandleLogInRequested(object? sender, EventArgs e)
     {
         try
         {
             await _viewModel.LogIn();
+            if (_viewModel.HasNotice)
+            {
+                FocusFirstField();
+            }
         }
         catch (ObjectDisposedException ex)
         {
@@ -278,8 +367,6 @@ public sealed class LoginView : ScreenView
         ViewFactory.SetFixedWidth(hintLabel, ContentWidth);
         return hintLabel;
     }
-
-    public override SceneBackdrop Backdrop => SceneBackdrop.Entrance;
 
     private ChoiceDialogView CreateGuestNoticeDialog()
     {
