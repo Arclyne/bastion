@@ -4,7 +4,10 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.Core;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -33,12 +36,14 @@ public sealed class TestPasswordVerifier
     private static readonly byte[] _tokenHash = [4, 5, 6];
 
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
     private readonly PasswordVerifier _passwordVerifier;
+    private int _transactionCountWhenClosing;
 
     public TestPasswordVerifier()
     {
         var passwordHasher = new FakePasswordHasher();
-        _passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher);
+        _passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, _sessionChannelCloser);
     }
 
     [Fact]
@@ -294,6 +299,64 @@ public sealed class TestPasswordVerifier
         _ = Record.Exception(checkPassword);
 
         Assert.Null(expiredSession.EndedAt);
+    }
+
+    [Fact]
+    public void CheckPassword_LockFromAccountSettings_ClosesTheChannelsOfTheAccount()
+    {
+        Account account = AddAccount();
+        RecordFailures(account, FailuresBeforeLock);
+        var attempt = new PasswordAttempt(WrongPassword, _access, PasswordUse.AccountSettings);
+        Action checkPassword = () => _passwordVerifier.CheckPassword(account, attempt);
+
+        _ = Record.Exception(checkPassword);
+
+        _sessionChannelCloser.Received(1).CloseAccountChannels(account.AccountId);
+    }
+
+    [Fact]
+    public void CheckPassword_LockFromAccountSettings_ClosesTheChannelsAfterTheTransaction()
+    {
+        Account account = AddAccount();
+        RecordFailures(account, FailuresBeforeLock);
+        _sessionChannelCloser
+            .When(channelCloser => channelCloser.CloseAccountChannels(account.AccountId))
+            .Do(RecordTransactionCount);
+        var attempt = new PasswordAttempt(WrongPassword, _access, PasswordUse.AccountSettings);
+        Action checkPassword = () => _passwordVerifier.CheckPassword(account, attempt);
+
+        _ = Record.Exception(checkPassword);
+
+        Assert.Equal(OneTransaction, _transactionCountWhenClosing);
+    }
+
+    [Fact]
+    public void CheckPassword_LockFromLogIn_KeepsTheChannelsOpen()
+    {
+        Account account = AddAccount();
+        RecordFailures(account, FailuresBeforeLock);
+        var attempt = new PasswordAttempt(WrongPassword, _access, PasswordUse.LogIn);
+        Action checkPassword = () => _passwordVerifier.CheckPassword(account, attempt);
+
+        _ = Record.Exception(checkPassword);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseAccountChannels(default);
+    }
+
+    [Fact]
+    public void CheckPassword_OneFailureFromAccountSettings_KeepsTheChannelsOpen()
+    {
+        Account account = AddAccount();
+        var attempt = new PasswordAttempt(WrongPassword, _access, PasswordUse.AccountSettings);
+
+        _passwordVerifier.CheckPassword(account, attempt);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseAccountChannels(default);
+    }
+
+    private void RecordTransactionCount(CallInfo channelClosing)
+    {
+        _transactionCountWhenClosing = _unitOfWork.CompletedTransactionCount;
     }
 
     private Account AddAccount()

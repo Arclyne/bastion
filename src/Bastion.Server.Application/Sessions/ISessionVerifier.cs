@@ -12,4 +12,8 @@ public interface ISessionVerifier
     ConnectedPlayer VerifyRegistered(string sessionToken, DateTime now);
 
     PlayerIdentity VerifyRegisteredIdentity(string sessionToken, DateTime now);
+
+    PlayerSession VerifySession(string sessionToken, DateTime now);
+
+    bool IsSessionOpen(int sessionId);
 }

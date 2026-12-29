@@ -11,4 +11,6 @@ public interface ISessionRepository
     Lookup<Session> FindByTokenHash(byte[] tokenHash);
 
     IReadOnlyList<Session> ListOpen(int accountId);
+
+    bool IsOpen(int sessionId);
 }

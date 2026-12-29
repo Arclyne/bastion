@@ -16,6 +16,8 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
 
     public Exception? Failure { get; set; }
 
+    public Action? WorkDuringDelivery { get; set; }
+
     public CommunicationState State { get; set; } = CommunicationState.Opened;
 
     public bool IsAborted { get; private set; }
@@ -69,6 +71,7 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
     {
         FakeFailure.ThrowIfSet(Failure);
         _notifications.Add(notification);
+        WorkDuringDelivery?.Invoke();
     }
 
     public void Abort()

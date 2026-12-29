@@ -22,25 +22,29 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IPasswordHasher _passwordHasher;
     private readonly IPasswordVerifier _passwordVerifier;
     private readonly ISessionTokenGenerator _tokenGenerator;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
 
     public PasswordChangeService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
         IPasswordHasher passwordHasher,
         IPasswordVerifier passwordVerifier,
-        ISessionTokenGenerator tokenGenerator)
+        ISessionTokenGenerator tokenGenerator,
+        ISessionChannelCloser sessionChannelCloser)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(passwordHasher);
         ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
         _passwordHasher = passwordHasher;
         _passwordVerifier = passwordVerifier;
         _tokenGenerator = tokenGenerator;
+        _sessionChannelCloser = sessionChannelCloser;
     }
 
     /// <inheritdoc/>
@@ -68,6 +72,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
         CloseSessions(otherSessions, attempt.OccurredAt);
         SaveNewPassword(account, change.NewPassword);
+        CloseChannels(otherSessions);
         RecordAccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
         return otherSessions.Count;
     }
@@ -138,6 +143,12 @@ public sealed class PasswordChangeService : IPasswordChangeService
         {
             session.Close(SessionCloseReason.CredentialsChanged, now);
         }
+    }
+
+    private void CloseChannels(IReadOnlyList<Session> closedSessions)
+    {
+        IEnumerable<int> closedSessionIds = closedSessions.Select(session => session.SessionId);
+        _sessionChannelCloser.CloseSessionChannels([.. closedSessionIds]);
     }
 
     private void InvalidatePendingCodes(int accountId)

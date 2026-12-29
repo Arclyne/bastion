@@ -7,6 +7,8 @@ namespace Bastion.Server.Application.Tests.Fakes;
 
 public sealed class FakeSessionVerifier : ISessionVerifier
 {
+    private const int OnlySessionId = 1;
+
     private readonly Dictionary<string, ConnectedPlayer> _players = [];
     private readonly Dictionary<string, PlayerIdentity> _identities = [];
     private readonly HashSet<string> _guestTokens = [];
@@ -55,5 +57,16 @@ public sealed class FakeSessionVerifier : ISessionVerifier
         }
 
         return VerifyIdentity(sessionToken, now);
+    }
+
+    public PlayerSession VerifySession(string sessionToken, DateTime now)
+    {
+        ConnectedPlayer player = Verify(sessionToken, now);
+        return new PlayerSession(OnlySessionId, player.AccountId);
+    }
+
+    public bool IsSessionOpen(int sessionId)
+    {
+        return sessionId == OnlySessionId;
     }
 }

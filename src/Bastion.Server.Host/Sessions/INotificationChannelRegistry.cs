@@ -8,5 +8,5 @@ public interface INotificationChannelRegistry
 {
     event EventHandler<PlayerDisconnectedEventArgs>? PlayerDisconnected;
 
-    void RegisterChannel(ConnectedPlayer player, INotificationCallback callback);
+    bool RegisterChannel(PlayerSession session, INotificationCallback callback);
 }

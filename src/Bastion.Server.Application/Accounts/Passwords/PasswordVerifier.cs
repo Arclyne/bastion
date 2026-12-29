@@ -6,6 +6,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
+using Bastion.Server.Application.Sessions;
 using log4net;
 
 namespace Bastion.Server.Application.Accounts.Passwords;
@@ -16,14 +17,20 @@ public sealed class PasswordVerifier : IPasswordVerifier
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
 
-    public PasswordVerifier(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
+    public PasswordVerifier(
+        IUnitOfWork unitOfWork,
+        IPasswordHasher passwordHasher,
+        ISessionChannelCloser sessionChannelCloser)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
 
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
+        _sessionChannelCloser = sessionChannelCloser;
     }
 
     public bool CheckPassword(Account account, PasswordAttempt attempt)
@@ -44,6 +51,11 @@ public sealed class PasswordVerifier : IPasswordVerifier
             account.PasswordSalt);
         Func<PasswordVerdict> settleAttempt = () => SettleAttempt(account, attempt, isPasswordCorrect);
         PasswordVerdict verdict = _unitOfWork.RunInTransaction(settleAttempt);
+        if (verdict == PasswordVerdict.LockStarted && attempt.Use == PasswordUse.AccountSettings)
+        {
+            _sessionChannelCloser.CloseAccountChannels(account.AccountId);
+        }
+
         RequireUnlockedAccount(verdict, account, now);
         return verdict == PasswordVerdict.Accepted;
     }

@@ -57,6 +57,10 @@ public sealed class TestNotificationChannelRegistry
     private const int PlayerAccountId = 4;
     private const int FriendAccountId = 5;
     private const int MissingAccountId = 9;
+    private const int PlayerSessionId = 77;
+    private const int FriendSessionId = 78;
+    private const int SecondDeviceSessionId = 79;
+    private const int MissingSessionId = 80;
     private const string PlayerNickname = "marta_muros";
     private const string FriendNickname = "pedro_paredes";
     private const byte FriendIconId = 14;
@@ -108,6 +112,10 @@ public sealed class TestNotificationChannelRegistry
     private static readonly DateTime _sanctionEndsAt = _now.AddDays(SanctionDays);
     private static readonly DateTime _invitationExpiresAt = _now.AddSeconds(InvitationSeconds);
     private static readonly int[] _playerOnly = [PlayerAccountId];
+    private static readonly int[] _playerSessionOnly = [PlayerSessionId];
+    private static readonly int[] _missingSessionOnly = [MissingSessionId];
+    private static readonly PlayerSession _playerSession = new(PlayerSessionId, PlayerAccountId);
+    private static readonly PlayerSession _friendSession = new(FriendSessionId, FriendAccountId);
     private static readonly int[] _bothPlayers = [PlayerAccountId, FriendAccountId];
     private static readonly ParticipantSummary[] _participants =
     [
@@ -181,17 +189,17 @@ public sealed class TestNotificationChannelRegistry
     };
 
     [Fact]
-    public void RegisterChannel_NullPlayer_ThrowsArgumentNullException()
+    public void RegisterChannel_NullSession_ThrowsArgumentNullException()
     {
         Action registerChannel = () => _registry.RegisterChannel(null!, _playerCallback);
 
-        Assert.Throws<ArgumentNullException>("player", registerChannel);
+        Assert.Throws<ArgumentNullException>("session", registerChannel);
     }
 
     [Fact]
     public void RegisterChannel_NullCallback_ThrowsArgumentNullException()
     {
-        Action registerChannel = () => _registry.RegisterChannel(_player, null!);
+        Action registerChannel = () => _registry.RegisterChannel(_playerSession, null!);
 
         Assert.Throws<ArgumentNullException>("callback", registerChannel);
     }
@@ -199,7 +207,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void RegisterChannel_NewPlayer_KeepsPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         Assert.True(_registry.HasNotificationChannel(PlayerAccountId));
     }
@@ -218,9 +226,9 @@ public sealed class TestNotificationChannelRegistry
     public void RegisterChannel_SecondDevice_TellsFirstDeviceItWasTakenOver()
     {
         var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
-        _registry.RegisterChannel(_player, secondDevice);
+        _registry.RegisterChannel(_playerSession, secondDevice);
 
         Assert.Equal(_now, ReadNotification<MatchTakenOverNotification>(_playerCallback).OccurredAt);
     }
@@ -229,8 +237,8 @@ public sealed class TestNotificationChannelRegistry
     public void RegisterChannel_SecondDevice_SendsLaterNotificationsToSecondDevice()
     {
         var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_player, secondDevice);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, secondDevice);
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
 
@@ -240,9 +248,9 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void RegisterChannel_SameChannelAgain_SendsNoTakeover()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         Assert.Empty(_playerCallback.Notifications);
     }
@@ -251,18 +259,158 @@ public sealed class TestNotificationChannelRegistry
     public void RegisterChannel_FirstDeviceNoLongerOpen_SendsNoTakeover()
     {
         var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.State = CommunicationState.Closed;
 
-        _registry.RegisterChannel(_player, secondDevice);
+        _registry.RegisterChannel(_playerSession, secondDevice);
 
         Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
+    public void RegisterChannel_OpenChannel_ReturnsTrue()
+    {
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.True(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_SameChannelAgain_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.True(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_ChannelAlreadyClosed_ReturnsFalse()
+    {
+        _playerCallback.State = CommunicationState.Closed;
+
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.False(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_ChannelAlreadyClosed_KeepsNoChannel()
+    {
+        _playerCallback.State = CommunicationState.Closed;
+
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.False(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_AbortsItsChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_RemovesItsPlayer()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_ReportsPlayerDisconnected()
+    {
+        RegisterBothPlayers();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.Equal((_registry, PlayerAccountId), _disconnection);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_SessionOfOtherPlayer_KeepsTheChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(_friendCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_UnknownSession_KeepsEveryChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_missingSessionOnly);
+
+        Assert.Equal(TwoListeners, _registry.CountListeners());
+    }
+
+    [Fact]
+    public void CloseSessionChannels_SessionOfReplacedDevice_KeepsTheSecondDevice()
+    {
+        var secondDevice = new FakeNotificationCallback();
+        var secondSession = new PlayerSession(SecondDeviceSessionId, PlayerAccountId);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(secondSession, secondDevice);
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(secondDevice.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_NullSessionIds_ThrowsArgumentNullException()
+    {
+        Action closeSessionChannels = () => _registry.CloseSessionChannels(null!);
+
+        Assert.Throws<ArgumentNullException>("sessionIds", closeSessionChannels);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_ConnectedPlayer_AbortsTheirChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_OtherPlayer_KeepsTheChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.False(_friendCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_PlayerWithoutChannel_DoesNotThrow()
+    {
+        Action closeAccountChannels = () => _registry.CloseAccountChannels(MissingAccountId);
+
+        Exception? exception = Record.Exception(closeAccountChannels);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void IsPlayerConnected_RegisteredPlayer_ReturnsTrue()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         bool isConnected = _registry.IsPlayerConnected(PlayerAccountId);
 
@@ -272,7 +420,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void IsPlayerConnected_UnknownPlayer_ReturnsFalse()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         bool isConnected = _registry.IsPlayerConnected(MissingAccountId);
 
@@ -282,7 +430,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelClosed_RegisteredPlayer_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -292,7 +440,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelFaulted_RegisteredPlayer_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseFaulted();
 
@@ -303,8 +451,8 @@ public sealed class TestNotificationChannelRegistry
     public void ChannelClosed_ReplacedDevice_KeepsSecondDeviceChannel()
     {
         var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_player, secondDevice);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, secondDevice);
 
         _playerCallback.RaiseClosed();
 
@@ -314,7 +462,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelClosed_RegisteredPlayer_ReportsPlayerDisconnected()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -324,7 +472,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelClosed_RegisteredPlayer_EndsPlayerSearch()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -335,7 +483,7 @@ public sealed class TestNotificationChannelRegistry
     public void ChannelClosed_RegisteredPlayer_RaisesPlayerDisconnectedFromRegistry()
     {
         _registry.PlayerDisconnected += RecordDisconnection;
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -345,7 +493,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelFaulted_AfterChannelClosed_ReportsDisconnectionOnce()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.RaiseClosed();
 
         _playerCallback.RaiseFaulted();
@@ -356,7 +504,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelCommunicationFails_AbortsChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new CommunicationException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -367,7 +515,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelCommunicationFails_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new CommunicationException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -378,7 +526,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelTimesOut_AbortsChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new TimeoutException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -389,7 +537,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelTimesOut_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new TimeoutException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -400,7 +548,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelAlreadyDisposed_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new ObjectDisposedException(ChannelName);
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -411,7 +559,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelAlreadyDisposed_DoesNotAbortChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new ObjectDisposedException(ChannelName);
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -1410,7 +1558,7 @@ public sealed class TestNotificationChannelRegistry
 
     private void RegisterBothPlayers()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_friend, _friendCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_friendSession, _friendCallback);
     }
 }

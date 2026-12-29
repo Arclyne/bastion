@@ -68,6 +68,8 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public int TransactionCount { get; private set; }
 
+    public int CompletedTransactionCount { get; private set; }
+
     public int DiscardCount { get; private set; }
 
     public Exception? TransactionFailure { get; set; }
@@ -138,6 +140,8 @@ public sealed class FakeUnitOfWork : IUnitOfWork
             throw TransactionFailure;
         }
 
-        return transactionalWork();
+        TResult result = transactionalWork();
+        CompletedTransactionCount++;
+        return result;
     }
 }

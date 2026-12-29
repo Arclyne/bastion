@@ -9,8 +9,9 @@ public sealed class FakeNotificationChannelRegistry : INotificationChannelRegist
 {
     public event EventHandler<PlayerDisconnectedEventArgs>? PlayerDisconnected;
 
-    public void RegisterChannel(ConnectedPlayer player, INotificationCallback callback)
+    public bool RegisterChannel(PlayerSession session, INotificationCallback callback)
     {
+        return true;
     }
 
     public void RaisePlayerDisconnected(int accountId)

@@ -1,11 +1,8 @@
 using System;
-using System.Data.Common;
 using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Sessions;
-using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Sessions;
 using CoreWCF;
-using log4net;
 
 namespace Bastion.Server.Host.Sessions;
 
@@ -13,27 +10,21 @@ namespace Bastion.Server.Host.Sessions;
 [ServiceBehavior(InstanceContextMode = InstanceContextMode.PerCall, ConcurrencyMode = ConcurrencyMode.Multiple)]
 public sealed class SessionService : ISessionService
 {
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(SessionService));
-
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly IFriendPresenceService _presenceService;
-    private readonly INotificationChannelRegistry _channelRegistry;
+    private readonly IPlayerConnector _playerConnector;
     private readonly TimeProvider _timeProvider;
 
     public SessionService(
         ISessionVerifier sessionVerifier,
-        IFriendPresenceService presenceService,
-        INotificationChannelRegistry channelRegistry,
+        IPlayerConnector playerConnector,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(presenceService);
-        ArgumentNullException.ThrowIfNull(channelRegistry);
+        ArgumentNullException.ThrowIfNull(playerConnector);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _sessionVerifier = sessionVerifier;
-        _presenceService = presenceService;
-        _channelRegistry = channelRegistry;
+        _playerConnector = playerConnector;
         _timeProvider = timeProvider;
     }
 
@@ -53,22 +44,9 @@ public sealed class SessionService : ISessionService
     private void ConnectPlayer(string token)
     {
         DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
-        ConnectedPlayer player = _sessionVerifier.Verify(token, now);
+        PlayerSession session = _sessionVerifier.VerifySession(token, now);
         INotificationCallback callback = OperationContext.Current.GetCallbackChannel<INotificationCallback>();
-        _channelRegistry.RegisterChannel(player, callback);
-        ReportConnected(player.AccountId);
-    }
-
-    private void ReportConnected(int accountId)
-    {
-        try
-        {
-            _presenceService.ReportConnected(accountId);
-        }
-        catch (DbException ex)
-        {
-            _logger.Error($"The friends of a connected player could not be told. AccountId={accountId}", ex);
-        }
+        _playerConnector.Connect(session, callback);
     }
 
     private static void TranslateSessionFailures(Action operation)

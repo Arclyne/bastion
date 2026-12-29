@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Contracts.Notifications;
 using Bastion.Contracts.Notifications.Chat;
@@ -55,7 +56,8 @@ public sealed class NotificationChannelRegistry
     IFriendNotifier,
     IPrivateMessageNotifier,
     IRoomNotifier,
-    ISanctionNotifier
+    ISanctionNotifier,
+    ISessionChannelCloser
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationChannelRegistry));
 
@@ -84,34 +86,61 @@ public sealed class NotificationChannelRegistry
 
     public event EventHandler<PlayerDisconnectedEventArgs>? PlayerDisconnected;
 
-    public void RegisterChannel(ConnectedPlayer player, INotificationCallback callback)
+    public bool RegisterChannel(PlayerSession session, INotificationCallback callback)
     {
-        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(callback);
 
-        NotificationSubscription? currentSubscription = _subscriptionsByAccountId.GetValueOrDefault(player.AccountId);
+        NotificationSubscription? currentSubscription = _subscriptionsByAccountId.GetValueOrDefault(session.AccountId);
         if (currentSubscription is not null && ReferenceEquals(currentSubscription.Callback, callback))
         {
-            return;
+            return true;
         }
 
         var subscription = new NotificationSubscription(
-            player.AccountId,
+            session,
             callback,
             _deliveryScheduler,
+            CloseChannel,
             AbortFailedChannel);
         Lookup<NotificationSubscription> foundReplacedSubscription =
-            ReplaceSubscription(player.AccountId, subscription);
+            ReplaceSubscription(session.AccountId, subscription);
         var callbackChannel = (ICommunicationObject)callback;
-        EventHandler unregisterChannel = (_, _) => UnregisterChannel(player.AccountId, subscription);
+        EventHandler unregisterChannel = (_, _) => UnregisterChannel(session.AccountId, subscription);
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;
-        _logger.Info($"Player subscribed to notifications. AccountId={player.AccountId}");
         if (foundReplacedSubscription.IsFound)
         {
             NotificationSubscription replacedSubscription = foundReplacedSubscription.GetValue();
-            TakeOverChannel(player.AccountId, replacedSubscription);
+            TakeOverChannel(session.AccountId, replacedSubscription);
         }
+
+        if (callbackChannel.State != CommunicationState.Opened)
+        {
+            UnregisterChannel(session.AccountId, subscription);
+            return false;
+        }
+
+        _logger.Info($"Player subscribed to notifications. AccountId={session.AccountId}");
+        return true;
+    }
+
+    public void CloseSessionChannels(IReadOnlyCollection<int> sessionIds)
+    {
+        ArgumentNullException.ThrowIfNull(sessionIds);
+
+        IEnumerable<NotificationSubscription> closedSubscriptions = _subscriptionsByAccountId.Values
+            .Where(subscription => sessionIds.Contains(subscription.Session.SessionId));
+        foreach (NotificationSubscription subscription in closedSubscriptions)
+        {
+            subscription.CloseAfterPending();
+        }
+    }
+
+    public void CloseAccountChannels(int accountId)
+    {
+        NotificationSubscription? subscription = _subscriptionsByAccountId.GetValueOrDefault(accountId);
+        subscription?.CloseAfterPending();
     }
 
     public void Broadcast(PostedChatLine postedLine)
@@ -433,6 +462,16 @@ public sealed class NotificationChannelRegistry
     {
         NotificationSubscription? subscription = _subscriptionsByAccountId.GetValueOrDefault(accountId);
         subscription?.Enqueue(notification);
+    }
+
+    private void CloseChannel(NotificationSubscription subscription)
+    {
+        _logger.Info(
+            "The notifications of a closed session were stopped. " +
+            $"AccountId={subscription.AccountId}; SessionId={subscription.Session.SessionId}");
+        var callbackChannel = (ICommunicationObject)subscription.Callback;
+        callbackChannel.Abort();
+        UnregisterChannel(subscription.AccountId, subscription);
     }
 
     private void AbortFailedChannel(NotificationSubscription subscription, Exception cause)

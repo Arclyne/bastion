@@ -33,4 +33,9 @@ public sealed class FakeSessionRepository : ISessionRepository
         IReadOnlyList<Session> foundSessions = [.. openSessions];
         return foundSessions;
     }
+
+    public bool IsOpen(int sessionId)
+    {
+        return Sessions.Exists(session => session.SessionId == sessionId && session.EndedAt is null);
+    }
 }

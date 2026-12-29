@@ -40,4 +40,11 @@ public sealed class SessionRepository : ISessionRepository
         IReadOnlyList<Session> foundSessions = [.. openSessions];
         return foundSessions;
     }
+
+    public bool IsOpen(int sessionId)
+    {
+        bool isOpen = _context.Sessions
+            .Any(session => session.SessionId == sessionId && !session.EndedAt.HasValue);
+        return isOpen;
+    }
 }

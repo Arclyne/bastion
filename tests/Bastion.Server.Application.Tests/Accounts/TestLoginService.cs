@@ -9,6 +9,7 @@ using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Mail;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
 using Xunit;
@@ -54,7 +55,8 @@ public sealed class TestLoginService
             twoFactorProvider,
             codeGenerator,
             emailSender);
-        var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher);
+        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+        var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher, sessionChannelCloser);
         _loginService = new LoginService(
             _unitOfWork,
             _passwordHasher,
