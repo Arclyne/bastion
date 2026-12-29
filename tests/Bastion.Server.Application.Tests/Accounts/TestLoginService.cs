@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Moderation;
@@ -6,7 +7,9 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -28,6 +31,7 @@ public sealed class TestLoginService
     private const int SuspendingStrike = 2;
     private const int BanningStrike = 3;
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
+    private const string EmailCode = FakeVerificationCodeGenerator.Code;
 
     private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -41,7 +45,14 @@ public sealed class TestLoginService
     {
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
-        var twoFactorVerifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var codeGenerator = new FakeVerificationCodeGenerator();
+        IVerificationEmailSender emailSender = Substitute.For<IVerificationEmailSender>();
+        var twoFactorVerifier = new TwoFactorVerifier(
+            _unitOfWork,
+            tokenGenerator,
+            twoFactorProvider,
+            codeGenerator,
+            emailSender);
         _loginService = new LoginService(_unitOfWork, _passwordHasher, tokenGenerator, twoFactorVerifier);
     }
 
@@ -451,6 +462,112 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void SendEmailCode_WaitingLogin_RecordsLoginEmailCodeSent()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.LoginEmailCodeSent, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_RightCode_ReturnsTheSessionToken()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        LoggedInPlayer player = _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
+
+        Assert.Equal(FakeSessionTokenGenerator.Token, player.SessionToken);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_RightCode_RecordsLoginSucceededByEmail()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.LoginSucceededByEmail, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_RightCode_ClearsTheFailures()
+    {
+        Account account = AddTwoFactorAccount();
+        account.RecordFailedLogin(_now);
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
+
+        Assert.Equal(NoFailures, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_RightCode_KeepsTheSecondFactorOn()
+    {
+        Account account = AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
+
+        Assert.True(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_WrongCode_RecordsLoginEmailCodeRejected()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        Action completeLogIn = CreateCompleteLogInWithEmailCode(WrongCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(AccessLogResult.LoginEmailCodeRejected, accessLog.Result);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_WrongCode_OpensNoSession()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        Action completeLogIn = CreateCompleteLogInWithEmailCode(WrongCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void AbandonLogIn_WithAnEmailCode_InvalidatesTheEmailCode()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+
+        _loginService.AbandonLogIn(FakeSessionTokenGenerator.Token, _connection, _now);
+
+        VerificationCode emailCode = _unitOfWork.VerificationCodeRepository.VerificationCodes.Last();
+        Assert.Equal(VerificationStatus.Invalidated, emailCode.Status);
+    }
+
+    [Fact]
     public void LogIn_SuspensionOver_ReactivatesTheAccount()
     {
         Account account = AddSuspendedAccount(_now.AddDays(-1));
@@ -582,6 +699,35 @@ public sealed class TestLoginService
         Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
 
+    [Fact]
+    public void CompleteLogInWithEmailCode_SanctionedAfterThePassword_ThrowsBanned()
+    {
+        Account account = AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        AddSanction(account, BanningStrike);
+        Action completeLogIn = CreateCompleteLogInWithEmailCode(EmailCode);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var rejection = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Banned, rejection?.Restriction);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_SanctionedAfterThePassword_OpensNoSession()
+    {
+        Account account = AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        AddSanction(account, BanningStrike);
+        Action completeLogIn = CreateCompleteLogInWithEmailCode(EmailCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
     private Sanction AddSanction(Account account, int strikeNumber)
     {
         var sanction = Sanction.ForStrike(account.AccountId, strikeNumber, _now);
@@ -647,6 +793,12 @@ public sealed class TestLoginService
     {
         VerificationAnswer answer = CreateAnswer(code);
         return () => _loginService.CompleteLogIn(answer, _connection, _now);
+    }
+
+    private Action CreateCompleteLogInWithEmailCode(string code)
+    {
+        VerificationAnswer answer = CreateAnswer(code);
+        return () => _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
     }
 
     private static VerificationAnswer CreateAnswer(string code)

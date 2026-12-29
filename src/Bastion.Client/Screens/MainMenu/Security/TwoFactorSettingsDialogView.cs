@@ -151,13 +151,13 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             Width = DialogMetrics.ContentWidth,
             Height = ScreenMetrics.FieldHeight,
         };
-        codeTextField.SetBinding(nameof(TextField.Text), nameof(TwoFactorSettingsViewModel.AuthenticatorCode));
+        codeTextField.SetBinding(nameof(TextField.Text), nameof(TwoFactorSettingsViewModel.Code));
         codeTextField.SetBinding(nameof(TextField.HasError), nameof(TwoFactorSettingsViewModel.HasCodeError));
         codeTextField.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
-        Label warningLabel = ViewFactory.CreateToggledLabel(
-            nameof(Strings.TwoFactorCodeRequired),
-            nameof(TwoFactorSettingsViewModel.IsCodeMissing),
+        Label warningLabel = ViewFactory.CreateBoundLabel(
+            nameof(TwoFactorSettingsViewModel.MissingCodeTextKey),
             TextStyleCatalog.FieldError);
+        warningLabel.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.IsCodeMissing));
         Label malformedWarningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.TwoFactorCodeMalformed),
             nameof(TwoFactorSettingsViewModel.IsCodeMalformed),
@@ -167,9 +167,63 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             codeTextField,
             warningLabel,
             malformedWarningLabel);
+        Panel emailCodePanel = CreateEmailCodeButton();
+        Panel useAppPanel = CreateUseAppButton();
         StackPanel buttonsStackPanel = CreateStepButtons(nameof(Strings.TwoFactorVerifyButton), HandleVerifyClick);
-        StackPanel codeStackPanel = CreateSection(hintLabel, qrCodePanel, manualKeyLabel, fieldStackPanel, buttonsStackPanel);
+        StackPanel codeStackPanel = CreateSection(
+            hintLabel,
+            qrCodePanel,
+            manualKeyLabel,
+            fieldStackPanel,
+            emailCodePanel,
+            useAppPanel,
+            buttonsStackPanel);
         return ViewFactory.CreateToggledContainer(codeStackPanel, nameof(TwoFactorSettingsViewModel.IsCodeStep));
+    }
+
+    private Panel CreateEmailCodeButton()
+    {
+        Button button = ViewFactory.CreateBoundButton(
+            nameof(TwoFactorSettingsViewModel.EmailCodeButtonTextKey),
+            DialogMetrics.ContentWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        button.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        button.Click += HandleEmailCodeClick;
+        Panel buttonPanel = ViewFactory.CreateToggledContainer(button, nameof(TwoFactorSettingsViewModel.OffersEmailCode));
+        return buttonPanel;
+    }
+
+    private async void HandleEmailCodeClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.SendEmailCode();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The email code could not be asked for because the connection is closed.", ex);
+        }
+    }
+
+    private Panel CreateUseAppButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.TwoFactorUseAppButton),
+            DialogMetrics.ContentWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Plain);
+        button.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        button.Click += HandleUseAppClick;
+        Panel buttonPanel = ViewFactory.CreateToggledContainer(
+            button,
+            nameof(TwoFactorSettingsViewModel.OffersAuthenticator));
+        return buttonPanel;
+    }
+
+    private void HandleUseAppClick(object? sender, EventArgs e)
+    {
+        _viewModel.UseAuthenticator();
     }
 
     private Panel CreateQrCode()

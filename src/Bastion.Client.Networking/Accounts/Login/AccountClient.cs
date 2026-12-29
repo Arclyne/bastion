@@ -46,13 +46,37 @@ public sealed class AccountClient : IAccountClient
         return ToLoggedInSession(session);
     }
 
+    public void SendLoginEmailCode(PendingVerification pendingVerification)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+
+        string verificationToken = pendingVerification.VerificationToken;
+        ClientDevice device = CreateDevice();
+        Action<IAccountService> sendEmailCode = service => service.SendLoginEmailCode(verificationToken, device);
+        Call(sendEmailCode);
+    }
+
+    public LoggedInSession CompleteLogInWithEmailCode(PendingVerification pendingVerification, string emailCode)
+    {
+        ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(emailCode);
+
+        EmailCodeAnswer answer = AccountContractTranslator.ToEmailAnswer(pendingVerification, emailCode);
+        ClientDevice device = CreateDevice();
+        Func<IAccountService, PlayerSession> completeLogIn = service => service.CompleteLogInWithEmailCode(
+            answer,
+            device);
+        PlayerSession session = Call(completeLogIn);
+        return ToLoggedInSession(session);
+    }
+
     public void AbandonLogIn(PendingVerification pendingVerification)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
 
         string verificationToken = pendingVerification.VerificationToken;
         ClientDevice device = CreateDevice();
-        Func<IAccountService, bool> abandonLogIn = service => AbandonOnService(service, verificationToken, device);
+        Action<IAccountService> abandonLogIn = service => service.AbandonLogIn(verificationToken, device);
         Call(abandonLogIn);
     }
 
@@ -92,6 +116,18 @@ public sealed class AccountClient : IAccountClient
         }
     }
 
+    private void Call(Action<IAccountService> operation)
+    {
+        Func<IAccountService, bool> completeOperation = service => CompleteOperation(operation, service);
+        Call(completeOperation);
+    }
+
+    private static bool CompleteOperation(Action<IAccountService> operation, IAccountService service)
+    {
+        operation(service);
+        return true;
+    }
+
     private static LoggedInSession ToLoggedInSession(PlayerSession session)
     {
         string token = session.Token ?? string.Empty;
@@ -109,11 +145,5 @@ public sealed class AccountClient : IAccountClient
         {
             throw new ServerErrorException(IncompleteSessionMessage, ex);
         }
-    }
-
-    private static bool AbandonOnService(IAccountService service, string verificationToken, ClientDevice device)
-    {
-        service.AbandonLogIn(verificationToken, device);
-        return true;
     }
 }

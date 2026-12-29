@@ -249,6 +249,18 @@ public sealed class TestAccount
     }
 
     [Fact]
+    public void ClearFailedTwoFactorCodes_TwoFailedCodes_StartsTheCountAgain()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+        account.RecordFailedTwoFactorCode(_now);
+
+        account.ClearFailedTwoFactorCodes();
+
+        Assert.Equal(NoFailedCodes, account.FailedTwoFactorCodeCount);
+    }
+
+    [Fact]
     public void RecordSuccessfulLogin_LockedAccount_RemovesLock()
     {
         Account account = CreateLockedAccount();
@@ -486,6 +498,68 @@ public sealed class TestAccount
         int remainingSeconds = account.GetRemainingResendSeconds(resendAllowedAt);
 
         Assert.Equal(NoSecondsLeft, remainingSeconds);
+    }
+
+    [Fact]
+    public void GetRemainingEmailCodeSeconds_NoCodeSent_ReturnsZero()
+    {
+        Account account = CreateActiveAccount();
+
+        int remainingSeconds = account.GetRemainingEmailCodeSeconds(_now);
+
+        Assert.Equal(NoSecondsLeft, remainingSeconds);
+    }
+
+    [Theory]
+    [InlineData(0, 60)]
+    [InlineData(30, 30)]
+    [InlineData(59, 1)]
+    public void GetRemainingEmailCodeSeconds_WithinTheMinute_ReturnsTheSecondsLeft(
+        int secondsAfterSending,
+        int expectedSeconds)
+    {
+        Account account = CreateActiveAccount();
+        account.RecordVerificationSent(_now);
+        DateTime askedAt = _now.AddSeconds(secondsAfterSending);
+
+        int remainingSeconds = account.GetRemainingEmailCodeSeconds(askedAt);
+
+        Assert.Equal(expectedSeconds, remainingSeconds);
+    }
+
+    [Theory]
+    [InlineData(60)]
+    [InlineData(61)]
+    [InlineData(300)]
+    public void GetRemainingEmailCodeSeconds_MinutePassed_ReturnsZero(int secondsAfterSending)
+    {
+        Account account = CreateActiveAccount();
+        account.RecordVerificationSent(_now);
+        DateTime askedAt = _now.AddSeconds(secondsAfterSending);
+
+        int remainingSeconds = account.GetRemainingEmailCodeSeconds(askedAt);
+
+        Assert.Equal(NoSecondsLeft, remainingSeconds);
+    }
+
+    [Fact]
+    public void RequireEmail_PlayerAccount_ReturnsItsEmail()
+    {
+        Account account = CreateActiveAccount();
+
+        string email = account.RequireEmail();
+
+        Assert.Equal(Email, email);
+    }
+
+    [Fact]
+    public void RequireEmail_Guest_ThrowsInvalidOperationException()
+    {
+        var guest = Account.CreateGuest(GuestNumber, FriendCode, _now);
+
+        Func<string> requireEmail = guest.RequireEmail;
+
+        Assert.Throws<InvalidOperationException>(requireEmail);
     }
 
     [Fact]

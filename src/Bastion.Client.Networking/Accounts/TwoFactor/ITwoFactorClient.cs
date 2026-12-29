@@ -14,5 +14,9 @@ public interface ITwoFactorClient
 
     void CompleteDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification, string authenticatorCode);
 
+    void SendRemovalEmailCode(string sessionToken, PendingVerification pendingVerification);
+
+    void CompleteDisablingWithEmailCode(string sessionToken, PendingVerification pendingVerification, string emailCode);
+
     void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification);
 }

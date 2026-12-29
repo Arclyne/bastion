@@ -1,4 +1,4 @@
-namespace Bastion.Server.Application.Registrations;
+namespace Bastion.Server.Application.Mail;
 
 public interface IVerificationEmailSender
 {

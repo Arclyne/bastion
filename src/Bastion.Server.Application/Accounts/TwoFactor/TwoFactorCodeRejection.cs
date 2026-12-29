@@ -1,6 +1,6 @@
 namespace Bastion.Server.Application.Accounts.TwoFactor;
 
-public enum AuthenticatorCodeRejection
+public enum TwoFactorCodeRejection
 {
     WrongCode,
     AttemptsExhausted,

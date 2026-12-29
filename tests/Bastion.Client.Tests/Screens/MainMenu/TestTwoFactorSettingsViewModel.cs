@@ -1,8 +1,10 @@
 using System;
+using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
@@ -19,9 +21,12 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const string MalformedCode = "12a456";
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
+    private const int WaitSeconds = 37;
 
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly TwoFactorSettingsViewModel _viewModel;
+    private bool _isIdleWhileSending = true;
+    private string _buttonTextKeyWhileSending = string.Empty;
 
     public TestTwoFactorSettingsViewModel()
     {
@@ -125,7 +130,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     public async Task ConfirmCode_TurningOn_TurnsItOn()
     {
         await ReachCodeStep();
-        _viewModel.AuthenticatorCode = ValidCode;
+        _viewModel.Code = ValidCode;
 
         await _viewModel.ConfirmCode();
 
@@ -137,7 +142,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     {
         await ReachCodeStep();
         _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.WrongCode, TwoAttemptsLeft);
-        _viewModel.AuthenticatorCode = ValidCode;
+        _viewModel.Code = ValidCode;
 
         await _viewModel.ConfirmCode();
 
@@ -148,7 +153,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     public async Task ConfirmCode_MalformedCode_MarksCodeMalformed()
     {
         await ReachCodeStep();
-        _viewModel.AuthenticatorCode = MalformedCode;
+        _viewModel.Code = MalformedCode;
 
         await _viewModel.ConfirmCode();
 
@@ -207,11 +212,401 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     public async Task ConfirmCode_TurningOn_ShowsTheNoticeOutsideTheDialog()
     {
         await ReachCodeStep();
-        _viewModel.AuthenticatorCode = ValidCode;
+        _viewModel.Code = ValidCode;
 
         await _viewModel.ConfirmCode();
 
         Assert.True(_viewModel.HasOverviewNotice);
+    }
+
+    [Fact]
+    public async Task OffersEmailCode_TurningOffCodeStep_IsTrue()
+    {
+        await ReachDisablingCodeStep();
+
+        bool isEmailCodeOffered = _viewModel.OffersEmailCode;
+
+        Assert.True(isEmailCodeOffered);
+    }
+
+    [Fact]
+    public async Task OffersEmailCode_TurningOnCodeStep_IsFalse()
+    {
+        await ReachCodeStep();
+
+        bool isEmailCodeOffered = _viewModel.OffersEmailCode;
+
+        Assert.False(isEmailCodeOffered);
+    }
+
+    [Fact]
+    public async Task OffersEmailCode_TurningOffPasswordStep_IsFalse()
+    {
+        _twoFactor.IsEnabled = true;
+        await OpenAndBeginChange();
+
+        bool isEmailCodeOffered = _viewModel.OffersEmailCode;
+
+        Assert.False(isEmailCodeOffered);
+    }
+
+    [Fact]
+    public async Task OffersAuthenticator_TurningOffWithTheApp_IsFalse()
+    {
+        await ReachDisablingCodeStep();
+
+        bool isAuthenticatorOffered = _viewModel.OffersAuthenticator;
+
+        Assert.False(isAuthenticatorOffered);
+    }
+
+    [Fact]
+    public async Task EmailCodeButtonTextKey_TurningOff_OffersTheEmail()
+    {
+        await ReachDisablingCodeStep();
+
+        string buttonTextKey = _viewModel.EmailCodeButtonTextKey;
+
+        Assert.Equal(nameof(Strings.TwoFactorEmailCodeButton), buttonTextKey);
+    }
+
+    [Fact]
+    public async Task CodeHintTextKey_TurningOffWithTheApp_AsksForTheAppCode()
+    {
+        await ReachDisablingCodeStep();
+
+        string hintTextKey = _viewModel.CodeHintTextKey;
+
+        Assert.Equal(nameof(Strings.TwoFactorDisableHint), hintTextKey);
+    }
+
+    [Fact]
+    public async Task CodeHintTextKey_TurningOn_ShowsTheScanHint()
+    {
+        await ReachCodeStep();
+
+        string hintTextKey = _viewModel.CodeHintTextKey;
+
+        Assert.Equal(nameof(Strings.TwoFactorScanHint), hintTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TurningOff_SwitchesToTheEmail()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TurningOff_ShowsTheEmailHint()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorDisableEmailHint), _viewModel.CodeHintTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TurningOff_OffersTheApp()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.True(_viewModel.OffersAuthenticator);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TurningOff_AsksForTheEmailCode()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorEmailCodeRequired), _viewModel.MissingCodeTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TurningOn_SendsNothing()
+    {
+        await ReachCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(0, _twoFactor.EmailCodesSent);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_SecondCode_SaysANewCodeWasSent()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResent, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoon_ShowsTheWait()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.VerificationResendWaitFormat,
+            WaitSeconds);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_WhileSending_SaysItIsSending()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = RecordWhileSending;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorEmailCodeSending), _buttonTextKeyWhileSending);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_WhileSending_KeepsTheDialogBusy()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = RecordWhileSending;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_isIdleWhileSending);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailed_StaysWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_SentCode_OffersAnotherCode()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.VerificationResendButton), _viewModel.EmailCodeButtonTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailed_OffersTheEmailAgain()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorEmailCodeButton), _viewModel.EmailCodeButtonTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_PasswordStep_SendsNothing()
+    {
+        _twoFactor.IsEnabled = true;
+        await OpenAndBeginChange();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(0, _twoFactor.EmailCodesSent);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonAfterUsingTheApp_ReturnsToTheEmail()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.UseAuthenticator();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonWithoutAnEarlierCode_StaysWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonInANewChange_StaysWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Cancel();
+        _viewModel.BeginChange();
+        _viewModel.Password = Password;
+        await _viewModel.ConfirmPassword();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EmailCode_TurnsItOffByEmail()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_twoFactor.WasDisabledByEmail);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EmailCode_ShowsItOff()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.False(_viewModel.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AppCode_TurnsItOffWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.False(_twoFactor.WasDisabledByEmail);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_WrongEmailCode_ShowsTheEmailWarning()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.WrongCode, TwoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorEmailCodeWrong, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_MalformedEmailCode_MarksCodeMalformed()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Code = MalformedCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.IsCodeMalformed);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCode_ReturnsToTheApp()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+
+        _viewModel.UseAuthenticator();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCode_ClearsTheCode()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Code = ValidCode;
+
+        _viewModel.UseAuthenticator();
+
+        Assert.Empty(_viewModel.Code);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCode_ClearsTheNotice()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        await _viewModel.SendEmailCode();
+
+        _viewModel.UseAuthenticator();
+
+        Assert.Equal(NoticeTone.None, _viewModel.NoticeTone);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AppCodeAfterTheEmail_TurnsItOffWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.UseAuthenticator();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.False(_twoFactor.WasDisabledByEmail);
+    }
+
+    [Fact]
+    public async Task Cancel_EmailCode_StartsTheNextChangeWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+
+        _viewModel.Cancel();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    private void RecordWhileSending()
+    {
+        _isIdleWhileSending = _viewModel.IsIdle;
+        _buttonTextKeyWhileSending = _viewModel.EmailCodeButtonTextKey;
+    }
+
+    private async Task ReachDisablingCodeStep()
+    {
+        _twoFactor.IsEnabled = true;
+        await ReachCodeStep();
+    }
+
+    private static EmailCodeNotSentException CreateNotSent(EmailCodeNotSentReason reason)
+    {
+        var cause = new InvalidOperationException();
+        var retryDelay = TimeSpan.FromSeconds(WaitSeconds);
+        return new EmailCodeNotSentException(reason, retryDelay, cause);
     }
 
     private async Task OpenAndBeginChange()
