@@ -3,6 +3,7 @@ using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Registrations;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Registrations;
@@ -119,6 +120,10 @@ public sealed class RegistrationService : IRegistrationService
         try
         {
             return operation();
+        }
+        catch (OutdatedClientException ex)
+        {
+            throw LoginTranslator.ToFault(ex);
         }
         catch (RegistrationRejectedException ex)
         {

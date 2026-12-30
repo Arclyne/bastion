@@ -26,11 +26,15 @@ public interface IRegistrationService
     /// lists the rejected answers, suggests free nicknames when the nickname is taken and gives the current terms
     /// version.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="OutdatedClientFault"/>: the client is older than the oldest version the server accepts.
+    /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read or write the database, or found no free friend code.
     /// </exception>
     [OperationContract]
     [FaultContract(typeof(RegistrationRejectedFault))]
+    [FaultContract(typeof(OutdatedClientFault))]
     VerificationCodeDelivery Register(RegistrationForm? form, ClientDevice? device);
 
     /// <summary>

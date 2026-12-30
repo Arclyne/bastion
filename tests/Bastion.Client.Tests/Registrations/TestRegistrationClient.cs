@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Tests.Fakes;
@@ -21,6 +22,7 @@ public sealed class TestRegistrationClient
     private const string SpanishLanguage = "es-MX";
     private const string TermsVersion = "2026.1";
     private const string EnteredCode = "482913";
+    private const string MinimumVersion = "0.2.0";
     private const int RetryAfterSeconds = 180;
     private const RegistrationRejectionReason UnknownRegistrationReason = (RegistrationRejectionReason)99;
     private const EmailVerificationRejectionReason UnknownVerificationReason = (EmailVerificationRejectionReason)99;
@@ -190,6 +192,20 @@ public sealed class TestRegistrationClient
         Action register = () => _registrationClient.Register(registration);
 
         Assert.Throws<ConnectionLostException>(register);
+    }
+
+    [Fact]
+    public void Register_OutdatedClientFault_KeepsTheMinimumVersion()
+    {
+        var fault = new OutdatedClientFault { MinimumVersion = MinimumVersion };
+        _service.Register(default, default).ThrowsForAnyArgs(new FaultException<OutdatedClientFault>(fault));
+        AccountRegistration registration = CreateRegistration();
+        Action register = () => _registrationClient.Register(registration);
+
+        Exception? exception = Record.Exception(register);
+
+        var outdated = exception as OutdatedClientException;
+        Assert.Equal(MinimumVersion, outdated?.MinimumVersion);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Domain.Accounts;
@@ -869,6 +870,11 @@ public sealed class RegistrationViewModel : ViewModel
                 () => _registrations.Register(registration));
             var pendingAccount = new PendingAccount(registration.Email, verificationCodeDelivery);
             _navigator.ShowEmailVerification(pendingAccount);
+        }
+        catch (OutdatedClientException ex)
+        {
+            _logger.Warn($"The server no longer accepts this version. MinimumVersion={ex.MinimumVersion}", ex);
+            ShowWarning(Strings.LoginClientOutdated);
         }
         catch (RegistrationRejectedException ex)
         {

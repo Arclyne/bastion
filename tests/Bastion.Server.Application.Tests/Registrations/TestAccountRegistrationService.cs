@@ -6,6 +6,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Mail;
@@ -52,12 +53,14 @@ public sealed class TestAccountRegistrationService
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
     private static readonly DateOnly _underAgeBirthDate = new(2020, 1, 1);
     private static readonly DateOnly _pastAgeLimitBirthDate = new(1900, 1, 1);
-    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
+    private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _activeGameModeIds = [ClassicGameModeId, QuickGameModeId];
     private static readonly RegistrationField[] _birthDateField = [RegistrationField.BirthDate];
     private static readonly RegistrationField[] _emailField = [RegistrationField.Email];
     private static readonly RegistrationField[] _passwordField = [RegistrationField.Password];
     private static readonly RegistrationField[] _nicknameField = [RegistrationField.Nickname];
+    private static readonly AccessLogResult[] _outdatedClientResults = [AccessLogResult.ClientOutdated];
     private static readonly string[] _expectedSuggestions = [Nickname + "2", Nickname + "3", Nickname + "4"];
     private static readonly string[] _firstThreeSuggestions = [Nickname + "1", Nickname + "2", Nickname + "3"];
 
@@ -934,6 +937,42 @@ public sealed class TestAccountRegistrationService
             UnsavedAccountId,
             VerificationPurpose.Registration);
         Assert.Empty(pendingCodes);
+    }
+
+    [Fact]
+    public void Register_OutdatedClient_ThrowsOutdatedClientException()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        var attempt = new AccessAttempt(Email, _outdatedConnection, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        Assert.Throws<OutdatedClientException>(register);
+    }
+
+    [Fact]
+    public void Register_OutdatedClient_DoesNotCreateAnAccount()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        var attempt = new AccessAttempt(Email, _outdatedConnection, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        _ = Record.Exception(register);
+
+        Assert.Null(_unitOfWork.AccountRepository.LastAddedAccount);
+    }
+
+    [Fact]
+    public void Register_OutdatedClient_RecordsClientOutdated()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        var attempt = new AccessAttempt(Email, _outdatedConnection, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        _ = Record.Exception(register);
+
+        IEnumerable<AccessLogResult> recordedResults = _unitOfWork.AccessLogRepository.AccessLogs
+            .Select(accessLog => accessLog.Result);
+        Assert.Equal(_outdatedClientResults, recordedResults);
     }
 
     private static void VerifyAccount(Account account, VerificationCode code)

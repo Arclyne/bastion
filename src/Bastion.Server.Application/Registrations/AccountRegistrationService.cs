@@ -8,6 +8,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Mail;
@@ -77,6 +78,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(form);
 
+        ClientVersionCheck.RequireSupported(attempt, _unitOfWork);
         string normalizedEmail = form.Email.ToLowerInvariant();
         RejectUnacceptableForm(form, normalizedEmail, attempt);
         Account account = CreatePendingAccount(form, normalizedEmail, attempt.OccurredAt);

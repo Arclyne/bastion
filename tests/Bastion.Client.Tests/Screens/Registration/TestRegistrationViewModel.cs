@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Screens;
@@ -37,6 +38,7 @@ public sealed class TestRegistrationViewModel
     private const string ShortDatePattern = "d";
     private const string SpanishCultureName = "es-MX";
     private const string WeakPassword = "lowercase";
+    private const string MinimumVersion = "0.2.0";
     private const RegistrationProblem ProblemMissingFromEnum = (RegistrationProblem)99;
     private const int NoRegistrations = 0;
     private const int TwoRegistrations = 2;
@@ -1254,6 +1256,18 @@ public sealed class TestRegistrationViewModel
         await registration;
 
         Assert.Equal(nameof(Strings.RegistrationCreateButtonBusy), buttonTextKey);
+    }
+
+    [Fact]
+    public async Task CreateAccount_OutdatedClient_AsksToInstallTheNewVersion()
+    {
+        await AnswerAllQuestions();
+        var cause = new InvalidOperationException();
+        _registrations.RegistrationFailure = new OutdatedClientException(MinimumVersion, cause);
+
+        await _viewModel.CreateAccount();
+
+        Assert.Equal(Strings.LoginClientOutdated, _viewModel.NoticeMessage);
     }
 
     private async Task AnswerNicknameInUse()
