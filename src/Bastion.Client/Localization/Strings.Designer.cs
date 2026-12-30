@@ -4137,6 +4137,12 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string RegistrationCreateButtonBusy {
+            get {
+                return ResourceManager.GetString("RegistrationCreateButtonBusy", resourceCulture);
+            }
+        }
+
         internal static string RegistrationNextButton {
             get {
                 return ResourceManager.GetString("RegistrationNextButton", resourceCulture);
@@ -4377,6 +4383,12 @@ namespace Bastion.Client.Localization {
         internal static string VerificationResendWaitFormat {
             get {
                 return ResourceManager.GetString("VerificationResendWaitFormat", resourceCulture);
+            }
+        }
+
+        internal static string RegistrationResendWaitFormat {
+            get {
+                return ResourceManager.GetString("RegistrationResendWaitFormat", resourceCulture);
             }
         }
 

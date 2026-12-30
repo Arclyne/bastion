@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
@@ -10,7 +11,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Registration;
 
-public sealed class RegistrationView : ScreenView, IDismissibleScreen
+public sealed class RegistrationView : ScreenView, IDismissibleScreen, IFocusableScreen
 {
     private const float HeaderY = 40;
     private const float BodyY = 128;
@@ -47,6 +48,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
 
     private readonly RegistrationViewModel _viewModel;
     private readonly StackPanel _suggestionRowsStackPanel;
+    private readonly Dictionary<RegistrationStep, InputChain> _inputChainsByStep = [];
 
     public RegistrationView(RegistrationViewModel viewModel)
     {
@@ -79,10 +81,41 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
     {
         if (_viewModel.CloseOpenDialog())
         {
+            FocusFirstField();
             return;
         }
 
         _viewModel.AskToDiscardRegistration();
+    }
+
+    public void FocusFirstField()
+    {
+        bool isReady = IsOnScreen() && _viewModel.IsIdle && !_viewModel.HasOpenDialog();
+        if (!isReady)
+        {
+            return;
+        }
+
+        InputChain? inputChain = _inputChainsByStep.GetValueOrDefault(_viewModel.CurrentStep);
+        if (inputChain is null)
+        {
+            return;
+        }
+
+        inputChain.FocusFirst();
+    }
+
+    private void LinkInputs(RegistrationStep step, params TextBoxBase[] inputs)
+    {
+        var inputChain = new InputChain(inputs);
+        inputChain.Committed += HandleNextRequested;
+        _inputChainsByStep.Add(step, inputChain);
+    }
+
+    private void RunAndFocus(Action action)
+    {
+        action();
+        FocusFirstField();
     }
 
     private static StackPanel CreateHeader()
@@ -190,7 +223,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         return label;
     }
 
-    private static StackPanel CreateBirthDateStep()
+    private StackPanel CreateBirthDateStep()
     {
         Label hintLabel = CreateWrappedLabel(
             nameof(Strings.RegistrationBirthDateHint),
@@ -206,20 +239,15 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             invalidLabel);
     }
 
-    private static StackPanel CreateDateParts()
+    private StackPanel CreateDateParts()
     {
-        StackPanel dayStackPanel = CreateDatePartField(
-            nameof(Strings.RegistrationDayLabel),
-            nameof(RegistrationViewModel.BirthDayOfMonthText),
-            DayFieldWidth);
-        StackPanel monthStackPanel = CreateDatePartField(
-            nameof(Strings.RegistrationMonthLabel),
-            nameof(RegistrationViewModel.BirthMonthText),
-            MonthFieldWidth);
-        StackPanel yearStackPanel = CreateDatePartField(
-            nameof(Strings.RegistrationYearLabel),
-            nameof(RegistrationViewModel.BirthYearText),
-            YearFieldWidth);
+        TextField dayTextField = CreateAnswerField(nameof(RegistrationViewModel.BirthDayOfMonthText), DayFieldWidth);
+        TextField monthTextField = CreateAnswerField(nameof(RegistrationViewModel.BirthMonthText), MonthFieldWidth);
+        TextField yearTextField = CreateAnswerField(nameof(RegistrationViewModel.BirthYearText), YearFieldWidth);
+        LinkInputs(RegistrationStep.BirthDate, dayTextField, monthTextField, yearTextField);
+        StackPanel dayStackPanel = CreateFieldGroup(nameof(Strings.RegistrationDayLabel), dayTextField);
+        StackPanel monthStackPanel = CreateFieldGroup(nameof(Strings.RegistrationMonthLabel), monthTextField);
+        StackPanel yearStackPanel = CreateFieldGroup(nameof(Strings.RegistrationYearLabel), yearTextField);
         var datePartsStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -229,20 +257,6 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         datePartsStackPanel.AddChild(monthStackPanel);
         datePartsStackPanel.AddChild(yearStackPanel);
         return datePartsStackPanel;
-    }
-
-    private static StackPanel CreateDatePartField(string captionKey, string answerProperty, float width)
-    {
-        var datePartTextField = new TextField
-        {
-            Placeholder = string.Empty,
-            Width = width,
-            Height = FieldHeight,
-        };
-        datePartTextField.SetBinding(nameof(TextField.Text), answerProperty);
-        datePartTextField.SetBinding(nameof(TextField.HasError), nameof(RegistrationViewModel.HasAnswerError));
-        BindEnabledToIdle(datePartTextField);
-        return CreateFieldGroup(captionKey, datePartTextField);
     }
 
     private static StackPanel CreateFieldGroup(string captionKey, FrameworkElement input)
@@ -270,7 +284,8 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             nameof(Strings.RegistrationNicknameHint),
             TextStyleCatalog.Hint,
             ContentWidth);
-        TextField nicknameTextField = CreateAnswerField(nameof(RegistrationViewModel.Nickname));
+        TextField nicknameTextField = CreateAnswerField(nameof(RegistrationViewModel.Nickname), ContentWidth);
+        LinkInputs(RegistrationStep.Nickname, nicknameTextField);
         Label invalidLabel = CreateInvalidAnswerLabel(nameof(Strings.RegistrationNicknameInvalid));
         StackPanel suggestionsStackPanel = CreateSuggestions();
         return CreateStep(
@@ -282,17 +297,18 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             suggestionsStackPanel);
     }
 
-    private static TextField CreateAnswerField(string answerProperty)
+    private static TextField CreateAnswerField(string answerProperty, float width)
     {
         var answerTextField = new TextField
         {
             Placeholder = string.Empty,
-            Width = ContentWidth,
+            Width = width,
             Height = FieldHeight,
         };
         answerTextField.SetBinding(nameof(TextField.Text), answerProperty);
         answerTextField.SetBinding(nameof(TextField.HasError), nameof(RegistrationViewModel.HasAnswerError));
         BindEnabledToIdle(answerTextField);
+        SingleLineInput.Attach(answerTextField);
         return answerTextField;
     }
 
@@ -311,13 +327,14 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         return suggestionsStackPanel;
     }
 
-    private static StackPanel CreateEmailStep()
+    private StackPanel CreateEmailStep()
     {
         Label hintLabel = CreateWrappedLabel(
             nameof(Strings.RegistrationEmailHint),
             TextStyleCatalog.Hint,
             ContentWidth);
-        TextField emailTextField = CreateAnswerField(nameof(RegistrationViewModel.Email));
+        TextField emailTextField = CreateAnswerField(nameof(RegistrationViewModel.Email), ContentWidth);
+        LinkInputs(RegistrationStep.Email, emailTextField);
         Label invalidLabel = CreateInvalidAnswerLabel(nameof(Strings.RegistrationEmailInvalid));
         return CreateStep(
             nameof(RegistrationViewModel.IsEmailStep),
@@ -327,14 +344,15 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             invalidLabel);
     }
 
-    private static StackPanel CreatePasswordStep()
+    private StackPanel CreatePasswordStep()
     {
-        StackPanel passwordStackPanel = CreatePasswordField(
-            nameof(Strings.RegistrationPasswordLabel),
-            nameof(RegistrationViewModel.Password));
-        StackPanel confirmationStackPanel = CreatePasswordField(
+        PasswordField passwordField = CreatePasswordField(nameof(RegistrationViewModel.Password));
+        PasswordField confirmationPasswordField = CreatePasswordField(nameof(RegistrationViewModel.PasswordConfirmation));
+        LinkInputs(RegistrationStep.Password, passwordField, confirmationPasswordField);
+        StackPanel passwordStackPanel = CreateFieldGroup(nameof(Strings.RegistrationPasswordLabel), passwordField);
+        StackPanel confirmationStackPanel = CreateFieldGroup(
             nameof(Strings.RegistrationPasswordConfirmationLabel),
-            nameof(RegistrationViewModel.PasswordConfirmation));
+            confirmationPasswordField);
         StackPanel rulesStackPanel = CreatePasswordRules();
         return CreateStep(
             nameof(RegistrationViewModel.IsPasswordStep),
@@ -344,7 +362,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             rulesStackPanel);
     }
 
-    private static StackPanel CreatePasswordField(string captionKey, string answerProperty)
+    private static PasswordField CreatePasswordField(string answerProperty)
     {
         var answerPasswordField = new PasswordField
         {
@@ -355,7 +373,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         answerPasswordField.SetBinding(nameof(PasswordField.Password), answerProperty);
         answerPasswordField.SetBinding(nameof(PasswordField.HasError), nameof(RegistrationViewModel.HasAnswerError));
         BindEnabledToIdle(answerPasswordField);
-        return CreateFieldGroup(captionKey, answerPasswordField);
+        return answerPasswordField;
     }
 
     private static StackPanel CreatePasswordRules()
@@ -475,7 +493,8 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             ChangeButtonHeight);
         ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Plain);
         BindEnabledToIdle(changeButton);
-        changeButton.Click += (_, _) => _viewModel.ChangeAnswer(question);
+        Action changeAnswer = () => _viewModel.ChangeAnswer(question);
+        changeButton.Click += (_, _) => RunAndFocus(changeAnswer);
         changeButton.Anchor(Gum.Wireframe.Anchor.Right);
         var rowPanel = new Panel
         {
@@ -506,7 +525,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             BackButtonWidth);
         backButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.CanGoBack));
         BindEnabledToIdle(backButton);
-        backButton.Click += (_, _) => _viewModel.GoBack();
+        backButton.Click += (_, _) => RunAndFocus(_viewModel.GoBack);
         backButton.Anchor(Gum.Wireframe.Anchor.Left);
         Button nextButton = CreateNavigationButton(
             nameof(Strings.RegistrationNextButton),
@@ -514,12 +533,13 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             ForwardButtonWidth);
         nextButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.IsQuestionStep));
         BindEnabledToIdle(nextButton);
-        nextButton.Click += HandleNextClick;
+        nextButton.Click += HandleNextRequested;
         nextButton.Anchor(Gum.Wireframe.Anchor.Right);
         Button createButton = CreateNavigationButton(
             nameof(Strings.RegistrationCreateButton),
             ButtonLookCatalog.Primary,
             ForwardButtonWidth);
+        createButton.SetBinding(nameof(Button.Text), nameof(RegistrationViewModel.CreateButtonTextKey));
         createButton.SetBinding(nameof(IsVisible), nameof(RegistrationViewModel.IsReviewStep));
         createButton.SetBinding(nameof(IsEnabled), nameof(RegistrationViewModel.CanCreateAccount));
         createButton.Click += HandleCreateClick;
@@ -544,11 +564,18 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         return button;
     }
 
-    private async void HandleNextClick(object? sender, EventArgs e)
+    private async void HandleNextRequested(object? sender, EventArgs e)
     {
+        if (_viewModel.HasOpenDialog() || IsRepeatedClick())
+        {
+            FocusFirstField();
+            return;
+        }
+
         try
         {
             await _viewModel.GoForward();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -558,9 +585,15 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
 
     private async void HandleCreateClick(object? sender, EventArgs e)
     {
+        if (IsRepeatedClick())
+        {
+            return;
+        }
+
         try
         {
             await _viewModel.CreateAccount();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -595,7 +628,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         discardDialogView.AddChoice(
             nameof(Strings.RegistrationKeepEditingButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.KeepEditing());
+            (_, _) => RunAndFocus(_viewModel.KeepEditing));
         AddDialog(discardDialogView, _viewModel, nameof(RegistrationViewModel.IsDiscardDialogOpen));
     }
 
@@ -630,7 +663,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         emailInUseDialogView.AddChoice(
             nameof(Strings.RegistrationUseOtherEmailButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.CloseEmailInUseDialog());
+            (_, _) => RunAndFocus(_viewModel.CloseEmailInUseDialog));
         AddDialog(emailInUseDialogView, _viewModel, nameof(RegistrationViewModel.IsEmailInUseDialogOpen));
     }
 
@@ -665,7 +698,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         serverFailureDialogView.AddChoice(
             nameof(Strings.CommonAcceptButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.CloseServerFailureDialog());
+            (_, _) => RunAndFocus(_viewModel.CloseServerFailureDialog));
         AddDialog(serverFailureDialogView, _viewModel, nameof(RegistrationViewModel.IsServerFailureDialogOpen));
     }
 
@@ -674,6 +707,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
         try
         {
             await _viewModel.RetryCreateAccount();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -699,7 +733,8 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen
             Button suggestionButton = ViewFactory.CreateUntranslatedButton(suggestion, ContentWidth, SuggestionHeight);
             ButtonSkin.CreateAndAttach(suggestionButton, ButtonLookCatalog.Secondary);
             BindEnabledToIdle(suggestionButton);
-            suggestionButton.Click += (_, _) => _viewModel.PickNicknameSuggestion(suggestion);
+            Action pickSuggestion = () => _viewModel.PickNicknameSuggestion(suggestion);
+            suggestionButton.Click += (_, _) => RunAndFocus(pickSuggestion);
             _suggestionRowsStackPanel.AddChild(suggestionButton);
         }
     }

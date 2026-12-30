@@ -170,7 +170,16 @@ public sealed class RegistrationViewModel : ViewModel
     public string Nickname
     {
         get => Get<string>();
-        set => SetAnswer(value, nameof(Nickname));
+        set
+        {
+            if (value == Nickname)
+            {
+                return;
+            }
+
+            SetAnswer(value, nameof(Nickname));
+            NicknameSuggestions = [];
+        }
     }
 
     public IReadOnlyList<string> NicknameSuggestions
@@ -251,6 +260,11 @@ public sealed class RegistrationViewModel : ViewModel
     [DependsOn(nameof(IsBusy))]
     [DependsOn(nameof(AreTermsOutdated))]
     public bool CanCreateAccount => !IsBusy && !AreTermsOutdated;
+
+    [DependsOn(nameof(IsBusy))]
+    public string CreateButtonTextKey => IsBusy
+        ? nameof(Strings.RegistrationCreateButtonBusy)
+        : nameof(Strings.RegistrationCreateButton);
 
     public NoticeTone NoticeTone
     {
@@ -346,14 +360,15 @@ public sealed class RegistrationViewModel : ViewModel
         }
 
         ClearNotice();
-        RegistrationStep nextStep = FindNextStep();
-        if (nextStep == RegistrationStep.Review)
+        CurrentStep = FindNextStep();
+        if (CurrentStep == RegistrationStep.Review)
         {
-            _isChangingFromReview = false;
-            ShowReviewedBirthDate();
+            StartReview();
         }
-
-        CurrentStep = nextStep;
+        else if (_isChangingFromReview)
+        {
+            ExplainAnswer();
+        }
     }
 
     public void GoBack()
@@ -364,6 +379,7 @@ public sealed class RegistrationViewModel : ViewModel
         }
 
         HasAnswerError = false;
+        NicknameSuggestions = [];
         ClearNotice();
         CurrentStep -= 1;
     }
@@ -380,8 +396,8 @@ public sealed class RegistrationViewModel : ViewModel
             return;
         }
 
-        _isChangingFromReview = true;
-        CurrentStep = question;
+        ClearNotice();
+        ReturnToQuestion(question);
     }
 
     public void PickNicknameSuggestion(string nickname)
@@ -389,8 +405,6 @@ public sealed class RegistrationViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(nickname);
 
         Nickname = nickname;
-        NicknameSuggestions = [];
-        ClearNotice();
     }
 
     public async Task CreateAccount()
@@ -453,7 +467,7 @@ public sealed class RegistrationViewModel : ViewModel
     public void LogInInstead()
     {
         IsEmailInUseDialogOpen = false;
-        _navigator.ShowLogin();
+        ReturnToLoginWithEmail();
     }
 
     public void CloseEmailInUseDialog()
@@ -464,7 +478,23 @@ public sealed class RegistrationViewModel : ViewModel
     public void ShowLoginAfterUnknownOutcome()
     {
         IsOutcomeUnknownDialogOpen = false;
-        _navigator.ShowLogin();
+        ReturnToLoginWithEmail();
+    }
+
+    private void ReturnToLoginWithEmail()
+    {
+        string email = Email.Trim();
+        _navigator.ReturnToLogin(email);
+    }
+
+    public bool HasOpenDialog()
+    {
+        bool hasOpenDialog = IsDiscardDialogOpen
+            || IsEmailInUseDialogOpen
+            || IsServerFailureDialogOpen
+            || IsUnderAgeDialogOpen
+            || IsOutcomeUnknownDialogOpen;
+        return hasOpenDialog;
     }
 
     public bool CloseOpenDialog()
@@ -703,6 +733,7 @@ public sealed class RegistrationViewModel : ViewModel
         }
 
         HasAnswerError = false;
+        ClearNotice();
     }
 
     private bool IsPasswordFreeOf(PasswordShortfalls unwantedShortfalls)
@@ -714,23 +745,34 @@ public sealed class RegistrationViewModel : ViewModel
 
     private void RejectAnswer()
     {
+        string passwordProblem = DescribePasswordProblem();
         ClearNotice();
         if (CurrentStep == RegistrationStep.Password)
         {
-            ShowPasswordProblem();
             ClearPassword();
+            ShowWarning(passwordProblem);
         }
 
         HasAnswerError = true;
     }
 
-    private void ShowPasswordProblem()
+    private void ExplainAnswer()
+    {
+        HasAnswerError = true;
+        if (CurrentStep == RegistrationStep.Password)
+        {
+            string passwordProblem = DescribePasswordProblem();
+            ShowWarning(passwordProblem);
+        }
+    }
+
+    private string DescribePasswordProblem()
     {
         bool isPasswordStrong = IsPasswordStrong();
         string problemMessage = isPasswordStrong
             ? Strings.RegistrationPasswordMismatch
             : Strings.RegistrationPasswordWeak;
-        ShowWarning(problemMessage);
+        return problemMessage;
     }
 
     private void ShowWarning(string message)
@@ -772,6 +814,16 @@ public sealed class RegistrationViewModel : ViewModel
         Email = string.Empty;
         ClearPassword();
         HasAcceptedTerms = false;
+    }
+
+    private void StartReview()
+    {
+        _isChangingFromReview = false;
+        ShowReviewedBirthDate();
+        if (AreTermsOutdated)
+        {
+            ShowWarning(Strings.RegistrationTermsOutdated);
+        }
     }
 
     private RegistrationStep FindNextStep()
@@ -872,17 +924,17 @@ public sealed class RegistrationViewModel : ViewModel
         {
             case RegistrationProblem.InvalidData:
                 RegistrationStep firstRejectedStep = FindFirstRejectedStep(rejection.RejectedFields);
-                ReturnToQuestion(firstRejectedStep);
+                RejectQuestion(firstRejectedStep);
                 ShowWarning(Strings.RegistrationInvalidData);
                 break;
             case RegistrationProblem.NicknameNotAllowed:
                 Nickname = string.Empty;
-                ReturnToQuestion(RegistrationStep.Nickname);
+                RejectQuestion(RegistrationStep.Nickname);
                 ShowWarning(Strings.RegistrationNicknameNotAllowed);
                 break;
             case RegistrationProblem.NicknameInUse:
                 NicknameSuggestions = rejection.NicknameSuggestions;
-                ReturnToQuestion(RegistrationStep.Nickname);
+                RejectQuestion(RegistrationStep.Nickname);
                 ShowWarning(Strings.RegistrationNicknameInUse);
                 break;
             case RegistrationProblem.EmailInUse:
@@ -928,6 +980,11 @@ public sealed class RegistrationViewModel : ViewModel
     {
         _isChangingFromReview = true;
         CurrentStep = question;
+    }
+
+    private void RejectQuestion(RegistrationStep question)
+    {
+        ReturnToQuestion(question);
         HasAnswerError = true;
     }
 

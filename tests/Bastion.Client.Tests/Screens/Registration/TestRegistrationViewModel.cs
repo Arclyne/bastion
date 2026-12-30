@@ -682,6 +682,68 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
+    public void HasOpenDialog_NoDialogOpen_ReturnsFalse()
+    {
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.False(hasOpenDialog);
+    }
+
+    [Fact]
+    public void HasOpenDialog_DiscardDialogOpen_ReturnsTrue()
+    {
+        _viewModel.AskToDiscardRegistration();
+
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.True(hasOpenDialog);
+    }
+
+    [Fact]
+    public async Task HasOpenDialog_EmailInUseDialogOpen_ReturnsTrue()
+    {
+        await OpenEmailInUseDialog();
+
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.True(hasOpenDialog);
+    }
+
+    [Fact]
+    public async Task HasOpenDialog_ServerFailureDialogOpen_ReturnsTrue()
+    {
+        await ReachReviewWithServerUnreachable();
+        await _viewModel.CreateAccount();
+
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.True(hasOpenDialog);
+    }
+
+    [Fact]
+    public async Task HasOpenDialog_UnderAgeDialogOpen_ReturnsTrue()
+    {
+        AnswerBirthDate(SevenYearOldBirthYear);
+        await _viewModel.GoForward();
+
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.True(hasOpenDialog);
+    }
+
+    [Fact]
+    public async Task HasOpenDialog_OutcomeUnknownDialogOpen_ReturnsTrue()
+    {
+        await AnswerAllQuestions();
+        _registrations.RegistrationFailure = new ConnectionLostException();
+        await _viewModel.CreateAccount();
+
+        bool hasOpenDialog = _viewModel.HasOpenDialog();
+
+        Assert.True(hasOpenDialog);
+    }
+
+    [Fact]
     public void CloseOpenDialog_DiscardDialogOpen_ClosesDiscardDialog()
     {
         _viewModel.AskToDiscardRegistration();
@@ -981,13 +1043,13 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public async Task LogInInstead_EmailInUse_ShowsLogin()
+    public async Task LogInInstead_EmailInUse_ReturnsToLoginWithEmail()
     {
         await OpenEmailInUseDialog();
 
         _viewModel.LogInInstead();
 
-        _navigator.Received(1).ShowLogin();
+        _navigator.Received(1).ReturnToLogin(WellFormedEmail);
     }
 
     [Fact]
@@ -1001,7 +1063,7 @@ public sealed class TestRegistrationViewModel
     }
 
     [Fact]
-    public async Task ShowLoginAfterUnknownOutcome_ConnectionLost_ShowsLogin()
+    public async Task ShowLoginAfterUnknownOutcome_ConnectionLost_ReturnsToLoginWithEmail()
     {
         await AnswerAllQuestions();
         _registrations.RegistrationFailure = new ConnectionLostException();
@@ -1009,7 +1071,7 @@ public sealed class TestRegistrationViewModel
 
         _viewModel.ShowLoginAfterUnknownOutcome();
 
-        _navigator.Received(1).ShowLogin();
+        _navigator.Received(1).ReturnToLogin(WellFormedEmail);
     }
 
     [Fact]
@@ -1032,6 +1094,174 @@ public sealed class TestRegistrationViewModel
         _viewModel.CloseServerFailureDialog();
 
         Assert.False(_viewModel.IsServerFailureDialogOpen);
+    }
+
+    [Fact]
+    public async Task CloseEmailInUseDialog_EmailInUse_HidesInvalidAnswer()
+    {
+        await OpenEmailInUseDialog();
+
+        _viewModel.CloseEmailInUseDialog();
+
+        Assert.False(_viewModel.IsInvalidAnswerShown);
+    }
+
+    [Fact]
+    public async Task CloseServerFailureDialog_ServerError_DoesNotMarkAnswerError()
+    {
+        await AnswerAllQuestions();
+        _registrations.RegistrationFailure = new ServerErrorException();
+        await _viewModel.CreateAccount();
+
+        _viewModel.CloseServerFailureDialog();
+
+        Assert.False(_viewModel.HasAnswerError);
+    }
+
+    [Fact]
+    public async Task Nickname_TypedAfterNicknameInUse_ClearsNotice()
+    {
+        await AnswerNicknameInUse();
+
+        _viewModel.Nickname = SuggestedNickname;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task Nickname_TypedAfterNicknameInUse_ClearsSuggestions()
+    {
+        await AnswerNicknameInUse();
+
+        _viewModel.Nickname = SuggestedNickname;
+
+        Assert.False(_viewModel.HasNicknameSuggestions);
+    }
+
+    [Fact]
+    public async Task Nickname_SameNicknameAgain_KeepsSuggestions()
+    {
+        await AnswerNicknameInUse();
+        string nicknameInUse = _viewModel.Nickname;
+
+        _viewModel.Nickname = nicknameInUse;
+
+        Assert.True(_viewModel.HasNicknameSuggestions);
+    }
+
+    [Fact]
+    public async Task Nickname_TypedAfterMalformedNickname_ClearsAnswerError()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = MalformedNickname;
+        await _viewModel.GoForward();
+
+        _viewModel.Nickname = WellFormedNickname;
+
+        Assert.False(_viewModel.HasAnswerError);
+    }
+
+    [Fact]
+    public async Task PickNicknameSuggestion_NicknameInUse_AnswersWithSuggestion()
+    {
+        await AnswerNicknameInUse();
+
+        _viewModel.PickNicknameSuggestion(SuggestedNickname);
+
+        Assert.Equal(SuggestedNickname, _viewModel.Nickname);
+    }
+
+    [Fact]
+    public async Task GoBack_NicknameInUse_ClearsSuggestions()
+    {
+        await AnswerNicknameInUse();
+
+        _viewModel.GoBack();
+
+        Assert.False(_viewModel.HasNicknameSuggestions);
+    }
+
+    [Fact]
+    public async Task GoBack_NicknameInUse_ClearsNotice()
+    {
+        await AnswerNicknameInUse();
+
+        _viewModel.GoBack();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task GoBack_MalformedNickname_ClearsAnswerError()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = MalformedNickname;
+        await _viewModel.GoForward();
+
+        _viewModel.GoBack();
+
+        Assert.False(_viewModel.HasAnswerError);
+    }
+
+    [Fact]
+    public async Task GoForward_ChangedNicknameInsidePassword_ExplainsPassword()
+    {
+        await AnswerAllQuestions();
+        ChangeNickname(NicknameInsidePassword);
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(Strings.RegistrationPasswordWeak, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ChangeAnswer_OutdatedTerms_ClearsNotice()
+    {
+        await AnswerAllQuestions();
+        RegistrationRejection rejection = CreateOutdatedTermsRejection();
+        RejectRegistration(rejection);
+        await _viewModel.CreateAccount();
+
+        _viewModel.ChangeAnswer(RegistrationStep.Email);
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task GoForward_BackToReviewWithOutdatedTerms_AsksToUpdateTheGame()
+    {
+        await AnswerAllQuestions();
+        RegistrationRejection rejection = CreateOutdatedTermsRejection();
+        RejectRegistration(rejection);
+        await _viewModel.CreateAccount();
+        _viewModel.ChangeAnswer(RegistrationStep.Email);
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(Strings.RegistrationTermsOutdated, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task CreateButtonTextKey_WhileCreatingAccount_SaysItIsCreating()
+    {
+        await AnswerAllQuestions();
+        _registrations.HoldsRegistration = true;
+        Task registration = _viewModel.CreateAccount();
+        await _registrations.RegistrationStarted.Task;
+
+        string buttonTextKey = _viewModel.CreateButtonTextKey;
+        _registrations.RegistrationRelease.SetResult();
+        await registration;
+
+        Assert.Equal(nameof(Strings.RegistrationCreateButtonBusy), buttonTextKey);
+    }
+
+    private async Task AnswerNicknameInUse()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.NicknameCheck = CreateCheck(NicknameAvailability.InUse, _suggestedNicknames);
+        await _viewModel.GoForward();
     }
 
     private async Task AnswerPasswordWithNickname()

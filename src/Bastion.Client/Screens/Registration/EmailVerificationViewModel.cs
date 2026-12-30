@@ -15,12 +15,14 @@ public sealed class EmailVerificationViewModel : ViewModel
     private const int VisibleLocalPartLength = 2;
     private const string HiddenPart = "***";
     private const char EmailSeparator = '@';
+    private const string WaitFormat = @"m\:ss";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(EmailVerificationViewModel));
 
     private readonly PendingAccount _pendingAccount;
     private readonly IRegistrationClient _registrations;
     private readonly INavigator _navigator;
+    private bool _isOutcomeUnknown;
     private Func<Task> _requestToRetry;
 
     public EmailVerificationViewModel(
@@ -129,7 +131,7 @@ public sealed class EmailVerificationViewModel : ViewModel
             return;
         }
 
-        string enteredCode = Code.Trim();
+        string enteredCode = AuthenticatorCodePolicy.RemoveSpaces(Code);
         if (!VerificationCodePolicy.IsValid(enteredCode))
         {
             IsCodeMalformed = true;
@@ -176,11 +178,15 @@ public sealed class EmailVerificationViewModel : ViewModel
     public void CloseDialog()
     {
         IsDialogOpen = false;
+        if (_isOutcomeUnknown)
+        {
+            _navigator.ReturnToLogin(_pendingAccount.Identifier);
+        }
     }
 
     public void VerifyLater()
     {
-        _navigator.ShowLogin();
+        _navigator.ReturnToLogin(_pendingAccount.Identifier);
     }
 
     private static string ComposeIntroMessage(PendingAccount pendingAccount)
@@ -267,6 +273,7 @@ public sealed class EmailVerificationViewModel : ViewModel
         catch (ConnectionLostException ex)
         {
             _logger.Error("The connection was lost while the code was being checked.", ex);
+            _isOutcomeUnknown = true;
             ShowDialog(
                 nameof(Strings.DialogConnectionLostTitle),
                 nameof(Strings.VerificationOutcomeUnknown),
@@ -373,8 +380,9 @@ public sealed class EmailVerificationViewModel : ViewModel
     private void ShowResendWait(TimeSpan retryDelay)
     {
         double roundedUpSeconds = Math.Ceiling(retryDelay.TotalSeconds);
-        int waitSeconds = (int)roundedUpSeconds;
-        string message = string.Format(CultureInfo.CurrentCulture, Strings.VerificationResendWaitFormat, waitSeconds);
+        var shownWait = TimeSpan.FromSeconds(roundedUpSeconds);
+        string waitText = shownWait.ToString(WaitFormat, CultureInfo.InvariantCulture);
+        string message = string.Format(CultureInfo.CurrentCulture, Strings.RegistrationResendWaitFormat, waitText);
         ShowWarning(message);
     }
 }

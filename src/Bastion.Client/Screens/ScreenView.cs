@@ -18,6 +18,16 @@ public abstract class ScreenView : Panel
 
     public virtual SceneBackdrop Backdrop => SceneBackdrop.None;
 
+    protected static bool IsRepeatedClick()
+    {
+        return MainCursor.PrimaryDoubleClick;
+    }
+
+    protected bool IsOnScreen()
+    {
+        return Visual.Parent is not null;
+    }
+
     protected void AddDialog(FrameworkElement content, object viewModel, string isOpenProperty)
     {
         ArgumentNullException.ThrowIfNull(content);
