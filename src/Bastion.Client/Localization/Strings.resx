@@ -1468,7 +1468,7 @@
     <value>Your email {0} still needs to be verified. Enter the 6-digit code we sent you. If you can't find it or more than a day has passed, choose "Send another code" and we'll send you a new one.</value>
   </data>
   <data name="VerificationNotSent" xml:space="preserve">
-    <value>We couldn't send you the code. Ask for another one.</value>
+    <value>Your account is ready, but we couldn't send you the code. Choose "Send another code".</value>
   </data>
   <data name="VerificationCodeLabel" xml:space="preserve">
     <value>Code</value>

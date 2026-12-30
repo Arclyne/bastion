@@ -1468,7 +1468,7 @@
     <value>Falta verificar tu correo {0}. Escribe el código de 6 dígitos que te enviamos. Si no lo encuentras o ya pasó más de un día, elige «Reenviar código» y te enviamos otro.</value>
   </data>
   <data name="VerificationNotSent" xml:space="preserve">
-    <value>No pudimos enviarte el código. Pide otro.</value>
+    <value>Tu cuenta ya está creada, pero no pudimos enviarte el código. Elige «Reenviar código».</value>
   </data>
   <data name="VerificationCodeLabel" xml:space="preserve">
     <value>Código</value>
