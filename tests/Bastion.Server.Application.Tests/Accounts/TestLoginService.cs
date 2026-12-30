@@ -177,6 +177,30 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_DeletedAccount_ThrowsInvalidCredentialsException()
+    {
+        AddDeletedAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<InvalidCredentialsException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_DeletedAccount_RecordsAccountNotFound()
+    {
+        AddDeletedAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountNotFound, accessLog.Result);
+    }
+
+    [Fact]
     public void LogIn_WrongPassword_ThrowsInvalidCredentialsException()
     {
         AddActiveAccount(Nickname);
@@ -852,6 +876,12 @@ public sealed class TestLoginService
         Account account = AddPendingAccount(nickname);
         account.Activate();
         return account;
+    }
+
+    private void AddDeletedAccount()
+    {
+        Account account = AddActiveAccount(Nickname);
+        FakeAccounts.MarkDeleted(account);
     }
 
     private Account AddSuspendedAccount(DateTime suspensionEnd)

@@ -54,15 +54,13 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
     private const float PrivateButtonHeight = 52;
     private const float PrivateButtonSpacing = 14;
     private const int PrivateButtonsPerRow = 2;
-    private const float PillSpacing = 10;
     private const float IconPillSize = ScreenMetrics.MenuPillHeight;
     private const float IconPillCenterOffset = IconPillSize / IconPillCenterDivisor;
     private const float IconPillCenterDivisor = 2;
     private const float HintGapY = 6;
-    private const float ExitPillWidth = 92;
-    private const float FriendsPillRightOffset = ScreenMetrics.MarginX + IconPillSize + PillSpacing;
-    private const float ChatPillRightOffset = FriendsPillRightOffset + IconPillSize + PillSpacing;
-    private const float LeaderboardPillRightOffset = ChatPillRightOffset + IconPillSize + PillSpacing;
+    private const float FriendsPillRightOffset = ScreenMetrics.MarginX + IconPillSize + ScreenMetrics.MenuPillSpacing;
+    private const float ChatPillRightOffset = FriendsPillRightOffset + IconPillSize + ScreenMetrics.MenuPillSpacing;
+    private const float LeaderboardPillRightOffset = ChatPillRightOffset + IconPillSize + ScreenMetrics.MenuPillSpacing;
     private const float PillRowY = ScreenMetrics.MarginY + SettingsOffsetY;
     private const float SidePanelGapY = 12;
     private const float InvitationToastOffsetY = 76;
@@ -433,7 +431,10 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
 
     private Button CreateExitButton()
     {
-        Button button = CreateTopRightPill(nameof(Strings.CommonExitButton), ExitPillWidth, ScreenMetrics.MarginX);
+        Button button = CreateTopRightPill(
+            nameof(Strings.CommonExitButton),
+            ScreenMetrics.ExitPillWidth,
+            ScreenMetrics.MarginX);
         button.Click += HandleExitClick;
         return button;
     }

@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+using System.Threading;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
@@ -21,21 +22,27 @@ public sealed class TestNotificationClient : IDisposable
 {
     private const string SessionToken = "4f1c9a7e-session";
     private const int KeepAliveSeconds = 60;
+    private const int LaterConnectionWaitSeconds = 10;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 12, 9, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateTime _sentAt = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
+    private static readonly TimeSpan _laterConnectionWait = TimeSpan.FromSeconds(LaterConnectionWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback = new();
     private readonly FakeSessionChannelFactory _channelFactory = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
+    private readonly FakeSessionChannel _laterChannel = new();
+    private readonly Thread _laterConnection;
     private readonly NotificationClient _notificationClient;
     private EventArgs? _receivedEventArgs;
     private int _rememberedConnectionNumber;
+    private bool _hasOverlapped;
 
     public TestNotificationClient()
     {
         _notificationClient = new NotificationClient(_notificationCallback, _channelFactory, _timeProvider);
+        _laterConnection = new Thread(ConnectAgain) { IsBackground = true };
     }
 
     public void Dispose()
@@ -398,6 +405,57 @@ public sealed class TestNotificationClient : IDisposable
         _notificationClient.Connect(SessionToken);
 
         Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionInProgress_WaitsForItToFinish()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.False(_hasOverlapped);
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionInProgress_KeepsTheLatestChannel()
+    {
+        FakeSessionChannel earlierChannel = _channelFactory.Channel;
+        earlierChannel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.Equal((true, false), (earlierChannel.IsClosed, _laterChannel.IsClosed));
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionInProgress_LeavesTheClientConnected()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionStuck_DoesNotWaitForItToFinish()
+    {
+        _channelFactory.Channel.DuringSubscribe = StayStuckUntilTheLaterConnectionEnds;
+
+        ConnectUntilBothFinish();
+
+        Assert.True(_hasOverlapped);
+    }
+
+    [Fact]
+    public void Connect_DisconnectedWhileWaiting_DoesNotSubscribe()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnectionAndDisconnect;
+
+        ConnectUntilBothFinish();
+
+        Assert.Null(_laterChannel.ReceivedSessionToken);
     }
 
     [Fact]
@@ -1183,6 +1241,49 @@ public sealed class TestNotificationClient : IDisposable
         _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
+    }
+
+    private void ConnectUntilBothFinish()
+    {
+        _notificationClient.Connect(SessionToken);
+        bool isFinished = _laterConnection.Join(_laterConnectionWait);
+        if (!isFinished)
+        {
+            throw new TimeoutException("The later connection did not finish.");
+        }
+    }
+
+    private void ConnectAgain()
+    {
+        _notificationClient.Connect(SessionToken);
+    }
+
+    private void StartLaterConnection()
+    {
+        _channelFactory.Channel = _laterChannel;
+        _laterConnection.Start();
+        SpinWait.SpinUntil(IsLaterConnectionSettled, _laterConnectionWait);
+        _hasOverlapped = _laterChannel.ReceivedSessionToken is not null;
+    }
+
+    private bool IsLaterConnectionSettled()
+    {
+        bool isWaiting = _laterConnection.ThreadState.HasFlag(ThreadState.WaitSleepJoin);
+        return isWaiting || !_laterConnection.IsAlive;
+    }
+
+    private void StayStuckUntilTheLaterConnectionEnds()
+    {
+        _channelFactory.Channel = _laterChannel;
+        _laterConnection.Start();
+        _laterConnection.Join(_laterConnectionWait);
+        _hasOverlapped = _laterChannel.ReceivedSessionToken is not null;
+    }
+
+    private void StartLaterConnectionAndDisconnect()
+    {
+        StartLaterConnection();
+        _notificationClient.Disconnect();
     }
 
     private void RememberConnectionNumber()

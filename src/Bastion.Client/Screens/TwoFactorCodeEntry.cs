@@ -64,13 +64,13 @@ public static class TwoFactorCodeEntry
 
     public static bool CanReturnToEmail(
         TwoFactorCodeSource source,
-        bool hasSentEmailCode,
+        bool canHaveEmailCode,
         EmailCodeNotSentException notSent)
     {
         ArgumentNullException.ThrowIfNull(notSent);
 
         bool isUsingTheApp = source == TwoFactorCodeSource.Authenticator;
-        bool isEarlierCodeStillPending = hasSentEmailCode && notSent.Reason == EmailCodeNotSentReason.TooSoon;
+        bool isEarlierCodeStillPending = canHaveEmailCode && notSent.Reason == EmailCodeNotSentReason.TooSoon;
         bool canReturnToEmail = isUsingTheApp && isEarlierCodeStillPending;
         return canReturnToEmail;
     }

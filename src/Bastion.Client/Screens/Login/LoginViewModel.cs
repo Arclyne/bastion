@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -8,7 +7,6 @@ using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Registrations;
-using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.Registration;
 using Bastion.Domain.Accounts;
 using Gum.Mvvm;
@@ -233,6 +231,12 @@ public sealed class LoginViewModel : ViewModel
         _navigator.ShowRegistration();
     }
 
+    public void ExitGame()
+    {
+        _logger.Info("The player closes the game from the login.");
+        _navigator.ExitGame();
+    }
+
     public void AskToEnterAsGuest()
     {
         if (IsBusy)
@@ -289,8 +293,7 @@ public sealed class LoginViewModel : ViewModel
             return;
         }
 
-        string localEnd = ChatTimeText.FormatMoment(sanction.EndsAt.Value, timeProvider);
-        string message = FormatWithCurrentCulture(Strings.SanctionSuspendedUntilFormat, localEnd);
+        string message = SuspensionText.DescribeEnd(sanction.EndsAt.Value, timeProvider);
         ShowNotice(NoticeTone.Error, Strings.SanctionSuspendedTitle, message);
     }
 
@@ -439,14 +442,8 @@ public sealed class LoginViewModel : ViewModel
             return;
         }
 
-        string localEnd = ChatTimeText.FormatMoment(suspendedUntil.Value, _timeProvider);
-        string message = FormatWithCurrentCulture(Strings.SanctionSuspendedUntilFormat, localEnd);
+        string message = SuspensionText.DescribeEnd(suspendedUntil.Value, _timeProvider);
         ShowNotice(NoticeTone.Error, Strings.SanctionSuspendedTitle, message);
-    }
-
-    private static string FormatWithCurrentCulture(string format, object? argument)
-    {
-        return string.Format(CultureInfo.CurrentCulture, format, argument);
     }
 
     private void ShowEmailVerification()

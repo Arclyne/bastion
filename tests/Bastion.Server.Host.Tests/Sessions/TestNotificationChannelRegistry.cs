@@ -390,6 +390,17 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void RegisterChannel_LateChannelAlreadyClosed_KeepsTheOpenChannel()
+    {
+        var lateCallback = new FakeNotificationCallback { State = CommunicationState.Closed };
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_playerSession, lateCallback);
+
+        Assert.True(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
     public void RegisterChannel_ChannelAlreadyClosed_KeepsNoChannel()
     {
         _playerCallback.State = CommunicationState.Closed;

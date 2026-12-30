@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
@@ -6,6 +8,8 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.Core;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Sessions;
@@ -16,7 +20,10 @@ public sealed class TestLogoutService
     private const string Email = "marta@example.com";
     private const string UnknownSessionToken = "nobody-session";
     private const int SessionAgeHours = 1;
+    private const int SessionId = 41;
+    private const int OneSave = 1;
 
+    private static readonly int[] _closedSessionOnly = [SessionId];
     private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
@@ -27,11 +34,13 @@ public sealed class TestLogoutService
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionTokenGenerator _tokenGenerator = new();
+    private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
     private readonly LogoutService _logoutService;
+    private int _saveCountWhenClosing;
 
     public TestLogoutService()
     {
-        _logoutService = new LogoutService(_unitOfWork, _tokenGenerator);
+        _logoutService = new LogoutService(_unitOfWork, _tokenGenerator, _sessionChannelCloser);
     }
 
     [Fact]
@@ -56,6 +65,43 @@ public sealed class TestLogoutService
     }
 
     [Fact]
+    public void LogOut_OpenSession_ClosesOnlyItsChannel()
+    {
+        Session session = AddSession();
+        FakeSessions.AssignSessionId(session, SessionId);
+
+        _logoutService.LogOut(_attempt);
+
+        _sessionChannelCloser.Received(1).CloseSessionChannels(
+            Arg.Is<IReadOnlyCollection<int>>(sessionIds => sessionIds.SequenceEqual(_closedSessionOnly)));
+    }
+
+    [Fact]
+    public void LogOut_OpenSession_ClosesItsChannelOnceTheLogoutIsSaved()
+    {
+        AddSession();
+        _sessionChannelCloser
+            .When(channelCloser => channelCloser.CloseSessionChannels(Arg.Any<IReadOnlyCollection<int>>()))
+            .Do(RecordSaveCount);
+
+        _logoutService.LogOut(_attempt);
+
+        Assert.Equal(OneSave, _saveCountWhenClosing);
+    }
+
+    [Fact]
+    public void LogOut_UnknownSession_ClosesNoChannel()
+    {
+        AddSession();
+        var unknownAttempt = new SessionAttempt(UnknownSessionToken, _connection, _now);
+        Action logOut = () => _logoutService.LogOut(unknownAttempt);
+
+        _ = Record.Exception(logOut);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseSessionChannels(default!);
+    }
+
+    [Fact]
     public void LogOut_ClosedSession_ThrowsInvalidSessionException()
     {
         Session session = AddSession();
@@ -75,6 +121,11 @@ public sealed class TestLogoutService
         Action logOut = () => _logoutService.LogOut(unknownAttempt);
 
         Assert.Throws<InvalidSessionException>(logOut);
+    }
+
+    private void RecordSaveCount(CallInfo call)
+    {
+        _saveCountWhenClosing = _unitOfWork.SaveCount;
     }
 
     private Session AddSession()

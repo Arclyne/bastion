@@ -15,14 +15,17 @@ namespace Bastion.Client.Networking.Notifications;
 public sealed class NotificationClient : INotificationClient, IReconnectionRequester, IDisposable
 {
     private const int KeepAliveSeconds = 60;
+    private const int ConnectionTurnWaitSeconds = 3;
     private const int NoConnection = 0;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationClient));
     private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
+    private static readonly TimeSpan _connectionTurnWait = TimeSpan.FromSeconds(ConnectionTurnWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback;
     private readonly ISessionChannelFactory _sessionChannelFactory;
     private readonly ITimer _keepAliveTimer;
+    private readonly Lock _connectionLock = new();
     private readonly Lock _channelLock = new();
     private ISessionService? _sessionChannel;
     private int _connectionNumber;
@@ -207,27 +210,17 @@ public sealed class NotificationClient : INotificationClient, IReconnectionReque
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         int connectionNumber = ReleaseCurrentChannel();
-        ISessionService channel = _sessionChannelFactory.CreateChannel();
-        var communicationObject = (ICommunicationObject)channel;
-        communicationObject.Faulted += HandleChannelLost;
-        communicationObject.Closed += HandleChannelLost;
+        bool hasTurn = _connectionLock.TryEnter(_connectionTurnWait);
         try
         {
-            channel.Subscribe(sessionToken);
+            OpenLatestChannel(sessionToken, connectionNumber);
         }
-        catch (CommunicationException ex)
+        finally
         {
-            throw AbortAndTranslate(communicationObject, ex);
-        }
-        catch (TimeoutException ex)
-        {
-            throw AbortAndTranslate(communicationObject, ex);
-        }
-
-        bool isKept = TryKeepChannel(channel, connectionNumber);
-        if (!isKept)
-        {
-            Release(communicationObject);
+            if (hasTurn)
+            {
+                _connectionLock.Exit();
+            }
         }
     }
 
@@ -263,6 +256,51 @@ public sealed class NotificationClient : INotificationClient, IReconnectionReque
     {
         Disconnect();
         _keepAliveTimer.Dispose();
+    }
+
+    private bool IsLatestConnection(int connectionNumber)
+    {
+        lock (_channelLock)
+        {
+            return connectionNumber == _connectionNumber;
+        }
+    }
+
+    private void OpenLatestChannel(string sessionToken, int connectionNumber)
+    {
+        if (!IsLatestConnection(connectionNumber))
+        {
+            _logger.Info("A connection to the notification channel was skipped; a newer request replaced it.");
+            return;
+        }
+
+        OpenChannel(sessionToken, connectionNumber);
+    }
+
+    private void OpenChannel(string sessionToken, int connectionNumber)
+    {
+        ISessionService channel = _sessionChannelFactory.CreateChannel();
+        var communicationObject = (ICommunicationObject)channel;
+        communicationObject.Faulted += HandleChannelLost;
+        communicationObject.Closed += HandleChannelLost;
+        try
+        {
+            channel.Subscribe(sessionToken);
+        }
+        catch (CommunicationException ex)
+        {
+            throw AbortAndTranslate(communicationObject, ex);
+        }
+        catch (TimeoutException ex)
+        {
+            throw AbortAndTranslate(communicationObject, ex);
+        }
+
+        bool isKept = TryKeepChannel(channel, connectionNumber);
+        if (!isKept)
+        {
+            Release(communicationObject);
+        }
     }
 
     private void AbortCurrentChannel()

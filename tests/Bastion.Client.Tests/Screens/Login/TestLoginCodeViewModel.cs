@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
+using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Accounts;
 using NSubstitute;
@@ -408,14 +409,34 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Verify_SuspendedAccountWithEnd_SaysWhenItEnds()
+    {
+        string localEnd = ChatTimeText.FormatMoment(_expiresAt, _timeProvider);
+        string expectedMessage = string.Format(CultureInfo.CurrentCulture, Strings.SanctionSuspendedUntilFormat, localEnd);
+        (string, string) expectedNotice = (Strings.SanctionSuspendedTitle, expectedMessage);
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(AccountRestriction.Suspended, NoLockMinutes, cause)
+        {
+            SuspendedUntil = _expiresAt,
+        };
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(rejection);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTitle, _viewModel.NoticeMessage));
+    }
+
+    [Fact]
     public async Task Verify_BannedAccount_SaysTheBanIsPermanent()
     {
+        (string, string) expectedNotice = (Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
         RestrictCompleteLogIn(AccountRestriction.Banned, NoLockMinutes);
         _viewModel.Code = ValidCode;
 
         await _viewModel.Verify();
 
-        Assert.Equal(Strings.SanctionBannedMessage, _viewModel.NoticeMessage);
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTitle, _viewModel.NoticeMessage));
     }
 
     [Fact]
@@ -662,6 +683,34 @@ public sealed class TestLoginCodeViewModel : IDisposable
     public async Task SendEmailCode_TooSoonWithoutAnEarlierCode_StaysWithTheApp()
     {
         ThrowNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_viewModel.IsEmailCode);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonAfterALostAnswer_SwitchesToTheEmail()
+    {
+        var lostAnswer = new ConnectionLostException(new InvalidOperationException());
+        EmailCodeNotSentException tooSoon = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(lostAnswer).ThenThrow(tooSoon));
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.True(_viewModel.IsEmailCode);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonAfterAnUnreachableServer_StaysWithTheApp()
+    {
+        var unreachableServer = new ServerUnreachableException(new InvalidOperationException());
+        EmailCodeNotSentException tooSoon = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(unreachableServer).ThenThrow(tooSoon));
+        await _viewModel.SendEmailCode();
 
         await _viewModel.SendEmailCode();
 
@@ -918,9 +967,14 @@ public sealed class TestLoginCodeViewModel : IDisposable
 
     private void ThrowNotSent(EmailCodeNotSentReason reason)
     {
+        EmailCodeNotSentException notSent = CreateNotSent(reason);
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>())).Throw(notSent);
+    }
+
+    private static EmailCodeNotSentException CreateNotSent(EmailCodeNotSentReason reason)
+    {
         var cause = new InvalidOperationException();
         var retryDelay = TimeSpan.FromSeconds(WaitSecondsWithFraction);
-        var notSent = new EmailCodeNotSentException(reason, retryDelay, cause);
-        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>())).Throw(notSent);
+        return new EmailCodeNotSentException(reason, retryDelay, cause);
     }
 }

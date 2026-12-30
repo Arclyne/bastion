@@ -600,6 +600,32 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SendEmailCode_TooSoonAfterALostAnswer_SwitchesToTheEmail()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = new ConnectionLostException(new InvalidOperationException());
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TooSoonAfterAnUnreachableServer_StaysWithTheApp()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = new ServerUnreachableException(new InvalidOperationException());
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.TooSoon);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Authenticator, _viewModel.CodeSource);
+    }
+
+    [Fact]
     public async Task SendEmailCode_TooSoonInANewChange_StaysWithTheApp()
     {
         await ReachDisablingCodeStep();

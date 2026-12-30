@@ -6,6 +6,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Languages;
 using Bastion.Server.Application.Accounts.Passwords;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
@@ -24,6 +25,7 @@ public sealed class TestAccountSettingsService
     private const string CallerAddressOutsideCall = "0.0.0.0";
     private const int LockMinutes = 15;
     private const int TwoClosedSessions = 2;
+    private const int TwoTries = 2;
     private const string LanguageCode = "en";
     private const string UnsupportedLanguageCode = "fr";
     private const PasswordChangeRejection UnknownRejection = (PasswordChangeRejection)99;
@@ -45,8 +47,13 @@ public sealed class TestAccountSettingsService
     public TestAccountSettingsService()
     {
         var clock = new FixedTimeProvider(_now);
+        var changeRetry = new ConcurrentChangeRetry(Substitute.For<IUnitOfWork>());
         _accountSettingsService = new AccountSettingsService(
-            _passwordChangeService, _preferredLanguageService, _logoutService, clock);
+            _passwordChangeService,
+            _preferredLanguageService,
+            _logoutService,
+            changeRetry,
+            clock);
     }
 
     public static TheoryData<PasswordChangeRejection, PasswordChangeRejectionReason> Rejections => new()
@@ -151,6 +158,27 @@ public sealed class TestAccountSettingsService
     }
 
     [Fact]
+    public void ChangePassword_ConcurrentChange_TriesOnceMore()
+    {
+        _passwordChangeService.ChangePassword(default!, default!)
+            .ReturnsForAnyArgs(_ => throw new ConcurrentChangeException(), _ => TwoClosedSessions);
+
+        _accountSettingsService.ChangePassword(SessionToken, _form);
+
+        _passwordChangeService.ReceivedWithAnyArgs(TwoTries).ChangePassword(default!, default!);
+    }
+
+    [Fact]
+    public void ChangePassword_TwoConcurrentChanges_ThrowsUntypedFault()
+    {
+        _passwordChangeService.ChangePassword(default!, default!).ThrowsForAnyArgs(new ConcurrentChangeException());
+
+        Action changePassword = () => _accountSettingsService.ChangePassword(SessionToken, _form);
+
+        Assert.Throws<FaultException>(changePassword);
+    }
+
+    [Fact]
     public void ChangePassword_ClosedSessions_ReturnsSameCount()
     {
         _passwordChangeService.ChangePassword(default!, default!).ReturnsForAnyArgs(TwoClosedSessions);
@@ -205,6 +233,28 @@ public sealed class TestAccountSettingsService
             _accountSettingsService.ChangePreferredLanguage(SessionToken, UnsupportedLanguageCode);
 
         Assert.Throws<FaultException<UnsupportedLanguageFault>>(changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_TwoConcurrentChanges_ThrowsUntypedFault()
+    {
+        _preferredLanguageService.WhenForAnyArgs(service => service.ChangePreferredLanguage(default!, default!))
+            .Throw(new ConcurrentChangeException());
+
+        Action changeLanguage = () => _accountSettingsService.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        Assert.Throws<FaultException>(changeLanguage);
+    }
+
+    [Fact]
+    public void ChangePreferredLanguage_ConcurrentChange_TriesOnceMore()
+    {
+        _preferredLanguageService.WhenForAnyArgs(service => service.ChangePreferredLanguage(default!, default!))
+            .Do(Callback.FirstThrow(new ConcurrentChangeException()));
+
+        _accountSettingsService.ChangePreferredLanguage(SessionToken, LanguageCode);
+
+        _preferredLanguageService.ReceivedWithAnyArgs(TwoTries).ChangePreferredLanguage(default!, default!);
     }
 
     [Fact]

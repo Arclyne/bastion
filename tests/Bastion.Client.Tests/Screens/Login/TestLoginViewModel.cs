@@ -146,6 +146,59 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public void ExitGame_AnyState_ClosesTheGame()
+    {
+        _viewModel.ExitGame();
+
+        _navigator.Received(1).ExitGame();
+    }
+
+    [Fact]
+    public async Task LogIn_WrongCredentials_SaysTheyDoNotMatch()
+    {
+        (NoticeTone, string) expectedNotice = (NoticeTone.Error, Strings.LoginCredentialsRejected);
+        RejectCredentials();
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(expectedNotice, (_viewModel.NoticeTone, _viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task LogIn_WrongCredentials_ClearsThePassword()
+    {
+        RejectCredentials();
+
+        await _viewModel.LogIn();
+
+        Assert.Empty(_viewModel.Password);
+    }
+
+    [Fact]
+    public async Task LogIn_EmptyPassword_MarksPasswordMissing()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        _viewModel.Password = string.Empty;
+
+        await _viewModel.LogIn();
+
+        Assert.True(_viewModel.IsPasswordMissing);
+    }
+
+    [Fact]
+    public async Task LogIn_ServerError_ShowsTheServerErrorDialog()
+    {
+        (bool, string) expectedDialog = (true, nameof(Strings.DialogServerErrorTitle));
+        var cause = new InvalidOperationException();
+        _accounts.LogIn(default!).ThrowsForAnyArgs(new ServerErrorException(cause));
+        _viewModel.Identifier = WellFormedNickname;
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(expectedDialog, (_viewModel.IsDialogOpen, _viewModel.DialogTitleKey));
+    }
+
+    [Fact]
     public async Task LogIn_PendingAccount_ShowsVerificationForTrimmedIdentifier()
     {
         _viewModel.Identifier = PaddedNickname;
@@ -513,6 +566,13 @@ public sealed class TestLoginViewModel
         _accounts.LogIn(default!).ThrowsForAnyArgs(new ServerUnreachableException(cause));
         _viewModel.Identifier = WellFormedNickname;
         await _viewModel.LogIn();
+    }
+
+    private void RejectCredentials()
+    {
+        var cause = new InvalidOperationException();
+        _accounts.LogIn(default!).ThrowsForAnyArgs(new InvalidCredentialsException(cause));
+        _viewModel.Identifier = WellFormedNickname;
     }
 
     private void RestrictLogIn(AccountRestriction restriction)

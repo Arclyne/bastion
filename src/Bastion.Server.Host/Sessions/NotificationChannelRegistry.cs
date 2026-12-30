@@ -97,6 +97,12 @@ public sealed class NotificationChannelRegistry
             return true;
         }
 
+        var callbackChannel = (ICommunicationObject)callback;
+        if (callbackChannel.State != CommunicationState.Opened)
+        {
+            return false;
+        }
+
         var device = new NotificationSubscription(
             session,
             callback,
@@ -104,7 +110,6 @@ public sealed class NotificationChannelRegistry
             CloseChannel,
             AbortFailedChannel);
         _devices.Add(device);
-        var callbackChannel = (ICommunicationObject)callback;
         EventHandler unregisterChannel = (_, _) => UnregisterChannel(device);
         callbackChannel.Closed += unregisterChannel;
         callbackChannel.Faulted += unregisterChannel;

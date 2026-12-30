@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -9,6 +11,7 @@ using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
+using NSubstitute.Core;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
 
@@ -23,11 +26,14 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string NewPassword = "Laberinto#77";
     private const int TwoClosedSessions = 2;
     private const int LockMinutes = 5;
+    private const int UnknownCount = -1;
+    private const int NoCalls = 0;
 
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
     private readonly SettingsViewModel _viewModel;
+    private int _logoutsAskedAtStart = UnknownCount;
 
     public TestSettingsViewModel()
     {
@@ -137,6 +143,18 @@ public sealed class TestSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ConfirmLogOut_AskedFirst_WarnsBeforeAskingTheServer()
+    {
+        _viewModel.LogoutStarted += RecordLogoutsAsked;
+        await _viewModel.Open();
+        _viewModel.AskToLogOut();
+
+        await _viewModel.ConfirmLogOut();
+
+        Assert.Equal(NoCalls, _logoutsAskedAtStart);
+    }
+
+    [Fact]
     public async Task ConfirmLogOut_ServerFails_StillLogsOut()
     {
         _accountSettings.WhenForAnyArgs(settings => settings.LogOut(default!)).Throw(new ServerErrorException());
@@ -211,5 +229,12 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Close();
 
         Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+
+    private void RecordLogoutsAsked(object? sender, EventArgs e)
+    {
+        IEnumerable<ICall> logoutCalls = _accountSettings.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IAccountSettingsClient.LogOut));
+        _logoutsAskedAtStart = logoutCalls.Count();
     }
 }

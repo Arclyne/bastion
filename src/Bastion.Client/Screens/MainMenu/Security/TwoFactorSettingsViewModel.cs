@@ -19,7 +19,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private readonly LoggedInSession _session;
     private readonly ITwoFactorClient _twoFactor;
     private PendingVerification? _pendingVerification;
-    private bool _hasSentEmailCode;
+    private bool _canHaveEmailCode;
 
     public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor)
     {
@@ -526,7 +526,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ShowCodeStep(PendingVerification pendingVerification)
     {
         _pendingVerification = pendingVerification;
-        _hasSentEmailCode = false;
+        _canHaveEmailCode = false;
         Code = string.Empty;
         CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Code;
@@ -587,7 +587,16 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private async Task RequestEmailCode(PendingVerification pendingVerification)
     {
         string sessionToken = _session.Token;
-        await Task.Run(() => _twoFactor.SendRemovalEmailCode(sessionToken, pendingVerification));
+        try
+        {
+            await Task.Run(() => _twoFactor.SendRemovalEmailCode(sessionToken, pendingVerification));
+        }
+        catch (ConnectionLostException)
+        {
+            _canHaveEmailCode = true;
+            throw;
+        }
+
         ShowEmailCodeSent();
     }
 
@@ -598,14 +607,14 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
 
-        _hasSentEmailCode = true;
+        _canHaveEmailCode = true;
         CodeSource = TwoFactorCodeSource.Email;
         Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _hasSentEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
         {
             CodeSource = TwoFactorCodeSource.Email;
             Code = string.Empty;

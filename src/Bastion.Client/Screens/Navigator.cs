@@ -160,6 +160,11 @@ public sealed class Navigator : INavigator, IDisposable
         loginViewModel.ShowAccountVerified(identifier);
     }
 
+    public void ExitGame()
+    {
+        GameExitRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     public bool ShouldHoldGameExit()
     {
         bool isOwnPlayInProgress = ShownMatch?.IsOwnPlayInProgress == true;
@@ -241,7 +246,8 @@ public sealed class Navigator : INavigator, IDisposable
             _timeProvider);
         EventHandler endSession = (_, _) => EndExpiredSession(session);
         EventHandler lockAccount = (_, _) => EndLockedSession(session);
-        EventHandler logOut = (_, _) => EndClosedSession(session);
+        EventHandler leaveSession = (_, _) => LeaveSession(session);
+        EventHandler stopNotifications = (_, _) => _connection.Notifications.Abort();
         EventHandler<ChallengeRequestedEventArgs> challengeFriend = (_, e) => ChallengeFriend(privateRoomViewModel, e.Friend);
         var settingsViewModel = new SettingsViewModel(
             session,
@@ -251,7 +257,8 @@ public sealed class Navigator : INavigator, IDisposable
             _photoDrops,
             _photoPreparer,
             _languages);
-        settingsViewModel.LoggedOut += logOut;
+        settingsViewModel.LogoutStarted += stopNotifications;
+        settingsViewModel.LoggedOut += leaveSession;
         settingsViewModel.SessionEnded += endSession;
         settingsViewModel.AccountLocked += lockAccount;
         var ownAvatarViewModel = new OwnAvatarViewModel(
@@ -282,7 +289,6 @@ public sealed class Navigator : INavigator, IDisposable
             _timeProvider);
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         mainMenuViewModel.SessionEnded += endSession;
-        EventHandler leaveSession = (_, _) => LeaveSession(session);
         mainMenuViewModel.SessionLeft += leaveSession;
         var friendsPanel = new FriendsPanelViewModel(
             session,
@@ -356,18 +362,6 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
         return OpenLogin(identifier);
-    }
-
-    private void EndClosedSession(LoggedInSession endedSession)
-    {
-        if (endedSession != _loggedInSession)
-        {
-            return;
-        }
-
-        _loggedInSession = null;
-        _connection.Notifications.Disconnect();
-        ShowLogin();
     }
 
     private void LeaveSession(LoggedInSession leftSession)
@@ -502,7 +496,7 @@ public sealed class Navigator : INavigator, IDisposable
     private void HandleGameExitRequested(object? sender, EventArgs e)
     {
         _isGameExitConfirmed = true;
-        GameExitRequested?.Invoke(this, EventArgs.Empty);
+        ExitGame();
     }
 
     private void HandleSearchAgainRequested(object? sender, EventArgs e)

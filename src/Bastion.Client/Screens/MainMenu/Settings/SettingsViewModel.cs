@@ -53,6 +53,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         NoticeMessage = string.Empty;
     }
 
+    public event EventHandler? LogoutStarted;
+
     public event EventHandler? LoggedOut;
 
     public event EventHandler? SessionEnded;
@@ -192,6 +194,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         }
 
         IsLoggingOut = true;
+        LogoutStarted?.Invoke(this, EventArgs.Empty);
         try
         {
             string sessionToken = _session.Token;

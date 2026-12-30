@@ -4,6 +4,7 @@ using Bastion.Contracts.Accounts;
 using Bastion.Contracts.Accounts.TwoFactor;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
@@ -21,14 +22,20 @@ public sealed class TwoFactorService : ITwoFactorService
     private static readonly ILog _logger = LogManager.GetLogger(typeof(TwoFactorService));
 
     private readonly ITwoFactorSettingsService _twoFactorSettingsService;
+    private readonly IConcurrentChangeRetry _changeRetry;
     private readonly TimeProvider _timeProvider;
 
-    public TwoFactorService(ITwoFactorSettingsService twoFactorSettingsService, TimeProvider timeProvider)
+    public TwoFactorService(
+        ITwoFactorSettingsService twoFactorSettingsService,
+        IConcurrentChangeRetry changeRetry,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(twoFactorSettingsService);
+        ArgumentNullException.ThrowIfNull(changeRetry);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _twoFactorSettingsService = twoFactorSettingsService;
+        _changeRetry = changeRetry;
         _timeProvider = timeProvider;
     }
 
@@ -120,11 +127,11 @@ public sealed class TwoFactorService : ITwoFactorService
         LogOneWayFailures(nameof(AbandonDisablingTwoFactor), sessionToken, abandonDisabling);
     }
 
-    private static TResult TranslateTwoFactorFailures<TResult>(string operationName, Func<TResult> operation)
+    private TResult TranslateTwoFactorFailures<TResult>(string operationName, Func<TResult> operation)
     {
         try
         {
-            return operation();
+            return _changeRetry.Run(operation);
         }
         catch (InvalidSessionException ex)
         {
@@ -154,6 +161,11 @@ public sealed class TwoFactorService : ITwoFactorService
         {
             throw LoginTranslator.ToFault(ex);
         }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Error($"Another request changed the same rows twice. Operation={operationName}", ex);
+            throw new FaultException(ServerFailureReason);
+        }
         catch (CryptographicException ex)
         {
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
@@ -169,7 +181,7 @@ public sealed class TwoFactorService : ITwoFactorService
         return SessionTranslator.ToSessionAttempt(token, ipAddress, now);
     }
 
-    private static void TranslateTwoFactorFailures(string operationName, Action operation)
+    private void TranslateTwoFactorFailures(string operationName, Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
         TranslateTwoFactorFailures(operationName, completeOperation);
@@ -194,7 +206,9 @@ public sealed class TwoFactorService : ITwoFactorService
             string ipAddress = CallerAddress.GetCurrent();
             DateTime now = GetUtcNow();
             var attempt = SessionTranslator.ToSessionAttempt(sessionToken, ipAddress, now);
-            operation(attempt);
+            Action runOperation = () => operation(attempt);
+            Func<bool> completeOperation = () => CompleteOperation(runOperation);
+            _changeRetry.Run(completeOperation);
         }
         catch (InvalidSessionException ex)
         {
@@ -205,6 +219,10 @@ public sealed class TwoFactorService : ITwoFactorService
         catch (GuestAccountException ex)
         {
             _logger.Warn($"A one-way second-factor request from a guest was ignored. Operation={operationName}", ex);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"A one-way second-factor request clashed twice with another one. Operation={operationName}", ex);
         }
     }
 

@@ -25,6 +25,8 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
     private const float SecondaryButtonWidth = (ContentWidth - SecondaryButtonSpacing) / SecondaryButtonsPerRow;
     private const float LanguagePickerWidth = 170;
     private const float LanguagePickerHeight = ScreenMetrics.MenuPillHeight;
+    private const float LanguagePickerRightOffset =
+        ScreenMetrics.MarginX + ScreenMetrics.ExitPillWidth + ScreenMetrics.MenuPillSpacing;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginView));
 
@@ -46,9 +48,11 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         ListenToKeyboard();
         StackPanel columnStackPanel = CreateColumn();
         LanguagePicker languagePicker = CreateLanguagePicker();
+        Button exitButton = CreateExitButton();
         Label versionLabel = ViewFactory.CreateVersionLabel();
         AddChild(columnStackPanel);
         AddChild(languagePicker);
+        AddChild(exitButton);
         AddChild(versionLabel);
         EntranceBackdrop.Apply(Visual);
         var serverFailureDialogView = new ServerFailureDialogView(viewModel);
@@ -187,9 +191,23 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         languagePicker.SetBinding(nameof(LanguagePicker.SelectedObject), nameof(LoginViewModel.SelectedLanguage));
         BindEnabledToIdle(languagePicker);
         languagePicker.Anchor(Gum.Wireframe.Anchor.TopRight);
-        languagePicker.X = -ScreenMetrics.MarginX;
+        languagePicker.X = -LanguagePickerRightOffset;
         languagePicker.Y = ScreenMetrics.MarginY;
         return languagePicker;
+    }
+
+    private Button CreateExitButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.CommonExitButton),
+            ScreenMetrics.ExitPillWidth,
+            ScreenMetrics.MenuPillHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Pill);
+        button.Anchor(Gum.Wireframe.Anchor.TopRight);
+        button.X = -ScreenMetrics.MarginX;
+        button.Y = ScreenMetrics.MarginY;
+        button.Click += (_, _) => _viewModel.ExitGame();
+        return button;
     }
 
     private static void BindEnabledToIdle(FrameworkElement control)

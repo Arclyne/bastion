@@ -30,7 +30,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     private readonly ITimer _countdownTimer;
     private readonly long _startedAt;
     private bool _isCountingDown = true;
-    private bool _hasSentEmailCode;
+    private bool _canHaveEmailCode;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
@@ -425,7 +425,16 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private async Task RequestEmailCode()
     {
-        await Task.Run(SendLoginEmailCode);
+        try
+        {
+            await Task.Run(SendLoginEmailCode);
+        }
+        catch (ConnectionLostException)
+        {
+            _canHaveEmailCode = true;
+            throw;
+        }
+
         ShowEmailCodeSent();
     }
 
@@ -441,14 +450,14 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
 
-        _hasSentEmailCode = true;
+        _canHaveEmailCode = true;
         CodeSource = TwoFactorCodeSource.Email;
         Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _hasSentEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
         {
             CodeSource = TwoFactorCodeSource.Email;
             Code = string.Empty;
@@ -501,18 +510,36 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     {
         if (rejection.Restriction == AccountRestriction.Banned)
         {
-            EndVerification(Strings.SanctionBannedMessage);
+            EndSanctionedVerification(Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
             return;
         }
 
         if (rejection.Restriction == AccountRestriction.Suspended)
         {
-            EndVerification(Strings.LoginAccountSanctioned);
+            EndSuspendedVerification(rejection.SuspendedUntil);
             return;
         }
 
         string lockedMessage = AccountLockText.DescribeWait(rejection.LockMinutes);
         EndVerification(lockedMessage);
+    }
+
+    private void EndSuspendedVerification(DateTime? suspendedUntil)
+    {
+        if (suspendedUntil is null)
+        {
+            EndVerification(Strings.LoginAccountSanctioned);
+            return;
+        }
+
+        string message = SuspensionText.DescribeEnd(suspendedUntil.Value, _timeProvider);
+        EndSanctionedVerification(Strings.SanctionSuspendedTitle, message);
+    }
+
+    private void EndSanctionedVerification(string title, string message)
+    {
+        EndVerification(message);
+        NoticeTitle = title;
     }
 
     private void EndVerification(string message)

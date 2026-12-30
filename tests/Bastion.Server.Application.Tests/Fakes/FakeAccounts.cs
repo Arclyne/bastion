@@ -14,4 +14,13 @@ public static class FakeAccounts
             ?? throw new InvalidOperationException("The account has no identifier to assign.");
         idProperty.SetValue(account, accountId);
     }
+
+    public static void MarkDeleted(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        PropertyInfo statusProperty = typeof(Account).GetProperty(nameof(Account.AccountStatus))
+            ?? throw new InvalidOperationException("The account has no status to assign.");
+        statusProperty.SetValue(account, AccountStatus.Deleted);
+    }
 }
