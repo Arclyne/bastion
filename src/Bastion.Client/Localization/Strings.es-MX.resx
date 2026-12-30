@@ -1494,6 +1494,9 @@
   <data name="VerificationResent" xml:space="preserve">
     <value>Te enviamos un código nuevo.</value>
   </data>
+  <data name="RegistrationCodeResent" xml:space="preserve">
+    <value>Te enviamos un código nuevo. Usa ese: el anterior ya no sirve.</value>
+  </data>
   <data name="VerificationResendFailed" xml:space="preserve">
     <value>No pudimos enviar el código. Inténtalo de nuevo.</value>
   </data>

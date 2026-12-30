@@ -316,11 +316,36 @@ public sealed class TestEmailVerificationViewModel
     {
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
         _registrations.ResendDelivery = VerificationCodeDelivery.Sent;
-        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.VerificationResent);
+        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.RegistrationCodeResent);
 
         await viewModel.ResendCode();
 
         Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task ResendCode_FirstEmailNotSent_IntroNamesTheEmail()
+    {
+        var pendingAccount = new PendingAccount(PendingEmail, VerificationCodeDelivery.NotSent);
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+        _registrations.ResendDelivery = VerificationCodeDelivery.Sent;
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationSentFormat, HiddenPendingEmail);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Fact]
+    public async Task ResendCode_CodeMarkedMalformed_ClearsMark()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = FiveDigitCode;
+        await viewModel.Verify();
+
+        await viewModel.ResendCode();
+
+        Assert.False(viewModel.IsCodeMalformed);
     }
 
     [Fact]

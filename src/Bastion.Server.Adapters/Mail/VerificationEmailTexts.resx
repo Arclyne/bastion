@@ -18,7 +18,7 @@
   <data name="BodyFormat" xml:space="preserve">
     <value>Hi {0},
 
-Your Bastion verification code is {1}. Enter it in the game to activate your account. The code expires in {2} hours.
+Your Bastion verification code is {1}. Enter it in the game to activate your account. The code expires in {2} hours. If you asked for more than one, use only the latest.
 
 If you did not create a Bastion account, you can ignore this email.</value>
   </data>

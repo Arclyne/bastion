@@ -4374,6 +4374,12 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string RegistrationCodeResent {
+            get {
+                return ResourceManager.GetString("RegistrationCodeResent", resourceCulture);
+            }
+        }
+
         internal static string VerificationResendFailed {
             get {
                 return ResourceManager.GetString("VerificationResendFailed", resourceCulture);

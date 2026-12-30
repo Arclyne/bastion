@@ -47,6 +47,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen, IFocusabl
     private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly RegistrationViewModel _viewModel;
+    private readonly TextField _nicknameTextField;
     private readonly StackPanel _suggestionRowsStackPanel;
     private readonly Dictionary<RegistrationStep, InputChain> _inputChainsByStep = [];
 
@@ -55,6 +56,7 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen, IFocusabl
         ArgumentNullException.ThrowIfNull(viewModel);
 
         _viewModel = viewModel;
+        _nicknameTextField = CreateAnswerField(nameof(RegistrationViewModel.Nickname), ContentWidth);
         _suggestionRowsStackPanel = new StackPanel
         {
             Spacing = SuggestionSpacing,
@@ -284,15 +286,14 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen, IFocusabl
             nameof(Strings.RegistrationNicknameHint),
             TextStyleCatalog.Hint,
             ContentWidth);
-        TextField nicknameTextField = CreateAnswerField(nameof(RegistrationViewModel.Nickname), ContentWidth);
-        LinkInputs(RegistrationStep.Nickname, nicknameTextField);
+        LinkInputs(RegistrationStep.Nickname, _nicknameTextField);
         Label invalidLabel = CreateInvalidAnswerLabel(nameof(Strings.RegistrationNicknameInvalid));
         StackPanel suggestionsStackPanel = CreateSuggestions();
         return CreateStep(
             nameof(RegistrationViewModel.IsNicknameStep),
             nameof(Strings.RegistrationNicknameQuestion),
             hintLabel,
-            nicknameTextField,
+            _nicknameTextField,
             invalidLabel,
             suggestionsStackPanel);
     }
@@ -733,9 +734,15 @@ public sealed class RegistrationView : ScreenView, IDismissibleScreen, IFocusabl
             Button suggestionButton = ViewFactory.CreateUntranslatedButton(suggestion, ContentWidth, SuggestionHeight);
             ButtonSkin.CreateAndAttach(suggestionButton, ButtonLookCatalog.Secondary);
             BindEnabledToIdle(suggestionButton);
-            Action pickSuggestion = () => _viewModel.PickNicknameSuggestion(suggestion);
+            Action pickSuggestion = () => PickSuggestion(suggestion);
             suggestionButton.Click += (_, _) => RunAndFocus(pickSuggestion);
             _suggestionRowsStackPanel.AddChild(suggestionButton);
         }
+    }
+
+    private void PickSuggestion(string suggestion)
+    {
+        _viewModel.PickNicknameSuggestion(suggestion);
+        _nicknameTextField.CaretIndex = suggestion.Length;
     }
 }

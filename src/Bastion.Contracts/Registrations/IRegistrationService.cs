@@ -62,13 +62,14 @@ public interface IRegistrationService
     void VerifyEmail(string? identifier, string? code, ClientDevice? device);
 
     /// <summary>
-    /// Replaces the pending code of an account with a new one and emails it.
+    /// Emails a new code to a pending account and, once it is sent, replaces the previous one.
     /// </summary>
     /// <param name="identifier">The nickname or the email of the pending account.</param>
     /// <param name="device">The fingerprint and the version of the client the player asks from.</param>
     /// <returns>
     /// <see cref="VerificationCodeDelivery.Sent"/> when the mail service accepted the email, or
-    /// <see cref="VerificationCodeDelivery.NotSent"/> when the new code was saved but the email could not be sent.
+    /// <see cref="VerificationCodeDelivery.NotSent"/> when the email could not be sent and the previous code still
+    /// works.
     /// </returns>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="EmailVerificationRejectedFault"/>: the device is missing, or no pending account matches the

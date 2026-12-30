@@ -39,6 +39,7 @@ public sealed class TestAccountRegistrationService
     private const byte QuickGameModeId = 3;
     private const int UnsavedAccountId = 0;
     private const int OneTransaction = 1;
+    private const int TwoTransactions = 2;
     private const int MinutesAfterSending = 2;
     private const int RemainingResendSeconds = 180;
     private const int ResendIntervalSeconds = 300;
@@ -69,8 +70,9 @@ public sealed class TestAccountRegistrationService
     {
         var passwordHasher = new FakePasswordHasher();
         var friendCodeGenerator = new FakeFriendCodeGenerator();
+        var changeRetry = new ConcurrentChangeRetry(_unitOfWork);
         _accountRegistrationService = new AccountRegistrationService(
-            _unitOfWork, passwordHasher, _codeGenerator, friendCodeGenerator, _emailSender);
+            _unitOfWork, passwordHasher, _codeGenerator, friendCodeGenerator, _emailSender, changeRetry);
     }
 
     [Fact]
@@ -851,6 +853,18 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
+    public void ResendVerificationCode_MailFails_KeepsPreviousCode()
+    {
+        (Account _, VerificationCode previousCode) = AddPendingRegistration();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.ResendVerificationCode(attempt);
+
+        Assert.Equal(VerificationStatus.Pending, previousCode.Status);
+    }
+
+    [Fact]
     public void ResendVerificationCode_FirstSendFails_LeavesVerificationUnsent()
     {
         (Account account, VerificationCode _) = AddPendingRegistration();
@@ -863,10 +877,10 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
-    public void ResendVerificationCode_CodeReplacedByAnotherRequest_RejectsForWholeInterval()
+    public void ResendVerificationCode_AskedByAnotherRequest_RejectsForWholeInterval()
     {
         AddPendingRegistration();
-        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action resendVerificationCode = () => _accountRegistrationService.ResendVerificationCode(attempt);
 
@@ -877,16 +891,55 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
-    public void ResendVerificationCode_CodeReplacedByAnotherRequest_SendsNoEmail()
+    public void ResendVerificationCode_AskedByAnotherRequest_SendsNoEmail()
     {
         AddPendingRegistration();
-        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
         AccessAttempt attempt = CreateAttempt(Email, _now);
         Action resendVerificationCode = () => _accountRegistrationService.ResendVerificationCode(attempt);
 
         _ = Record.Exception(resendVerificationCode);
 
         _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void ResendVerificationCode_CodeChangedWhileSending_TriesToReplaceItTwice()
+    {
+        AddPendingRegistration();
+        var concurrentChange = new ConcurrentChangeException();
+        _emailSender
+            .WhenForAnyArgs(sender => sender.Send(default!))
+            .Do(_ => _unitOfWork.TransactionFailure = concurrentChange);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action resendVerificationCode = () => _accountRegistrationService.ResendVerificationCode(attempt);
+
+        _ = Record.Exception(resendVerificationCode);
+
+        Assert.Equal(TwoTransactions, _unitOfWork.TransactionCount);
+    }
+
+    [Fact]
+    public void ResendVerificationCode_AccountVerifiedWhileSending_IssuesNoCode()
+    {
+        (Account account, VerificationCode previousCode) = AddPendingRegistration();
+        _emailSender
+            .WhenForAnyArgs(sender => sender.Send(default!))
+            .Do(_ => VerifyAccount(account, previousCode));
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.ResendVerificationCode(attempt);
+
+        IReadOnlyList<VerificationCode> pendingCodes = _unitOfWork.VerificationCodeRepository.ListPending(
+            UnsavedAccountId,
+            VerificationPurpose.Registration);
+        Assert.Empty(pendingCodes);
+    }
+
+    private static void VerifyAccount(Account account, VerificationCode code)
+    {
+        account.Activate();
+        code.MarkUsed();
     }
 
     private static AccessAttempt CreateAttempt(string identifier, DateTime occurredAt)

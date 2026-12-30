@@ -158,6 +158,7 @@ public sealed class EmailVerificationViewModel : ViewModel
         }
 
         ClearNotice();
+        IsCodeMalformed = false;
         IsBusy = true;
         try
         {
@@ -196,6 +197,11 @@ public sealed class EmailVerificationViewModel : ViewModel
             return Strings.VerificationNotSent;
         }
 
+        return ComposeSentMessage(pendingAccount);
+    }
+
+    private static string ComposeSentMessage(PendingAccount pendingAccount)
+    {
         string shownIdentifier = MaskIdentifier(pendingAccount.Identifier);
         string introFormat = ChooseIntroFormat(pendingAccount);
         return string.Format(CultureInfo.CurrentCulture, introFormat, shownIdentifier);
@@ -369,7 +375,8 @@ public sealed class EmailVerificationViewModel : ViewModel
     {
         if (delivery == VerificationCodeDelivery.Sent)
         {
-            ShowNotice(NoticeTone.Success, string.Empty, Strings.VerificationResent);
+            IntroMessage = ComposeSentMessage(_pendingAccount);
+            ShowNotice(NoticeTone.Success, string.Empty, Strings.RegistrationCodeResent);
         }
         else
         {

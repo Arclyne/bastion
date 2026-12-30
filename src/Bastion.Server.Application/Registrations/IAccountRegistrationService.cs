@@ -57,8 +57,8 @@ public interface IAccountRegistrationService
     void VerifyEmail(AccessAttempt attempt, string enteredCode);
 
     /// <summary>
-    /// Replaces the pending code of an account with a new one and emails it, once the resend interval has passed
-    /// since the last code was sent.
+    /// Emails a new code to a pending account, once the resend interval has passed since the last code was sent, and
+    /// replaces the previous code when the email service accepts it.
     /// </summary>
     /// <param name="attempt">
     /// The nickname or email of the account, the connection it came from and the time of the attempt.
