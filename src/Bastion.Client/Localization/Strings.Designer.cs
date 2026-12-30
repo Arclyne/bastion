@@ -4233,6 +4233,12 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string MainMenuGuestHint {
+            get {
+                return ResourceManager.GetString("MainMenuGuestHint", resourceCulture);
+            }
+        }
+
         internal static string RegistrationBackButton {
             get {
                 return ResourceManager.GetString("RegistrationBackButton", resourceCulture);

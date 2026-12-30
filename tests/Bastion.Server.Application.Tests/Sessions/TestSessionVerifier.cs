@@ -20,6 +20,7 @@ public sealed class TestSessionVerifier
     private const byte ChosenIconId = 9;
     private const int SessionId = 77;
     private const int MissingSessionId = 78;
+    private const int MissingAccountId = 41;
 
     private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
@@ -229,6 +230,15 @@ public sealed class TestSessionVerifier
     }
 
     [Fact]
+    public void VerifySession_AccountMissing_ThrowsInvalidSessionException()
+    {
+        AddSessionWithoutAccount();
+        Action verifySession = () => _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Throws<InvalidSessionException>(verifySession);
+    }
+
+    [Fact]
     public void VerifySession_ClosedSession_ThrowsInvalidSessionException()
     {
         Session session = AddSession(Nickname);
@@ -286,8 +296,18 @@ public sealed class TestSessionVerifier
     private Session AddSessionFor(Account account)
     {
         _unitOfWork.AccountRepository.AddAccount(account);
+        return OpenSession(account.AccountId);
+    }
+
+    private void AddSessionWithoutAccount()
+    {
+        OpenSession(MissingAccountId);
+    }
+
+    private Session OpenSession(int accountId)
+    {
         byte[] tokenHash = _tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
-        var session = new Session(account.AccountId, tokenHash, _issuedAt, _connection);
+        var session = new Session(accountId, tokenHash, _issuedAt, _connection);
         FakeSessions.AssignSessionId(session, SessionId);
         _unitOfWork.SessionRepository.Add(session);
         return session;

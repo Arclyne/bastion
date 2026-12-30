@@ -1425,6 +1425,9 @@
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Invitado</value>
   </data>
+  <data name="MainMenuGuestHint" xml:space="preserve">
+    <value>Con una cuenta puedes crear salas, jugar clasificatorias y tener amigos. Para crearla, sal de la cuenta de invitado.</value>
+  </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Atrás</value>
   </data>

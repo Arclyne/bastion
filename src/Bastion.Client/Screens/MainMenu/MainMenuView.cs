@@ -389,6 +389,10 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
     {
         Panel privateMatchHeadingPanel = CreatePrivateMatchHeading();
         Button joinWithCodeButton = CreateJoinWithCodeButton(MenuCardContentWidth);
+        Label accountHintLabel = ViewFactory.CreateLabel(
+            nameof(Strings.MainMenuGuestHint),
+            TextStyleCatalog.Hint,
+            MenuCardContentWidth);
         Button exitButton = CreateExitButton();
         ChoiceDialogView exitDialogView = CreateLogoutDialog(
             nameof(Strings.GuestExitTitle),
@@ -396,6 +400,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
             nameof(Strings.CommonExitButton));
         _menuOptionsStackPanel.AddChild(privateMatchHeadingPanel);
         _menuOptionsStackPanel.AddChild(joinWithCodeButton);
+        _menuOptionsStackPanel.AddChild(accountHintLabel);
         AddChild(exitButton);
         AddDialog(exitDialogView, _settings, nameof(SettingsViewModel.IsLogoutDialogOpen));
     }

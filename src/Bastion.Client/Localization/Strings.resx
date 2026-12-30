@@ -1425,6 +1425,9 @@
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Guest</value>
   </data>
+  <data name="MainMenuGuestHint" xml:space="preserve">
+    <value>With an account you can create rooms, play ranked matches and add friends. To create one, leave guest mode.</value>
+  </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Back</value>
   </data>

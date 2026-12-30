@@ -7,7 +7,7 @@ public static class GuestPolicy
 {
     public const int FirstGuestNumber = 1;
     public const int NoGuestNumber = -1;
-    public const int MaximumEntriesPerAddress = 5;
+    public const int MaximumEntriesPerAddress = 20;
 
     private const string NicknamePrefix = "Guest#";
     private const int EntryWindowMinutes = 60;

@@ -44,8 +44,6 @@ public sealed class TestGuestEntryService
         "device-2",
         "1.0.0");
 
-    private static readonly string[] _freeFriendCodes = ["ZT8M3A", "ZT8M3B", "ZT8M3C", "ZT8M3D", "ZT8M3E"];
-
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeFriendCodeGenerator _friendCodeGenerator = new();
     private readonly GuestEntryService _guestEntryService;
@@ -341,11 +339,8 @@ public sealed class TestGuestEntryService
     [Fact]
     public void EnterAsGuest_AddressUsedUpItsEntries_RejectsTheNextGuest()
     {
-        foreach (string friendCode in _freeFriendCodes)
-        {
-            _friendCodeGenerator.NextCode = friendCode;
-            _guestEntryService.EnterAsGuest(_connection, _now);
-        }
+        AddRecentGuestEntries(_connection, EntriesBelowLimit);
+        _guestEntryService.EnterAsGuest(_connection, _now);
 
         Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_connection, _now);
 
