@@ -72,6 +72,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuView));
 
+    private readonly MainMenuViewModel _viewModel;
     private readonly FriendsPanelViewModel _friendsPanelViewModel;
     private readonly MatchSearchViewModel _matchSearchViewModel;
     private readonly PrivateRoomViewModel _privateRoom;
@@ -108,6 +109,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         ArgumentNullException.ThrowIfNull(reportDialogViewModel);
         ArgumentNullException.ThrowIfNull(ownAvatarViewModel);
 
+        _viewModel = viewModel;
         _friendsPanelViewModel = friendsPanelViewModel;
         _matchSearchViewModel = matchSearchViewModel;
         _privateRoom = privateRoomViewModel;
@@ -133,7 +135,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
             AddRegisteredControls();
         }
 
-        AddSharedOverlays(viewModel);
+        AddSharedOverlays();
     }
 
     public override SceneBackdrop Backdrop => SceneBackdrop.MainMenu;
@@ -149,6 +151,11 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         if (_reportDialog.IsOpen)
         {
             _reportDialog.Close();
+            return;
+        }
+
+        if (CloseMatchSearchDialog())
+        {
             return;
         }
 
@@ -187,15 +194,26 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
             return;
         }
 
-        if (_matchSearchViewModel.Sheet.IsOpen)
-        {
-            _matchSearchViewModel.Sheet.Close();
-            return;
-        }
-
         _friendsPanelViewModel.Close();
         _leaderboard.Close();
         _matchHistory.Close();
+    }
+
+    private bool CloseMatchSearchDialog()
+    {
+        if (_viewModel.IsOngoingMatchDialogOpen)
+        {
+            _viewModel.CloseOngoingMatchDialog();
+            return true;
+        }
+
+        if (_matchSearchViewModel.Sheet.IsOpen)
+        {
+            _matchSearchViewModel.Sheet.Close();
+            return true;
+        }
+
+        return false;
     }
 
     private AvatarView CreateOwnAvatar()
@@ -301,6 +319,8 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
 
     private void AddSharedControls()
     {
+        var ongoingMatchCard = new OngoingMatchCard(_viewModel, MenuCardContentWidth, HandleReturnToMatchClick);
+        _menuOptionsStackPanel.AddChild(ongoingMatchCard);
         Panel menuCardPanel = CreateMenuCard();
         var privateRoomPanel = new PrivateRoomPanel(_privateRoom, _reportDialog);
         Button howToPlayButton = CreateHowToPlayButton();
@@ -810,6 +830,8 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         AddDialog(openLinkDialogView, _playerCard.LinkDialog, nameof(OpenLinkDialogViewModel.IsOpen));
         AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
         AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
+        var ongoingMatchDialogView = new OngoingMatchDialogView(_viewModel, HandleReturnToMatchClick);
+        AddDialog(ongoingMatchDialogView, _viewModel, nameof(MainMenuViewModel.IsOngoingMatchDialogOpen));
         AddSettingsDialogs();
     }
 
@@ -912,15 +934,17 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _settings.ProfileEdit.Discard();
     }
 
-    private void AddSharedOverlays(MainMenuViewModel viewModel)
+    private void AddSharedOverlays()
     {
         RoomNoticeStrip roomNoticeStrip = CreateRoomNotice();
         RoomNoticeStrip settingsNoticeStrip = CreateSettingsNotice();
-        var returningToMatchOverlay = new ReturningToMatchOverlay(viewModel);
+        RoomNoticeStrip matchNoticeStrip = CreateMatchNotice();
+        var returningToMatchOverlay = new ReturningToMatchOverlay(_viewModel);
         AddChild(roomNoticeStrip);
         AddChild(settingsNoticeStrip);
+        AddChild(matchNoticeStrip);
         AddChild(returningToMatchOverlay);
-        AddDialog(CreateOfflineBadge(), viewModel, nameof(MainMenuViewModel.IsOffline));
+        AddDialog(CreateOfflineBadge(), _viewModel, nameof(MainMenuViewModel.IsOffline));
         AddChild(CreateInvitationToast());
     }
 
@@ -958,7 +982,36 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _privateRoom.DismissSettingsNotice();
     }
 
-    private static ConnectionBadge CreateOfflineBadge()
+    private RoomNoticeStrip CreateMatchNotice()
+    {
+        return new RoomNoticeStrip(
+            Palette.InfoSoft,
+            nameof(MainMenuViewModel.NoticeText),
+            nameof(MainMenuViewModel.HasNotice),
+            HandleMatchNoticeClose)
+        {
+            BindingContext = _viewModel,
+        };
+    }
+
+    private async void HandleReturnToMatchClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.ReturnFromMenu();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The match in progress could not be opened because the connection is closed.", ex);
+        }
+    }
+
+    private void HandleMatchNoticeClose(object? sender, EventArgs e)
+    {
+        _viewModel.DismissNotice();
+    }
+
+    private ConnectionBadge CreateOfflineBadge()
     {
         Label[] lines =
         [
@@ -966,6 +1019,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
             ViewFactory.CreateLabel(nameof(Strings.LostConnectionDetail), TextStyleCatalog.BadgeDetail),
         ];
         var badge = new ConnectionBadge(IconCatalog.LostConnection, Palette.ErrorSoft, lines);
+        badge.AddFooter(new LeaveSessionFooter(_viewModel));
         badge.Anchor(Gum.Wireframe.Anchor.Center);
         return badge;
     }

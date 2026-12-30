@@ -477,8 +477,17 @@
   <data name="MatchSearchConnectionLost" xml:space="preserve">
     <value>The connection was lost.</value>
   </data>
-  <data name="MatchSearchUnfinishedMatch" xml:space="preserve">
-    <value>You already have a match in progress.</value>
+  <data name="OngoingMatchTitle" xml:space="preserve">
+    <value>You have a match in progress</value>
+  </data>
+  <data name="OngoingMatchDialogMessage" xml:space="preserve">
+    <value>Finish the match you already started before you look for another.</value>
+  </data>
+  <data name="OngoingMatchReturnButton" xml:space="preserve">
+    <value>Back to the match</value>
+  </data>
+  <data name="OngoingMatchEnded" xml:space="preserve">
+    <value>Your match is over. You can play another one now.</value>
   </data>
   <data name="MatchSearchChoiceTitle" xml:space="preserve">
     <value>Find a ranked match</value>

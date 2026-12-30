@@ -477,8 +477,17 @@
   <data name="MatchSearchConnectionLost" xml:space="preserve">
     <value>Se perdió la conexión.</value>
   </data>
-  <data name="MatchSearchUnfinishedMatch" xml:space="preserve">
-    <value>Ya tienes una partida en curso.</value>
+  <data name="OngoingMatchTitle" xml:space="preserve">
+    <value>Tienes una partida en curso</value>
+  </data>
+  <data name="OngoingMatchDialogMessage" xml:space="preserve">
+    <value>Para buscar otra, primero termina la que ya empezaste.</value>
+  </data>
+  <data name="OngoingMatchReturnButton" xml:space="preserve">
+    <value>Volver a la partida</value>
+  </data>
+  <data name="OngoingMatchEnded" xml:space="preserve">
+    <value>Tu partida terminó. Ya puedes jugar otra.</value>
   </data>
   <data name="MatchSearchChoiceTitle" xml:space="preserve">
     <value>Buscar partida clasificatoria</value>

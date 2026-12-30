@@ -71,6 +71,10 @@ public sealed class FakeMatchClient : IMatchClient
 
     public int RejoinCount { get; private set; }
 
+    public int LookupCount { get; private set; }
+
+    public Action? RejoinStarted { get; set; }
+
     public void AbandonMatch(string sessionToken, int matchId)
     {
         if (AbandonFailure is not null)
@@ -114,6 +118,7 @@ public sealed class FakeMatchClient : IMatchClient
 
     public FoundOngoingMatch FindOngoingMatch(string sessionToken)
     {
+        LookupCount++;
         if (OngoingMatchFailure is not null)
         {
             throw OngoingMatchFailure;
@@ -125,6 +130,7 @@ public sealed class FakeMatchClient : IMatchClient
     public RejoinedMatch RejoinMatch(string sessionToken, int matchId)
     {
         RejoinCount++;
+        RejoinStarted?.Invoke();
         if (RejoinFailure is not null)
         {
             throw RejoinFailure;

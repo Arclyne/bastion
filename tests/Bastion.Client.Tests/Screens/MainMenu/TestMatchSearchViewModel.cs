@@ -24,6 +24,8 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private const byte RivalTurnOrder = 2;
     private const string PreferredLanguage = "es-MX";
     private const string NotificationsUnavailableMessage = "The server has no callback channel for this session.";
+    private const int OneReport = 1;
+    private const string InRoomMessage = "The player is in a room.";
     private const string UnfinishedMatchMessage = "The player already takes part in an unfinished match.";
     private const string GuestAccountMessage = "A guest session cannot search a ranked match.";
     private const string ExpectedElapsedText = "00:18";
@@ -62,6 +64,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private readonly ManualTimeProvider _timeProvider = new(_searchStartedAt);
     private readonly MatchSearchViewModel _viewModel;
     private int _matchFoundCount;
+    private int _unfinishedMatchReportCount;
 
     public TestMatchSearchViewModel()
     {
@@ -203,14 +206,49 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
-    public async Task StartSearch_UnfinishedMatch_ShowsUnfinishedMatchStatus()
+    public async Task StartSearch_UnfinishedMatch_ReportsTheUnfinishedMatch()
+    {
+        var cause = new InvalidOperationException(UnfinishedMatchMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.UnfinishedMatch, cause);
+        _viewModel.UnfinishedMatchReported += HandleUnfinishedMatchReported;
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(OneReport, _unfinishedMatchReportCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_UnfinishedMatch_ShowsNoStatus()
     {
         var cause = new InvalidOperationException(UnfinishedMatchMessage);
         _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.UnfinishedMatch, cause);
 
         await _viewModel.StartSearch();
 
-        Assert.Equal(nameof(Strings.MatchSearchUnfinishedMatch), _viewModel.StatusKey);
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task StartSearch_UnfinishedMatch_CanSearchAgain()
+    {
+        var cause = new InvalidOperationException(UnfinishedMatchMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.UnfinishedMatch, cause);
+
+        await _viewModel.StartSearch();
+
+        Assert.True(_viewModel.CanStartSearch);
+    }
+
+    [Fact]
+    public async Task StartSearch_InRoom_ReportsNoUnfinishedMatch()
+    {
+        var cause = new InvalidOperationException(InRoomMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.InRoom, cause);
+        _viewModel.UnfinishedMatchReported += HandleUnfinishedMatchReported;
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(0, _unfinishedMatchReportCount);
     }
 
     [Fact]
@@ -486,6 +524,11 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private void HandleMatchFound(object? sender, MatchFoundEventArgs e)
     {
         _matchFoundCount++;
+    }
+
+    private void HandleUnfinishedMatchReported(object? sender, EventArgs e)
+    {
+        _unfinishedMatchReportCount++;
     }
 
     private async Task StartSearchWithPresenceRequest()

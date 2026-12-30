@@ -17,8 +17,9 @@ public sealed class ReturningToMatchOverlay : Panel
         SetBinding(nameof(IsVisible), nameof(MainMenuViewModel.IsReturningToMatch));
         RectangleRuntime veil = ShapeFactory.CreateRounded(Palette.Overlay, radius: 0);
         ShapeFactory.InsertBehindContent(Visual, veil);
-        Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
+        Label detailLabel = ViewFactory.CreateBoundNotice(
             nameof(MainMenuViewModel.ReturningDetailText),
+            nameof(MainMenuViewModel.HasReturningDetail),
             TextStyleCatalog.BadgeDetail);
         Label[] lines =
         [
@@ -27,6 +28,7 @@ public sealed class ReturningToMatchOverlay : Panel
             ViewFactory.CreateLabel(nameof(Strings.LostConnectionClock), TextStyleCatalog.BadgeNote),
         ];
         var badge = new ConnectionBadge(IconCatalog.Rejoin, Palette.RejoinSoft, lines);
+        badge.AddFooter(new LeaveSessionFooter(viewModel));
         badge.Anchor(Gum.Wireframe.Anchor.Center);
         AddChild(badge);
     }

@@ -353,6 +353,71 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
+    public void Disconnected_TakenOver_LeavesTheMatchToTheOtherDevice()
+    {
+        _matchClient.RaiseMatchTakenOver();
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public void EnsureConnected_ChannelLost_ShowsReconnecting()
+    {
+        _notificationClient.IsConnected = false;
+
+        _connection.EnsureConnected();
+
+        Assert.True(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public void EnsureConnected_Connected_ShowsNothing()
+    {
+        _notificationClient.IsConnected = true;
+
+        _connection.EnsureConnected();
+
+        Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_ChannelLostWhileRejoining_KeepsReconnecting()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.RejoinStarted = _notificationClient.LoseChannelSilently;
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.True(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public void MatchEnded_WhileReconnecting_HidesReconnecting()
+    {
+        _notificationClient.RaiseDisconnected();
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(matchEnd);
+
+        Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_MatchEndsDuringTheFailedAttempt_StopsRetrying()
+    {
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+        _matchClient.RejoinStarted = EndMatch;
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
     public void GoToMenu_TakenOver_AsksForTheMenu()
     {
         bool isMenuRequested = false;
@@ -362,6 +427,12 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         _connection.GoToMenu();
 
         Assert.True(isMenuRequested);
+    }
+
+    private void EndMatch()
+    {
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+        _matchClient.RaiseMatchEnded(matchEnd);
     }
 
     private static OpponentConnectionEventArgs CreateConnection(int matchId)

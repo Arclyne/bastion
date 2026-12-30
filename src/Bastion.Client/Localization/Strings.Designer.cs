@@ -1834,11 +1834,38 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You already have a match in progress..
+        ///   Looks up a localized string similar to You have a match in progress.
         /// </summary>
-        internal static string MatchSearchUnfinishedMatch {
+        internal static string OngoingMatchTitle {
             get {
-                return ResourceManager.GetString("MatchSearchUnfinishedMatch", resourceCulture);
+                return ResourceManager.GetString("OngoingMatchTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Finish the match you already started before you look for another..
+        /// </summary>
+        internal static string OngoingMatchDialogMessage {
+            get {
+                return ResourceManager.GetString("OngoingMatchDialogMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the match.
+        /// </summary>
+        internal static string OngoingMatchReturnButton {
+            get {
+                return ResourceManager.GetString("OngoingMatchReturnButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your match is over. You can play another one now..
+        /// </summary>
+        internal static string OngoingMatchEnded {
+            get {
+                return ResourceManager.GetString("OngoingMatchEnded", resourceCulture);
             }
         }
         

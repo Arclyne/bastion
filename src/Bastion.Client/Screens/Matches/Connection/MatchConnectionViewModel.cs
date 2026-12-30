@@ -196,6 +196,16 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         RefreshAwayRivals();
     }
 
+    public void EnsureConnected()
+    {
+        if (_notifications.IsConnected)
+        {
+            return;
+        }
+
+        StartReconnecting();
+    }
+
     public Task ReconnectNow()
     {
         if (!IsReconnecting)
@@ -352,6 +362,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
         _wasOwnAway = false;
         ShowToast(Strings.MatchBack, ConnectionToastTone.Information, ReturnNoticeSeconds);
+        EnsureConnected();
     }
 
     private void ShowToast(string text, ConnectionToastTone tone, int seconds)
@@ -381,7 +392,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void ScheduleAttempt()
     {
-        if (_isClosed)
+        if (_isClosed || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -409,7 +420,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void StartReconnecting()
     {
-        if (_isClosed || IsReconnecting || _matchPlay.IsMatchOver)
+        if (_isClosed || IsReconnecting || IsTakenOver || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -509,6 +520,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
         StopRetrying();
+        IsReconnecting = false;
         RefreshAwayRivals();
     }
 

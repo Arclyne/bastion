@@ -141,6 +141,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchFoundEventArgs>? MatchFound;
 
+    public event EventHandler? UnfinishedMatchReported;
+
     public void OpenChoice()
     {
         if (!CanStartSearch)
@@ -196,7 +198,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         catch (SearchRejectedException ex)
         {
             _logger.Warn($"The server rejected the match search. Rejection={ex.Rejection}", ex);
-            StatusKey = ToStatusKey(ex.Rejection);
+            ReportRejection(ex.Rejection);
         }
         finally
         {
@@ -433,12 +435,21 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         UiThread.Run(_uiContext, UpdateClock);
     }
 
+    private void ReportRejection(SearchRejection rejection)
+    {
+        StatusKey = ToStatusKey(rejection);
+        if (rejection == SearchRejection.UnfinishedMatch)
+        {
+            UnfinishedMatchReported?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     private static string ToStatusKey(SearchRejection rejection)
     {
         return rejection switch
         {
             SearchRejection.NotificationsUnavailable => nameof(Strings.MatchSearchNotificationsUnavailable),
-            SearchRejection.UnfinishedMatch => nameof(Strings.MatchSearchUnfinishedMatch),
+            SearchRejection.UnfinishedMatch => string.Empty,
             SearchRejection.InRoom => nameof(Strings.MatchSearchInRoom),
             SearchRejection.GuestAccount => nameof(Strings.RegisteredAccountsOnly),
             SearchRejection.InvalidChoice => nameof(Strings.MatchSearchInvalidChoice),

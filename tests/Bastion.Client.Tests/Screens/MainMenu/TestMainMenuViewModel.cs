@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -18,6 +19,7 @@ using Bastion.Client.Tests.Screens.Matches;
 using Bastion.Domain.Matches;
 using NSubstitute;
 using Xunit;
+using TimerSchedule = (System.TimeSpan DueTime, System.TimeSpan Period);
 
 namespace Bastion.Client.Tests.Screens.MainMenu;
 
@@ -28,11 +30,18 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const string GuestNickname = "Guest#7";
 
     private const int WaitStepMilliseconds = 10;
+    private const int SettlingMilliseconds = 100;
     private const int MaximumWaitSteps = 200;
     private const int ThreeLeaderboardRequests = 3;
     private const int OneRejoin = 1;
+    private const int OneLookup = 1;
+    private const int TwoLookups = 2;
+    private const int OneDeparture = 1;
+    private const int OneSessionEnd = 1;
 
     private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan _checkInterval = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan _patience = TimeSpan.FromSeconds(5);
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
 
     private readonly FakeMatchClient _matchClient = new();
@@ -43,6 +52,9 @@ public sealed class TestMainMenuViewModel : IDisposable
     private readonly List<MainMenuViewModel> _guestViewModels = [];
     private readonly LeaderboardViewModel _leaderboard;
     private readonly MainMenuViewModel _viewModel;
+    private int _departureCount;
+    private int _sessionEndCount;
+    private RejoinedMatch? _resumedMatch;
 
     public TestMainMenuViewModel()
     {
@@ -51,6 +63,13 @@ public sealed class TestMainMenuViewModel : IDisposable
         _leaderboard = new LeaderboardViewModel(session, _leaderboardClient, photos);
         _viewModel = CreateViewModel(session, _leaderboard);
     }
+
+    public static TheoryData<Exception> TemporaryFailures { get; } =
+    [
+        new ServerUnreachableException(),
+        new ConnectionLostException(),
+        new ServerErrorException(),
+    ];
 
     public void Dispose()
     {
@@ -116,6 +135,25 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Disconnected_ClosedWithTheAttemptQueued_ConnectsNothing()
+    {
+        var uiContext = new QueuedUiContext();
+        var session = new LoggedInSession(SessionToken, JoinedMatchSampleFactory.OwnNickname, PreferredLanguage);
+        Func<MainMenuViewModel> createViewModel = () => BuildViewModel(session, _leaderboard);
+        _viewModel.Dispose();
+        using MainMenuViewModel queuedViewModel = uiContext.CreateViewModel(createViewModel);
+        _notificationClient.RaiseDisconnected();
+        uiContext.RunQueued();
+        _timeProvider.Advance(_firstRetryDelay);
+        queuedViewModel.Dispose();
+
+        uiContext.RunQueued();
+        await Task.Delay(SettlingMilliseconds, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, _notificationClient.ConnectCount);
+    }
+
+    [Fact]
     public async Task ReturnToOngoingMatch_MatchInProgress_AnnouncesTheRejoinedMatch()
     {
         GiveOngoingMatch();
@@ -159,13 +197,161 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
-    public async Task ReturnToOngoingMatch_LookupFails_RejoinsNothing()
+    public async Task ReturnToOngoingMatch_FirstLookupFails_LooksAgain()
+    {
+        GiveOngoingMatch();
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+        Task returning = _viewModel.ReturnToOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _matchClient.OngoingMatchFailure = null;
+
+        _timeProvider.Advance(_firstRetryDelay);
+        await returning.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(2, 5)]
+    [InlineData(3, 10)]
+    [InlineData(4, 20)]
+    [InlineData(5, 30)]
+    [InlineData(6, 30)]
+    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsLongerEachTime(int failedLookups, int expectedSeconds)
     {
         _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+        _ = _viewModel.ReturnToOngoingMatch();
+
+        await FailLookups(failedLookups);
+
+        var expectedDelay = TimeSpan.FromSeconds(expectedSeconds);
+        Assert.Equal((expectedDelay, Timeout.InfiniteTimeSpan), Assert.Single(_timeProvider.ListActiveSchedules()));
+    }
+
+    [Theory]
+    [MemberData(nameof(TemporaryFailures))]
+    public async Task ReturnToOngoingMatch_TemporaryFailure_LooksAgain(Exception failure)
+    {
+        _matchClient.OngoingMatchFailure = failure;
+
+        _ = _viewModel.ReturnToOngoingMatch();
+        await FailLookups(TwoLookups);
+
+        Assert.Equal(TwoLookups, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ChannelLostRightAfterConnecting_StaysOffline()
+    {
+        _notificationClient.ConnectFinished = _notificationClient.LoseChannelSilently;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.True(_viewModel.IsOffline);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_ClosedWhileLooking_StopsLooking()
+    {
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+        Task returning = _viewModel.ReturnToOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _viewModel.Dispose();
+
+        _timeProvider.Advance(_firstRetryDelay);
+        await returning.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneLookup, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_LookupRejectsTheSession_EndsTheSession()
+    {
+        _matchClient.OngoingMatchFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
 
         await _viewModel.ReturnToOngoingMatch();
 
-        Assert.Equal(0, _matchClient.RejoinCount);
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_ClosedWhileRejoining_StopsRejoining()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+        Task returning = _viewModel.ReturnToOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _viewModel.Dispose();
+
+        _timeProvider.Advance(_firstRetryDelay);
+        await returning.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_ClosedBeforeTheRejection_LeavesTheNewSessionOpen()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new InvalidSessionException();
+        _matchClient.RejoinStarted = _viewModel.Dispose;
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.False(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_ClosedBeforeTheAnswer_AnnouncesNothing()
+    {
+        GiveOngoingMatch();
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.RejoinStarted = _viewModel.Dispose;
+        bool isResumed = false;
+        _viewModel.MatchResumed += (_, _) => isResumed = true;
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.False(isResumed);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ClosedBeforeTheRejection_LeavesTheNewSessionOpen()
+    {
+        _notificationClient.ConnectFailure = new InvalidSessionException();
+        _notificationClient.ConnectStarted = _viewModel.Dispose;
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.False(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task RestoreNotifications_ChannelLost_ConnectsAgain()
+    {
+        _notificationClient.IsConnected = false;
+
+        await _viewModel.RestoreNotifications();
+
+        Assert.Equal(1, _notificationClient.ConnectCount);
+    }
+
+    [Fact]
+    public async Task RestoreNotifications_Connected_KeepsTheChannel()
+    {
+        _notificationClient.IsConnected = true;
+
+        await _viewModel.RestoreNotifications();
+
+        Assert.Equal(0, _notificationClient.ConnectCount);
     }
 
     [Fact]
@@ -205,6 +391,392 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task LeaveSession_WhileReconnecting_StopsReconnecting()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        _viewModel.LeaveSession();
+        _timeProvider.Advance(_firstRetryDelay);
+        await Task.Delay(SettlingMilliseconds, TestContext.Current.CancellationToken);
+
+        Assert.Equal(0, _notificationClient.ConnectCount);
+    }
+
+    [Fact]
+    public async Task LeaveSession_WhileReturningToMatch_StopsRejoining()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+        Task returning = _viewModel.ReturnToOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        _viewModel.LeaveSession();
+        _timeProvider.Advance(_firstRetryDelay);
+        await returning.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
+    }
+
+    [Fact]
+    public void LeaveSession_Twice_AnnouncesOneDeparture()
+    {
+        _viewModel.SessionLeft += HandleSessionLeft;
+
+        _viewModel.LeaveSession();
+        _viewModel.LeaveSession();
+
+        Assert.Equal(OneDeparture, _departureCount);
+    }
+
+    [Fact]
+    public void LeaveSession_MenuClosed_AnnouncesNothing()
+    {
+        _viewModel.SessionLeft += HandleSessionLeft;
+        _viewModel.Dispose();
+
+        _viewModel.LeaveSession();
+
+        Assert.Equal(0, _departureCount);
+    }
+
+    [Fact]
+    public async Task LeaveSession_WhileWatchingTheMatch_StopsChecking()
+    {
+        GiveOngoingMatch();
+        Task watching = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        _viewModel.LeaveSession();
+        _timeProvider.Advance(_checkInterval);
+        await watching.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneLookup, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public void LeaveSessionKey_RegisteredSession_NamesTheLogout()
+    {
+        Assert.Equal(nameof(Strings.SettingsLogoutButton), _viewModel.LeaveSessionKey);
+    }
+
+    [Fact]
+    public void LeaveSessionKey_GuestSession_NamesTheExit()
+    {
+        MainMenuViewModel viewModel = CreateGuestViewModel();
+
+        Assert.Equal(nameof(Strings.CommonExitButton), viewModel.LeaveSessionKey);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MatchInProgress_ShowsTheMatch()
+    {
+        GiveOngoingMatch();
+
+        _ = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        Assert.True(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_NoMatch_ShowsNothing()
+    {
+        await _viewModel.WatchOngoingMatch().WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.False(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MatchInProgress_ChecksEveryThirtySeconds()
+    {
+        GiveOngoingMatch();
+
+        _ = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        TimerSchedule[] expectedSchedules = [(_checkInterval, Timeout.InfiniteTimeSpan)];
+        Assert.Equal(expectedSchedules, _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MatchEndsElsewhere_HidesTheMatch()
+    {
+        GiveOngoingMatch();
+        Task watching = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _matchClient.OngoingMatch = FoundOngoingMatch.None;
+
+        _timeProvider.Advance(_checkInterval);
+        await watching.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.False(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MatchStillInProgress_KeepsChecking()
+    {
+        GiveOngoingMatch();
+        _ = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        _timeProvider.Advance(_checkInterval);
+        await WaitUntilRetryIsScheduled();
+
+        Assert.Equal(TwoLookups, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MenuClosed_StopsChecking()
+    {
+        GiveOngoingMatch();
+        Task watching = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _viewModel.Dispose();
+
+        _timeProvider.Advance(_checkInterval);
+        await watching.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneLookup, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public void ReportUnfinishedMatch_Always_OpensTheDialog()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        Assert.True(_viewModel.IsOngoingMatchDialogOpen);
+    }
+
+    [Fact]
+    public void ReportUnfinishedMatch_Always_ShowsTheMatch()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        Assert.True(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ReportUnfinishedMatch_AlreadyWatching_KeepsOneCheck()
+    {
+        GiveOngoingMatch();
+        _ = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        Assert.Single(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task ReportUnfinishedMatch_PreviousMatchEnded_ChecksAgain()
+    {
+        GiveOngoingMatch();
+        Task watching = _viewModel.WatchOngoingMatch();
+        await WaitUntilRetryIsScheduled();
+        _matchClient.OngoingMatch = FoundOngoingMatch.None;
+        _timeProvider.Advance(_checkInterval);
+        await watching.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        Assert.Single(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void CloseOngoingMatchDialog_Open_ClosesTheDialog()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        _viewModel.CloseOngoingMatchDialog();
+
+        Assert.False(_viewModel.IsOngoingMatchDialogOpen);
+    }
+
+    [Fact]
+    public void CloseOngoingMatchDialog_Open_KeepsShowingTheMatch()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        _viewModel.CloseOngoingMatchDialog();
+
+        Assert.True(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MatchInProgress_AnnouncesTheRejoinedMatch()
+    {
+        GiveOngoingMatch();
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _viewModel.MatchResumed += HandleMatchResumed;
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_DialogOpen_ClosesTheDialog()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.IsOngoingMatchDialogOpen);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MatchAlreadyOver_TellsThePlayer()
+    {
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Equal(Strings.OngoingMatchEnded, _viewModel.NoticeText);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MatchAlreadyOver_HidesTheMatch()
+    {
+        _ = _viewModel.ReportUnfinishedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MatchOverWhileRejoining_TellsThePlayer()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new MatchNotJoinedException();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Equal(Strings.OngoingMatchEnded, _viewModel.NoticeText);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MatchOverWhileRejoining_HidesTheMatch()
+    {
+        GiveOngoingMatch();
+        _ = _viewModel.ReportUnfinishedMatch();
+        _matchClient.RejoinFailure = new MatchNotJoinedException();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_InvalidSession_EndsTheSession()
+    {
+        _matchClient.OngoingMatchFailure = new InvalidSessionException();
+        _viewModel.SessionEnded += HandleSessionEnded;
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Equal(OneSessionEnd, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_InvalidSession_ShowsNoNotice()
+    {
+        _matchClient.OngoingMatchFailure = new InvalidSessionException();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_LeftWhileLooking_ShowsNoNotice()
+    {
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+        Task returning = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        _viewModel.LeaveSession();
+        _timeProvider.Advance(_firstRetryDelay);
+        await returning.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_StillLooking_ShowsReturningToMatch()
+    {
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+
+        _ = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        Assert.True(_viewModel.IsReturningToMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_StillLooking_ShowsNoRivals()
+    {
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+
+        _ = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        Assert.False(_viewModel.HasReturningDetail);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_StillRejoining_ShowsTheRivals()
+    {
+        GiveOngoingMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+
+        _ = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        Assert.True(_viewModel.HasReturningDetail);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_ClickedTwice_LooksOnce()
+    {
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+        _ = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        await _viewModel.ReturnFromMenu().WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(OneLookup, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_Finished_HidesReturningToMatch()
+    {
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.IsReturningToMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_PreviousNotice_ClearsTheNotice()
+    {
+        await _viewModel.ReturnFromMenu();
+        _matchClient.OngoingMatchFailure = new ServerUnreachableException();
+
+        _ = _viewModel.ReturnFromMenu();
+        await WaitUntilRetryIsScheduled();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task DismissNotice_NoticeShown_HidesTheNotice()
+    {
+        await _viewModel.ReturnFromMenu();
+
+        _viewModel.DismissNotice();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
     public void Constructor_GuestSession_MarksGuest()
     {
         MainMenuViewModel viewModel = CreateGuestViewModel();
@@ -241,15 +813,20 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private MainMenuViewModel CreateViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
     {
+        Func<MainMenuViewModel> createViewModel = () => BuildViewModel(session, leaderboard);
+        return InlineUiContext.CreateViewModel(createViewModel);
+    }
+
+    private MainMenuViewModel BuildViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
+    {
         var matchHistory = new MatchHistoryViewModel(session, Substitute.For<IMatchHistoryClient>());
-        Func<MainMenuViewModel> createViewModel = () => new MainMenuViewModel(
+        return new MainMenuViewModel(
             session,
             _notificationClient,
             _matchClient,
             leaderboard,
             matchHistory,
             _timeProvider);
-        return InlineUiContext.CreateViewModel(createViewModel);
     }
 
     private async Task WaitUntilConnected()
@@ -258,6 +835,46 @@ public sealed class TestMainMenuViewModel : IDisposable
         {
             await Task.Delay(WaitStepMilliseconds);
         }
+    }
+
+    private async Task FailLookups(int lookupCount)
+    {
+        await WaitUntilRetryIsScheduled();
+        for (int failedLookups = 1; failedLookups < lookupCount; failedLookups++)
+        {
+            _timeProvider.Advance(_firstRetryDelay);
+            await WaitUntilRetryIsScheduled();
+        }
+    }
+
+    private async Task WaitUntilRetryIsScheduled()
+    {
+        for (int step = 0; step < MaximumWaitSteps; step++)
+        {
+            if (_timeProvider.CountActiveTimers() > 0)
+            {
+                return;
+            }
+
+            await Task.Delay(WaitStepMilliseconds);
+        }
+
+        throw new TimeoutException("No retry was scheduled.");
+    }
+
+    private void HandleSessionLeft(object? sender, EventArgs e)
+    {
+        _departureCount++;
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        _sessionEndCount++;
+    }
+
+    private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)
+    {
+        _resumedMatch = e.RejoinedMatch;
     }
 
     private void GiveOngoingMatch()
