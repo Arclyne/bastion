@@ -5,6 +5,7 @@ using System.Threading;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Security;
@@ -41,6 +42,7 @@ public sealed class GuestEntryService : IGuestEntryService
     {
         ArgumentNullException.ThrowIfNull(connection);
 
+        ClientVersionCheck.RequireSupported(connection);
         lock (_entryLock)
         {
             return AdmitGuest(connection, now);

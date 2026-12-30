@@ -14,8 +14,8 @@ namespace Bastion.Server.Application.Accounts.Login;
 public interface ILoginService
 {
     /// <summary>
-    /// Logs a player in with a nickname or an email and a password. A wrong password counts toward the lock of the
-    /// account. When the account has no second factor, a correct password clears the count and opens the session at
+    /// Logs a player in with a nickname or an email and a password. The version of the client is checked first, so an
+    /// outdated client learns nothing about the account. A wrong password counts toward the lock of the account. When the account has no second factor, a correct password clears the count and opens the session at
     /// once; when it has one, the session waits for the code of the authenticator app and the count is cleared only
     /// when that code is accepted.
     /// </summary>
@@ -30,6 +30,9 @@ public interface ILoginService
     /// <exception cref="TwoFactorRequiredException">
     /// The password is right and the account has a second factor; the exception carries the verification token that
     /// <see cref="CompleteLogIn"/> needs and the moment it expires.
+    /// </exception>
+    /// <exception cref="OutdatedClientException">
+    /// The client is older than the oldest version the server accepts; the exception says which one that is.
     /// </exception>
     LoggedInPlayer LogIn(AccessAttempt attempt, string password);
 

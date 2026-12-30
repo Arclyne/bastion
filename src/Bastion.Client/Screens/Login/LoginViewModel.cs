@@ -11,7 +11,6 @@ using Bastion.Client.Networking.Registrations;
 using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.Registration;
 using Bastion.Domain.Accounts;
-using Bastion.Domain.Common;
 using Gum.Mvvm;
 using log4net;
 
@@ -357,6 +356,14 @@ public sealed class LoginViewModel : ViewModel
             Password = string.Empty;
             ShowRestriction(ex);
         }
+        catch (OutdatedClientException ex)
+        {
+            _logger.Warn(
+                $"The server turned down the login of this version of the game. MinimumVersion={ex.MinimumVersion}",
+                ex);
+            Password = string.Empty;
+            ShowOutdatedClient();
+        }
         catch (TwoFactorRequiredException ex)
         {
             _logger.Info("The account asks for the code of its authenticator app.", ex);
@@ -390,21 +397,10 @@ public sealed class LoginViewModel : ViewModel
     {
         if (!session.IsGuest)
         {
-            ApplyPreferredLanguage(session.PreferredLanguage);
+            _languages.ShowAccountLanguage(session.PreferredLanguage);
         }
 
         _navigator.ShowMainMenu(session);
-    }
-
-    private void ApplyPreferredLanguage(string preferredLanguage)
-    {
-        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindPreferred(preferredLanguage);
-        if (!foundLanguage.IsFound)
-        {
-            return;
-        }
-
-        SelectedLanguage = foundLanguage.GetValue();
     }
 
     private void ShowRestriction(AccountRestrictedException rejection)
@@ -412,7 +408,7 @@ public sealed class LoginViewModel : ViewModel
         switch (rejection.Restriction)
         {
             case AccountRestriction.Locked:
-                string lockedTitle = FormatWithCurrentCulture(Strings.LoginAccountLockedTitleFormat, rejection.LockMinutes);
+                string lockedTitle = AccountLockText.DescribeLock(rejection.LockMinutes);
                 ShowNotice(NoticeTone.Warning, lockedTitle, Strings.LoginAccountLockedMessage);
                 break;
             case AccountRestriction.TooManyAttempts:
@@ -456,7 +452,10 @@ public sealed class LoginViewModel : ViewModel
     private void ShowEmailVerification()
     {
         string identifier = Identifier.Trim();
-        var pendingAccount = new PendingAccount(identifier, VerificationCodeDelivery.Sent);
+        var pendingAccount = new PendingAccount(identifier, VerificationCodeDelivery.Sent)
+        {
+            IsReturning = true,
+        };
         _navigator.ShowEmailVerification(pendingAccount);
     }
 
@@ -524,6 +523,13 @@ public sealed class LoginViewModel : ViewModel
             _logger.Warn($"The server turned down the guest entry. RetryAfterMinutes={ex.RetryAfterMinutes}", ex);
             ShowGuestEntryLimit();
         }
+        catch (OutdatedClientException ex)
+        {
+            _logger.Warn(
+                $"The server turned down the guest entry of this version of the game. MinimumVersion={ex.MinimumVersion}",
+                ex);
+            ShowOutdatedClient();
+        }
         catch (ServerUnreachableException ex)
         {
             _logger.Error("The server could not be reached.", ex);
@@ -539,6 +545,11 @@ public sealed class LoginViewModel : ViewModel
             _logger.Error("The server could not complete the guest entry.", ex);
             ShowServerError();
         }
+    }
+
+    private void ShowOutdatedClient()
+    {
+        ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginClientOutdated);
     }
 
     private void ShowGuestEntryLimit()

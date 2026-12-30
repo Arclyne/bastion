@@ -78,6 +78,9 @@
   <data name="LoginAccountLockedTitleFormat" xml:space="preserve">
     <value>Account locked for {0} minutes</value>
   </data>
+  <data name="LoginAccountLockedOneMinuteTitle" xml:space="preserve">
+    <value>Account locked for 1 minute</value>
+  </data>
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>There were too many attempts in a row. Wait a few minutes and try again.</value>
   </data>
@@ -1071,8 +1074,8 @@
   <data name="TwoFactorCodeMalformed" xml:space="preserve">
     <value>The code has 6 digits.</value>
   </data>
-  <data name="TwoFactorExpiryFormat" xml:space="preserve">
-    <value>You have until {0:t} to type it.</value>
+  <data name="LoginCodeTimeLeftFormat" xml:space="preserve">
+    <value>You have {0} min left to type the code.</value>
   </data>
   <data name="TwoFactorVerifyButton" xml:space="preserve">
     <value>Verify</value>
@@ -1098,11 +1101,17 @@
   <data name="LoginCodeVerificationEnded" xml:space="preserve">
     <value>Sorry, something went wrong. Log in again.</value>
   </data>
+  <data name="LoginCodeTimeUp" xml:space="preserve">
+    <value>Time's up. Log in again.</value>
+  </data>
   <data name="TwoFactorChangeFailed" xml:space="preserve">
     <value>Sorry, something went wrong. Try again.</value>
   </data>
   <data name="TwoFactorAccountLockedFormat" xml:space="preserve">
     <value>Too many attempts. Try again in {0} minutes.</value>
+  </data>
+  <data name="TwoFactorAccountLockedOneMinute" xml:space="preserve">
+    <value>Too many attempts. Try again in 1 minute.</value>
   </data>
   <data name="TwoFactorServerFailure" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
@@ -1395,6 +1404,9 @@
   <data name="LoginGuestButton" xml:space="preserve">
     <value>Play as guest</value>
   </data>
+  <data name="LoginClientOutdated" xml:space="preserve">
+    <value>There's a new version of Bastion. Install it to play.</value>
+  </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
     <value>You can't play as a guest right now. Please try again later.</value>
   </data>
@@ -1449,6 +1461,9 @@
   <data name="VerificationSentFormat" xml:space="preserve">
     <value>Enter the 6-digit code we sent to {0}.</value>
   </data>
+  <data name="VerificationPendingEmailFormat" xml:space="preserve">
+    <value>Your email {0} still needs to be verified. Enter the 6-digit code we sent you. If you can't find it or more than a day has passed, choose "Send another code" and we'll send you a new one.</value>
+  </data>
   <data name="VerificationNotSent" xml:space="preserve">
     <value>We couldn't send you the code. Ask for another one.</value>
   </data>
@@ -1494,8 +1509,8 @@
   <data name="LoginAccountVerified" xml:space="preserve">
     <value>Your account is active. Log in to play.</value>
   </data>
-  <data name="VerificationSentToNicknameFormat" xml:space="preserve">
-    <value>Enter the 6-digit code we sent to the email of {0}.</value>
+  <data name="VerificationPendingNicknameFormat" xml:space="preserve">
+    <value>{0}'s email still needs to be verified. Enter the 6-digit code we sent you. If you can't find it or more than a day has passed, choose "Send another code" and we'll send you a new one.</value>
   </data>
   <data name="SettingsTitle" xml:space="preserve">
     <value>Settings</value>

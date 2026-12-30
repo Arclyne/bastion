@@ -31,6 +31,7 @@ public sealed class TestAccountService
     private const string GuestNickname = "Guest#3";
     private const string DeviceFingerprint = "test-device";
     private const string ClientVersion = "1.0.0";
+    private const string MinimumVersion = "0.2.0";
     private const string FingerprintWithControlCharacter = "test-\ndevice";
     private const string VersionWithControlCharacter = "1.0\t.0";
     private const string CallerAddressOutsideCall = "0.0.0.0";
@@ -50,6 +51,7 @@ public sealed class TestAccountService
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
     private static readonly DateTime _suspensionEnd = new(2026, 12, 16, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly Version _minimumVersion = Version.Parse(MinimumVersion);
     private static readonly ClientDevice _device = new()
     {
         DeviceFingerprint = DeviceFingerprint,
@@ -211,6 +213,28 @@ public sealed class TestAccountService
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
         Assert.Throws<FaultException<InvalidCredentialsFault>>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_ThrowsFaultWithTheMinimumVersion()
+    {
+        _loginService.LogIn(default!, default!).ThrowsForAnyArgs(new OutdatedClientException(_minimumVersion));
+        Action logIn = () => _accountService.LogIn(_credentials, _device);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var fault = exception as FaultException<OutdatedClientFault>;
+        Assert.Equal(MinimumVersion, fault?.Detail.MinimumVersion);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_ThrowsOutdatedClientFault()
+    {
+        _guestEntryService.EnterAsGuest(default!, default).ThrowsForAnyArgs(new OutdatedClientException(_minimumVersion));
+
+        Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
+
+        Assert.Throws<FaultException<OutdatedClientFault>>(enterAsGuest);
     }
 
     [Theory]

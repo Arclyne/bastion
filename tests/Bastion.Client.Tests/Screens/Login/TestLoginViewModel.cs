@@ -23,12 +23,14 @@ namespace Bastion.Client.Tests.Screens.Login;
 public sealed class TestLoginViewModel
 {
     private const string AnyPassword = "any-password";
+    private const string MinimumVersion = "0.2.0";
     private const string MalformedIdentifier = "marta@";
     private const string WellFormedNickname = "marta_muros";
     private const string WellFormedEmail = "marta@example.com";
     private const string PaddedNickname = " marta_muros ";
     private const string VerificationToken = "verification-token";
     private const int NoLockMinutes = 0;
+    private const int OneLockMinute = 1;
     private const int NoServerCalls = 0;
     private const int TwoServerCalls = 2;
     private const int GuestRetryAfterMinutes = 12;
@@ -165,6 +167,52 @@ public sealed class TestLoginViewModel
 
         _navigator.Received(1).ShowEmailVerification(
             Arg.Is<PendingAccount>(account => account.VerificationCodeDelivery == VerificationCodeDelivery.Sent));
+    }
+
+    [Fact]
+    public async Task LogIn_PendingAccount_ShowsThatTheCodeIsNotNew()
+    {
+        _viewModel.Identifier = WellFormedNickname;
+        RestrictLogIn(AccountRestriction.Pending);
+
+        await _viewModel.LogIn();
+
+        _navigator.Received(1).ShowEmailVerification(Arg.Is<PendingAccount>(account => account.IsReturning));
+    }
+
+    [Fact]
+    public async Task LogIn_AccountInOtherLanguage_ShowsTheGameInThatLanguage()
+    {
+        _accounts.LogIn(default!).ReturnsForAnyArgs(CreateSpanishSession());
+        _viewModel.Identifier = WellFormedNickname;
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(SpanishLanguageCode, _languages.CurrentLanguage.CultureName);
+    }
+
+    [Fact]
+    public async Task LogIn_AccountInOtherLanguage_DoesNotSaveItOnTheDevice()
+    {
+        _accounts.LogIn(default!).ReturnsForAnyArgs(CreateSpanishSession());
+        _viewModel.Identifier = WellFormedNickname;
+
+        await _viewModel.LogIn();
+
+        Assert.False(_languages.HasSavedLanguage);
+    }
+
+    [Fact]
+    public async Task LogIn_LockWithOneMinuteLeft_SaysItInSingular()
+    {
+        var cause = new InvalidOperationException();
+        _accounts.LogIn(default!)
+            .ThrowsForAnyArgs(new AccountRestrictedException(AccountRestriction.Locked, OneLockMinute, cause));
+        _viewModel.Identifier = WellFormedNickname;
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(Strings.LoginAccountLockedOneMinuteTitle, _viewModel.NoticeTitle);
     }
 
     [Fact]
@@ -388,6 +436,41 @@ public sealed class TestLoginViewModel
     }
 
     [Fact]
+    public async Task LogIn_OutdatedClient_AsksToInstallTheNewVersion()
+    {
+        _accounts.LogIn(default!).ThrowsForAnyArgs(CreateOutdatedClient());
+        _viewModel.Identifier = WellFormedNickname;
+        _viewModel.Password = AnyPassword;
+
+        await _viewModel.LogIn();
+
+        Assert.Equal(Strings.LoginClientOutdated, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task LogIn_OutdatedClient_ClearsThePassword()
+    {
+        _accounts.LogIn(default!).ThrowsForAnyArgs(CreateOutdatedClient());
+        _viewModel.Identifier = WellFormedNickname;
+        _viewModel.Password = AnyPassword;
+
+        await _viewModel.LogIn();
+
+        Assert.Empty(_viewModel.Password);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_OutdatedClient_AsksToInstallTheNewVersion()
+    {
+        _accounts.EnterAsGuest().Throws(CreateOutdatedClient());
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(Strings.LoginClientOutdated, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task ConfirmGuestEntry_EntryLimitReached_SaysToTryLater()
     {
         var cause = new InvalidOperationException();
@@ -436,6 +519,17 @@ public sealed class TestLoginViewModel
     {
         var cause = new InvalidOperationException();
         _accounts.LogIn(default!).ThrowsForAnyArgs(new AccountRestrictedException(restriction, NoLockMinutes, cause));
+    }
+
+    private static OutdatedClientException CreateOutdatedClient()
+    {
+        var cause = new InvalidOperationException();
+        return new OutdatedClientException(MinimumVersion, cause);
+    }
+
+    private static LoggedInSession CreateSpanishSession()
+    {
+        return new LoggedInSession(SessionToken, WellFormedNickname, SpanishLanguageCode);
     }
 
     private static LoggedInSession CreateGuestSession(string preferredLanguage)

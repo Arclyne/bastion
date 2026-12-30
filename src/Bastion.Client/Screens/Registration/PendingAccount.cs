@@ -16,4 +16,6 @@ public sealed class PendingAccount
     public string Identifier { get; }
 
     public VerificationCodeDelivery VerificationCodeDelivery { get; }
+
+    public bool IsReturning { get; init; }
 }

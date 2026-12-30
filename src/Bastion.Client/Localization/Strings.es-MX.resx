@@ -78,6 +78,9 @@
   <data name="LoginAccountLockedTitleFormat" xml:space="preserve">
     <value>Cuenta bloqueada por {0} minutos</value>
   </data>
+  <data name="LoginAccountLockedOneMinuteTitle" xml:space="preserve">
+    <value>Cuenta bloqueada por 1 minuto</value>
+  </data>
   <data name="LoginAccountLockedMessage" xml:space="preserve">
     <value>Hubo demasiados intentos seguidos. Espera unos minutos y vuelve a intentarlo.</value>
   </data>
@@ -1071,8 +1074,8 @@
   <data name="TwoFactorCodeMalformed" xml:space="preserve">
     <value>El código tiene 6 dígitos.</value>
   </data>
-  <data name="TwoFactorExpiryFormat" xml:space="preserve">
-    <value>Tienes hasta las {0:t} para escribirlo.</value>
+  <data name="LoginCodeTimeLeftFormat" xml:space="preserve">
+    <value>Te quedan {0} min para escribir el código.</value>
   </data>
   <data name="TwoFactorVerifyButton" xml:space="preserve">
     <value>Verificar</value>
@@ -1098,11 +1101,17 @@
   <data name="LoginCodeVerificationEnded" xml:space="preserve">
     <value>Lo sentimos, algo salió mal. Vuelve a iniciar sesión.</value>
   </data>
+  <data name="LoginCodeTimeUp" xml:space="preserve">
+    <value>Se acabó el tiempo. Vuelve a iniciar sesión.</value>
+  </data>
   <data name="TwoFactorChangeFailed" xml:space="preserve">
     <value>Lo sentimos, algo salió mal. Vuelve a intentarlo.</value>
   </data>
   <data name="TwoFactorAccountLockedFormat" xml:space="preserve">
     <value>Demasiados intentos. Inténtalo de nuevo en {0} minutos.</value>
+  </data>
+  <data name="TwoFactorAccountLockedOneMinute" xml:space="preserve">
+    <value>Demasiados intentos. Inténtalo de nuevo en 1 minuto.</value>
   </data>
   <data name="TwoFactorServerFailure" xml:space="preserve">
     <value>Algo salió mal. Vuelve a intentarlo.</value>
@@ -1395,6 +1404,9 @@
   <data name="LoginGuestButton" xml:space="preserve">
     <value>Jugar como invitado</value>
   </data>
+  <data name="LoginClientOutdated" xml:space="preserve">
+    <value>Hay una versión nueva de Bastion. Instálala para poder jugar.</value>
+  </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
     <value>Por ahora no puedes entrar como invitado. Vuelve a intentarlo más tarde.</value>
   </data>
@@ -1449,6 +1461,9 @@
   <data name="VerificationSentFormat" xml:space="preserve">
     <value>Escribe el código de 6 dígitos que enviamos a {0}.</value>
   </data>
+  <data name="VerificationPendingEmailFormat" xml:space="preserve">
+    <value>Falta verificar tu correo {0}. Escribe el código de 6 dígitos que te enviamos. Si no lo encuentras o ya pasó más de un día, elige «Reenviar código» y te enviamos otro.</value>
+  </data>
   <data name="VerificationNotSent" xml:space="preserve">
     <value>No pudimos enviarte el código. Pide otro.</value>
   </data>
@@ -1494,8 +1509,8 @@
   <data name="LoginAccountVerified" xml:space="preserve">
     <value>Tu cuenta está activa. Inicia sesión para jugar.</value>
   </data>
-  <data name="VerificationSentToNicknameFormat" xml:space="preserve">
-    <value>Escribe el código de 6 dígitos que enviamos al correo de {0}.</value>
+  <data name="VerificationPendingNicknameFormat" xml:space="preserve">
+    <value>Falta verificar el correo de {0}. Escribe el código de 6 dígitos que te enviamos. Si no lo encuentras o ya pasó más de un día, elige «Reenviar código» y te enviamos otro.</value>
   </data>
   <data name="SettingsTitle" xml:space="preserve">
     <value>Ajustes</value>

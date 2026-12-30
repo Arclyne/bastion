@@ -5,7 +5,7 @@
         <RollForward>Major</RollForward>
         <PublishReadyToRun>false</PublishReadyToRun>
         <TieredCompilation>false</TieredCompilation>
-        <Version>0.1.0</Version>
+        <Version>0.2.0</Version>
         <NeutralLanguage>en-US</NeutralLanguage>
         <SatelliteResourceLanguages>es-MX</SatelliteResourceLanguages>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>

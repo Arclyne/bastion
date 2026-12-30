@@ -18,6 +18,7 @@ public sealed class LanguageService : ILanguageService
 
     private readonly ILanguagePreferenceStore _languagePreferenceStore;
     private readonly ILocalizationService _textDatabase;
+    private SupportedLanguage _deviceLanguage;
 
     public LanguageService(ILanguagePreferenceStore languagePreferenceStore, ILocalizationService textDatabase)
     {
@@ -28,6 +29,7 @@ public sealed class LanguageService : ILanguageService
         _textDatabase = textDatabase;
         Languages = LanguageCatalog.Languages;
         CurrentLanguage = LanguageCatalog.Default;
+        _deviceLanguage = LanguageCatalog.Default;
     }
 
     /// <inheritdoc/>
@@ -43,7 +45,8 @@ public sealed class LanguageService : ILanguageService
     public void LoadInitialLanguage()
     {
         LoadTextDatabase();
-        ApplyLanguage(ResolveInitialLanguage());
+        _deviceLanguage = ResolveInitialLanguage();
+        ApplyLanguage(_deviceLanguage);
     }
 
     /// <inheritdoc/>
@@ -52,7 +55,39 @@ public sealed class LanguageService : ILanguageService
         ArgumentNullException.ThrowIfNull(language);
 
         ApplyLanguage(language);
+        _deviceLanguage = language;
         _languagePreferenceStore.SaveCultureName(language.CultureName);
+    }
+
+    /// <inheritdoc/>
+    public void ShowAccountLanguage(string preferredLanguage)
+    {
+        ArgumentNullException.ThrowIfNull(preferredLanguage);
+
+        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindPreferred(preferredLanguage);
+        if (!foundLanguage.IsFound)
+        {
+            return;
+        }
+
+        SupportedLanguage accountLanguage = foundLanguage.GetValue();
+        ShowLanguage(accountLanguage);
+    }
+
+    /// <inheritdoc/>
+    public void RestoreDeviceLanguage()
+    {
+        ShowLanguage(_deviceLanguage);
+    }
+
+    private void ShowLanguage(SupportedLanguage language)
+    {
+        if (CurrentLanguage == language)
+        {
+            return;
+        }
+
+        ApplyLanguage(language);
     }
 
     private void LoadTextDatabase()

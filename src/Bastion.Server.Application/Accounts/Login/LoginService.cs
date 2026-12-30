@@ -61,6 +61,7 @@ public sealed class LoginService : ILoginService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(password);
 
+        ClientVersionCheck.RequireSupported(attempt.Connection);
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindByLoginIdentifier(attempt.EnteredIdentifier);
         if (!foundAccount.IsFound)
         {

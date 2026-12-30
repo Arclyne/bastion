@@ -36,7 +36,8 @@ public sealed class TestLoginService
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
 
     private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
+    private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _salt = [9];
 
     private readonly FakeUnitOfWork _unitOfWork = new();
@@ -73,6 +74,41 @@ public sealed class TestLoginService
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
         Assert.Throws<InvalidCredentialsException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_SaysWhichVersionItNeeds()
+    {
+        AddActiveAccount(Nickname);
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as OutdatedClientException;
+        Assert.Equal(ClientVersionPolicy.MinimumVersion, rejection?.MinimumVersion);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientWithUnknownIdentifier_ThrowsOutdatedClientException()
+    {
+        var attempt = new AccessAttempt(UnknownIdentifier, _outdatedConnection, _now);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<OutdatedClientException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientWithWrongPassword_DoesNotCountTheFailure()
+    {
+        Account account = AddActiveAccount(Nickname);
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Equal(NoFailures, account.FailedLoginCount);
     }
 
     [Fact]

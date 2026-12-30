@@ -115,9 +115,10 @@ public sealed class Navigator : INavigator, IDisposable
             identifier,
             _languages,
             _connection.Accounts,
-            this);
+            this,
+            _timeProvider);
         var loginCodeView = new LoginCodeView(loginCodeViewModel);
-        ShowScreen(loginCodeView);
+        ShowScreen(loginCodeView, loginCodeViewModel);
     }
 
     public void ShowMainMenu(LoggedInSession session)
@@ -197,6 +198,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     private LoginViewModel OpenLogin(string identifier)
     {
+        _languages.RestoreDeviceLanguage();
         var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this, _timeProvider)
         {
             Identifier = identifier,

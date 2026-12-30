@@ -491,7 +491,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, rejection.LockMinutes);
+        string lockedMessage = AccountLockText.DescribeWait(rejection.LockMinutes);
         EndChange(lockedMessage);
     }
 

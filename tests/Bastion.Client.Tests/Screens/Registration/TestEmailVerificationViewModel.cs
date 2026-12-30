@@ -22,6 +22,7 @@ public sealed class TestEmailVerificationViewModel
     private const string CodeWithLetter = "48a913";
     private const int NoVerifications = 0;
     private const int TwoVerifications = 2;
+    private const string HiddenPendingEmail = "ma***@example.com";
     private const int TwoResends = 2;
     private const int RoundedUpWaitSeconds = 300;
     private const EmailVerificationRejection RejectionMissingFromEnum = (EmailVerificationRejection)99;
@@ -48,10 +49,21 @@ public sealed class TestEmailVerificationViewModel
     }
 
     [Fact]
-    public void Constructor_Nickname_IntroNamesNicknameEmail()
+    public void Constructor_ReturningWithNickname_IntroNamesNicknameEmail()
     {
-        var pendingAccount = new PendingAccount(PendingNickname, VerificationCodeDelivery.Sent);
-        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationSentToNicknameFormat, PendingNickname);
+        PendingAccount pendingAccount = CreateReturningAccount(PendingNickname);
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationPendingNicknameFormat, PendingNickname);
+
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Fact]
+    public void Constructor_ReturningWithEmail_IntroHidesLocalPart()
+    {
+        PendingAccount pendingAccount = CreateReturningAccount(PendingEmail);
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationPendingEmailFormat, HiddenPendingEmail);
 
         var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
 
@@ -409,6 +421,15 @@ public sealed class TestEmailVerificationViewModel
     private static string FormatWithCurrentCulture(string format, object argument)
     {
         return string.Format(CultureInfo.CurrentCulture, format, argument);
+    }
+
+    private static PendingAccount CreateReturningAccount(string identifier)
+    {
+        var pendingAccount = new PendingAccount(identifier, VerificationCodeDelivery.Sent)
+        {
+            IsReturning = true,
+        };
+        return pendingAccount;
     }
 
     private EmailVerificationViewModel CreateViewModelForEmail()

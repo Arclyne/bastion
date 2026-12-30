@@ -187,6 +187,10 @@ public sealed class AccountService : IAccountService
         {
             throw LoginTranslator.ToFault(ex);
         }
+        catch (OutdatedClientException ex)
+        {
+            throw LoginTranslator.ToFault(ex);
+        }
         catch (FriendCodeUnavailableException ex)
         {
             _logger.Error($"No free friend code was found. Operation={operationName}", ex);

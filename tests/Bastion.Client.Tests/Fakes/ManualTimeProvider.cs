@@ -18,9 +18,16 @@ public sealed class ManualTimeProvider : TimeProvider
         _utcNow = utcNow;
     }
 
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         return _utcNow;
+    }
+
+    public override long GetTimestamp()
+    {
+        return _utcNow.UtcTicks;
     }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)

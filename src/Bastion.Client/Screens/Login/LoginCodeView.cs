@@ -73,10 +73,7 @@ public sealed class LoginCodeView : ScreenView, IFocusableScreen
         };
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorTitle), TextStyleCatalog.Title);
         Label hintLabel = CreateHint();
-        Label expiryLabel = ViewFactory.CreateBoundUntranslatedLabel(
-            nameof(LoginCodeViewModel.ExpiryText),
-            TextStyleCatalog.Hint,
-            ContentWidth);
+        Label timeLeftLabel = CreateTimeLeft();
         StackPanel codeFieldStackPanel = CreateCodeField();
         NoticeBox noticeBox = CreateNotice();
         Button verifyButton = CreateVerifyButton();
@@ -85,7 +82,7 @@ public sealed class LoginCodeView : ScreenView, IFocusableScreen
         Button backButton = CreateBackButton();
         contentStackPanel.AddChild(titleLabel);
         contentStackPanel.AddChild(hintLabel);
-        contentStackPanel.AddChild(expiryLabel);
+        contentStackPanel.AddChild(timeLeftLabel);
         contentStackPanel.AddChild(codeFieldStackPanel);
         contentStackPanel.AddChild(noticeBox);
         contentStackPanel.AddChild(verifyButton);
@@ -102,6 +99,16 @@ public sealed class LoginCodeView : ScreenView, IFocusableScreen
             TextStyleCatalog.DialogMessage,
             ContentWidth);
         return hintLabel;
+    }
+
+    private static Label CreateTimeLeft()
+    {
+        Label timeLeftLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(LoginCodeViewModel.TimeLeftText),
+            TextStyleCatalog.Hint,
+            ContentWidth);
+        timeLeftLabel.SetBinding(nameof(IsVisible), nameof(LoginCodeViewModel.IsInProgress));
+        return timeLeftLabel;
     }
 
     private TextField CreateCodeInput()

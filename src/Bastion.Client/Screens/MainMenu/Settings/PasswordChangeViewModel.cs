@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -306,10 +305,7 @@ public sealed class PasswordChangeViewModel : ViewModel
             return;
         }
 
-        string lockedMessage = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.TwoFactorAccountLockedFormat,
-            rejection.LockMinutes);
+        string lockedMessage = AccountLockText.DescribeWait(rejection.LockMinutes);
         ShowFailure(lockedMessage);
     }
 

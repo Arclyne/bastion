@@ -8,6 +8,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Login;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Domain.Accounts;
 using NSubstitute;
 using NSubstitute.Core;
 using NSubstitute.ExceptionExtensions;
@@ -15,8 +16,16 @@ using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Login;
 
-public sealed class TestLoginCodeViewModel
+public sealed class TestLoginCodeViewModel : IDisposable
 {
+    private const string SpanishLanguageCode = "es-MX";
+    private const string WholeTime = "5:00";
+    private const string TimeAfterOneTick = "4:59";
+    private const string NoTime = "0:00";
+    private const int NoActiveTimers = 0;
+    private const int AnswerWaitSeconds = 5;
+    private const int CountdownTickSeconds = 1;
+    private const int PartOfASecondMilliseconds = 400;
     private const string VerificationToken = "verification-token";
     private const string SessionToken = "session-token";
     private const string Nickname = "marta_muros";
@@ -31,9 +40,15 @@ public sealed class TestLoginCodeViewModel
     private const int RoundedUpWaitSeconds = 38;
 
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly DateTimeOffset _openedAt = new(2026, 11, 27, 18, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
+    private static readonly TimeSpan _partOfASecond = TimeSpan.FromMilliseconds(PartOfASecondMilliseconds);
+    private static readonly TimeSpan _answerWait = TimeSpan.FromSeconds(AnswerWaitSeconds);
 
     private readonly IAccountClient _accounts = Substitute.For<IAccountClient>();
     private readonly INavigator _navigator = Substitute.For<INavigator>();
+    private readonly FakeLanguageService _languages = new();
+    private readonly ManualTimeProvider _timeProvider = new(_openedAt);
     private readonly LoginCodeViewModel _viewModel;
     private bool _canVerifyWhileSending = true;
     private string _buttonTextKeyWhileSending = string.Empty;
@@ -43,9 +58,220 @@ public sealed class TestLoginCodeViewModel
         var session = new LoggedInSession(SessionToken, Nickname, string.Empty);
         _accounts.CompleteLogIn(default!, default!).ReturnsForAnyArgs(session);
         _accounts.CompleteLogInWithEmailCode(default!, default!).ReturnsForAnyArgs(session);
-        var languages = new FakeLanguageService();
-        var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
-        _viewModel = new LoginCodeViewModel(pendingVerification, Nickname, languages, _accounts, _navigator);
+        _viewModel = InlineUiContext.CreateViewModel(CreateViewModel);
+    }
+
+    public void Dispose()
+    {
+        _viewModel.Dispose();
+    }
+
+    [Fact]
+    public void Constructor_PendingLogin_ShowsTheWholeTime()
+    {
+        string expectedText = FormatTimeLeft(WholeTime);
+
+        Assert.Equal(expectedText, _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public void TimeLeftText_OneTickLater_ShowsLessTime()
+    {
+        string expectedText = FormatTimeLeft(TimeAfterOneTick);
+
+        _timeProvider.Advance(_countdownTick);
+
+        Assert.Equal(expectedText, _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public void TimeLeftText_PartOfASecondLater_RoundsUp()
+    {
+        string expectedText = FormatTimeLeft(WholeTime);
+
+        _timeProvider.Advance(_partOfASecond);
+
+        Assert.Equal(expectedText, _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public void TimeLeftText_TimeUp_ShowsZero()
+    {
+        string expectedText = FormatTimeLeft(NoTime);
+
+        RunOutOfTime();
+
+        Assert.Equal(expectedText, _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public void IsInProgress_AlmostTimeUp_StaysTrue()
+    {
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity - _countdownTick);
+
+        Assert.True(_viewModel.IsInProgress);
+    }
+
+    [Fact]
+    public void IsInProgress_TimeUp_TurnsFalse()
+    {
+        RunOutOfTime();
+
+        Assert.False(_viewModel.IsInProgress);
+    }
+
+    [Fact]
+    public void NoticeMessage_TimeUp_AsksToLogInAgain()
+    {
+        RunOutOfTime();
+
+        Assert.Equal(Strings.LoginCodeTimeUp, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task HasEnded_TimeUp_TellsTheServer()
+    {
+        var abandonment = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _accounts.When(accounts => accounts.AbandonLogIn(Arg.Any<PendingVerification>()))
+            .Do(_ => abandonment.TrySetResult());
+
+        RunOutOfTime();
+
+        await abandonment.Task.WaitAsync(_answerWait, TestContext.Current.CancellationToken);
+        _accounts.Received(1).AbandonLogIn(Arg.Any<PendingVerification>());
+    }
+
+    [Fact]
+    public async Task Verify_TimeUpWhileWaiting_DoesNotEndTheVerification()
+    {
+        _accounts.When(accounts => accounts.CompleteLogIn(Arg.Any<PendingVerification>(), Arg.Any<string>()))
+            .Do(_ => RunOutOfTime());
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.False(_viewModel.HasEnded);
+    }
+
+    [Fact]
+    public async Task Verify_WrongCodeAfterTimeUp_SaysTheTimeIsUp()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft));
+        _accounts.When(accounts => accounts.CompleteLogIn(Arg.Any<PendingVerification>(), Arg.Any<string>()))
+            .Do(_ => RunOutOfTime());
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.LoginCodeTimeUp, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Verify_ExpiredForTheServerInTheLastSecond_SaysTheTimeIsUp()
+    {
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(CreateInvalidVerification());
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity - _countdownTick);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.LoginCodeTimeUp, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TimeUpWhileSending_SaysTheTimeIsUp()
+    {
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(_ => RunOutOfTime());
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.LoginCodeTimeUp, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Cancel_AfterTimeUp_TellsTheServerOnlyOnce()
+    {
+        var abandonment = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _accounts.When(accounts => accounts.AbandonLogIn(Arg.Any<PendingVerification>()))
+            .Do(_ => abandonment.TrySetResult());
+        RunOutOfTime();
+        await abandonment.Task.WaitAsync(_answerWait, TestContext.Current.CancellationToken);
+
+        _viewModel.Cancel();
+
+        _accounts.Received(1).AbandonLogIn(Arg.Any<PendingVerification>());
+    }
+
+    [Fact]
+    public async Task NoticeMessage_TimeUpAfterEnding_KeepsItsReason()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft));
+        _viewModel.Code = ValidCode;
+        await _viewModel.Verify();
+
+        RunOutOfTime();
+
+        Assert.Equal(Strings.LoginCodeAttemptsExhausted, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Verify_EndedVerification_StopsTheCountdown()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.AttemptsExhausted, NoAttemptsLeft));
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(NoActiveTimers, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public void Dispose_PendingLogin_ReleasesTheTimer()
+    {
+        _viewModel.Dispose();
+
+        Assert.False(_timeProvider.HasUndisposedTimers());
+    }
+
+    [Fact]
+    public void Dispose_TimeUpWaitingForTheScreen_KeepsTheScreenAsItWas()
+    {
+        var uiContext = new QueuedUiContext();
+        using LoginCodeViewModel viewModel = uiContext.CreateViewModel(CreateViewModel);
+        RunOutOfTime();
+        viewModel.Dispose();
+
+        uiContext.RunQueued();
+
+        Assert.True(viewModel.IsInProgress);
+    }
+
+    [Fact]
+    public async Task Verify_AccountInOtherLanguage_ShowsTheGameInThatLanguage()
+    {
+        var spanishSession = new LoggedInSession(SessionToken, Nickname, SpanishLanguageCode);
+        _accounts.CompleteLogIn(default!, default!).ReturnsForAnyArgs(spanishSession);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(SpanishLanguageCode, _languages.CurrentLanguage.CultureName);
+    }
+
+    [Fact]
+    public async Task Verify_AccountInOtherLanguage_DoesNotSaveItOnTheDevice()
+    {
+        var spanishSession = new LoggedInSession(SessionToken, Nickname, SpanishLanguageCode);
+        _accounts.CompleteLogIn(default!, default!).ReturnsForAnyArgs(spanishSession);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.False(_languages.HasSavedLanguage);
     }
 
     [Fact]
@@ -636,6 +862,29 @@ public sealed class TestLoginCodeViewModel
         _navigator.Received(1).ReturnToLogin(Nickname);
     }
 
+    private static string FormatTimeLeft(string timeLeft)
+    {
+        return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeLeft);
+    }
+
+    private LoginCodeViewModel CreateViewModel()
+    {
+        var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
+        var viewModel = new LoginCodeViewModel(
+            pendingVerification,
+            Nickname,
+            _languages,
+            _accounts,
+            _navigator,
+            _timeProvider);
+        return viewModel;
+    }
+
+    private void RunOutOfTime()
+    {
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity);
+    }
+
     private void RestrictCompleteLogIn(AccountRestriction restriction, int lockMinutes)
     {
         var cause = new InvalidOperationException();
@@ -647,6 +896,12 @@ public sealed class TestLoginCodeViewModel
     {
         var cause = new InvalidOperationException();
         return new LoginCodeRejectedException(rejection, remainingAttempts, cause);
+    }
+
+    private static InvalidVerificationException CreateInvalidVerification()
+    {
+        var cause = new InvalidOperationException();
+        return new InvalidVerificationException(cause);
     }
 
     private void RecordWhileSending(CallInfo call)
