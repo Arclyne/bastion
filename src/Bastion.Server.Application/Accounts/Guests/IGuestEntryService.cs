@@ -25,7 +25,8 @@ public interface IGuestEntryService
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="connection"/> is null.</exception>
     /// <exception cref="OutdatedClientException">
-    /// The client is older than the oldest version the server accepts; the exception says which one that is.
+    /// The client is older than the oldest version the server accepts; the exception says which one that is. The access
+    /// log records the rejection without an account.
     /// </exception>
     /// <exception cref="GuestEntryRejectedException">
     /// The address reached the limit of guest entries; the exception says how many minutes are left until it can

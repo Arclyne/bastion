@@ -88,6 +88,28 @@ public sealed class TestGuestEntryService
     }
 
     [Fact]
+    public void EnterAsGuest_OutdatedClient_RecordsClientOutdated()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        _ = Record.Exception(enterAsGuest);
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(AccessLogResult.ClientOutdated, accessLog.Result);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_RecordsNoIdentifier()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        _ = Record.Exception(enterAsGuest);
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(string.Empty, accessLog.EnteredIdentifier);
+    }
+
+    [Fact]
     public void EnterAsGuest_NextGuestNumber_NamesTheGuestWithIt()
     {
         LoggedInPlayer player = _guestEntryService.EnterAsGuest(_connection, _now);

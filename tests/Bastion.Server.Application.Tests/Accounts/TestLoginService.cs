@@ -29,6 +29,7 @@ public sealed class TestLoginService
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
     private const int CountAndSessionSaves = 2;
+    private const int OneSave = 1;
     private const string WrongCode = "000000";
     private const int SuspendingStrike = 2;
     private const int BanningStrike = 3;
@@ -109,6 +110,47 @@ public sealed class TestLoginService
         _ = Record.Exception(logIn);
 
         Assert.Equal(NoFailures, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_RecordsClientOutdated()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(AccessLogResult.ClientOutdated, accessLog.Result);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_RecordsTheEnteredIdentifier()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(Nickname, accessLog.EnteredIdentifier);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_DoesNotRecordTheAccount()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Null(accessLog.AccountId);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_SavesTheRecord()
+    {
+        LogInWithAnOutdatedClient();
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
     }
 
     [Fact]
@@ -791,6 +833,13 @@ public sealed class TestLoginService
         var sanction = Sanction.ForStrike(account.AccountId, strikeNumber, _now);
         _unitOfWork.SanctionRepository.AddSanction(sanction);
         return sanction;
+    }
+
+    private void LogInWithAnOutdatedClient()
+    {
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+        _ = Record.Exception(logIn);
     }
 
     private static AccessAttempt CreateAttempt(string identifier)

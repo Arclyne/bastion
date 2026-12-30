@@ -32,7 +32,8 @@ public interface ILoginService
     /// <see cref="CompleteLogIn"/> needs and the moment it expires.
     /// </exception>
     /// <exception cref="OutdatedClientException">
-    /// The client is older than the oldest version the server accepts; the exception says which one that is.
+    /// The client is older than the oldest version the server accepts; the exception says which one that is. The access
+    /// log records the rejection without an account.
     /// </exception>
     LoggedInPlayer LogIn(AccessAttempt attempt, string password);
 

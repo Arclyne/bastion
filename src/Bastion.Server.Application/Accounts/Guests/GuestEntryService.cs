@@ -16,6 +16,8 @@ namespace Bastion.Server.Application.Accounts.Guests;
 /// <inheritdoc/>
 public sealed class GuestEntryService : IGuestEntryService
 {
+    private const string NoIdentifier = "";
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(GuestEntryService));
     private static readonly Lock _entryLock = new();
 
@@ -42,7 +44,8 @@ public sealed class GuestEntryService : IGuestEntryService
     {
         ArgumentNullException.ThrowIfNull(connection);
 
-        ClientVersionCheck.RequireSupported(connection);
+        var attempt = new AccessAttempt(NoIdentifier, connection, now);
+        ClientVersionCheck.RequireSupported(attempt, _unitOfWork);
         lock (_entryLock)
         {
             return AdmitGuest(connection, now);

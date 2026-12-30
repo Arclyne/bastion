@@ -114,6 +114,20 @@ public sealed class TestSessionRepository
         Assert.NotEqual(NotStoredId, accessLog.AccessLogId);
     }
 
+    [Fact]
+    public void SaveChanges_ClientOutdatedRecord_IsStored()
+    {
+        using BastionDbContext context = _database.CreateContext();
+        var unitOfWork = new UnitOfWork(context);
+        var attempt = new AccessAttempt(Nickname, _connection, _now);
+        var accessLog = new AccessLog(AccessLogResult.ClientOutdated, attempt, accountId: null);
+        unitOfWork.AccessLogs.Add(accessLog);
+
+        unitOfWork.SaveChanges();
+
+        Assert.NotEqual(NotStoredId, accessLog.AccessLogId);
+    }
+
     private Session AddSession(UnitOfWork unitOfWork)
     {
         NewPlayerAccount registration = AccountSampleFactory.CreateRegistration();
