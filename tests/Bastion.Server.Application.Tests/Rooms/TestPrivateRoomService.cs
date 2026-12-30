@@ -28,6 +28,7 @@ public sealed class TestPrivateRoomService
     private const byte GuestIconId = 7;
     private const string GuestPhotoId = "guest-photo";
     private const string GuestToken = "pedro-token";
+    private const string UnregisteredNickname = "Guest#4821";
     private const int ThirdAccountId = 9;
     private const string ThirdNickname = "luis_quo";
     private const string ThirdToken = "luis-token";
@@ -39,6 +40,7 @@ public sealed class TestPrivateRoomService
     private const byte FiveMinuteClock = 5;
     private const byte TooManyWalls = RoomPolicy.MaximumWallsPerPlayer + 1;
     private const byte FewWalls = 4;
+    private const short GuestEloRating = 1240;
     private const int FirstSeatIndex = 0;
     private const int SecondSeatIndex = 1;
 
@@ -740,6 +742,41 @@ public sealed class TestPrivateRoomService
     }
 
     [Fact]
+    public void StartMatch_UnregisteredPlayer_SendsNoElo()
+    {
+        var unregisteredPlayer = new ConnectedPlayer(GuestAccountId, UnregisteredNickname);
+        OpenReadyRoom(unregisteredPlayer);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatchParticipant participant = FindGuestParticipant();
+        Assert.Null(participant.EloRating);
+    }
+
+    [Fact]
+    public void StartMatch_RegisteredPlayerWithoutStatistics_SendsTheDefaultElo()
+    {
+        OpenReadyRoom(_guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatchParticipant participant = FindGuestParticipant();
+        Assert.Equal(ModeStatistic.DefaultEloRating, participant.EloRating);
+    }
+
+    [Fact]
+    public void StartMatch_RegisteredPlayerWithStatistics_SendsTheirElo()
+    {
+        _matchRepository.EloRatingsByAccountId[GuestAccountId] = GuestEloRating;
+        OpenReadyRoom(_guest);
+
+        _privateRoomService.StartMatch(HostToken, _now);
+
+        CreatedMatchParticipant participant = FindGuestParticipant();
+        Assert.Equal(GuestEloRating, participant.EloRating);
+    }
+
+    [Fact]
     public void StartMatch_ReadyRoom_NotifiesMatchWithRoomWalls()
     {
         OpenReadyRoom(_guest);
@@ -875,6 +912,12 @@ public sealed class TestPrivateRoomService
         _privateRoomService.JoinRoom(GuestToken, FirstCode, _now);
         _privateRoomService.SetReady(GuestToken, isReady: true, _now);
         return room.Identity.RoomId;
+    }
+
+    private CreatedMatchParticipant FindGuestParticipant()
+    {
+        CreatedMatch createdMatch = _matchmakingNotifier.CreatedMatches.Single();
+        return createdMatch.Participants.Single(participant => participant.Player.AccountId == GuestAccountId);
     }
 
     private void AddHostWithCode()

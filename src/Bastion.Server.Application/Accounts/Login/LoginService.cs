@@ -63,17 +63,12 @@ public sealed class LoginService : ILoginService
 
         ClientVersionCheck.RequireSupported(attempt, _unitOfWork);
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindByLoginIdentifier(attempt.EnteredIdentifier);
-        if (!foundAccount.IsFound)
+        if (!foundAccount.IsFound || !foundAccount.GetValue().HasPassword())
         {
-            throw RejectUnknownAccount(password, attempt, accountId: null);
+            throw RejectUnknownAccount(password, attempt);
         }
 
         Account account = foundAccount.GetValue();
-        if (!account.HasPassword())
-        {
-            throw RejectUnknownAccount(password, attempt, account.AccountId);
-        }
-
         var passwordAttempt = new PasswordAttempt(password, attempt, PasswordUse.LogIn);
         if (!_passwordVerifier.CheckPassword(account, passwordAttempt))
         {
@@ -140,10 +135,10 @@ public sealed class LoginService : ILoginService
         RecordAccessLog(AccessLogResult.LoginAbandoned, attempt, account.AccountId);
     }
 
-    private InvalidCredentialsException RejectUnknownAccount(string password, AccessAttempt attempt, int? accountId)
+    private InvalidCredentialsException RejectUnknownAccount(string password, AccessAttempt attempt)
     {
         _passwordHasher.SimulatePasswordCheck(password);
-        RecordAccessLog(AccessLogResult.AccountNotFound, attempt, accountId);
+        RecordAccessLog(AccessLogResult.AccountNotFound, attempt, accountId: null);
         return new InvalidCredentialsException();
     }
 

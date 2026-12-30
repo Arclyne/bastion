@@ -248,11 +248,6 @@ public sealed class LoginViewModel : ViewModel
         IsGuestNoticeOpen = true;
     }
 
-    public void CancelGuestEntry()
-    {
-        IsGuestNoticeOpen = false;
-    }
-
     public Task ConfirmGuestEntry()
     {
         if (!IsGuestNoticeOpen)
@@ -272,9 +267,12 @@ public sealed class LoginViewModel : ViewModel
         ShowNotice(NoticeTone.Success, string.Empty, Strings.LoginAccountVerified);
     }
 
-    public void ShowSessionEnded()
+    public void ShowSessionEnded(LoggedInSession endedSession)
     {
-        ShowNotice(NoticeTone.Warning, string.Empty, Strings.LoginSessionEnded);
+        ArgumentNullException.ThrowIfNull(endedSession);
+
+        string message = endedSession.IsGuest ? Strings.LoginGuestSessionEnded : Strings.LoginSessionEnded;
+        ShowNotice(NoticeTone.Warning, string.Empty, message);
     }
 
     public void ShowTooManyAttempts()
@@ -282,10 +280,17 @@ public sealed class LoginViewModel : ViewModel
         ShowNotice(NoticeTone.Warning, Strings.LoginTooManyAttemptsTitle, Strings.LoginTooManyAttemptsMessage);
     }
 
-    public void ShowSanction(SanctionAppliedEventArgs sanction, TimeProvider timeProvider)
+    public void ShowSanction(LoggedInSession endedSession, SanctionAppliedEventArgs sanction, TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(endedSession);
         ArgumentNullException.ThrowIfNull(sanction);
         ArgumentNullException.ThrowIfNull(timeProvider);
+
+        if (endedSession.IsGuest)
+        {
+            ShowNotice(NoticeTone.Error, Strings.SanctionGuestTitle, Strings.SanctionGuestMessage);
+            return;
+        }
 
         if (sanction.EndsAt is null)
         {
@@ -304,7 +309,7 @@ public sealed class LoginViewModel : ViewModel
 
     public void CloseOpenDialog()
     {
-        CancelGuestEntry();
+        IsGuestNoticeOpen = false;
         CloseDialog();
     }
 

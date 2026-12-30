@@ -26,6 +26,8 @@ public sealed class TestLoginService
     private const int FailuresThatLock = 3;
     private const int FirstLockMinutes = 5;
     private const int OneSimulatedCheck = 1;
+    private const int GuestNumber = 4821;
+    private const string GuestFriendCode = "GST4K2";
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
     private const int CountAndSessionSaves = 2;
@@ -174,6 +176,20 @@ public sealed class TestLoginService
 
         AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
         Assert.Equal(AccessLogResult.AccountNotFound, accessLog.Result);
+    }
+
+    [Fact]
+    public void LogIn_GuestNickname_RecordsNoAccount()
+    {
+        var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _now);
+        _unitOfWork.AccountRepository.AddAccount(guest);
+        AccessAttempt attempt = CreateAttempt(guest.Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Null(accessLog.AccountId);
     }
 
     [Fact]

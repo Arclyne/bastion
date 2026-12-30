@@ -49,6 +49,12 @@ public static class GuestPolicy
         return guestNumber;
     }
 
+    public static bool IsGuestNickname(string nickname)
+    {
+        int guestNumber = ReadGuestNumber(nickname);
+        return guestNumber != NoGuestNumber;
+    }
+
     public static int GetRemainingWaitMinutes(DateTime oldestEntryAt, DateTime now)
     {
         DateTime nextEntryAt = oldestEntryAt + EntryWindow;

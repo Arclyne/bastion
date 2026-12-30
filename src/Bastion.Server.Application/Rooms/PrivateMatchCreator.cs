@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.Accounts;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
@@ -63,12 +64,14 @@ public sealed class PrivateMatchCreator : IPrivateMatchCreator
         {
             RoomMemberSnapshot member = membersInTurnOrder.First(
                 candidate => candidate.AccountId == participation.AccountId);
-            short eloRating = eloRatingsByAccountId.GetValueOrDefault(member.AccountId, ModeStatistic.DefaultEloRating);
+            short registeredElo = eloRatingsByAccountId.GetValueOrDefault(member.AccountId, ModeStatistic.DefaultEloRating);
+            bool isGuest = GuestPolicy.IsGuestNickname(member.Nickname);
+            short? shownElo = isGuest ? null : registeredElo;
             var player = new ConnectedPlayer(member.AccountId, member.Nickname)
             {
                 Avatar = member.Avatar,
             };
-            var participant = new CreatedMatchParticipant(player, eloRating, participation.TurnOrder);
+            var participant = new CreatedMatchParticipant(player, shownElo, participation.TurnOrder);
             participants.Add(participant);
         }
 

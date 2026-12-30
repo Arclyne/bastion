@@ -85,6 +85,14 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         FocusPassword();
     }
 
+    private void FocusFirstFieldWhenRejected()
+    {
+        if (_viewModel.HasNotice)
+        {
+            FocusFirstField();
+        }
+    }
+
     private void KeepInputsInOneLine()
     {
         SingleLineInput.Attach(_identifierTextField);
@@ -344,10 +352,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         try
         {
             await _viewModel.LogIn();
-            if (_viewModel.HasNotice)
-            {
-                FocusFirstField();
-            }
+            FocusFirstFieldWhenRejected();
         }
         catch (ObjectDisposedException ex)
         {
@@ -404,7 +409,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         guestNoticeDialogView.AddChoice(
             nameof(Strings.CommonCancelButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.CancelGuestEntry());
+            (_, _) => DismissTopmost());
         return guestNoticeDialogView;
     }
 
@@ -413,6 +418,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         try
         {
             await _viewModel.ConfirmGuestEntry();
+            FocusFirstFieldWhenRejected();
         }
         catch (ObjectDisposedException ex)
         {
