@@ -177,7 +177,7 @@ public sealed class NotificationChannelRegistry
 
         ChatMessageNotification notification = ChatTranslator.ToLobbyChatNotification(postedLine);
         int senderAccountId = postedLine.Line.Sender.AccountId;
-        IEnumerable<NotificationSubscription> listeningDevices = _devices.ListAll()
+        IEnumerable<NotificationSubscription> listeningDevices = ListLobbyChatDevices()
             .Where(device => device.AccountId != senderAccountId);
         foreach (NotificationSubscription device in listeningDevices)
         {
@@ -187,7 +187,9 @@ public sealed class NotificationChannelRegistry
 
     public int CountListeners()
     {
-        return _devices.CountPlayers();
+        IEnumerable<int> listenerAccountIds = ListLobbyChatDevices().Select(device => device.AccountId);
+        int listenerCount = listenerAccountIds.Distinct().Count();
+        return listenerCount;
     }
 
     public bool HasNotificationChannel(int accountId)
@@ -443,6 +445,12 @@ public sealed class NotificationChannelRegistry
 
         var notification = ReportTranslator.ToSanctionAppliedNotification(sanction, GetUtcNow());
         NotifyEveryDevice(sanction.AccountId, notification);
+    }
+
+    private IEnumerable<NotificationSubscription> ListLobbyChatDevices()
+    {
+        IReadOnlyList<NotificationSubscription> devices = _devices.ListAll();
+        return devices.Where(device => !device.Session.IsGuest);
     }
 
     private void NotifyPlayingDevices(IEnumerable<int> accountIds, Notification notification)

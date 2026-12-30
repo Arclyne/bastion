@@ -1,4 +1,7 @@
 using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
@@ -7,6 +10,7 @@ using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -27,6 +31,8 @@ public sealed class TestGuestEntryService
     private const int MinutesUntilOldestEntryLeaves = 50;
     private const int SecondsInsideTheWindow = 1;
     private const int OneTransaction = 1;
+    private const int MillisecondsToEnterWithoutWaiting = 250;
+    private const int MillisecondsToStartAnEntry = 10_000;
 
     private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _windowStart = _now - GuestPolicy.EntryWindow;
@@ -185,6 +191,35 @@ public sealed class TestGuestEntryService
 
         AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
         Assert.Equal(GuestNickname, accessLog.EnteredIdentifier);
+    }
+
+    [Fact]
+    public void EnterAsGuest_NewGuest_RecordsTheGuestAccountInTheAccessLog()
+    {
+        _guestEntryService.EnterAsGuest(_connection, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs.Single();
+        Assert.Equal(_unitOfWork.AccountRepository.LastAddedAccount?.AccountId, accessLog.AccountId);
+    }
+
+    [Fact]
+    public async Task EnterAsGuest_AnotherEntryInProgress_WaitsForIt()
+    {
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        using var hasFirstEntryStarted = new ManualResetEventSlim();
+        using var canFirstEntryFinish = new ManualResetEventSlim();
+        GuestEntryService slowEntryService = CreateSlowEntryService(hasFirstEntryStarted, canFirstEntryFinish);
+        Task firstEntry = Task.Run(() => slowEntryService.EnterAsGuest(_connection, _now), cancellationToken);
+        hasFirstEntryStarted.Wait(MillisecondsToStartAnEntry, cancellationToken);
+        Task secondEntry = Task.Run(() => _guestEntryService.EnterAsGuest(_connection, _now), cancellationToken);
+
+        Task firstToFinish = await Task.WhenAny(
+            secondEntry,
+            Task.Delay(MillisecondsToEnterWithoutWaiting, cancellationToken));
+        canFirstEntryFinish.Set();
+        await Task.WhenAll(firstEntry, secondEntry);
+
+        Assert.NotSame(secondEntry, firstToFinish);
     }
 
     [Fact]
@@ -388,6 +423,17 @@ public sealed class TestGuestEntryService
         DateTime oldestEntryAt = _now.AddMinutes(-MinutesSinceOldestEntry);
         AddEarlierEntry(AccessLogResult.GuestCreated, connection, oldestEntryAt);
         AddRecentGuestEntries(connection, EntriesBelowLimit);
+    }
+
+    private static GuestEntryService CreateSlowEntryService(
+        ManualResetEventSlim hasStarted,
+        ManualResetEventSlim canFinish)
+    {
+        IFriendCodeGenerator slowGenerator = Substitute.For<IFriendCodeGenerator>();
+        slowGenerator.CreateCode().Returns(OtherFriendCode);
+        slowGenerator.When(generator => generator.CreateCode()).Do(_ => hasStarted.Set());
+        slowGenerator.When(generator => generator.CreateCode()).Do(_ => canFinish.Wait());
+        return new GuestEntryService(new FakeUnitOfWork(), slowGenerator, new FakeSessionTokenGenerator());
     }
 
     private void AddRecentGuestEntries(ClientConnection connection, int entryCount)

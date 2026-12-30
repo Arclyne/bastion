@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -16,6 +17,7 @@ using Bastion.Client.Screens.Registration;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using NSubstitute.Extensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Login;
@@ -605,6 +607,131 @@ public sealed class TestLoginViewModel
         await _viewModel.RetryLogIn();
 
         _accounts.Received(2).EnterAsGuest();
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_NoticeNotOpen_DoesNotContactServer()
+    {
+        await _viewModel.ConfirmGuestEntry();
+
+        _accounts.DidNotReceive().EnterAsGuest();
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_FailedEntry_ClosesTheNotice()
+    {
+        _accounts.EnterAsGuest().Throws(new ServerUnreachableException());
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.False(_viewModel.IsGuestNoticeOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_ServerUnreachable_ShowsTheUnreachableDialog()
+    {
+        _accounts.EnterAsGuest().Throws(new ServerUnreachableException());
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(nameof(Strings.DialogServerUnreachableTitle), _viewModel.DialogTitleKey);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_ServerError_ShowsTheServerErrorDialog()
+    {
+        _accounts.EnterAsGuest().Throws(new ServerErrorException());
+        _viewModel.AskToEnterAsGuest();
+
+        await _viewModel.ConfirmGuestEntry();
+
+        Assert.Equal(nameof(Strings.DialogServerErrorTitle), _viewModel.DialogTitleKey);
+    }
+
+    [Fact]
+    public async Task ConfirmGuestEntry_EntryInProgress_KeepsTheScreenBusy()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldGuestEntryUntil(serverAnswer);
+        _viewModel.AskToEnterAsGuest();
+        Task entry = _viewModel.ConfirmGuestEntry();
+
+        bool isIdleDuringEntry = _viewModel.IsIdle;
+        serverAnswer.Set();
+        await entry;
+
+        Assert.False(isIdleDuringEntry);
+    }
+
+    [Fact]
+    public async Task AskToEnterAsGuest_EntryInProgress_KeepsTheNoticeClosed()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldGuestEntryUntil(serverAnswer);
+        _viewModel.AskToEnterAsGuest();
+        Task entry = _viewModel.ConfirmGuestEntry();
+
+        _viewModel.AskToEnterAsGuest();
+        serverAnswer.Set();
+        await entry;
+
+        Assert.False(_viewModel.IsGuestNoticeOpen);
+    }
+
+    [Fact]
+    public async Task AskToEnterAsGuest_AfterRejectedCredentials_ClearsTheNotice()
+    {
+        RejectCredentials();
+        await _viewModel.LogIn();
+
+        _viewModel.AskToEnterAsGuest();
+
+        Assert.Empty(_viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task RetryLogIn_TwiceWhileEnteringAsGuest_ContactsTheServerOnce()
+    {
+        await FailGuestEntry();
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldGuestEntryUntil(serverAnswer);
+        _accounts.ClearReceivedCalls();
+        Task firstRetry = _viewModel.RetryLogIn();
+
+        Task secondRetry = _viewModel.RetryLogIn();
+        serverAnswer.Set();
+        await Task.WhenAll(firstRetry, secondRetry);
+
+        _accounts.Received(1).EnterAsGuest();
+    }
+
+    [Fact]
+    public async Task RetryLogIn_FailedLogInAfterGuestEntry_DoesNotEnterAsGuest()
+    {
+        await FailGuestEntry();
+        _viewModel.CloseDialog();
+        await OpenFailureDialog();
+        _accounts.ClearReceivedCalls();
+
+        await _viewModel.RetryLogIn();
+
+        _accounts.DidNotReceive().EnterAsGuest();
+    }
+
+    private async Task FailGuestEntry()
+    {
+        _accounts.EnterAsGuest().Throws(new ServerUnreachableException());
+        _viewModel.AskToEnterAsGuest();
+        await _viewModel.ConfirmGuestEntry();
+    }
+
+    private void HoldGuestEntryUntil(ManualResetEventSlim serverAnswer)
+    {
+        LoggedInSession guestSession = CreateGuestSession(SpanishLanguageCode);
+        _accounts.Configure().EnterAsGuest().Returns(guestSession);
+        _accounts.When(accounts => accounts.EnterAsGuest()).Do(_ => serverAnswer.Wait());
     }
 
     private async Task OpenFailureDialog()

@@ -62,7 +62,12 @@ public sealed class SessionVerifier : ISessionVerifier
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         Session session = FindActiveSession(sessionToken, now);
-        return new PlayerSession(session.SessionId, session.AccountId);
+        Account account = FindAccountOf(session);
+        var playerSession = new PlayerSession(session.SessionId, session.AccountId)
+        {
+            IsGuest = account.AccountType == AccountType.Guest,
+        };
+        return playerSession;
     }
 
     public bool IsSessionOpen(int sessionId)
@@ -93,6 +98,11 @@ public sealed class SessionVerifier : ISessionVerifier
     private Account FindSessionAccount(string sessionToken, DateTime now)
     {
         Session session = FindActiveSession(sessionToken, now);
+        return FindAccountOf(session);
+    }
+
+    private Account FindAccountOf(Session session)
+    {
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindById(session.AccountId);
         if (!foundAccount.IsFound)
         {

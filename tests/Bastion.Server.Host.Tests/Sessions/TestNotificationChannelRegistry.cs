@@ -1033,6 +1033,36 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void Broadcast_ConnectedGuest_SkipsTheGuest()
+    {
+        RegisterPlayerAndGuest();
+
+        _registry.Broadcast(CreatePostedLine());
+
+        Assert.Empty(_friendCallback.Notifications);
+    }
+
+    [Fact]
+    public void CountListeners_ConnectedGuest_CountsOnlyTheRegisteredPlayer()
+    {
+        RegisterPlayerAndGuest();
+
+        int listenerCount = _registry.CountListeners();
+
+        Assert.Equal(OneListener, listenerCount);
+    }
+
+    [Fact]
+    public void NotifyMatchFound_ConnectedGuest_StillReachesTheGuest()
+    {
+        RegisterPlayerAndGuest();
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Single(_friendCallback.Notifications);
+    }
+
+    [Fact]
     public void Broadcast_PostedLine_SkipsSender()
     {
         RegisterBothPlayers();
@@ -2006,6 +2036,16 @@ public sealed class TestNotificationChannelRegistry
     {
         _registry.RegisterChannel(_playerSession, _playerCallback);
         _registry.RegisterChannel(_friendSession, _friendCallback);
+    }
+
+    private void RegisterPlayerAndGuest()
+    {
+        var guestSession = new PlayerSession(FriendSessionId, FriendAccountId)
+        {
+            IsGuest = true,
+        };
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(guestSession, _friendCallback);
     }
 
     private void RegisterBothDevices()

@@ -200,6 +200,26 @@ public sealed class TestSessionVerifier
     }
 
     [Fact]
+    public void VerifySession_GuestSession_MarksItAsGuest()
+    {
+        AddGuestSession();
+
+        PlayerSession playerSession = _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.True(playerSession.IsGuest);
+    }
+
+    [Fact]
+    public void VerifySession_RegisteredSession_DoesNotMarkItAsGuest()
+    {
+        AddSession(Nickname);
+
+        PlayerSession playerSession = _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.False(playerSession.IsGuest);
+    }
+
+    [Fact]
     public void VerifySession_UnknownToken_ThrowsInvalidSessionException()
     {
         AddSession(Nickname);
