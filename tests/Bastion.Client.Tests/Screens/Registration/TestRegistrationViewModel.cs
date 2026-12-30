@@ -24,6 +24,7 @@ public sealed class TestRegistrationViewModel
     private const string PasswordWithNickname = WellFormedNickname + "9A";
     private const string PaddedNickname = " " + WellFormedNickname + " ";
     private const string MalformedNickname = "ab";
+    private const string MalformedEmail = "marta@";
     private const string SuggestedNickname = "marta_muros_7";
     private const string CurrentTermsVersion = "2026.1";
     private const string NewerTermsVersion = "2026.2";
@@ -672,12 +673,12 @@ public sealed class TestRegistrationViewModel
     public async Task AskToDiscardRegistration_WhileCreatingAccount_KeepsDiscardDialogClosed()
     {
         await AnswerAllQuestions();
-        _registrations.HoldsRegistration = true;
+        _registrations.HoldsRequests = true;
         Task accountCreation = _viewModel.CreateAccount();
-        await _registrations.RegistrationStarted.Task;
+        await _registrations.RequestStarted.Task;
 
         _viewModel.AskToDiscardRegistration();
-        _registrations.RegistrationRelease.SetResult();
+        _registrations.RequestRelease.SetResult();
         await accountCreation;
 
         Assert.False(_viewModel.IsDiscardDialogOpen);
@@ -1247,12 +1248,12 @@ public sealed class TestRegistrationViewModel
     public async Task CreateButtonTextKey_WhileCreatingAccount_SaysItIsCreating()
     {
         await AnswerAllQuestions();
-        _registrations.HoldsRegistration = true;
+        _registrations.HoldsRequests = true;
         Task registration = _viewModel.CreateAccount();
-        await _registrations.RegistrationStarted.Task;
+        await _registrations.RequestStarted.Task;
 
         string buttonTextKey = _viewModel.CreateButtonTextKey;
-        _registrations.RegistrationRelease.SetResult();
+        _registrations.RequestRelease.SetResult();
         await registration;
 
         Assert.Equal(nameof(Strings.RegistrationCreateButtonBusy), buttonTextKey);
@@ -1268,6 +1269,85 @@ public sealed class TestRegistrationViewModel
         await _viewModel.CreateAccount();
 
         Assert.Equal(Strings.LoginClientOutdated, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task IsIdle_WhileCheckingNickname_ReturnsFalse()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.HoldsRequests = true;
+        Task check = _viewModel.GoForward();
+        await _registrations.RequestStarted.Task;
+
+        bool isIdle = _viewModel.IsIdle;
+        _registrations.RequestRelease.SetResult();
+        await check;
+
+        Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task GoForward_TermsNotAccepted_StaysOnTerms()
+    {
+        await AnswerUpToTerms();
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(RegistrationStep.Terms, _viewModel.CurrentStep);
+    }
+
+    [Fact]
+    public async Task GoForward_MalformedEmail_StaysOnEmail()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        await _viewModel.GoForward();
+        _viewModel.Email = MalformedEmail;
+
+        await _viewModel.GoForward();
+
+        Assert.Equal(RegistrationStep.Email, _viewModel.CurrentStep);
+    }
+
+    [Fact]
+    public async Task CreateAccount_FromReview_SendsTheAcceptedTermsVersion()
+    {
+        await AnswerAllQuestions();
+
+        await _viewModel.CreateAccount();
+
+        Assert.Equal(TermsOfUse.CurrentVersion, _registrations.LastRegistration?.TermsVersion);
+    }
+
+    [Fact]
+    public async Task CreateAccount_FromReview_SendsTheBirthDate()
+    {
+        await AnswerAllQuestions();
+        var expectedBirthDate = new DateOnly(OldEnoughBirthYear, AnyBirthMonth, AnyBirthDayOfMonth);
+
+        await _viewModel.CreateAccount();
+
+        Assert.Equal(expectedBirthDate, _registrations.LastRegistration?.BirthDate);
+    }
+
+    [Fact]
+    public async Task CreateAccount_InvalidData_ShowsInvalidData()
+    {
+        await AnswerAllQuestions();
+        AnswerField[] rejectedFields = [AnswerField.Email];
+        var rejection = new RegistrationRejection
+        {
+            Problem = RegistrationProblem.InvalidData,
+            RejectedFields = rejectedFields,
+            NicknameSuggestions = _noSuggestions,
+            CurrentTermsVersion = CurrentTermsVersion,
+        };
+        RejectRegistration(rejection);
+
+        await _viewModel.CreateAccount();
+
+        Assert.Equal(Strings.RegistrationInvalidData, _viewModel.NoticeMessage);
     }
 
     private async Task AnswerNicknameInUse()

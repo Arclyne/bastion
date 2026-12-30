@@ -8,8 +8,8 @@ public sealed class FakeRegistrationClient : IRegistrationClient
 {
     public FakeRegistrationClient()
     {
-        RegistrationStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        RegistrationRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        RequestStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        RequestRelease = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     public int RegisterCount { get; private set; }
@@ -20,11 +20,11 @@ public sealed class FakeRegistrationClient : IRegistrationClient
 
     public VerificationCodeDelivery RegistrationDelivery { get; set; }
 
-    public bool HoldsRegistration { get; set; }
+    public bool HoldsRequests { get; set; }
 
-    public TaskCompletionSource RegistrationStarted { get; }
+    public TaskCompletionSource RequestStarted { get; }
 
-    public TaskCompletionSource RegistrationRelease { get; }
+    public TaskCompletionSource RequestRelease { get; }
 
     public int CheckNicknameCount { get; private set; }
 
@@ -58,7 +58,7 @@ public sealed class FakeRegistrationClient : IRegistrationClient
     {
         RegisterCount++;
         LastRegistration = registration;
-        HoldRegistration();
+        HoldRequest();
         ThrowFailure(RegistrationFailure);
         return RegistrationDelivery;
     }
@@ -67,6 +67,7 @@ public sealed class FakeRegistrationClient : IRegistrationClient
     {
         CheckNicknameCount++;
         LastCheckedNickname = nickname;
+        HoldRequest();
         ThrowFailure(NicknameCheckFailure);
         return NicknameCheck;
     }
@@ -76,6 +77,7 @@ public sealed class FakeRegistrationClient : IRegistrationClient
         VerifyEmailCount++;
         LastVerificationIdentifier = identifier;
         LastEnteredCode = code;
+        HoldRequest();
         ThrowFailure(VerificationFailure);
     }
 
@@ -83,19 +85,20 @@ public sealed class FakeRegistrationClient : IRegistrationClient
     {
         ResendVerificationCodeCount++;
         LastResentIdentifier = identifier;
+        HoldRequest();
         ThrowFailure(ResendFailure);
         return ResendDelivery;
     }
 
-    private void HoldRegistration()
+    private void HoldRequest()
     {
-        if (!HoldsRegistration)
+        if (!HoldsRequests)
         {
             return;
         }
 
-        RegistrationStarted.SetResult();
-        RegistrationRelease.Task.Wait();
+        RequestStarted.TrySetResult();
+        RequestRelease.Task.Wait();
     }
 
     private static void ThrowFailure(Exception? failure)

@@ -38,6 +38,7 @@ public sealed class TestAccountRegistrationService
     private const string WrongCode = "000000";
     private const string MalformedCode = "48291a";
     private const string UnknownIdentifier = "nobody";
+    private const string UnsupportedLanguage = "fr";
     private const byte ClassicGameModeId = 1;
     private const byte QuickGameModeId = 3;
     private const int UnsavedAccountId = 0;
@@ -53,12 +54,15 @@ public sealed class TestAccountRegistrationService
     private static readonly DateTime _expiresAt = _now.Add(VerificationCodePolicy.RegistrationValidity);
     private static readonly DateTime _resendAllowedAt = _now.Add(VerificationCodePolicy.ResendInterval);
     private static readonly DateOnly _birthDate = new(2010, 6, 15);
+    private static readonly DateOnly _latestBirthDate = DateOnly.MaxValue;
     private static readonly DateOnly _underAgeBirthDate = new(2020, 1, 1);
     private static readonly DateOnly _pastAgeLimitBirthDate = new(1900, 1, 1);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
     private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _activeGameModeIds = [ClassicGameModeId, QuickGameModeId];
     private static readonly RegistrationField[] _birthDateField = [RegistrationField.BirthDate];
+    private static readonly RegistrationField[] _preferredLanguageField = [RegistrationField.PreferredLanguage];
+    private static readonly RegistrationField[] _termsLanguageField = [RegistrationField.TermsLanguage];
     private static readonly RegistrationField[] _emailField = [RegistrationField.Email];
     private static readonly RegistrationField[] _passwordField = [RegistrationField.Password];
     private static readonly RegistrationField[] _nicknameField = [RegistrationField.Nickname];
@@ -1004,6 +1008,125 @@ public sealed class TestAccountRegistrationService
         code.MarkUsed();
     }
 
+    [Fact]
+    public void Register_LatestPossibleBirthDate_RejectsBirthDate()
+    {
+        RegistrationForm form = CreateFormWith(_latestBirthDate, StrongPassword, TermsOfUse.CurrentVersion);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        Exception? exception = Record.Exception(register);
+
+        var rejection = exception as RegistrationRejectedException;
+        Assert.Equal(_birthDateField, rejection?.Rejection.RejectedFields);
+    }
+
+    [Fact]
+    public void Register_UnsupportedPreferredLanguage_RejectsPreferredLanguage()
+    {
+        RegistrationForm form = CreateFormWithLanguages(UnsupportedLanguage, AccountPolicy.SpanishLanguageCode);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        Exception? exception = Record.Exception(register);
+
+        var rejection = exception as RegistrationRejectedException;
+        Assert.Equal(_preferredLanguageField, rejection?.Rejection.RejectedFields);
+    }
+
+    [Fact]
+    public void Register_UnsupportedTermsLanguage_RejectsTermsLanguage()
+    {
+        RegistrationForm form = CreateFormWithLanguages(AccountPolicy.SpanishLanguageCode, UnsupportedLanguage);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        Exception? exception = Record.Exception(register);
+
+        var rejection = exception as RegistrationRejectedException;
+        Assert.Equal(_termsLanguageField, rejection?.Rejection.RejectedFields);
+    }
+
+    [Fact]
+    public void Register_TakenEmailWithOldTerms_RejectsEmailInUse()
+    {
+        AddAccount(OtherNickname, Email);
+        RegistrationForm form = CreateFormWith(_birthDate, StrongPassword, OldTermsVersion);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        Exception? exception = Record.Exception(register);
+
+        var rejection = exception as RegistrationRejectedException;
+        Assert.Equal(RegistrationProblem.EmailInUse, rejection?.Rejection.Problem);
+    }
+
+    [Fact]
+    public void Register_ValidForm_StoresTheHashedPassword()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        byte[] expectedHash = FakePasswordHasher.ComputeHash(StrongPassword);
+
+        _accountRegistrationService.Register(attempt, form);
+
+        Assert.Equal(expectedHash, _unitOfWork.AccountRepository.LastAddedAccount?.PasswordHash);
+    }
+
+    [Fact]
+    public void Register_EnglishTerms_StoresTheTermsLanguage()
+    {
+        RegistrationForm form = CreateFormWithLanguages(
+            AccountPolicy.SpanishLanguageCode,
+            AccountPolicy.EnglishLanguageCode);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.Register(attempt, form);
+
+        Assert.Equal(
+            AccountPolicy.EnglishLanguageCode,
+            _unitOfWork.AccountRepository.LastAddedAccount?.TermsLanguage);
+    }
+
+    [Fact]
+    public void Register_BannedNickname_RecordsRegistrationRejected()
+    {
+        _unitOfWork.BannedWordRepository.NicknameTerms.Add(BannedTerm);
+        RegistrationForm form = CreateForm(BannedNickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action register = () => _accountRegistrationService.Register(attempt, form);
+
+        _ = Record.Exception(register);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.RegistrationRejected, accessLog.Result);
+    }
+
+    [Fact]
+    public void Register_ValidForm_RecordsTheAccount()
+    {
+        RegistrationForm form = CreateForm(Nickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+
+        _accountRegistrationService.Register(attempt, form);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(UnsavedAccountId, accessLog.AccountId);
+    }
+
+    [Fact]
+    public void VerifyEmail_NoPendingCode_RejectsInvalid()
+    {
+        AddAccount(Nickname, Email);
+        AccessAttempt attempt = CreateAttempt(Email, _now);
+        Action verifyEmail = () => _accountRegistrationService.VerifyEmail(attempt, WrongCode);
+
+        Exception? exception = Record.Exception(verifyEmail);
+
+        var rejection = exception as VerificationRejectedException;
+        Assert.Equal(VerificationRejection.Invalid, rejection?.Rejection);
+    }
+
     private static AccessAttempt CreateAttempt(string identifier, DateTime occurredAt)
     {
         return new AccessAttempt(identifier, _connection, occurredAt);
@@ -1026,6 +1149,20 @@ public sealed class TestAccountRegistrationService
             PreferredLanguage = AccountPolicy.SpanishLanguageCode,
             TermsVersion = TermsOfUse.CurrentVersion,
             TermsLanguage = AccountPolicy.SpanishLanguageCode,
+        };
+    }
+
+    private static RegistrationForm CreateFormWithLanguages(string preferredLanguage, string termsLanguage)
+    {
+        return new RegistrationForm
+        {
+            Nickname = Nickname,
+            Email = Email,
+            Password = StrongPassword,
+            BirthDate = _birthDate,
+            PreferredLanguage = preferredLanguage,
+            TermsVersion = TermsOfUse.CurrentVersion,
+            TermsLanguage = termsLanguage,
         };
     }
 

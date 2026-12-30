@@ -22,6 +22,7 @@ public sealed class TestEmailVerificationViewModel
     private const string FiveDigitCode = "48291";
     private const string CodeWithLetter = "48a913";
     private const int NoVerifications = 0;
+    private const int OneRequest = 1;
     private const int TwoVerifications = 2;
     private const string HiddenPendingEmail = "ma***@example.com";
     private const int TwoResends = 2;
@@ -470,6 +471,72 @@ public sealed class TestEmailVerificationViewModel
         viewModel.CloseDialog();
 
         _navigator.DidNotReceive().ReturnToLogin(PendingEmail);
+    }
+
+    [Fact]
+    public async Task IsIdle_WhileVerifying_ReturnsFalse()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.Verify();
+        await _registrations.RequestStarted.Task;
+
+        bool isIdle = viewModel.IsIdle;
+        _registrations.RequestRelease.SetResult();
+        await request;
+
+        Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task IsIdle_WhileResending_ReturnsFalse()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.ResendCode();
+        await _registrations.RequestStarted.Task;
+
+        bool isIdle = viewModel.IsIdle;
+        _registrations.RequestRelease.SetResult();
+        await request;
+
+        Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task Verify_WhileVerifying_DoesNotSendAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.Verify();
+        await _registrations.RequestStarted.Task;
+
+        Task repeatedRequest = viewModel.Verify();
+        _registrations.RequestRelease.SetResult();
+        await request;
+        await repeatedRequest;
+
+        Assert.Equal(OneRequest, _registrations.VerifyEmailCount);
+    }
+
+    [Fact]
+    public async Task ResendCode_WhileResending_DoesNotSendAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.ResendCode();
+        await _registrations.RequestStarted.Task;
+
+        Task repeatedRequest = viewModel.ResendCode();
+        _registrations.RequestRelease.SetResult();
+        await request;
+        await repeatedRequest;
+
+        Assert.Equal(OneRequest, _registrations.ResendVerificationCodeCount);
     }
 
     private static string FormatWithCurrentCulture(string format, object argument)
