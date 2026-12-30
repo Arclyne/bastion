@@ -26,12 +26,14 @@ public sealed class TestAccountRegistrationService
     private const string OtherNickname = "rival_one";
     private const string OtherEmail = "rival@example.com";
     private const string FirstTakenSuggestion = Nickname + "1";
+    private const string TermInFirstSuggestion = "muros1";
     private const string MalformedNickname = "ab";
     private const string StrongPassword = "High-Tower9";
     private const string WeakPassword = "tower";
     private const string MalformedEmail = "marta@";
     private const string BannedTerm = "badword";
     private const string BannedNickname = "badword_99";
+    private const string JoinedBannedNickname = "MyBadword";
     private const string OldTermsVersion = "2025.1";
     private const string WrongCode = "000000";
     private const string MalformedCode = "48291a";
@@ -378,6 +380,16 @@ public sealed class TestAccountRegistrationService
     }
 
     [Fact]
+    public void CheckNickname_BannedWordJoinedToAnother_ReturnsNotAllowed()
+    {
+        _unitOfWork.BannedWordRepository.NicknameTerms.Add(BannedTerm);
+
+        NicknameCheck check = _accountRegistrationService.CheckNickname(JoinedBannedNickname);
+
+        Assert.Equal(NicknameAvailability.NotAllowed, check.Availability);
+    }
+
+    [Fact]
     public void CheckNickname_TakenNickname_ReturnsInUse()
     {
         AddAccount(Nickname, OtherEmail);
@@ -392,6 +404,17 @@ public sealed class TestAccountRegistrationService
     {
         AddAccount(Nickname, OtherEmail);
         AddAccount(FirstTakenSuggestion, MixedCaseEmail);
+
+        NicknameCheck check = _accountRegistrationService.CheckNickname(Nickname);
+
+        Assert.Equal(_expectedSuggestions, check.Suggestions);
+    }
+
+    [Fact]
+    public void CheckNickname_BannedFirstSuggestion_SuggestsNextAllowedNicknames()
+    {
+        AddAccount(Nickname, OtherEmail);
+        _unitOfWork.BannedWordRepository.NicknameTerms.Add(TermInFirstSuggestion);
 
         NicknameCheck check = _accountRegistrationService.CheckNickname(Nickname);
 

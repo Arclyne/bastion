@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
-using Bastion.Domain.Chat;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
@@ -287,7 +286,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     private bool HasBannedNicknameTerm(string nickname)
     {
         IReadOnlyList<string> nicknameTerms = _unitOfWork.BannedWords.ListNicknameTerms();
-        return ChatWordFilter.HasBannedTerm(nickname, nicknameTerms);
+        return NicknameFilter.HasBannedTerm(nickname, nicknameTerms);
     }
 
     private RegistrationRejectedException RejectTakenNickname(string nickname, AccessAttempt attempt)
@@ -302,7 +301,9 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private List<string> ListNicknameSuggestions(string nickname)
     {
+        IReadOnlyList<string> nicknameTerms = _unitOfWork.BannedWords.ListNicknameTerms();
         IEnumerable<string> freeNicknames = NicknameSuggestionPolicy.ListCandidates(nickname)
+            .Where(candidate => !NicknameFilter.HasBannedTerm(candidate, nicknameTerms))
             .Where(candidate => !_unitOfWork.Accounts.IsNicknameTaken(candidate))
             .Take(NicknameSuggestionPolicy.SuggestionCount);
         return [.. freeNicknames];
