@@ -14,6 +14,14 @@ public sealed class TestImageSizeReader
         0x00, 0x00, 0x04, 0x38,
     ];
 
+    private static readonly byte[] _pngWithAnotherChunkFirst =
+    [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+        0x00, 0x00, 0x00, 0x04, 0x43, 0x67, 0x42, 0x49,
+        0x00, 0x00, 0x00, 0x64,
+        0x00, 0x00, 0x00, 0x64,
+    ];
+
     private static readonly byte[] _jpegWithTableFirst =
     [
         0xFF, 0xD8,
@@ -66,6 +74,14 @@ public sealed class TestImageSizeReader
         byte[] cutPng = _png[..^1];
 
         Lookup<ImageSize> size = ImageSizeReader.ReadSize(cutPng);
+
+        Assert.False(size.IsFound);
+    }
+
+    [Fact]
+    public void ReadSize_PngWithAnotherChunkFirst_IsMissing()
+    {
+        Lookup<ImageSize> size = ImageSizeReader.ReadSize(_pngWithAnotherChunkFirst);
 
         Assert.False(size.IsFound);
     }

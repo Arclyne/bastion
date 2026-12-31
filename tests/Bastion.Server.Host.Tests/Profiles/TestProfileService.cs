@@ -220,6 +220,19 @@ public sealed class TestProfileService
     }
 
     [Fact]
+    public void SaveProfile_NullLinkAmongOthers_AsksWithAnEmptyLink()
+    {
+        var content = new ProfileContent { IconId = IconId, Links = [FirstLink, null!] };
+        string[] expectedLinks = [FirstLink, string.Empty];
+
+        _profileService.SaveProfile(SessionToken, content);
+
+        _profileEditService.Received(1).SaveProfile(
+            Arg.Any<SessionAttempt>(),
+            Arg.Is<EditableProfile>(profile => profile.Links.SequenceEqual(expectedLinks)));
+    }
+
+    [Fact]
     public void SaveProfile_NullSessionToken_ThrowsInvalidSessionFault()
     {
         Action saveProfile = () => _profileService.SaveProfile(null, _content);

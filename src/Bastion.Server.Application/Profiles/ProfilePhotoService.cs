@@ -40,16 +40,15 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         ArgumentNullException.ThrowIfNull(photo);
 
         PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(attempt.SessionToken, attempt.OccurredAt);
-        RequireValidPhoto(photo, attempt.Connection, player.AccountId);
+        byte[] rebuiltPhoto = RebuildPhoto(photo, attempt.Connection, player.AccountId);
         Account account = FindAccount(player.AccountId);
         string? previousFileName = account.PhotoFileName;
         var photoGuid = Guid.NewGuid();
         string fileName = ProfilePhotoPolicy.CreateFileName(photoGuid);
-        account.ChangePhoto(fileName);
-        _unitOfWork.SaveChanges();
-        WriteOrRestore(account, fileName, photo, previousFileName);
-        DeleteReplacedPhoto(account, previousFileName);
-        _logger.Info($"Profile photo saved. AccountId={account.AccountId}; ByteCount={photo.Length}");
+        _photoFolder.Write(fileName, rebuiltPhoto);
+        SavePhotoName(account, fileName);
+        DeletePhotoFile(account.AccountId, previousFileName);
+        _logger.Info($"Profile photo saved. AccountId={account.AccountId}; ByteCount={rebuiltPhoto.Length}");
         return ProfilePhotoPolicy.ToPhotoId(fileName);
     }
 
@@ -68,7 +67,7 @@ public sealed class ProfilePhotoService : IProfilePhotoService
 
         account.RemovePhoto();
         _unitOfWork.SaveChanges();
-        DeleteReplacedPhoto(account, previousFileName);
+        DeletePhotoFile(account.AccountId, previousFileName);
         _logger.Info($"Profile photo removed. AccountId={account.AccountId}");
     }
 
@@ -96,14 +95,22 @@ public sealed class ProfilePhotoService : IProfilePhotoService
             throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
         }
 
-        return foundPhoto.GetValue();
+        Lookup<byte[]> rebuiltPhoto = ProfilePhotoPolicy.Rebuild(foundPhoto.GetValue());
+        if (!rebuiltPhoto.IsFound)
+        {
+            _logger.Error($"A file in the photo folder is not a whole photo. AccountId={account.AccountId}");
+            throw new ProfileRejectedException(ProfileRejection.NoPhoto, []);
+        }
+
+        return rebuiltPhoto.GetValue();
     }
 
-    private static void RequireValidPhoto(byte[] photo, ClientConnection connection, int accountId)
+    private static byte[] RebuildPhoto(byte[] photo, ClientConnection connection, int accountId)
     {
-        if (ProfilePhotoPolicy.IsValidPhoto(photo))
+        Lookup<byte[]> rebuiltPhoto = ProfilePhotoPolicy.Rebuild(photo);
+        if (rebuiltPhoto.IsFound)
         {
-            return;
+            return rebuiltPhoto.GetValue();
         }
 
         _logger.Warn(
@@ -118,47 +125,38 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         return foundAccount.GetValue();
     }
 
-    private void WriteOrRestore(Account account, string fileName, byte[] photo, string? previousFileName)
+    private void SavePhotoName(Account account, string fileName)
     {
+        bool isSaved = false;
         try
         {
-            _photoFolder.Write(fileName, photo);
+            account.ChangePhoto(fileName);
+            _unitOfWork.SaveChanges();
+            isSaved = true;
         }
-        catch (ProfilePhotoFolderException)
+        finally
         {
-            RestorePhoto(account, previousFileName);
-            throw;
+            if (!isSaved)
+            {
+                DeletePhotoFile(account.AccountId, fileName);
+            }
         }
     }
 
-    private void RestorePhoto(Account account, string? previousFileName)
+    private void DeletePhotoFile(int accountId, string? fileName)
     {
-        if (previousFileName is null)
-        {
-            account.RemovePhoto();
-        }
-        else
-        {
-            account.ChangePhoto(previousFileName);
-        }
-
-        _unitOfWork.SaveChanges();
-    }
-
-    private void DeleteReplacedPhoto(Account account, string? previousFileName)
-    {
-        if (previousFileName is null)
+        if (fileName is null)
         {
             return;
         }
 
         try
         {
-            _photoFolder.Delete(previousFileName);
+            _photoFolder.Delete(fileName);
         }
         catch (ProfilePhotoFolderException ex)
         {
-            _logger.Warn($"The replaced profile photo could not be deleted. AccountId={account.AccountId}", ex);
+            _logger.Warn($"A profile photo that is no longer shown could not be deleted. AccountId={accountId}", ex);
         }
     }
 }

@@ -6,4 +6,8 @@
         <ProjectReference Include="..\..\src\Bastion.Contracts\Bastion.Contracts.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="..\Bastion.Domain.Tests\Profiles\PngSampleFactory.cs" Link="Profiles\PngSampleFactory.cs" />
+    </ItemGroup>
+
 </Project>

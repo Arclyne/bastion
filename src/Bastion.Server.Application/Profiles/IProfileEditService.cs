@@ -36,8 +36,8 @@ public interface IProfileEditService
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
     /// <exception cref="GuestAccountException">The account is a guest, which has no profile to edit.</exception>
     /// <exception cref="ProfileRejectedException">
-    /// The icon is not one of the predefined ones, there are more links than allowed, or a link is not a full web
-    /// address or uses a link shortener; the exception says which links.
+    /// The icon is not one of the predefined ones, there are more links than allowed, or a link is not the address of
+    /// a profile in one of the accepted social networks; the exception says which links.
     /// </exception>
     EditableProfile SaveProfile(SessionAttempt attempt, EditableProfile profile);
 }

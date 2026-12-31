@@ -1,6 +1,6 @@
 using System;
-using System.Buffers.Binary;
 using System.Globalization;
+using Bastion.Domain.Common;
 
 namespace Bastion.Domain.Profiles;
 
@@ -13,42 +13,23 @@ public static class ProfilePhotoPolicy
     public const int FileNameLength = 36;
 
     private const string PhotoIdFormat = "N";
-    private const int SignatureLength = 8;
-    private const int HeaderLengthOffset = 8;
-    private const int HeaderTypeOffset = 12;
-    private const int WidthOffset = 16;
-    private const int HeightOffset = 20;
-    private const int HeaderDataLength = 13;
-    private const int MinimumByteCount = HeightOffset + sizeof(int);
-
-    private static readonly byte[] _pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-    private static readonly byte[] _headerChunkType = [0x49, 0x48, 0x44, 0x52];
 
     public static bool IsValidPhoto(byte[] photo)
     {
-        ArgumentNullException.ThrowIfNull(photo);
+        Lookup<byte[]> foundPixels = ReadPixels(photo);
+        return foundPixels.IsFound;
+    }
 
-        if (photo.Length < MinimumByteCount || photo.Length > MaximumByteCount)
+    public static Lookup<byte[]> Rebuild(byte[] photo)
+    {
+        Lookup<byte[]> foundPixels = ReadPixels(photo);
+        if (!foundPixels.IsFound)
         {
-            return false;
+            return foundPixels;
         }
 
-        ReadOnlySpan<byte> photoBytes = photo;
-        if (!photoBytes[..SignatureLength].SequenceEqual(_pngSignature))
-        {
-            return false;
-        }
-
-        int headerLength = BinaryPrimitives.ReadInt32BigEndian(photoBytes[HeaderLengthOffset..]);
-        ReadOnlySpan<byte> headerType = photoBytes.Slice(HeaderTypeOffset, _headerChunkType.Length);
-        if (headerLength != HeaderDataLength || !headerType.SequenceEqual(_headerChunkType))
-        {
-            return false;
-        }
-
-        int width = BinaryPrimitives.ReadInt32BigEndian(photoBytes[WidthOffset..]);
-        int height = BinaryPrimitives.ReadInt32BigEndian(photoBytes[HeightOffset..]);
-        return width == SidePixels && height == SidePixels;
+        byte[] rebuiltPhoto = PngPhotoContent.Write(foundPixels.GetValue());
+        return Lookup.Found(rebuiltPhoto);
     }
 
     public static string CreateFileName(Guid photoGuid)
@@ -80,5 +61,17 @@ public static class ProfilePhotoPolicy
         }
 
         return fileName[..PhotoIdLength];
+    }
+
+    private static Lookup<byte[]> ReadPixels(byte[] photo)
+    {
+        ArgumentNullException.ThrowIfNull(photo);
+
+        if (photo.Length > MaximumByteCount)
+        {
+            return Lookup.Missing<byte[]>("The photo is larger than allowed.");
+        }
+
+        return PngPhotoContent.ReadPixels(photo);
     }
 }

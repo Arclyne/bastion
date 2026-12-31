@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Bastion.Client.Screens;
-using Bastion.Domain.Common;
 using Bastion.Domain.Profiles;
 using log4net;
 using Microsoft.Xna.Framework.Graphics;
@@ -56,18 +55,7 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
             }
 
             byte[] fileBytes = File.ReadAllBytes(filePath);
-            Lookup<ImageSize> imageSize = ImageSizeReader.ReadSize(fileBytes);
-            if (!imageSize.IsFound)
-            {
-                return PreparedPhoto.Rejected(PhotoDefect.Unreadable);
-            }
-
-            if (imageSize.GetValue().IsTooLarge)
-            {
-                return PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
-            }
-
-            return PrepareBytes(fileBytes);
+            return PrepareCheckedBytes(fileBytes);
         }
         catch (IOException ex)
         {
@@ -89,12 +77,29 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         {
             return RejectUnreadable(ex);
         }
+        catch (OutOfMemoryException ex)
+        {
+            _logger.Warn("There was not enough memory to open the chosen photo.", ex);
+            return PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
+        }
     }
 
     private static PreparedPhoto RejectUnreadable(Exception cause)
     {
         _logger.Warn("The chosen photo could not be read.", cause);
         return PreparedPhoto.Rejected(PhotoDefect.Unreadable);
+    }
+
+    private PreparedPhoto PrepareCheckedBytes(byte[] fileBytes)
+    {
+        PhotoDefect defect = ImageFileCheck.FindDefect(fileBytes);
+        if (defect != PhotoDefect.None)
+        {
+            _logger.Warn($"The chosen photo was not opened. Defect={defect}; ByteCount={fileBytes.Length}");
+            return PreparedPhoto.Rejected(defect);
+        }
+
+        return PrepareBytes(fileBytes);
     }
 
     private PreparedPhoto PrepareBytes(byte[] fileBytes)

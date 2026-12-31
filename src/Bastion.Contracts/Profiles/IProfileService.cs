@@ -40,8 +40,8 @@ public interface IProfileService
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="ProfileRejectedFault"/>: the account is a guest, the icon is not a predefined one, there are
-    /// more than four links, or a link is not a full web address or uses a link shortener; the detail says which
-    /// links.
+    /// more than four links, or a link is not the address of a profile in one of the accepted social networks; the
+    /// detail says which links.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -81,8 +81,8 @@ public interface IProfileService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, or the photo is not a PNG of the expected size
-    /// or is larger than allowed.
+    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, or the photo is not a whole PNG of the expected
+    /// size or is larger than allowed.
     /// </exception>
     /// <exception cref="FaultException">The server could not save the photo or write the database.</exception>
     [OperationContract]

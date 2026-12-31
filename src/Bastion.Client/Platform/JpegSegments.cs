@@ -5,24 +5,31 @@ namespace Bastion.Client.Platform;
 
 public static class JpegSegments
 {
+    public const byte StartOfScan = 0xDA;
+    public const int StartLength = 2;
+    public const int MarkerSize = 1;
+
     private const byte MarkerPrefix = 0xFF;
-    private const byte StartOfScan = 0xDA;
-    private const int MarkerSize = 1;
     private const int SegmentLengthSize = 2;
 
     private static readonly byte[] _startOfImage = [0xFF, 0xD8];
+
+    public static bool IsJpeg(ReadOnlySpan<byte> bytes)
+    {
+        return bytes.StartsWith(_startOfImage);
+    }
 
     public static ReadOnlySpan<byte> FindFirst(ReadOnlySpan<byte> bytes, Predicate<byte> isWantedMarker)
     {
         ArgumentNullException.ThrowIfNull(isWantedMarker);
 
-        if (!bytes.StartsWith(_startOfImage))
+        if (!IsJpeg(bytes))
         {
             return [];
         }
 
-        int markerPosition = FindMarker(bytes, _startOfImage.Length);
-        while (markerPosition + MarkerSize + SegmentLengthSize <= bytes.Length)
+        int markerPosition = FindMarker(bytes, StartLength);
+        while (HasSegmentLength(bytes, markerPosition))
         {
             byte marker = bytes[markerPosition];
             int lengthPosition = markerPosition + MarkerSize;
@@ -45,7 +52,12 @@ public static class JpegSegments
         return [];
     }
 
-    private static int FindMarker(ReadOnlySpan<byte> bytes, int searchStart)
+    public static bool HasSegmentLength(ReadOnlySpan<byte> bytes, int markerPosition)
+    {
+        return markerPosition + MarkerSize + SegmentLengthSize <= bytes.Length;
+    }
+
+    public static int FindMarker(ReadOnlySpan<byte> bytes, int searchStart)
     {
         int position = searchStart;
         while (position < bytes.Length && bytes[position] != MarkerPrefix)

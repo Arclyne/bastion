@@ -1,6 +1,7 @@
 using System;
 using System.Buffers.Binary;
 using Bastion.Domain.Common;
+using Bastion.Domain.Profiles;
 
 namespace Bastion.Client.Platform;
 
@@ -18,14 +19,12 @@ public static class ImageSizeReader
     private const byte ReservedMarker = 0xC8;
     private const byte ArithmeticTableMarker = 0xCC;
 
-    private static readonly byte[] _pngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
-
     public static Lookup<ImageSize> ReadSize(byte[] image)
     {
         ArgumentNullException.ThrowIfNull(image);
 
         ReadOnlySpan<byte> bytes = image;
-        if (bytes.StartsWith(_pngSignature) && bytes.Length >= PngHeaderLength)
+        if (PngChunks.HasHeaderFirst(bytes) && bytes.Length >= PngHeaderLength)
         {
             long pngWidth = BinaryPrimitives.ReadUInt32BigEndian(bytes[PngWidthOffset..]);
             long pngHeight = BinaryPrimitives.ReadUInt32BigEndian(bytes[PngHeightOffset..]);
