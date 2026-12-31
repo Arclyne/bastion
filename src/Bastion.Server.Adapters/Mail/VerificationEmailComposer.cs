@@ -17,6 +17,7 @@ public sealed class VerificationEmailComposer
     private const string LogInKeyPrefix = "Login";
     private const string RemovalKeyPrefix = "Removal";
     private const string RemovedNoticeKeyPrefix = "RemovedNotice";
+    private const string PasswordChangedNoticeKeyPrefix = "PasswordChangedNotice";
 
     private static readonly ResourceManager _emailTexts = new(
         TextsResourceName,
@@ -72,6 +73,7 @@ public sealed class VerificationEmailComposer
             VerificationEmailKind.LogIn => LogInKeyPrefix,
             VerificationEmailKind.TwoFactorRemoval => RemovalKeyPrefix,
             VerificationEmailKind.TwoFactorRemovedNotice => RemovedNoticeKeyPrefix,
+            VerificationEmailKind.PasswordChangedNotice => PasswordChangedNoticeKeyPrefix,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Unsupported verification email kind."),
         };
     }

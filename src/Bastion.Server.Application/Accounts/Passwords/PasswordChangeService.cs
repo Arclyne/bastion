@@ -6,6 +6,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
@@ -23,6 +24,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IPasswordVerifier _passwordVerifier;
     private readonly ISessionTokenGenerator _tokenGenerator;
     private readonly ISessionChannelCloser _sessionChannelCloser;
+    private readonly IAccountNoticeSender _noticeSender;
 
     public PasswordChangeService(
         IUnitOfWork unitOfWork,
@@ -30,7 +32,8 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IPasswordHasher passwordHasher,
         IPasswordVerifier passwordVerifier,
         ISessionTokenGenerator tokenGenerator,
-        ISessionChannelCloser sessionChannelCloser)
+        ISessionChannelCloser sessionChannelCloser,
+        IAccountNoticeSender noticeSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
@@ -38,6 +41,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
         ArgumentNullException.ThrowIfNull(sessionChannelCloser);
+        ArgumentNullException.ThrowIfNull(noticeSender);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
@@ -45,6 +49,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         _passwordVerifier = passwordVerifier;
         _tokenGenerator = tokenGenerator;
         _sessionChannelCloser = sessionChannelCloser;
+        _noticeSender = noticeSender;
     }
 
     /// <inheritdoc/>
@@ -73,6 +78,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IReadOnlyList<Session> closedSessions = _unitOfWork.RunInTransaction(applyChange);
         CloseChannels(closedSessions);
         _logger.Info($"Password changed. AccountId={account.AccountId}; ClosedSessions={closedSessions.Count}");
+        _noticeSender.Send(account, VerificationEmailKind.PasswordChangedNotice);
         return closedSessions.Count;
     }
 

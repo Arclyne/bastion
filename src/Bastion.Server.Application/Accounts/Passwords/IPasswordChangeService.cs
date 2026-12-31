@@ -12,7 +12,8 @@ public interface IPasswordChangeService
 {
     /// <summary>
     /// Checks the current password, saves the new one with a new salt, closes the other open sessions of the account
-    /// and invalidates its pending verification codes, all in one transaction.
+    /// and invalidates its pending verification codes, all in one transaction. The owner is then told by email; the
+    /// change stays even if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">
     /// The session token of the player, the connection it came from and the time of the request.

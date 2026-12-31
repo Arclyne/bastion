@@ -7,6 +7,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
@@ -57,8 +58,10 @@ public sealed class TestPasswordChangeService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+    private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly PasswordChangeService _passwordChangeService;
     private int _transactionCountWhenClosing;
+    private int _transactionCountWhenSending;
     private int _lockCount;
     private int _openSessionCountWhenSaving;
     private byte[]? _passwordHashWhenSaving;
@@ -69,13 +72,15 @@ public sealed class TestPasswordChangeService
         var passwordHasher = new FakePasswordHasher();
         var tokenGenerator = new FakeSessionTokenGenerator();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, _sessionChannelCloser);
+        var noticeSender = new AccountNoticeSender(_emailSender);
         _passwordChangeService = new PasswordChangeService(
             _unitOfWork,
             _sessionVerifier,
             passwordHasher,
             passwordVerifier,
             tokenGenerator,
-            _sessionChannelCloser);
+            _sessionChannelCloser,
+            noticeSender);
     }
 
     [Fact]
@@ -243,6 +248,79 @@ public sealed class TestPasswordChangeService
         _ = Record.Exception(changePassword);
 
         _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseSessionChannels(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_TellsTheOwnerByEmail()
+    {
+        AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Kind == VerificationEmailKind.PasswordChangedNotice && email.Recipient == Email));
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SendsTheEmailAfterTheTransaction()
+    {
+        AddActiveAccount();
+        _emailSender
+            .When(emailSender => emailSender.Send(Arg.Any<VerificationEmail>()))
+            .Do(RecordTransactionCountWhenSending);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(CheckAndChangeTransactions, _transactionCountWhenSending);
+    }
+
+    [Fact]
+    public void ChangePassword_EmailFails_KeepsTheNewPassword()
+    {
+        Account account = AddActiveAccount();
+        _emailSender
+            .When(emailSender => emailSender.Send(Arg.Any<VerificationEmail>()))
+            .Throw(new VerificationEmailException());
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPassword_SendsNoEmail()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_ChangedElsewhereMeanwhile_SendsNoEmail()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_LanguageChangedMeanwhile_WritesTheEmailInTheNewLanguage()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SwitchToSpanish;
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Language == AccountPolicy.SpanishLanguageCode));
     }
 
     [Fact]
@@ -458,6 +536,11 @@ public sealed class TestPasswordChangeService
         _codeStatusWhenSaving = _unitOfWork.VerificationCodeRepository.VerificationCodes[0].Status;
     }
 
+    private void RecordTransactionCountWhenSending(CallInfo emailSending)
+    {
+        _transactionCountWhenSending = _unitOfWork.CompletedTransactionCount;
+    }
+
     private void ReplacePasswordAfterTheCheck(Account account)
     {
         _lockCount++;
@@ -466,6 +549,11 @@ public sealed class TestPasswordChangeService
             byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
             account.ChangePassword(passwordHash, _salt);
         }
+    }
+
+    private static void SwitchToSpanish(Account account)
+    {
+        account.ChangePreferredLanguage(AccountPolicy.SpanishLanguageCode);
     }
 
     private Account AddActiveAccount()

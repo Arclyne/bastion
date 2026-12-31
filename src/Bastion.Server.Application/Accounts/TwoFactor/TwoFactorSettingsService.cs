@@ -19,26 +19,26 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IPasswordVerifier _passwordVerifier;
     private readonly ITwoFactorVerifier _twoFactorVerifier;
-    private readonly IVerificationEmailSender _emailSender;
+    private readonly IAccountNoticeSender _noticeSender;
 
     public TwoFactorSettingsService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
         IPasswordVerifier passwordVerifier,
         ITwoFactorVerifier twoFactorVerifier,
-        IVerificationEmailSender emailSender)
+        IAccountNoticeSender noticeSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(twoFactorVerifier);
-        ArgumentNullException.ThrowIfNull(emailSender);
+        ArgumentNullException.ThrowIfNull(noticeSender);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
         _passwordVerifier = passwordVerifier;
         _twoFactorVerifier = twoFactorVerifier;
-        _emailSender = emailSender;
+        _noticeSender = noticeSender;
     }
 
     /// <inheritdoc/>
@@ -193,20 +193,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         account.DisableTwoFactor();
         AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
         RecordAccessLog(result, accessAttempt, account.AccountId);
-        SendRemovalNotice(account);
-    }
-
-    private void SendRemovalNotice(Account account)
-    {
-        var notice = VerificationEmail.Create(account, string.Empty, VerificationEmailKind.TwoFactorRemovedNotice);
-        try
-        {
-            _emailSender.Send(notice);
-        }
-        catch (VerificationEmailException ex)
-        {
-            _logger.Error($"The notice of the second factor removal could not be delivered. AccountId={account.AccountId}", ex);
-        }
+        _noticeSender.Send(account, VerificationEmailKind.TwoFactorRemovedNotice);
     }
 
     private void RequireOwnVerification(ConnectedPlayer player, string verificationToken)

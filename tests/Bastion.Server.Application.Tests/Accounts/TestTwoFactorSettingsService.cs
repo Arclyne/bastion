@@ -61,12 +61,13 @@ public sealed class TestTwoFactorSettingsService
             _emailSender);
         ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, sessionChannelCloser);
+        var noticeSender = new AccountNoticeSender(_emailSender);
         _twoFactorSettingsService = new TwoFactorSettingsService(
             _unitOfWork,
             _sessionVerifier,
             passwordVerifier,
             twoFactorVerifier,
-            _emailSender);
+            noticeSender);
     }
 
     [Fact]
