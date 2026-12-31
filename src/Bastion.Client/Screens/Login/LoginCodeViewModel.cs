@@ -80,6 +80,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
             IsCodeMissing = false;
             IsCodeMalformed = false;
+            ClearNotice();
         }
     }
 
@@ -277,7 +278,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         }
 
         CodeSource = TwoFactorCodeSource.Authenticator;
-        Code = string.Empty;
+        ResetCode();
         ClearNotice();
     }
 
@@ -349,6 +350,13 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     {
         _isCountingDown = false;
         _countdownTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void ResetCode()
+    {
+        Code = string.Empty;
+        IsCodeMissing = false;
+        IsCodeMalformed = false;
     }
 
     private void ClearNotice()
@@ -445,14 +453,14 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void ShowEmailCodeSent()
     {
-        if (IsEmailCode)
+        bool isAnotherCode = IsEmailCode;
+        _canHaveEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        ResetCode();
+        if (isAnotherCode)
         {
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
-
-        _canHaveEmailCode = true;
-        CodeSource = TwoFactorCodeSource.Email;
-        Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
@@ -460,7 +468,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
         {
             CodeSource = TwoFactorCodeSource.Email;
-            Code = string.Empty;
+            ResetCode();
         }
 
         ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
@@ -493,7 +501,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void ShowRejectedCode(string message)
     {
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Warning, message);
     }
 
@@ -546,7 +554,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     {
         StopCountdown();
         HasEnded = true;
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Error, message);
     }
 

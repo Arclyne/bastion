@@ -3706,15 +3706,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your session ended. Log in again..
-        /// </summary>
-        internal static string TwoFactorSessionEnded {
-            get {
-                return ResourceManager.GetString("TwoFactorSessionEnded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to On: when you log in, we also ask for a code from your app..
         /// </summary>
         internal static string TwoFactorStatusOn {

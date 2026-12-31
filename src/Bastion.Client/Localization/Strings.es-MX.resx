@@ -1116,9 +1116,6 @@
   <data name="TwoFactorServerFailure" xml:space="preserve">
     <value>Algo salió mal. Vuelve a intentarlo.</value>
   </data>
-  <data name="TwoFactorSessionEnded" xml:space="preserve">
-    <value>Tu sesión terminó. Inicia sesión de nuevo.</value>
-  </data>
   <data name="TwoFactorStatusOn" xml:space="preserve">
     <value>Activada: al iniciar sesión también te pedimos un código de tu aplicación.</value>
   </data>

@@ -9,7 +9,7 @@ namespace Bastion.Client.Theme;
 
 public static class QrCodeTextureFactory
 {
-    private const int PixelsPerModule = 6;
+    private const int PixelsPerModule = 4;
 
     private static GraphicsDevice? _graphicsDevice;
 

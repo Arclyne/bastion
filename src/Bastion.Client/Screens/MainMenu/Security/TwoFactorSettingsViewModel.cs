@@ -37,6 +37,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     public event EventHandler? AccountLocked;
 
+    public event EventHandler? SessionEnded;
+
     public bool IsOpen
     {
         get => Get<bool>();
@@ -183,6 +185,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             }
 
             IsPasswordMissing = false;
+            ClearNotice();
         }
     }
 
@@ -204,6 +207,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
             IsCodeMissing = false;
             IsCodeMalformed = false;
+            ClearNotice();
         }
     }
 
@@ -281,6 +285,11 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         ReturnToOverview();
         IsOpen = true;
+        if (IsBusy)
+        {
+            return;
+        }
+
         Func<Task> loadStatus = LoadStatus;
         await RunStep(loadStatus);
     }
@@ -364,7 +373,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         CodeSource = TwoFactorCodeSource.Authenticator;
-        Code = string.Empty;
+        ResetCode();
         ClearNotice();
     }
 
@@ -381,7 +390,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     public void Close()
     {
-        if (IsBusy)
+        if (IsBusy && !IsOverviewStep)
         {
             return;
         }
@@ -404,12 +413,25 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ReturnToOverview()
     {
         _pendingVerification = null;
-        Password = string.Empty;
-        Code = string.Empty;
+        ResetPassword();
+        ResetCode();
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
         CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Overview;
+    }
+
+    private void ResetPassword()
+    {
+        Password = string.Empty;
+        IsPasswordMissing = false;
+    }
+
+    private void ResetCode()
+    {
+        Code = string.Empty;
+        IsCodeMissing = false;
+        IsCodeMalformed = false;
     }
 
     private async Task RunStep(Func<Task> step)
@@ -443,7 +465,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The session ended during the second-factor change.", ex);
-            EndChange(Strings.TwoFactorSessionEnded);
+            CloseDialog();
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
@@ -466,7 +489,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
     }
 
-    private void ClearNotice()
+    public void ClearNotice()
     {
         ShowNotice(NoticeTone.None, string.Empty);
     }
@@ -527,7 +550,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         _pendingVerification = pendingVerification;
         _canHaveEmailCode = false;
-        Code = string.Empty;
+        ResetCode();
         CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Code;
     }
@@ -602,14 +625,14 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void ShowEmailCodeSent()
     {
-        if (CodeSource == TwoFactorCodeSource.Email)
+        bool isAnotherCode = CodeSource == TwoFactorCodeSource.Email;
+        _canHaveEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        ResetCode();
+        if (isAnotherCode)
         {
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
-
-        _canHaveEmailCode = true;
-        CodeSource = TwoFactorCodeSource.Email;
-        Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
@@ -617,7 +640,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
         {
             CodeSource = TwoFactorCodeSource.Email;
-            Code = string.Empty;
+            ResetCode();
         }
 
         ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
@@ -670,7 +693,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void ShowRejectedCode(string message)
     {
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Warning, message);
     }
 

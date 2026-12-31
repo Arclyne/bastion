@@ -890,6 +890,50 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Code_TypedAfterAWrongOne_ClearsTheNotice()
+    {
+        LoginCodeRejectedException rejection = CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft);
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(rejection);
+        _viewModel.Code = ValidCode;
+        await _viewModel.Verify();
+
+        _viewModel.Code = ValidCode;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_CodeMarkedAsMissing_RemovesTheMark()
+    {
+        await _viewModel.Verify();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCodeMarkedAsMissing_RemovesTheMark()
+    {
+        await _viewModel.SendEmailCode();
+        await _viewModel.Verify();
+
+        _viewModel.UseAuthenticator();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task NoticeMessage_TimeUpWithTheCodeMarkedAsMissing_RemovesTheMark()
+    {
+        await _viewModel.Verify();
+
+        RunOutOfTime();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
     public async Task UseAuthenticator_EndedVerification_KeepsTheEmail()
     {
         await _viewModel.SendEmailCode();

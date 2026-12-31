@@ -18,6 +18,10 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public Exception? StatusFailure { get; set; }
 
+    public Action? WhileReadingStatus { get; set; }
+
+    public int StatusReadCount { get; private set; }
+
     public Exception? PasswordFailure { get; set; }
 
     public Exception? CodeFailure { get; set; }
@@ -32,6 +36,8 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public bool IsTwoFactorEnabled(string sessionToken)
     {
+        StatusReadCount++;
+        WhileReadingStatus?.Invoke();
         if (StatusFailure is not null)
         {
             throw StatusFailure;

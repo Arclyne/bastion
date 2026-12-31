@@ -5,6 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Tests.Fakes;
@@ -24,6 +25,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const int NoAttemptsLeft = 0;
     private const int WaitSeconds = 37;
     private const int LockMinutes = 5;
+    private const int OneRead = 1;
 
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly TwoFactorSettingsViewModel _viewModel;
@@ -371,6 +373,150 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.ConfirmCode();
 
         Assert.Equal(Strings.TwoFactorServerFailure, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Password_TypedAfterAWrongOne_ClearsTheNotice()
+    {
+        await OpenAndBeginChange();
+        _twoFactor.PasswordFailure = CreateRejection(TwoFactorRejection.WrongPassword, NoAttemptsLeft);
+        _viewModel.Password = Password;
+        await _viewModel.ConfirmPassword();
+
+        _viewModel.Password = Password;
+
+        Assert.False(_viewModel.HasStepNotice);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_WrongPassword_KeepsTheNoticeOnTheEmptyField()
+    {
+        await OpenAndBeginChange();
+        _twoFactor.PasswordFailure = CreateRejection(TwoFactorRejection.WrongPassword, NoAttemptsLeft);
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.Equal(Strings.TwoFactorWrongPassword, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Code_TypedAfterAWrongOne_ClearsTheNotice()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.WrongCode, TwoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+        await _viewModel.ConfirmCode();
+
+        _viewModel.Code = ValidCode;
+
+        Assert.False(_viewModel.HasStepNotice);
+    }
+
+    [Fact]
+    public async Task BeginChange_AfterCancelingWithoutPassword_IsNotMarked()
+    {
+        await OpenAndBeginChange();
+        await _viewModel.ConfirmPassword();
+        _viewModel.Cancel();
+
+        _viewModel.BeginChange();
+
+        Assert.False(_viewModel.IsPasswordMissing);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_AfterCancelingWithoutCode_DoesNotMarkTheCode()
+    {
+        await ReachCodeStep();
+        await _viewModel.ConfirmCode();
+        _viewModel.Cancel();
+        _viewModel.BeginChange();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_CodeMarkedAsMissing_RemovesTheMark()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.ConfirmCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCodeMarkedAsMissing_RemovesTheMark()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        await _viewModel.ConfirmCode();
+
+        _viewModel.UseAuthenticator();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task Close_WhileReadingTheStatus_ClosesSettings()
+    {
+        _twoFactor.WhileReadingStatus = _viewModel.Close;
+
+        await _viewModel.Open();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Close_WhileChecking_KeepsTheStep()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = _viewModel.Close;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.True(_viewModel.IsCodeStep);
+    }
+
+    [Fact]
+    public async Task Open_ReopenedWhileReadingTheStatus_ReadsItOnce()
+    {
+        _twoFactor.WhileReadingStatus = ReopenOnce;
+
+        await _viewModel.Open();
+
+        Assert.Equal(OneRead, _twoFactor.StatusReadCount);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_SessionEnded_RaisesSessionEnded()
+    {
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+        await OpenAndBeginChange();
+        _twoFactor.PasswordFailure = new InvalidSessionException();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_SessionEnded_ClosesTheDialog()
+    {
+        await OpenAndBeginChange();
+        _twoFactor.PasswordFailure = new InvalidSessionException();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.False(_viewModel.IsOpen);
     }
 
     [Fact]
@@ -783,6 +929,13 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         var cause = new InvalidOperationException();
         var retryDelay = TimeSpan.FromSeconds(WaitSeconds);
         return new EmailCodeNotSentException(reason, retryDelay, cause);
+    }
+
+    private void ReopenOnce()
+    {
+        _twoFactor.WhileReadingStatus = null;
+        _viewModel.Close();
+        _ = _viewModel.Open();
     }
 
     private async Task OpenAndBeginChange()

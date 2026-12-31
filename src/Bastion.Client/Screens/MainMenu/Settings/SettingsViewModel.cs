@@ -40,6 +40,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         _session = session;
         _accountSettings = accountSettings;
         TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        TwoFactor.SessionEnded += HandleSessionEnded;
         TwoFactor.AccountLocked += HandleAccountLocked;
         PasswordChange = new PasswordChangeViewModel(session, accountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
@@ -279,6 +280,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ProfileEdit.ProfileSaved -= HandleProfileSaved;
         ProfileEdit.SessionEnded -= HandleSessionEnded;
         Language.SessionEnded -= HandleSessionEnded;
+        TwoFactor.SessionEnded -= HandleSessionEnded;
         TwoFactor.AccountLocked -= HandleAccountLocked;
         TwoFactor.Dispose();
     }
@@ -326,6 +328,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     private void ClearNotice()
     {
+        TwoFactor.ClearNotice();
         NoticeMessage = string.Empty;
         NoticeTone = NoticeTone.None;
     }

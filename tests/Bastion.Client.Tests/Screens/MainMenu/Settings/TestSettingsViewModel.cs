@@ -8,6 +8,7 @@ using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
@@ -24,6 +25,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string PreferredLanguage = "es-MX";
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
+    private const string AuthenticatorCode = "123456";
     private const int TwoClosedSessions = 2;
     private const int LockMinutes = 5;
     private const int UnknownCount = -1;
@@ -132,6 +134,18 @@ public sealed class TestSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Open_SessionEndedForTheSecondFactor_RaisesSessionEnded()
+    {
+        _twoFactor.StatusFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.Open();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
     public async Task ConfirmLogOut_AskedFirst_ClosesTheSessionOnTheServer()
     {
         await _viewModel.Open();
@@ -234,6 +248,27 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Close();
 
         Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+
+    [Fact]
+    public async Task OpenPasswordChange_TwoFactorNoticeShown_ClearsTheNotice()
+    {
+        await TurnOnTwoFactor();
+
+        _viewModel.OpenPasswordChange();
+
+        Assert.False(_viewModel.TwoFactor.HasOverviewNotice);
+    }
+
+    private async Task TurnOnTwoFactor()
+    {
+        await _viewModel.Open();
+        _viewModel.BeginTwoFactorChange();
+        TwoFactorSettingsViewModel twoFactor = _viewModel.TwoFactor;
+        twoFactor.Password = CurrentPassword;
+        await twoFactor.ConfirmPassword();
+        twoFactor.Code = AuthenticatorCode;
+        await twoFactor.ConfirmCode();
     }
 
     private async Task SavePasswordChange()
