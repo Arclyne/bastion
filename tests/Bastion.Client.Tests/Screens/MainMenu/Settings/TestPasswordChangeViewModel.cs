@@ -30,6 +30,7 @@ public sealed class TestPasswordChangeViewModel
 
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly PasswordChangeViewModel _viewModel;
+    private bool _isOutcomeLost;
 
     public TestPasswordChangeViewModel()
     {
@@ -135,6 +136,45 @@ public sealed class TestPasswordChangeViewModel
     }
 
     [Fact]
+    public async Task NewPassword_TypedAfterARejection_RemovesTheNotice()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.SamePassword));
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        await _viewModel.Save();
+
+        _viewModel.NewPassword = OtherPassword;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task CurrentPassword_TypedAfterARejection_RemovesTheNotice()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.WrongPassword));
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        await _viewModel.Save();
+
+        _viewModel.CurrentPassword = OtherPassword;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task NewPasswordConfirmation_TypedAfterARejection_RemovesTheNotice()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.WrongPassword));
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        await _viewModel.Save();
+
+        _viewModel.NewPasswordConfirmation = OtherPassword;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
     public async Task Save_SessionEnded_RaisesSessionEnded()
     {
         _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
@@ -194,14 +234,50 @@ public sealed class TestPasswordChangeViewModel
     }
 
     [Fact]
-    public async Task Save_ConnectionLost_ShowsAnError()
+    public async Task Save_ConnectionLost_ReportsTheLostOutcome()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ConnectionLostException());
+        _viewModel.OutcomeLost += RecordLostOutcome;
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.True(_isOutcomeLost);
+    }
+
+    [Fact]
+    public async Task Save_ServerError_ReportsTheLostOutcome()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ServerErrorException());
+        _viewModel.OutcomeLost += RecordLostOutcome;
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.True(_isOutcomeLost);
+    }
+
+    [Fact]
+    public async Task Save_ConnectionLost_ClosesTheDialog()
     {
         _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ConnectionLostException());
         FillForm(CurrentPassword, NewPassword, NewPassword);
 
         await _viewModel.Save();
 
-        Assert.Equal(NoticeTone.Error, _viewModel.NoticeTone);
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Save_PasswordWithEmail_SaysThatTheEmailIsNotAllowed()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.PolicyNotMet));
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.Equal(Strings.PasswordChangePolicyNotMet, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -212,6 +288,11 @@ public sealed class TestPasswordChangeViewModel
         _viewModel.Cancel();
 
         Assert.Equal(string.Empty, _viewModel.NewPassword);
+    }
+
+    private void RecordLostOutcome(object? sender, EventArgs e)
+    {
+        _isOutcomeLost = true;
     }
 
     private void RestrictChange(AccountRestriction restriction)

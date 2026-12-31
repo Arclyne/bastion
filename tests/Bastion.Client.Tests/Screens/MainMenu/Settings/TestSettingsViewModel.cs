@@ -181,32 +181,37 @@ public sealed class TestSettingsViewModel : IDisposable
     [Fact]
     public async Task PasswordChanged_NoOtherSessions_ShowsASuccessNotice()
     {
-        await _viewModel.Open();
-        _viewModel.OpenPasswordChange();
-        PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;
-        passwordChange.CurrentPassword = CurrentPassword;
-        passwordChange.NewPassword = NewPassword;
-        passwordChange.NewPasswordConfirmation = NewPassword;
-
-        await passwordChange.Save();
+        await SavePasswordChange();
 
         Assert.Equal(NoticeTone.Success, _viewModel.NoticeTone);
+    }
+
+    [Fact]
+    public async Task PasswordChanged_NoOtherSessions_DoesNotMentionThem()
+    {
+        await SavePasswordChange();
+
+        Assert.Equal(Strings.PasswordChangeSucceededAlone, _viewModel.NoticeMessage);
     }
 
     [Fact]
     public async Task PasswordChanged_OtherSessionsClosed_ShowsTheSameNoticeWithoutTheCount()
     {
         _accountSettings.ChangePassword(default!, default!, default!).ReturnsForAnyArgs(TwoClosedSessions);
-        await _viewModel.Open();
-        _viewModel.OpenPasswordChange();
-        PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;
-        passwordChange.CurrentPassword = CurrentPassword;
-        passwordChange.NewPassword = NewPassword;
-        passwordChange.NewPasswordConfirmation = NewPassword;
 
-        await passwordChange.Save();
+        await SavePasswordChange();
 
         Assert.Equal(Strings.PasswordChangeSucceeded, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task PasswordOutcomeLost_ConnectionLost_SaysWhichPasswordToUse()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ConnectionLostException());
+
+        await SavePasswordChange();
+
+        Assert.Equal(Strings.PasswordChangeOutcomeUnknown, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -229,6 +234,17 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Close();
 
         Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+
+    private async Task SavePasswordChange()
+    {
+        await _viewModel.Open();
+        _viewModel.OpenPasswordChange();
+        PasswordChangeViewModel passwordChange = _viewModel.PasswordChange;
+        passwordChange.CurrentPassword = CurrentPassword;
+        passwordChange.NewPassword = NewPassword;
+        passwordChange.NewPasswordConfirmation = NewPassword;
+        await passwordChange.Save();
     }
 
     private void RecordLogoutsAsked(object? sender, EventArgs e)

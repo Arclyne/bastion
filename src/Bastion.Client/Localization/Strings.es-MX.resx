@@ -1540,7 +1540,7 @@
     <value>Cuenta</value>
   </data>
   <data name="SettingsAccountHint" xml:space="preserve">
-    <value>Para cambiar algo te pedimos tu contraseña actual.</value>
+    <value>Para cambiar tu contraseña o la verificación en dos pasos te pedimos tu contraseña actual.</value>
   </data>
   <data name="SettingsCloseButton" xml:space="preserve">
     <value>×</value>
@@ -1584,6 +1584,9 @@
   <data name="PasswordChangeNicknameRule" xml:space="preserve">
     <value>Sin tu nombre de usuario</value>
   </data>
+  <data name="PasswordChangeEmailNote" xml:space="preserve">
+    <value>Tampoco puede llevar tu correo.</value>
+  </data>
   <data name="PasswordChangeConfirmationLabel" xml:space="preserve">
     <value>Repite la contraseña nueva</value>
   </data>
@@ -1606,7 +1609,7 @@
     <value>Elige una contraseña distinta de la actual.</value>
   </data>
   <data name="PasswordChangePolicyNotMet" xml:space="preserve">
-    <value>La contraseña nueva no cumple las reglas. Prueba con otra.</value>
+    <value>La contraseña nueva no puede llevar tu correo. Elige otra.</value>
   </data>
   <data name="PasswordChangeGuestAccount" xml:space="preserve">
     <value>Las cuentas de invitado no tienen contraseña.</value>
@@ -1616,6 +1619,9 @@
   </data>
   <data name="PasswordChangeServerFailure" xml:space="preserve">
     <value>No pudimos cambiar la contraseña. Inténtalo de nuevo.</value>
+  </data>
+  <data name="PasswordChangeSucceededAlone" xml:space="preserve">
+    <value>Listo, cambiaste tu contraseña.</value>
   </data>
   <data name="PasswordChangeSucceeded" xml:space="preserve">
     <value>Listo, cambiaste tu contraseña. Cerramos las demás sesiones que tenías abiertas.</value>

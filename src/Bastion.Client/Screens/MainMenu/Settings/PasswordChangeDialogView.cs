@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
@@ -16,6 +17,10 @@ public sealed class PasswordChangeDialogView : DialogCard
     private static readonly InverseBooleanConverter _inverseBooleanConverter = new();
 
     private readonly PasswordChangeViewModel _viewModel;
+    private readonly PasswordField _currentPasswordField;
+    private readonly PasswordField _newPasswordField;
+    private readonly PasswordField _confirmationField;
+    private readonly InputChain _inputChain;
 
     public PasswordChangeDialogView(PasswordChangeViewModel viewModel)
     {
@@ -23,6 +28,17 @@ public sealed class PasswordChangeDialogView : DialogCard
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _currentPasswordField = CreatePasswordField(
+            nameof(PasswordChangeViewModel.CurrentPassword),
+            nameof(PasswordChangeViewModel.IsCurrentPasswordMissing));
+        _newPasswordField = CreatePasswordField(
+            nameof(PasswordChangeViewModel.NewPassword),
+            nameof(PasswordChangeViewModel.IsNewPasswordRejected));
+        _confirmationField = CreatePasswordField(
+            nameof(PasswordChangeViewModel.NewPasswordConfirmation),
+            nameof(PasswordChangeViewModel.IsConfirmationMismatched));
+        _inputChain = new InputChain(_currentPasswordField, _newPasswordField, _confirmationField);
+        _inputChain.Committed += HandleSaveRequested;
         Anchor(Gum.Wireframe.Anchor.Center);
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.PasswordChangeTitle), TextStyleCatalog.DialogTitle);
         StackPanel currentPasswordStackPanel = CreateCurrentPasswordField();
@@ -43,18 +59,16 @@ public sealed class PasswordChangeDialogView : DialogCard
         Content.AddChild(sessionsLabel);
         Content.AddChild(noticeBox);
         Content.AddChild(buttonsStackPanel);
+        viewModel.PropertyChanged += HandleViewModelPropertyChanged;
     }
 
-    private static StackPanel CreateCurrentPasswordField()
+    private StackPanel CreateCurrentPasswordField()
     {
-        PasswordField passwordField = CreatePasswordField(
-            nameof(PasswordChangeViewModel.CurrentPassword),
-            nameof(PasswordChangeViewModel.IsCurrentPasswordMissing));
         Label missingLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.PasswordChangeCurrentRequired),
             nameof(PasswordChangeViewModel.IsCurrentPasswordMissing),
             TextStyleCatalog.FieldError);
-        return CreateField(nameof(Strings.PasswordChangeCurrentLabel), passwordField, missingLabel);
+        return CreateField(nameof(Strings.PasswordChangeCurrentLabel), _currentPasswordField, missingLabel);
     }
 
     private static PasswordField CreatePasswordField(string passwordProperty, string errorProperty)
@@ -84,16 +98,13 @@ public sealed class PasswordChangeDialogView : DialogCard
         return fieldStackPanel;
     }
 
-    private static StackPanel CreateNewPasswordField()
+    private StackPanel CreateNewPasswordField()
     {
-        PasswordField passwordField = CreatePasswordField(
-            nameof(PasswordChangeViewModel.NewPassword),
-            nameof(PasswordChangeViewModel.IsNewPasswordRejected));
         Label rejectedLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.PasswordChangeNewRejected),
             nameof(PasswordChangeViewModel.IsNewPasswordRejected),
             TextStyleCatalog.FieldError);
-        return CreateField(nameof(Strings.PasswordChangeNewLabel), passwordField, rejectedLabel);
+        return CreateField(nameof(Strings.PasswordChangeNewLabel), _newPasswordField, rejectedLabel);
     }
 
     private static StackPanel CreateRules()
@@ -104,16 +115,21 @@ public sealed class PasswordChangeDialogView : DialogCard
         StackPanel varietyRuleStackPanel = CreateRule(
             nameof(Strings.RegistrationPasswordVarietyRule),
             nameof(PasswordChangeViewModel.IsNewPasswordVariedEnough));
-        StackPanel nicknameRuleStackPanel = CreateRule(
+        StackPanel personalRuleStackPanel = CreateRule(
             nameof(Strings.PasswordChangeNicknameRule),
             nameof(PasswordChangeViewModel.IsNewPasswordFreeOfNickname));
+        Label emailNoteLabel = ViewFactory.CreateLabel(
+            nameof(Strings.PasswordChangeEmailNote),
+            TextStyleCatalog.Hint,
+            DialogMetrics.ContentWidth);
         var rulesStackPanel = new StackPanel
         {
             Spacing = RuleSpacing,
         };
         rulesStackPanel.AddChild(lengthRuleStackPanel);
         rulesStackPanel.AddChild(varietyRuleStackPanel);
-        rulesStackPanel.AddChild(nicknameRuleStackPanel);
+        rulesStackPanel.AddChild(personalRuleStackPanel);
+        rulesStackPanel.AddChild(emailNoteLabel);
         return rulesStackPanel;
     }
 
@@ -134,16 +150,13 @@ public sealed class PasswordChangeDialogView : DialogCard
         return ruleStackPanel;
     }
 
-    private static StackPanel CreateConfirmationField()
+    private StackPanel CreateConfirmationField()
     {
-        PasswordField passwordField = CreatePasswordField(
-            nameof(PasswordChangeViewModel.NewPasswordConfirmation),
-            nameof(PasswordChangeViewModel.IsConfirmationMismatched));
         Label mismatchLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.PasswordChangeConfirmationMismatch),
             nameof(PasswordChangeViewModel.IsConfirmationMismatched),
             TextStyleCatalog.FieldError);
-        return CreateField(nameof(Strings.PasswordChangeConfirmationLabel), passwordField, mismatchLabel);
+        return CreateField(nameof(Strings.PasswordChangeConfirmationLabel), _confirmationField, mismatchLabel);
     }
 
     private static NoticeBox CreateNotice()
@@ -167,7 +180,7 @@ public sealed class PasswordChangeDialogView : DialogCard
             DialogMetrics.ButtonHeight);
         ButtonSkin.CreateAndAttach(saveButton, ButtonLookCatalog.Primary);
         saveButton.SetBinding(nameof(IsEnabled), nameof(PasswordChangeViewModel.IsIdle));
-        saveButton.Click += HandleSaveClick;
+        saveButton.Click += HandleSaveRequested;
 
         var rowStackPanel = new StackPanel
         {
@@ -184,15 +197,54 @@ public sealed class PasswordChangeDialogView : DialogCard
         _viewModel.Cancel();
     }
 
-    private async void HandleSaveClick(object? sender, EventArgs e)
+    private async void HandleSaveRequested(object? sender, EventArgs e)
     {
         try
         {
             await _viewModel.Save();
+            FocusFieldToFix();
         }
         catch (ObjectDisposedException ex)
         {
             _logger.Warn("The new password could not be sent because the connection is closed.", ex);
         }
+    }
+
+    private void FocusFieldToFix()
+    {
+        if (!_viewModel.IsOpen)
+        {
+            return;
+        }
+
+        if (_viewModel.CurrentPassword.Length == 0)
+        {
+            _inputChain.FocusFirst();
+            return;
+        }
+
+        if (_viewModel.IsConfirmationMismatched)
+        {
+            _confirmationField.IsFocused = true;
+            return;
+        }
+
+        _newPasswordField.IsFocused = true;
+    }
+
+    private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(PasswordChangeViewModel.IsOpen))
+        {
+            return;
+        }
+
+        if (_viewModel.IsOpen)
+        {
+            _inputChain.FocusFirst();
+            return;
+        }
+
+        _inputChain.ReleaseFocus();
     }
 }

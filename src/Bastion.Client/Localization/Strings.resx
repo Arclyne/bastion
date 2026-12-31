@@ -1540,7 +1540,7 @@
     <value>Account</value>
   </data>
   <data name="SettingsAccountHint" xml:space="preserve">
-    <value>We ask for your current password before any change.</value>
+    <value>We'll ask for your current password when you change your password or two-step verification.</value>
   </data>
   <data name="SettingsCloseButton" xml:space="preserve">
     <value>×</value>
@@ -1584,6 +1584,9 @@
   <data name="PasswordChangeNicknameRule" xml:space="preserve">
     <value>Without your username</value>
   </data>
+  <data name="PasswordChangeEmailNote" xml:space="preserve">
+    <value>It can't include your email either.</value>
+  </data>
   <data name="PasswordChangeConfirmationLabel" xml:space="preserve">
     <value>Repeat the new password</value>
   </data>
@@ -1606,7 +1609,7 @@
     <value>Choose a password different from the current one.</value>
   </data>
   <data name="PasswordChangePolicyNotMet" xml:space="preserve">
-    <value>The new password does not follow the rules. Try another one.</value>
+    <value>Your new password can't include your email. Choose another one.</value>
   </data>
   <data name="PasswordChangeGuestAccount" xml:space="preserve">
     <value>Guest accounts have no password.</value>
@@ -1616,6 +1619,9 @@
   </data>
   <data name="PasswordChangeServerFailure" xml:space="preserve">
     <value>We could not change the password. Try again.</value>
+  </data>
+  <data name="PasswordChangeSucceededAlone" xml:space="preserve">
+    <value>Done, your password was changed.</value>
   </data>
   <data name="PasswordChangeSucceeded" xml:space="preserve">
     <value>Done, your password was changed. We closed any other sessions you had open.</value>
