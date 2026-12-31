@@ -62,4 +62,14 @@ Se cambió la contraseña de tu cuenta de Bastion. Si tenías la sesión abierta
 
 Si no fuiste tú, alguien más conoce tu contraseña anterior. Si la usas en otros sitios, cámbiala también ahí.</value>
   </data>
+  <data name="EnabledNoticeSubject" xml:space="preserve">
+    <value>Se activó la verificación en dos pasos de tu cuenta</value>
+  </data>
+  <data name="EnabledNoticeBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Se activó la verificación en dos pasos de tu cuenta de Bastion. Desde ahora, al iniciar sesión también te pediremos un código.
+
+Si no fuiste tú, te sugerimos que inicies sesión y pidas el código por correo. Después cambia tu contraseña y, por último, desactiva la verificación en Ajustes.</value>
+  </data>
 </root>

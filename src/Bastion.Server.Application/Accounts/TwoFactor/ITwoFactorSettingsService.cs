@@ -51,7 +51,8 @@ public interface ITwoFactorSettingsService
     /// <summary>
     /// Turns on the second factor of the logged-in player's account once the first code of the authenticator app is
     /// accepted, which proves that the app holds the key. Three wrong codes end the change, and every three wrong
-    /// codes of an account count as one failed attempt toward its lock.
+    /// codes of an account count as one failed attempt toward its lock. The owner is then told by email; the second
+    /// factor stays on even if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -105,7 +106,7 @@ public interface ITwoFactorSettingsService
     /// <summary>
     /// Turns off the second factor of the logged-in player's account once the code of the authenticator app is accepted.
     /// Three wrong codes end the change, and every three wrong codes of an account count as one failed attempt
-    /// toward its lock.
+    /// toward its lock. The owner is then told by email; the change stays even if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -150,7 +151,8 @@ public interface ITwoFactorSettingsService
     /// <summary>
     /// Turns off the second factor of the logged-in player's account once the code sent to its email is accepted. A
     /// code that was never asked for counts as a wrong code, and wrong codes count toward the same three attempts and
-    /// the same lock of the account as the codes of the app.
+    /// the same lock of the account as the codes of the app. The owner is then told by email; the change stays even
+    /// if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">

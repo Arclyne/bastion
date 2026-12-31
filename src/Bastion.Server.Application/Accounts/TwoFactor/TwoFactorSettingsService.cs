@@ -80,6 +80,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         account.EnableTwoFactor();
         AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
         RecordAccessLog(AccessLogResult.TwoFactorEnabled, accessAttempt, account.AccountId);
+        _noticeSender.Send(account, VerificationEmailKind.TwoFactorEnabledNotice);
     }
 
     /// <inheritdoc/>

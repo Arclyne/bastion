@@ -706,15 +706,55 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
-    public void CompleteEnablingTwoFactor_ValidCode_SendsNoNotice()
+    public void CompleteEnablingTwoFactor_ValidCode_SendsTheEnabledNotice()
     {
         AddActiveAccount();
-        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
-        var answer = new VerificationAnswer(setup.PendingVerification.VerificationToken, FakeTwoFactorProvider.ValidCode);
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
 
         _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
 
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Kind == VerificationEmailKind.TwoFactorEnabledNotice && email.Recipient == Email));
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_WrongCode_SendsNoNotice()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        _ = Record.Exception(completeEnabling);
+
         _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ValidCode_SendsTheNoticeAfterSaving()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(RecordSavesBeforeNotice);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.Equal(_unitOfWork.SaveCount, _savesBeforeNotice);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_NoticeNotDelivered_KeepsTheSecondFactorOn()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.True(account.IsTwoFactorEnabled);
     }
 
     [Fact]
