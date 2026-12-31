@@ -24,6 +24,8 @@ public sealed class TestProfilePhotoService
     private const byte ChosenIconId = 19;
     private const int NoSaves = 0;
     private const int OneFile = 1;
+    private const int TwoFiles = 2;
+    private const int OneTransaction = 1;
 
     private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -36,10 +38,15 @@ public sealed class TestProfilePhotoService
     private static readonly string _previousFileName =
         ProfilePhotoPolicy.CreateFileName(new Guid("0123456789abcdef0123456789abcdef"));
 
+    private static readonly string _otherDeviceFileName =
+        ProfilePhotoPolicy.CreateFileName(new Guid("fedcba9876543210fedcba9876543210"));
+
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly FakeProfilePhotoFolder _photoFolder = new();
     private readonly ProfilePhotoService _photoService;
+
+    private int _transactionCountWhenLocking;
 
     public TestProfilePhotoService()
     {
@@ -108,6 +115,52 @@ public sealed class TestProfilePhotoService
         _photoService.ChangePhoto(_attempt, CreateValidPhoto());
 
         Assert.False(_photoFolder.PhotosByFileName.ContainsKey(_previousFileName));
+    }
+
+    [Fact]
+    public void ChangePhoto_AnotherDeviceChangedItFirst_DeletesItsFile()
+    {
+        AddAccountWithPhoto();
+        _photoFolder.Write(_otherDeviceFileName, CreateValidPhoto());
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ShowPhotoFromAnotherDevice;
+
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
+
+        Assert.False(_photoFolder.PhotosByFileName.ContainsKey(_otherDeviceFileName));
+    }
+
+    [Fact]
+    public void RemovePhoto_AnotherDeviceChangedItFirst_DeletesItsFile()
+    {
+        AddAccountWithPhoto();
+        _photoFolder.Write(_otherDeviceFileName, CreateValidPhoto());
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ShowPhotoFromAnotherDevice;
+
+        _photoService.RemovePhoto(FakeSessionTokenGenerator.Token, _now);
+
+        Assert.Empty(_photoFolder.PhotosByFileName);
+    }
+
+    [Fact]
+    public void ChangePhoto_ValidPhoto_LocksTheAccountInsideTheTransaction()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.WhenLocking = RecordTransactionCount;
+
+        _photoService.ChangePhoto(_attempt, CreateValidPhoto());
+
+        Assert.Equal(OneTransaction, _transactionCountWhenLocking);
+    }
+
+    [Fact]
+    public void RemovePhoto_WithPhoto_LocksTheAccountInsideTheTransaction()
+    {
+        AddAccountWithPhoto();
+        _unitOfWork.AccountRepository.WhenLocking = RecordTransactionCount;
+
+        _photoService.RemovePhoto(FakeSessionTokenGenerator.Token, _now);
+
+        Assert.Equal(OneTransaction, _transactionCountWhenLocking);
     }
 
     [Fact]
@@ -206,6 +259,30 @@ public sealed class TestProfilePhotoService
     }
 
     [Fact]
+    public void ChangePhoto_TransactionCannotStart_KeepsOnlyThePreviousFile()
+    {
+        AddAccountWithPhoto();
+        _unitOfWork.TransactionFailure = new InvalidOperationException();
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, CreateValidPhoto());
+
+        _ = Record.Exception(changePhoto);
+
+        Assert.Equal([_previousFileName], _photoFolder.PhotosByFileName.Keys);
+    }
+
+    [Fact]
+    public void ChangePhoto_ConfirmationFails_KeepsBothFiles()
+    {
+        AddAccountWithPhoto();
+        _unitOfWork.ConfirmationFailure = new InvalidOperationException();
+        Action changePhoto = () => _photoService.ChangePhoto(_attempt, CreateValidPhoto());
+
+        _ = Record.Exception(changePhoto);
+
+        Assert.Equal(TwoFiles, _photoFolder.PhotosByFileName.Count);
+    }
+
+    [Fact]
     public void ChangePhoto_PreviousFileCannotBeDeleted_StillShowsTheNewPhoto()
     {
         Account account = AddAccountWithPhoto();
@@ -244,6 +321,18 @@ public sealed class TestProfilePhotoService
         _photoService.RemovePhoto(FakeSessionTokenGenerator.Token, _now);
 
         Assert.Empty(_photoFolder.PhotosByFileName);
+    }
+
+    [Fact]
+    public void RemovePhoto_ConfirmationFails_KeepsTheFile()
+    {
+        AddAccountWithPhoto();
+        _unitOfWork.ConfirmationFailure = new InvalidOperationException();
+        Action removePhoto = () => _photoService.RemovePhoto(FakeSessionTokenGenerator.Token, _now);
+
+        _ = Record.Exception(removePhoto);
+
+        Assert.Equal([_previousFileName], _photoFolder.PhotosByFileName.Keys);
     }
 
     [Fact]
@@ -324,6 +413,17 @@ public sealed class TestProfilePhotoService
     private static byte[] CreateValidPhoto()
     {
         return PngSampleFactory.Create(ProfilePhotoPolicy.SidePixels, ProfilePhotoPolicy.SidePixels);
+    }
+
+    private void RecordTransactionCount()
+    {
+        _transactionCountWhenLocking = _unitOfWork.TransactionCount;
+    }
+
+    private void ShowPhotoFromAnotherDevice(Account account)
+    {
+        _photoFolder.Delete(_previousFileName);
+        account.ChangePhoto(_otherDeviceFileName);
     }
 
     private ProfileRejection? RecordPhotoRejection(string nickname)

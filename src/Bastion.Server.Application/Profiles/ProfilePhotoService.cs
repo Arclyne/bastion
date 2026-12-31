@@ -42,11 +42,10 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(attempt.SessionToken, attempt.OccurredAt);
         byte[] rebuiltPhoto = RebuildPhoto(photo, attempt.Connection, player.AccountId);
         Account account = FindAccount(player.AccountId);
-        string? previousFileName = account.PhotoFileName;
         var photoGuid = Guid.NewGuid();
         string fileName = ProfilePhotoPolicy.CreateFileName(photoGuid);
-        _photoFolder.Write(fileName, rebuiltPhoto);
-        SavePhotoName(account, fileName);
+        Func<string> replacePhoto = () => ReplacePhoto(account, fileName, rebuiltPhoto);
+        string previousFileName = _unitOfWork.RunInTransaction(replacePhoto);
         DeletePhotoFile(account.AccountId, previousFileName);
         _logger.Info($"Profile photo saved. AccountId={account.AccountId}; ByteCount={rebuiltPhoto.Length}");
         return ProfilePhotoPolicy.ToPhotoId(fileName);
@@ -59,14 +58,13 @@ public sealed class ProfilePhotoService : IProfilePhotoService
 
         PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(sessionToken, now);
         Account account = FindAccount(player.AccountId);
-        string? previousFileName = account.PhotoFileName;
-        if (previousFileName is null)
+        Func<string> clearPhotoName = () => ClearPhotoName(account);
+        string previousFileName = _unitOfWork.RunInTransaction(clearPhotoName);
+        if (previousFileName.Length == 0)
         {
             return;
         }
 
-        account.RemovePhoto();
-        _unitOfWork.SaveChanges();
         DeletePhotoFile(account.AccountId, previousFileName);
         _logger.Info($"Profile photo removed. AccountId={account.AccountId}");
     }
@@ -125,14 +123,17 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         return foundAccount.GetValue();
     }
 
-    private void SavePhotoName(Account account, string fileName)
+    private string ReplacePhoto(Account account, string fileName, byte[] photo)
     {
+        _photoFolder.Write(fileName, photo);
         bool isSaved = false;
         try
         {
+            string previousFileName = LockAndReadPhotoName(account);
             account.ChangePhoto(fileName);
             _unitOfWork.SaveChanges();
             isSaved = true;
+            return previousFileName;
         }
         finally
         {
@@ -143,9 +144,29 @@ public sealed class ProfilePhotoService : IProfilePhotoService
         }
     }
 
-    private void DeletePhotoFile(int accountId, string? fileName)
+    private string ClearPhotoName(Account account)
     {
-        if (fileName is null)
+        string previousFileName = LockAndReadPhotoName(account);
+        if (previousFileName.Length == 0)
+        {
+            return previousFileName;
+        }
+
+        account.RemovePhoto();
+        _unitOfWork.SaveChanges();
+        return previousFileName;
+    }
+
+    private string LockAndReadPhotoName(Account account)
+    {
+        _unitOfWork.Accounts.LockAndReload(account);
+        string photoName = account.PhotoFileName ?? string.Empty;
+        return photoName;
+    }
+
+    private void DeletePhotoFile(int accountId, string fileName)
+    {
+        if (fileName.Length == 0)
         {
             return;
         }

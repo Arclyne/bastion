@@ -30,7 +30,8 @@ public interface IProfileService
 
     /// <summary>
     /// Checks the icon and the links again and saves them: the links replace the ones the player had, in the order
-    /// received. Nothing is saved if any of them is rejected.
+    /// received. Nothing is saved if any of them is rejected. When two devices save at the same time, the last one
+    /// stays.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="profile">The icon and the links the player chose.</param>
@@ -72,7 +73,7 @@ public interface IProfileService
 
     /// <summary>
     /// Checks the photo again and keeps it in place of the icon, which stays saved. The photo the player had before is
-    /// deleted.
+    /// deleted. When two devices change it at the same time, the last one stays.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="photo">A square PNG of the size the server expects, already cut and scaled by the client.</param>

@@ -23,6 +23,11 @@ public sealed class FakeSocialLinkRepository : ISocialLinkRepository
         _links.Add(link);
     }
 
+    public void Clear()
+    {
+        _links.Clear();
+    }
+
     public void RemoveAll(int accountId)
     {
         _links.RemoveAll(link => link.AccountId == accountId);

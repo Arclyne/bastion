@@ -61,7 +61,7 @@ public sealed class ProfilePhotoFolder : IProfilePhotoFolder
                 return Lookup.Missing<byte[]>($"FileName={fileName}");
             }
 
-            byte[] photo = File.ReadAllBytes(filePath);
+            byte[] photo = ReadWholeFile(filePath);
             return Lookup.Found(photo);
         }
         catch (UnauthorizedAccessException ex)
@@ -89,6 +89,14 @@ public sealed class ProfilePhotoFolder : IProfilePhotoFolder
         {
             throw new ProfilePhotoFolderException(DeleteFailureMessage, ex);
         }
+    }
+
+    private static byte[] ReadWholeFile(string filePath)
+    {
+        using var file = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        byte[] content = new byte[file.Length];
+        file.ReadExactly(content);
+        return content;
     }
 
     private string ToFilePath(string fileName)

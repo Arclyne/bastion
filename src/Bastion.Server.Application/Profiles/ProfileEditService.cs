@@ -51,10 +51,10 @@ public sealed class ProfileEditService : IProfileEditService
         PlayerIdentity player = _sessionVerifier.VerifyRegisteredIdentity(attempt.SessionToken, attempt.OccurredAt);
         RequireValidProfile(profile, attempt.Connection, player.AccountId);
         Account account = FindAccount(player.AccountId);
-        Action saveProfile = () => SaveValidProfile(account, profile);
-        _unitOfWork.RunInTransaction(saveProfile);
+        Func<EditableProfile> saveProfile = () => SaveValidProfile(account, profile);
+        EditableProfile savedProfile = _unitOfWork.RunInTransaction(saveProfile);
         _logger.Info($"Profile saved. AccountId={account.AccountId}; LinkCount={profile.Links.Count}");
-        return ReadProfile(account);
+        return savedProfile;
     }
 
     private Account FindAccount(int accountId)
@@ -114,8 +114,9 @@ public sealed class ProfileEditService : IProfileEditService
         return linkIndex + ProfilePolicy.FirstLinkPosition;
     }
 
-    private void SaveValidProfile(Account account, EditableProfile profile)
+    private EditableProfile SaveValidProfile(Account account, EditableProfile profile)
     {
+        _unitOfWork.Accounts.LockAndReload(account);
         account.ChangeIcon(profile.IconId);
         _unitOfWork.SocialLinks.RemoveAll(account.AccountId);
         for (int index = FirstLinkIndex; index < profile.Links.Count; index++)
@@ -127,5 +128,6 @@ public sealed class ProfileEditService : IProfileEditService
         }
 
         _unitOfWork.SaveChanges();
+        return ReadProfile(account);
     }
 }

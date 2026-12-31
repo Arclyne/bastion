@@ -14,7 +14,7 @@ public interface IProfilePhotoService
     /// <summary>
     /// Checks the photo again, as the client did, and writes a new PNG with only its pixels, so nothing else that came
     /// in the file is kept. The new file gets a name the server makes up and is shown in place of the icon. The photo
-    /// the player had before is deleted.
+    /// the player had before is deleted. When two devices change it at the same time, the last one stays.
     /// </summary>
     /// <param name="attempt">
     /// The session token of the player, the connection it came from and the time of the request.
