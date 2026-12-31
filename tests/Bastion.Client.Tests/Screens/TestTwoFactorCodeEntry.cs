@@ -141,7 +141,7 @@ public sealed class TestTwoFactorCodeEntry
             Strings.VerificationResendWaitFormat,
             RoundedUpWaitSeconds);
 
-        string message = TwoFactorCodeEntry.DescribeNotSent(notSent);
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: true);
 
         Assert.Equal(expectedMessage, message);
     }
@@ -151,9 +151,19 @@ public sealed class TestTwoFactorCodeEntry
     {
         EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
 
-        string message = TwoFactorCodeEntry.DescribeNotSent(notSent);
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: false);
 
         Assert.Equal(Strings.VerificationResendFailed, message);
+    }
+
+    [Fact]
+    public void DescribeNotSent_DeliveryFailedWithAnEarlierCode_SaysItStillWorks()
+    {
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: true);
+
+        Assert.Equal(Strings.TwoFactorEmailCodeNotResent, message);
     }
 
     [Fact]
@@ -161,7 +171,7 @@ public sealed class TestTwoFactorCodeEntry
     {
         EmailCodeNotSentException notSent = CreateNotSent(UnknownReason);
 
-        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(notSent);
+        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: false);
 
         Assert.Throws<ArgumentOutOfRangeException>("notSent", describeNotSent);
     }
@@ -169,7 +179,7 @@ public sealed class TestTwoFactorCodeEntry
     [Fact]
     public void DescribeNotSent_NullFailure_ThrowsArgumentNullException()
     {
-        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(null!);
+        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(null!, hasEmailCode: false);
 
         Assert.Throws<ArgumentNullException>("notSent", describeNotSent);
     }

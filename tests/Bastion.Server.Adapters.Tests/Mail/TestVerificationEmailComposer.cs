@@ -141,6 +141,18 @@ public sealed class TestVerificationEmailComposer
     }
 
     [Theory]
+    [InlineData(English, "change your old password on the other sites where you use it.")]
+    [InlineData(Spanish, "cambies tu contraseña anterior en los otros sitios donde la uses.")]
+    public void Compose_PasswordChangedNotice_SuggestsChangingItElsewhere(string language, string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.PasswordChangedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
     [InlineData(
         English,
         "log in and ask for the code by email. Then change your password and, finally, turn the verification off")]

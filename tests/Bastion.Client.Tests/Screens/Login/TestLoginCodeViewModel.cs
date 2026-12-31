@@ -730,6 +730,46 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterASentCode_SaysTheEarlierCodeWorks()
+    {
+        await _viewModel.SendEmailCode();
+        ThrowNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.TwoFactorEmailCodeNotResent, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostAnswer_AsksToTryAgain()
+    {
+        var lostAnswer = new ConnectionLostException(new InvalidOperationException());
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(lostAnswer).ThenThrow(notSent));
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostResend_AsksToTryAgain()
+    {
+        var lostAnswer = new ConnectionLostException(new InvalidOperationException());
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+        await _viewModel.SendEmailCode();
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(lostAnswer).ThenThrow(notSent));
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task SendEmailCode_TooSoonWithTheEmail_KeepsTheTypedCode()
     {
         await _viewModel.SendEmailCode();

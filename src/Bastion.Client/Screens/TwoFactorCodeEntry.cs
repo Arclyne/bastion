@@ -50,13 +50,14 @@ public static class TwoFactorCodeEntry
         };
     }
 
-    public static string DescribeNotSent(EmailCodeNotSentException notSent)
+    public static string DescribeNotSent(EmailCodeNotSentException notSent, bool hasEmailCode)
     {
         ArgumentNullException.ThrowIfNull(notSent);
 
         return notSent.Reason switch
         {
             EmailCodeNotSentReason.TooSoon => FormatWait(notSent.RetryDelay),
+            EmailCodeNotSentReason.DeliveryFailed when hasEmailCode => Strings.TwoFactorEmailCodeNotResent,
             EmailCodeNotSentReason.DeliveryFailed => Strings.VerificationResendFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(notSent), notSent.Reason, "Unsupported email code failure."),
         };

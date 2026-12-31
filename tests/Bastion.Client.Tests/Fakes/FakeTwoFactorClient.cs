@@ -33,6 +33,8 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public Exception? CodeFailure { get; set; }
 
+    public Action? WhileCheckingCode { get; set; }
+
     public Exception? EmailCodeFailure { get; set; }
 
     public int EmailCodesSent { get; private set; }
@@ -66,6 +68,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void CompleteEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification, string authenticatorCode)
     {
+        WhileCheckingCode?.Invoke();
         if (CodeFailure is not null)
         {
             throw CodeFailure;

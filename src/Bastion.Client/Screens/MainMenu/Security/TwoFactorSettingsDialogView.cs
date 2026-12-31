@@ -100,15 +100,20 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
 
     private Panel CreatePasswordStep()
     {
+        Label explanationLabel = ViewFactory.CreateBoundLabel(
+            nameof(TwoFactorSettingsViewModel.ExplanationTextKey),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
         Label warningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.TwoFactorPasswordRequired),
             nameof(TwoFactorSettingsViewModel.IsPasswordMissing),
             TextStyleCatalog.FieldError);
         StackPanel fieldStackPanel = CreateField(nameof(Strings.TwoFactorPasswordLabel), _passwordField, warningLabel);
-        StackPanel buttonsStackPanel = CreateStepButtons(
+        Button continueButton = CreateDialogButton(
             nameof(Strings.TwoFactorContinueButton),
-            HandleContinueRequested);
-        StackPanel passwordStackPanel = CreateSection(fieldStackPanel, buttonsStackPanel);
+            ButtonLookCatalog.Primary);
+        StackPanel buttonsStackPanel = CreateStepButtons(continueButton, HandleContinueRequested);
+        StackPanel passwordStackPanel = CreateSection(explanationLabel, fieldStackPanel, buttonsStackPanel);
         return ViewFactory.CreateToggledContainer(passwordStackPanel, nameof(TwoFactorSettingsViewModel.IsPasswordStep));
     }
 
@@ -129,13 +134,12 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         return fieldStackPanel;
     }
 
-    private StackPanel CreateStepButtons(string confirmTextKey, EventHandler handleConfirmClick)
+    private StackPanel CreateStepButtons(Button confirmButton, EventHandler handleConfirmClick)
     {
         Button cancelButton = CreateDialogButton(nameof(Strings.CommonCancelButton), ButtonLookCatalog.Secondary);
         cancelButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         cancelButton.Click += HandleCancelClick;
 
-        Button confirmButton = CreateDialogButton(confirmTextKey, ButtonLookCatalog.Primary);
         confirmButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         confirmButton.Click += handleConfirmClick;
 
@@ -217,7 +221,12 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             DialogMetrics.ContentWidth);
         Panel emailCodePanel = CreateEmailCodeButton();
         Panel useAppPanel = CreateUseAppButton();
-        StackPanel buttonsStackPanel = CreateStepButtons(nameof(Strings.TwoFactorVerifyButton), HandleVerifyRequested);
+        Button confirmButton = ViewFactory.CreateBoundButton(
+            nameof(TwoFactorSettingsViewModel.ConfirmCodeButtonTextKey),
+            DialogMetrics.ButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(confirmButton, ButtonLookCatalog.Primary);
+        StackPanel buttonsStackPanel = CreateStepButtons(confirmButton, HandleVerifyRequested);
         StackPanel codeStackPanel = CreateSection(
             hintLabel,
             qrCodePanel,

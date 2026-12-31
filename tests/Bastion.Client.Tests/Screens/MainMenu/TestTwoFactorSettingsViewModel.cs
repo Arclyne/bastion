@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
@@ -40,11 +42,13 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly ManualTimeProvider _timeProvider = new(_openedAt);
     private readonly TwoFactorSettingsViewModel _viewModel;
+    private readonly List<string> _changedProperties = [];
     private bool _isIdleWhileSending = true;
     private bool _isCodeStepWhileSending;
     private string _buttonTextKeyWhileSending = string.Empty;
     private string _statusTextKeyWhileReading = string.Empty;
     private bool _isButtonShownWhileReading = true;
+    private string _confirmTextKeyWhileBusy = string.Empty;
 
     public TestTwoFactorSettingsViewModel()
     {
@@ -952,6 +956,122 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         Assert.False(_timeProvider.HasUndisposedTimers());
     }
 
+    [Theory]
+    [InlineData(false, nameof(Strings.TwoFactorEnableExplanation))]
+    [InlineData(true, nameof(Strings.TwoFactorDisableExplanation))]
+    public async Task ExplanationTextKey_EachChange_SaysWhatItDoes(bool isEnabled, string expectedTextKey)
+    {
+        _twoFactor.IsEnabled = isEnabled;
+
+        await OpenAndBeginChange();
+
+        Assert.Equal(expectedTextKey, _viewModel.ExplanationTextKey);
+    }
+
+    [Fact]
+    public async Task ExplanationTextKey_ChangeBegins_IsAnnounced()
+    {
+        await _viewModel.Open();
+        _viewModel.PropertyChanged += RecordChange;
+
+        _viewModel.BeginChange();
+
+        Assert.Contains(nameof(_viewModel.ExplanationTextKey), _changedProperties);
+    }
+
+    [Fact]
+    public async Task ConfirmCodeButtonTextKey_CodeSubmitted_IsAnnounced()
+    {
+        await ReachCodeStep();
+        _viewModel.Code = ValidCode;
+        _viewModel.PropertyChanged += RecordChange;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Contains(nameof(_viewModel.ConfirmCodeButtonTextKey), _changedProperties);
+    }
+
+    [Fact]
+    public async Task ConfirmCodeButtonTextKey_TurningOn_SaysTurnOn()
+    {
+        await ReachCodeStep();
+
+        Assert.Equal(nameof(Strings.TwoFactorEnableButton), _viewModel.ConfirmCodeButtonTextKey);
+    }
+
+    [Fact]
+    public async Task ConfirmCodeButtonTextKey_TurningOff_SaysTurnOff()
+    {
+        await ReachDisablingCodeStep();
+
+        Assert.Equal(nameof(Strings.TwoFactorDisableButton), _viewModel.ConfirmCodeButtonTextKey);
+    }
+
+    [Fact]
+    public async Task ConfirmCodeButtonTextKey_WhileCheckingTheCode_SaysItIsVerifying()
+    {
+        await ReachCodeStep();
+        _twoFactor.WhileCheckingCode = RecordConfirmText;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorVerifyButtonBusy), _confirmTextKeyWhileBusy);
+    }
+
+    [Fact]
+    public async Task ConfirmCodeButtonTextKey_WhileSendingTheEmail_KeepsItsText()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = RecordConfirmText;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorDisableButton), _confirmTextKeyWhileBusy);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AppCodesExhausted_SuggestsCheckingThePhoneClock()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.AttemptsExhausted, NoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.TwoFactorAppAttemptsExhaustedFormat,
+            Strings.TwoFactorEnableButton);
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(expectedMessage, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AppCodesExhaustedWithoutKnowingTheStatus_AsksToTryAgain()
+    {
+        await ReachCodeStep();
+        await FailCodeAndStatus();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.AttemptsExhausted, NoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorAttemptsExhausted, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EmailCodesExhausted_AsksToTryAgain()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.AttemptsExhausted, NoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorAttemptsExhausted, _viewModel.NoticeMessage);
+    }
+
     [Fact]
     public async Task OffersEmailCode_TurningOnCodeStep_IsFalse()
     {
@@ -1143,6 +1263,61 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.SendEmailCode();
 
         Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterASentCode_SaysTheEarlierCodeWorks()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.TwoFactorEmailCodeNotResent, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostAnswer_AsksToTryAgain()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = new ConnectionLostException(new InvalidOperationException());
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostResend_AsksToTryAgain()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = new ConnectionLostException(new InvalidOperationException());
+        await _viewModel.SendEmailCode();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedInAnotherChange_AsksToTryAgain()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.Cancel();
+        _viewModel.BeginChange();
+        _viewModel.Password = Password;
+        await _viewModel.ConfirmPassword();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -1402,6 +1577,16 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private static string FormatTimeLeft(string timeLeft)
     {
         return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeLeft);
+    }
+
+    private void RecordChange(object? sender, PropertyChangedEventArgs e)
+    {
+        _changedProperties.Add(e.PropertyName ?? string.Empty);
+    }
+
+    private void RecordConfirmText()
+    {
+        _confirmTextKeyWhileBusy = _viewModel.ConfirmCodeButtonTextKey;
     }
 
     private void RecordStatusText()

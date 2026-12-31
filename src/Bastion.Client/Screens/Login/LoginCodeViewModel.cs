@@ -22,6 +22,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly TwoFactorCountdown _countdown;
     private bool _canHaveEmailCode;
+    private bool _hasEmailCode;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
@@ -393,6 +394,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         catch (ConnectionLostException)
         {
             _canHaveEmailCode = true;
+            _hasEmailCode = false;
             throw;
         }
 
@@ -408,6 +410,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     {
         bool isAnotherCode = IsEmailCode;
         _canHaveEmailCode = true;
+        _hasEmailCode = true;
         CodeSource = TwoFactorCodeSource.Email;
         ResetCode();
         if (isAnotherCode)
@@ -424,7 +427,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             ResetCode();
         }
 
-        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent, _hasEmailCode));
     }
 
     private void EnterMainMenu(LoggedInSession session)

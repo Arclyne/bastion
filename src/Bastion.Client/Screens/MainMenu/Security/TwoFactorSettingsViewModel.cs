@@ -21,6 +21,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private readonly TwoFactorCountdown _countdown;
     private PendingVerification? _pendingVerification;
     private bool _canHaveEmailCode;
+    private bool _hasEmailCode;
 
     public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor, TimeProvider timeProvider)
     {
@@ -180,6 +181,37 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             string textKey = IsTwoFactorEnabled
                 ? nameof(Strings.TwoFactorDisableButton)
                 : nameof(Strings.TwoFactorEnableButton);
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(IsEnabling))]
+    public string ExplanationTextKey
+    {
+        get
+        {
+            string textKey = IsEnabling
+                ? nameof(Strings.TwoFactorEnableExplanation)
+                : nameof(Strings.TwoFactorDisableExplanation);
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(IsBusy))]
+    [DependsOn(nameof(IsSendingEmailCode))]
+    [DependsOn(nameof(IsEnabling))]
+    public string ConfirmCodeButtonTextKey
+    {
+        get
+        {
+            if (IsBusy && !IsSendingEmailCode)
+            {
+                return nameof(Strings.TwoFactorVerifyButtonBusy);
+            }
+
+            string textKey = IsEnabling
+                ? nameof(Strings.TwoFactorEnableButton)
+                : nameof(Strings.TwoFactorDisableButton);
             return textKey;
         }
     }
@@ -624,6 +656,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         _canHaveEmailCode = false;
+        _hasEmailCode = false;
         ResetCode();
         CodeSource = TwoFactorCodeSource.Authenticator;
         _countdown.Start();
@@ -741,6 +774,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (ConnectionLostException)
         {
             _canHaveEmailCode = true;
+            _hasEmailCode = false;
             throw;
         }
 
@@ -751,6 +785,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         bool isAnotherCode = CodeSource == TwoFactorCodeSource.Email;
         _canHaveEmailCode = true;
+        _hasEmailCode = true;
         CodeSource = TwoFactorCodeSource.Email;
         ResetCode();
         if (isAnotherCode)
@@ -767,7 +802,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             ResetCode();
         }
 
-        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent, _hasEmailCode));
     }
 
     private void FinishChange()
@@ -798,7 +833,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case TwoFactorRejection.AttemptsExhausted:
-                EndChange(Strings.TwoFactorAttemptsExhausted);
+                EndChange(ChooseExhaustedMessage());
                 break;
             case TwoFactorRejection.GuestAccount:
                 EndChange(Strings.RegisteredAccountsOnly);
@@ -806,6 +841,14 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported second-factor rejection.");
         }
+    }
+
+    private string ChooseExhaustedMessage()
+    {
+        bool canNameButton = IsStatusKnown && CodeSource == TwoFactorCodeSource.Authenticator;
+        return canNameButton
+            ? DescribeRestart(Strings.TwoFactorAppAttemptsExhaustedFormat)
+            : Strings.TwoFactorAttemptsExhausted;
     }
 
     private void ShowAlreadyChanged(bool isTwoFactorEnabled)
