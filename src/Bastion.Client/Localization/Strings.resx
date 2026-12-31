@@ -2335,6 +2335,6 @@
     <value>Texts, dates and notices.</value>
   </data>
   <data name="SettingsLanguageSaveFailed" xml:space="preserve">
-    <value>We couldn't save it to your account. This device uses it anyway.</value>
+    <value>We could not save the language in your account. If you don't try again, you may see the previous one the next time you log in.</value>
   </data>
 </root>

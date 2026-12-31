@@ -61,6 +61,15 @@ public sealed class LanguageSettingsViewModel : ViewModel
         private set => Set(value);
     }
 
+    private bool IsSaving
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(IsSaving))]
+    public bool CanRetry => !IsSaving;
+
     public string SaveFailureMessage
     {
         get => Get<string>();
@@ -69,7 +78,6 @@ public sealed class LanguageSettingsViewModel : ViewModel
 
     public void Refresh()
     {
-        HasSaveFailed = false;
         Set(_languages.CurrentLanguage, nameof(SelectedLanguage));
     }
 
@@ -84,34 +92,74 @@ public sealed class LanguageSettingsViewModel : ViewModel
         _languages.ChangeLanguage(language);
         LanguageChanged?.Invoke(this, EventArgs.Empty);
         HasSaveFailed = false;
-        string sessionToken = _session.Token;
-        string languageCode = language.AccountLanguageCode;
+        await SaveInAccount();
+    }
+
+    public async Task SaveInAccount()
+    {
+        if (IsSaving)
+        {
+            return;
+        }
+
+        IsSaving = true;
         try
         {
-            await Task.Run(() => _accountSettings.ChangePreferredLanguage(sessionToken, languageCode));
+            await SaveUntilUpToDate();
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The session was closed when the player changed the language.", ex);
             SessionEnded?.Invoke(this, EventArgs.Empty);
         }
-        catch (ServerUnreachableException ex)
+        finally
         {
-            LogSaveFailure(ex);
-        }
-        catch (ConnectionLostException ex)
-        {
-            LogSaveFailure(ex);
-        }
-        catch (ServerErrorException ex)
-        {
-            LogSaveFailure(ex);
+            IsSaving = false;
         }
     }
 
-    private void LogSaveFailure(Exception cause)
+    private async Task SaveUntilUpToDate()
+    {
+        SupportedLanguage savedLanguage;
+        do
+        {
+            savedLanguage = SelectedLanguage;
+            await Save(savedLanguage);
+        }
+        while (savedLanguage != SelectedLanguage);
+    }
+
+    private async Task Save(SupportedLanguage language)
+    {
+        string sessionToken = _session.Token;
+        string languageCode = language.AccountLanguageCode;
+        try
+        {
+            await Task.Run(() => _accountSettings.ChangePreferredLanguage(sessionToken, languageCode));
+            HasSaveFailed = false;
+        }
+        catch (ServerUnreachableException ex)
+        {
+            ReportSaveFailure(language, ex);
+        }
+        catch (ConnectionLostException ex)
+        {
+            ReportSaveFailure(language, ex);
+        }
+        catch (ServerErrorException ex)
+        {
+            ReportSaveFailure(language, ex);
+        }
+    }
+
+    private void ReportSaveFailure(SupportedLanguage language, Exception cause)
     {
         _logger.Warn("The language could not be saved in the account; this device keeps it.", cause);
+        if (language != SelectedLanguage)
+        {
+            return;
+        }
+
         SaveFailureMessage = Strings.SettingsLanguageSaveFailed;
         HasSaveFailed = true;
     }

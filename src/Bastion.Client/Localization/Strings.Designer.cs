@@ -2104,7 +2104,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't save it to your account. This device uses it anyway..
+        ///   Looks up a localized string similar to We could not save the language in your account. If you don't try again, you may see the previous one the next time you log in..
         /// </summary>
         internal static string SettingsLanguageSaveFailed {
             get {
