@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -23,6 +24,7 @@ public sealed class TestPasswordChangeViewModel
     private const string NewPassword = "Laberinto#77";
     private const string OtherPassword = "Muralla#88";
     private const string WeakPassword = "short";
+    private const string PlainPassword = "laberintos";
     private const string PasswordWithNickname = Nickname + "#A1";
     private const int TwoClosedSessions = 2;
     private const int NoReport = -1;
@@ -46,6 +48,107 @@ public sealed class TestPasswordChangeViewModel
         bool isFree = _viewModel.IsNewPasswordFreeOfNickname;
 
         Assert.False(isFree);
+    }
+
+    [Fact]
+    public void IsNewPasswordLongEnough_ShortPassword_ReturnsFalse()
+    {
+        _viewModel.NewPassword = WeakPassword;
+
+        bool isLongEnough = _viewModel.IsNewPasswordLongEnough;
+
+        Assert.False(isLongEnough);
+    }
+
+    [Fact]
+    public void IsNewPasswordVariedEnough_OnlyLowercase_ReturnsFalse()
+    {
+        _viewModel.NewPassword = PlainPassword;
+
+        bool isVariedEnough = _viewModel.IsNewPasswordVariedEnough;
+
+        Assert.False(isVariedEnough);
+    }
+
+    [Fact]
+    public async Task Save_ServerUnreachable_KeepsTheDialogOpen()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ServerUnreachableException());
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.True(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Save_ServerUnreachable_SaysThePasswordDidNotChange()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(new ServerUnreachableException());
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.Equal(Strings.PasswordChangeServerFailure, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Save_GuestAccount_SaysThatGuestsHaveNoPassword()
+    {
+        _accountSettings.ChangePassword(default!, default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.GuestAccount));
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+
+        await _viewModel.Save();
+
+        Assert.Equal(Strings.PasswordChangeGuestAccount, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Save_TwiceWhileSaving_ContactsTheServerOnce()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldChangeUntil(serverAnswer);
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        Task firstSave = _viewModel.Save();
+
+        Task secondSave = _viewModel.Save();
+        serverAnswer.Set();
+        await Task.WhenAll(firstSave, secondSave);
+
+        _accountSettings.ReceivedWithAnyArgs(1).ChangePassword(default!, default!, default!);
+    }
+
+    [Fact]
+    public async Task Cancel_WhileSaving_KeepsTheDialogOpen()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldChangeUntil(serverAnswer);
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        Task save = _viewModel.Save();
+
+        _viewModel.Cancel();
+        bool isOpenWhileSaving = _viewModel.IsOpen;
+        serverAnswer.Set();
+        await save;
+
+        Assert.True(isOpenWhileSaving);
+    }
+
+    [Fact]
+    public async Task Close_WhileSaving_KeepsTheDialogOpen()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldChangeUntil(serverAnswer);
+        FillForm(CurrentPassword, NewPassword, NewPassword);
+        Task save = _viewModel.Save();
+
+        _viewModel.Close();
+        bool isOpenWhileSaving = _viewModel.IsOpen;
+        serverAnswer.Set();
+        await save;
+
+        Assert.True(isOpenWhileSaving);
     }
 
     [Fact]
@@ -123,11 +226,13 @@ public sealed class TestPasswordChangeViewModel
         Assert.Equal(string.Empty, _viewModel.CurrentPassword);
     }
 
-    [Fact]
-    public async Task Save_SamePassword_ShowsAWarning()
+    [Theory]
+    [InlineData(PasswordChangeRejection.WrongPassword)]
+    [InlineData(PasswordChangeRejection.SamePassword)]
+    [InlineData(PasswordChangeRejection.PolicyNotMet)]
+    public async Task Save_PasswordTurnedDown_ShowsAWarning(PasswordChangeRejection rejection)
     {
-        _accountSettings.ChangePassword(default!, default!, default!)
-            .ThrowsForAnyArgs(CreateRejection(PasswordChangeRejection.SamePassword));
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(CreateRejection(rejection));
         FillForm(CurrentPassword, NewPassword, NewPassword);
 
         await _viewModel.Save();
@@ -293,6 +398,13 @@ public sealed class TestPasswordChangeViewModel
     private void RecordLostOutcome(object? sender, EventArgs e)
     {
         _isOutcomeLost = true;
+    }
+
+    private void HoldChangeUntil(ManualResetEventSlim serverAnswer)
+    {
+        _accountSettings
+            .WhenForAnyArgs(accountSettings => accountSettings.ChangePassword(default!, default!, default!))
+            .Do(_ => serverAnswer.Wait());
     }
 
     private void RestrictChange(AccountRestriction restriction)

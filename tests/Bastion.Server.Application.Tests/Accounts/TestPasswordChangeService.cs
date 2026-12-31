@@ -27,6 +27,7 @@ public sealed class TestPasswordChangeService
     private const string WeakPassword = "short";
     private const string OtherSessionToken = "session-of-marta-on-the-laptop";
     private const string PasswordWithNickname = Nickname + "#A1";
+    private const string PasswordWithEmail = "A1#" + Email;
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
     private const int FailuresBeforeLock = 2;
@@ -50,6 +51,7 @@ public sealed class TestPasswordChangeService
         _now);
 
     private static readonly PasswordChange _change = new(Password, NewPassword);
+    private static readonly DateTime _yesterday = _now.AddHours(-Session.MaximumLifetimeHours);
     private static readonly byte[] _salt = [9];
     private static readonly byte[] _otherTokenHash = [4, 5, 6];
     private static readonly byte[] _thirdTokenHash = [7];
@@ -92,6 +94,28 @@ public sealed class TestPasswordChangeService
         _passwordChangeService.ChangePassword(_attempt, _change);
 
         Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SavesTheNewSalt()
+    {
+        Account account = AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.NotEqual(_salt, account.PasswordSalt);
+    }
+
+    [Fact]
+    public void ChangePassword_ExpiredSession_IsNotCounted()
+    {
+        Account account = AddActiveAccount();
+        var expiredSession = new Session(account.AccountId, _otherTokenHash, _yesterday, _connection);
+        _unitOfWork.SessionRepository.Add(expiredSession);
+
+        int closedSessionCount = _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(0, closedSessionCount);
     }
 
     [Fact]
@@ -145,6 +169,17 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
+    public void ChangePassword_OtherSession_ClosesItsChannelBeforeTheEmail()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Received.InOrder(CloseChannelsAndThenSendTheEmail);
+    }
+
+    [Fact]
     public void ChangePassword_WrongPassword_ClosesNoChannel()
     {
         Account account = AddActiveAccount();
@@ -179,6 +214,21 @@ public sealed class TestPasswordChangeService
         _passwordChangeService.ChangePassword(_attempt, _change);
 
         Assert.Equal(VerificationStatus.Invalidated, pendingCode.Status);
+    }
+
+    [Theory]
+    [InlineData(VerificationPurpose.TwoFactor)]
+    [InlineData(VerificationPurpose.EmailCode)]
+    public void ChangePassword_PendingSecondFactor_InvalidatesIt(VerificationPurpose purpose)
+    {
+        Account account = AddActiveAccount();
+        DateTime expiresAt = _now.AddHours(SessionAgeHours);
+        var pendingStep = new VerificationCode(account.AccountId, purpose, _codeHash, _now, expiresAt);
+        _unitOfWork.VerificationCodeRepository.Add(pendingStep);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(VerificationStatus.Invalidated, pendingStep.Status);
     }
 
     [Fact]
@@ -547,6 +597,19 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
+    public void ChangePassword_PasswordWithEmail_ThrowsPolicyNotMet()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, PasswordWithEmail);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
+    }
+
+    [Fact]
     public void ChangePassword_GuestAccount_ThrowsGuestAccount()
     {
         var guest = Account.CreateGuest(GuestNumber, GuestFriendCode, _now);
@@ -606,6 +669,12 @@ public sealed class TestPasswordChangeService
             byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
             account.ChangePassword(passwordHash, _salt);
         }
+    }
+
+    private void CloseChannelsAndThenSendTheEmail()
+    {
+        _sessionChannelCloser.CloseSessionChannels(Arg.Any<IReadOnlyCollection<int>>());
+        _emailSender.Send(Arg.Any<VerificationEmail>());
     }
 
     private static void SwitchToSpanish(Account account)

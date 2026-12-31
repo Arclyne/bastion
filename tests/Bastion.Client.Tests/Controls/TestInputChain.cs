@@ -44,6 +44,24 @@ public sealed class TestInputChain
     }
 
     [Fact]
+    public void ReleaseFocus_FocusedInput_TakesTheFocusAway()
+    {
+        _inputChain.FocusFirst();
+
+        _inputChain.ReleaseFocus();
+
+        Assert.False(_firstInput.IsFocused);
+    }
+
+    [Fact]
+    public void ReleaseFocus_NoFocusedInput_DoesNotThrow()
+    {
+        Exception? exception = Record.Exception(_inputChain.ReleaseFocus);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void Constructor_TabOnFirstInput_FocusesTheNext()
     {
         _firstInput.Press(Keys.Tab);

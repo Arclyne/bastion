@@ -115,7 +115,7 @@ public sealed class PasswordChangeDialogView : DialogCard
         StackPanel varietyRuleStackPanel = CreateRule(
             nameof(Strings.RegistrationPasswordVarietyRule),
             nameof(PasswordChangeViewModel.IsNewPasswordVariedEnough));
-        StackPanel personalRuleStackPanel = CreateRule(
+        StackPanel nicknameRuleStackPanel = CreateRule(
             nameof(Strings.PasswordChangeNicknameRule),
             nameof(PasswordChangeViewModel.IsNewPasswordFreeOfNickname));
         Label emailNoteLabel = ViewFactory.CreateLabel(
@@ -128,7 +128,7 @@ public sealed class PasswordChangeDialogView : DialogCard
         };
         rulesStackPanel.AddChild(lengthRuleStackPanel);
         rulesStackPanel.AddChild(varietyRuleStackPanel);
-        rulesStackPanel.AddChild(personalRuleStackPanel);
+        rulesStackPanel.AddChild(nicknameRuleStackPanel);
         rulesStackPanel.AddChild(emailNoteLabel);
         return rulesStackPanel;
     }

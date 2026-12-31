@@ -10,6 +10,7 @@ public sealed class TestPasswordPolicy
     private const string StrongPassword = "High-Tower9";
     private const string SevenCharacterPassword = "Tower-9";
     private const string UppercaseNicknamePassword = "MARTA_MUROS9";
+    private const string UppercaseEmailPassword = "MARTA@EXAMPLE.COM9";
 
     [Theory]
     [InlineData("High-Tower9")]
@@ -46,6 +47,14 @@ public sealed class TestPasswordPolicy
         PasswordShortfalls shortfalls = PasswordPolicy.FindShortfalls(UppercaseNicknamePassword, Nickname, Email);
 
         Assert.Equal(PasswordShortfalls.ContainsNickname, shortfalls);
+    }
+
+    [Fact]
+    public void FindShortfalls_EmailInAnotherCase_ReturnsContainsEmail()
+    {
+        PasswordShortfalls shortfalls = PasswordPolicy.FindShortfalls(UppercaseEmailPassword, Nickname, Email);
+
+        Assert.Equal(PasswordShortfalls.ContainsEmail, shortfalls);
     }
 
     [Fact]
