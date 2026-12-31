@@ -1698,11 +1698,14 @@
   <data name="ProfileEditSaveButtonBusy" xml:space="preserve">
     <value>Guardando...</value>
   </data>
+  <data name="ProfileEditSaveButtonLoading" xml:space="preserve">
+    <value>Cargando...</value>
+  </data>
   <data name="ProfileEditGuestAccount" xml:space="preserve">
     <value>Las cuentas de invitado no tienen perfil para editar.</value>
   </data>
   <data name="ProfileEditLoadFailure" xml:space="preserve">
-    <value>No pudimos cargar tu perfil. Inténtalo de nuevo.</value>
+    <value>No pudimos cargar tu perfil. Elige «Reintentar».</value>
   </data>
   <data name="ProfileEditServerFailure" xml:space="preserve">
     <value>No pudimos guardar tu perfil. No se aplicó ningún cambio.</value>

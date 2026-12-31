@@ -15,27 +15,33 @@ using log4net;
 
 namespace Bastion.Client.Screens.MainMenu.Settings;
 
-public sealed class ProfileEditViewModel : ViewModel
+public sealed class ProfileEditViewModel : ViewModel, IDisposable
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(ProfileEditViewModel));
 
     private readonly LoggedInSession _session;
     private readonly IProfileClient _profiles;
+    private readonly TimeProvider _timeProvider;
     private EditableProfile _savedProfile;
+    private int _loadNumber;
+    private DateTimeOffset _nextLinkChangeTime;
 
     public ProfileEditViewModel(
         LoggedInSession session,
         IProfileClient profiles,
         IPhotoDropSource photoDrops,
-        IPhotoPreparer photoPreparer)
+        IPhotoPreparer photoPreparer,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _profiles = profiles;
+        _timeProvider = timeProvider;
         Photo = new ProfilePhotoViewModel(session, profiles, photoDrops, photoPreparer);
         _savedProfile = new EditableProfile(ProfilePolicy.FirstIconId, []);
         IEnumerable<IconChoiceViewModel> iconChoices = Enumerable
@@ -47,12 +53,14 @@ public sealed class ProfileEditViewModel : ViewModel
             .Select(CreateLinkSlot);
         LinkSlots = [.. linkSlots];
         NoticeMessage = string.Empty;
-        SelectIcon(ProfilePolicy.FirstIconId);
+        ShowSelectedIcon(ProfilePolicy.FirstIconId);
     }
 
     public event EventHandler? ProfileSaved;
 
     public event EventHandler? SessionEnded;
+
+    public static TimeSpan PauseBetweenLinkChanges { get; } = TimeSpan.FromMilliseconds(500);
 
     public ProfilePhotoViewModel Photo { get; }
 
@@ -92,27 +100,51 @@ public sealed class ProfileEditViewModel : ViewModel
     public bool IsAtLinkLimit => LinkCount >= ProfilePolicy.MaximumLinkCount;
 
     [DependsOn(nameof(LinkCount))]
-    [DependsOn(nameof(IsBusy))]
-    public bool CanAddLink => !IsBusy && !IsAtLinkLimit;
+    public bool IsBelowLinkLimit => !IsAtLinkLimit;
 
-    private bool IsBusy
+    [DependsOn(nameof(LinkCount))]
+    [DependsOn(nameof(Stage))]
+    public bool CanAddLink => IsEditing && !IsAtLinkLimit;
+
+    private ProfileEditStage Stage
     {
-        get => Get<bool>();
-        set => Set(value);
+        get => Get<ProfileEditStage>();
+        set
+        {
+            foreach (LinkSlotViewModel slot in LinkSlots)
+            {
+                slot.IsEditable = value == ProfileEditStage.Editing;
+            }
+
+            Set(value);
+        }
     }
 
-    [DependsOn(nameof(IsBusy))]
-    public bool IsIdle => !IsBusy;
+    [DependsOn(nameof(Stage))]
+    public bool IsEditing => Stage == ProfileEditStage.Editing;
 
-    [DependsOn(nameof(IsBusy))]
-    public string SaveButtonTextKey
+    [DependsOn(nameof(Stage))]
+    public bool IsFormShown => Stage != ProfileEditStage.LoadFailed;
+
+    [DependsOn(nameof(Stage))]
+    public bool CanCancel => Stage != ProfileEditStage.Saving;
+
+    [DependsOn(nameof(Stage))]
+    public bool CanConfirm => Stage is ProfileEditStage.Editing or ProfileEditStage.LoadFailed;
+
+    [DependsOn(nameof(Stage))]
+    public string ConfirmButtonTextKey
     {
         get
         {
-            string textKey = IsBusy
-                ? nameof(Strings.ProfileEditSaveButtonBusy)
-                : nameof(Strings.ProfileEditSaveButton);
-            return textKey;
+            return Stage switch
+            {
+                ProfileEditStage.Loading => nameof(Strings.ProfileEditSaveButtonLoading),
+                ProfileEditStage.LoadFailed => nameof(Strings.CommonRetryButton),
+                ProfileEditStage.Editing => nameof(Strings.ProfileEditSaveButton),
+                ProfileEditStage.Saving => nameof(Strings.ProfileEditSaveButtonBusy),
+                _ => throw new InvalidOperationException($"Unsupported profile edit stage. Stage={Stage}"),
+            };
         }
     }
 
@@ -138,54 +170,27 @@ public sealed class ProfileEditViewModel : ViewModel
             return;
         }
 
-        ClearNotice();
         ShowProfile(_savedProfile);
         Photo.DiscardChanges();
         Photo.StartListening();
         IsOpen = true;
-        IsBusy = true;
-        try
+        await Load();
+    }
+
+    public async Task Confirm()
+    {
+        if (Stage == ProfileEditStage.LoadFailed)
         {
-            string sessionToken = _session.Token;
-            EditableProfile profile = await Task.Run(() => _profiles.GetEditableProfile(sessionToken));
-            _savedProfile = profile;
-            ShowProfile(profile);
-            await Photo.ShowSavedPhoto(profile.PhotoId);
+            await Load();
+            return;
         }
-        catch (ProfileRejectedException ex)
-        {
-            _logger.Warn($"The server would not give the profile to edit. Rejection={ex.Rejection}", ex);
-            ShowRejection(ex);
-        }
-        catch (InvalidSessionException ex)
-        {
-            _logger.Warn("The session ended while the profile was loading.", ex);
-            EndSession();
-        }
-        catch (ServerUnreachableException ex)
-        {
-            _logger.Error("The server could not be reached to load the profile.", ex);
-            ShowNotice(NoticeTone.Error, Strings.ProfileEditLoadFailure);
-        }
-        catch (ConnectionLostException ex)
-        {
-            _logger.Error("The connection was lost while the profile was loading.", ex);
-            ShowNotice(NoticeTone.Error, Strings.ProfileEditLoadFailure);
-        }
-        catch (ServerErrorException ex)
-        {
-            _logger.Error("The server could not load the profile.", ex);
-            ShowNotice(NoticeTone.Error, Strings.ProfileEditLoadFailure);
-        }
-        finally
-        {
-            IsBusy = false;
-        }
+
+        await Save();
     }
 
     public void SelectIcon(byte iconId)
     {
-        if (IsBusy)
+        if (!IsEditing)
         {
             return;
         }
@@ -196,7 +201,7 @@ public sealed class ProfileEditViewModel : ViewModel
 
     public void RemovePhoto()
     {
-        if (IsBusy)
+        if (!IsEditing)
         {
             return;
         }
@@ -206,31 +211,50 @@ public sealed class ProfileEditViewModel : ViewModel
 
     public void AddLink()
     {
-        if (!CanAddLink)
+        if (!CanAddLink || IsTooSoonToChangeLinks())
         {
             return;
         }
 
+        StartLinkChangePause();
         LinkSlots[LinkCount].IsShown = true;
         LinkCount++;
     }
 
     public void RemoveLink(int position)
     {
-        if (IsBusy)
+        if (!IsEditing || position > LinkCount || IsTooSoonToChangeLinks())
         {
             return;
         }
 
-        IEnumerable<string> remainingLinks = ListShownSlots()
-            .Where(slot => slot.Position != position)
-            .Select(slot => slot.Text);
-        ShowLinks([.. remainingLinks]);
+        StartLinkChangePause();
+        IEnumerable<LinkSlotViewModel> followingSlots = ListShownSlots()
+            .Where(slot => slot.Position > position);
+        LinkSlotViewModel emptiedSlot = LinkSlots[position - ProfilePolicy.FirstLinkPosition];
+        foreach (LinkSlotViewModel followingSlot in followingSlots)
+        {
+            emptiedSlot.TakeLinkFrom(followingSlot);
+            emptiedSlot = followingSlot;
+        }
+
+        emptiedSlot.Empty();
+        LinkCount--;
+    }
+
+    private bool IsTooSoonToChangeLinks()
+    {
+        return _timeProvider.GetUtcNow() < _nextLinkChangeTime;
+    }
+
+    private void StartLinkChangePause()
+    {
+        _nextLinkChangeTime = _timeProvider.GetUtcNow() + PauseBetweenLinkChanges;
     }
 
     public async Task Save()
     {
-        if (IsBusy || !IsOpen)
+        if (!IsEditing || !IsOpen || IsDiscardDialogOpen)
         {
             return;
         }
@@ -242,7 +266,7 @@ public sealed class ProfileEditViewModel : ViewModel
         }
 
         EditableProfile chosenProfile = ReadChosenProfile();
-        IsBusy = true;
+        Stage = ProfileEditStage.Saving;
         try
         {
             string sessionToken = _session.Token;
@@ -278,18 +302,18 @@ public sealed class ProfileEditViewModel : ViewModel
         }
         finally
         {
-            IsBusy = false;
+            Stage = ProfileEditStage.Editing;
         }
     }
 
     public void Cancel()
     {
-        if (IsBusy)
+        if (!CanCancel)
         {
             return;
         }
 
-        if (HasChanges())
+        if (IsEditing && HasChanges())
         {
             IsDiscardDialogOpen = true;
             return;
@@ -310,12 +334,18 @@ public sealed class ProfileEditViewModel : ViewModel
 
     public void Close()
     {
-        if (IsBusy)
+        if (!CanCancel)
         {
             return;
         }
 
         CloseDialog();
+    }
+
+    public void Dispose()
+    {
+        _loadNumber++;
+        Photo.StopListening();
     }
 
     private static IconChoiceViewModel CreateIconChoice(int iconNumber)
@@ -327,6 +357,87 @@ public sealed class ProfileEditViewModel : ViewModel
     private static LinkSlotViewModel CreateLinkSlot(int position)
     {
         return new LinkSlotViewModel(position);
+    }
+
+    private async Task Load()
+    {
+        _loadNumber++;
+        int loadNumber = _loadNumber;
+        ClearNotice();
+        Stage = ProfileEditStage.Loading;
+        try
+        {
+            string sessionToken = _session.Token;
+            EditableProfile profile = await Task.Run(() => _profiles.GetEditableProfile(sessionToken));
+            await ShowLoadedProfile(profile, loadNumber);
+        }
+        catch (ProfileRejectedException ex)
+        {
+            _logger.Warn($"The server would not give the profile to edit. Rejection={ex.Rejection}", ex);
+            FailLoad(DescribeLoadRejection(ex.Rejection), loadNumber);
+        }
+        catch (InvalidSessionException ex)
+        {
+            _logger.Warn("The session ended while the profile was loading.", ex);
+            EndSessionWhileLoading(loadNumber);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            _logger.Error("The server could not be reached to load the profile.", ex);
+            FailLoad(Strings.ProfileEditLoadFailure, loadNumber);
+        }
+        catch (ConnectionLostException ex)
+        {
+            _logger.Error("The connection was lost while the profile was loading.", ex);
+            FailLoad(Strings.ProfileEditLoadFailure, loadNumber);
+        }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server could not load the profile.", ex);
+            FailLoad(Strings.ProfileEditLoadFailure, loadNumber);
+        }
+    }
+
+    private async Task ShowLoadedProfile(EditableProfile profile, int loadNumber)
+    {
+        if (loadNumber != _loadNumber)
+        {
+            return;
+        }
+
+        _savedProfile = profile;
+        ShowProfile(profile);
+        await Photo.ShowSavedPhoto(profile.PhotoId);
+        if (loadNumber == _loadNumber)
+        {
+            Stage = ProfileEditStage.Editing;
+        }
+    }
+
+    private void FailLoad(string message, int loadNumber)
+    {
+        if (loadNumber != _loadNumber)
+        {
+            return;
+        }
+
+        ShowNotice(NoticeTone.Error, message);
+        Stage = ProfileEditStage.LoadFailed;
+    }
+
+    private void EndSessionWhileLoading(int loadNumber)
+    {
+        if (loadNumber == _loadNumber)
+        {
+            EndSession();
+        }
+    }
+
+    private static string DescribeLoadRejection(ProfileRejection rejection)
+    {
+        return rejection == ProfileRejection.GuestAccount
+            ? Strings.ProfileEditGuestAccount
+            : Strings.ProfileEditLoadFailure;
     }
 
     private IEnumerable<LinkSlotViewModel> ListShownSlots()
@@ -473,6 +584,7 @@ public sealed class ProfileEditViewModel : ViewModel
 
     private void CloseDialog()
     {
+        _loadNumber++;
         Photo.StopListening();
         Photo.DiscardChanges();
         IsDiscardDialogOpen = false;

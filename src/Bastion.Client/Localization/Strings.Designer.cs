@@ -1363,6 +1363,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Loading....
+        /// </summary>
+        internal static string ProfileEditSaveButtonLoading {
+            get {
+                return ResourceManager.GetString("ProfileEditSaveButtonLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {
@@ -4861,7 +4870,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We could not load your profile. Try again..
+        ///   Looks up a localized string similar to We could not load your profile. Choose "Try again"..
         /// </summary>
         internal static string ProfileEditLoadFailure {
             get {

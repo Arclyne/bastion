@@ -38,6 +38,14 @@ public sealed class FakeProfileClient : IProfileClient
 
     public Exception? LoadFailure { get; set; }
 
+    public bool IsLoadHeld { get; set; }
+
+    public Exception? LateLoadFailure { get; set; }
+
+    public bool IsSaveHeld { get; set; }
+
+    public bool IsPhotoHeld { get; set; }
+
     public Exception? SaveFailure { get; set; }
 
     public int SaveCount { get; private set; }
@@ -62,7 +70,14 @@ public sealed class FakeProfileClient : IProfileClient
             throw LoadFailure;
         }
 
-        return StoredProfile;
+        EditableProfile profile = StoredProfile;
+        HoldCall(IsLoadHeld);
+        if (LateLoadFailure is not null)
+        {
+            throw LateLoadFailure;
+        }
+
+        return profile;
     }
 
     public EditableProfile SaveProfile(string sessionToken, EditableProfile profile)
@@ -73,6 +88,7 @@ public sealed class FakeProfileClient : IProfileClient
             throw SaveFailure;
         }
 
+        HoldCall(IsSaveHeld);
         StoredProfile = profile;
         return profile;
     }
@@ -86,12 +102,7 @@ public sealed class FakeProfileClient : IProfileClient
         }
 
         PlayerProfile profile = ShownProfile;
-        if (nickname == HeldNickname)
-        {
-            HeldCallStarted.Release();
-            HeldCallRelease.Wait();
-        }
-
+        HoldCall(nickname == HeldNickname);
         return profile;
     }
 
@@ -111,8 +122,19 @@ public sealed class FakeProfileClient : IProfileClient
     public byte[] GetPhoto(string sessionToken, string nickname)
     {
         PhotoRequestCount++;
+        byte[] photo = StoredPhoto;
+        HoldCall(IsPhotoHeld);
         ThrowPhotoFailure();
-        return StoredPhoto;
+        return photo;
+    }
+
+    private void HoldCall(bool isHeld)
+    {
+        if (isHeld)
+        {
+            HeldCallStarted.Release();
+            HeldCallRelease.Wait();
+        }
     }
 
     private void ThrowPhotoFailure()

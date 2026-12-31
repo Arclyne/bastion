@@ -78,6 +78,19 @@ public sealed class TestInputChain
     }
 
     [Fact]
+    public void Constructor_TabBeforeHiddenInput_SkipsIt()
+    {
+        KeyProbe hiddenInput = CreateInput();
+        hiddenInput.IsVisible = false;
+        KeyProbe shownInput = CreateInput();
+        _ = new InputChain(hiddenInput, shownInput);
+
+        shownInput.Press(Keys.Tab);
+
+        Assert.True(shownInput.IsFocused);
+    }
+
+    [Fact]
     public void Constructor_TabOnFirstInput_DoesNotCommit()
     {
         _firstInput.Press(Keys.Tab);

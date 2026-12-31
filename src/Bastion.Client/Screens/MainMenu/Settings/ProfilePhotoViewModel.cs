@@ -24,6 +24,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
     private byte[] _savedPhoto = [];
     private byte[] _pendingPhoto = [];
     private bool _isListening;
+    private int _readNumber;
 
     public ProfilePhotoViewModel(
         LoggedInSession session,
@@ -75,6 +76,8 @@ public sealed class ProfilePhotoViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(photoId);
 
+        _readNumber++;
+        int readNumber = _readNumber;
         ForgetChanges();
         _savedPhoto = [];
         PhotoBytes = [];
@@ -88,8 +91,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
             string sessionToken = _session.Token;
             string nickname = _session.Nickname;
             byte[] savedPhoto = await Task.Run(() => _profiles.GetPhoto(sessionToken, nickname));
-            _savedPhoto = savedPhoto;
-            PhotoBytes = savedPhoto;
+            ShowReadPhoto(savedPhoto, readNumber);
         }
         catch (ProfileRejectedException ex)
         {
@@ -107,6 +109,17 @@ public sealed class ProfilePhotoViewModel : ViewModel
         {
             _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
         }
+    }
+
+    private void ShowReadPhoto(byte[] savedPhoto, int readNumber)
+    {
+        if (readNumber != _readNumber)
+        {
+            return;
+        }
+
+        _savedPhoto = savedPhoto;
+        PhotoBytes = savedPhoto;
     }
 
     public void StartListening()

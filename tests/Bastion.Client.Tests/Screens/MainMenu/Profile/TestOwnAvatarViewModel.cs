@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
@@ -10,7 +11,7 @@ using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
 
-public sealed class TestOwnAvatarViewModel
+public sealed class TestOwnAvatarViewModel : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string PreferredLanguage = "es-MX";
@@ -21,6 +22,23 @@ public sealed class TestOwnAvatarViewModel
     private static readonly byte[] _photo = [0x89, 0x50, 0x4E, 0x47];
 
     private readonly FakeProfileClient _profiles = new();
+    private readonly ProfileEditViewModel _profileEdit;
+
+    public TestOwnAvatarViewModel()
+    {
+        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
+        _profileEdit = new ProfileEditViewModel(
+            session,
+            _profiles,
+            new FakePhotoDropSource(),
+            new FakePhotoPreparer(),
+            TimeProvider.System);
+    }
+
+    public void Dispose()
+    {
+        _profileEdit.Dispose();
+    }
 
     [Fact]
     public async Task Load_RegisteredPlayer_ShowsTheChosenIcon()
@@ -76,11 +94,6 @@ public sealed class TestOwnAvatarViewModel
             IsGuest = isGuest,
         };
         var photos = new ProfilePhotoCache(session, _profiles);
-        var profileEdit = new ProfileEditViewModel(
-            session,
-            _profiles,
-            new FakePhotoDropSource(),
-            new FakePhotoPreparer());
-        return new OwnAvatarViewModel(session, _profiles, photos, profileEdit);
+        return new OwnAvatarViewModel(session, _profiles, photos, _profileEdit);
     }
 }

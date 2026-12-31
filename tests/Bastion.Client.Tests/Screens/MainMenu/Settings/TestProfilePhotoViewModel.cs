@@ -21,6 +21,7 @@ public sealed class TestProfilePhotoViewModel
     private const int OneCall = 1;
 
     private static readonly byte[] _savedPhoto = [0x89, 0x50, 0x4E, 0x47, 0x01];
+    private static readonly byte[] _latestPhoto = [0x89, 0x50, 0x4E, 0x47, 0x03];
 
     private readonly FakeProfileClient _profiles = new();
     private readonly FakePhotoDropSource _photoDrops = new();
@@ -89,6 +90,20 @@ public sealed class TestProfilePhotoViewModel
         await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
 
         Assert.Equal(_savedPhoto, _photo.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_EarlierReadEndsLast_KeepsTheLatestPhoto()
+    {
+        Task earlierRead = await StartHeldRead();
+        _profiles.IsPhotoHeld = false;
+        _profiles.StoredPhoto = _latestPhoto;
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        _profiles.HeldCallRelease.Release();
+        await earlierRead;
+
+        Assert.Equal(_latestPhoto, _photo.PhotoBytes);
     }
 
     [Fact]
@@ -172,6 +187,14 @@ public sealed class TestProfilePhotoViewModel
         _photoDrops.DropPhoto(PhotoFilePath);
 
         Assert.False(_photo.HasPhoto);
+    }
+
+    private async Task<Task> StartHeldRead()
+    {
+        _profiles.IsPhotoHeld = true;
+        Task reading = ShowSavedPhoto();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        return reading;
     }
 
     private Task ShowSavedPhoto()
