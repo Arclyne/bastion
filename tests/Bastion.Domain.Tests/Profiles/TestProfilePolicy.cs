@@ -55,6 +55,37 @@ public sealed class TestProfilePolicy
         Assert.False(isPredefined);
     }
 
+    [Theory]
+    [InlineData("https://www.twitch.tv/luisquo", "https://www.twitch.tv/luisquo")]
+    [InlineData("HTTPS://www.twitch.tv/luisquo", "HTTPS://www.twitch.tv/luisquo")]
+    [InlineData("  https://www.twitch.tv/luisquo\n", "https://www.twitch.tv/luisquo")]
+    [InlineData("twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("http://twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("HTTP://twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("@luisquo", "https://@luisquo")]
+    [InlineData("   ", "")]
+    public void CompleteLink_TypedLink_ReturnsTheSecureAddress(string typedLink, string expectedLink)
+    {
+        string link = ProfilePolicy.CompleteLink(typedLink);
+
+        Assert.Equal(expectedLink, link);
+    }
+
+    [Theory]
+    [InlineData("@luisquo")]
+    [InlineData("luisquo")]
+    [InlineData("luis quo")]
+    [InlineData("ftp://twitch.tv/luisquo")]
+    [InlineData("javascript:alert(1)")]
+    public void FindLinkDefect_CompletedTextWithoutNetwork_ReturnsNotWebAddress(string typedLink)
+    {
+        string link = ProfilePolicy.CompleteLink(typedLink);
+
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
+
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
+    }
+
     [Fact]
     public void FindLinkDefect_FullHttpsAddress_ReturnsNoDefect()
     {

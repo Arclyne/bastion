@@ -1663,7 +1663,7 @@
     <value>{0} of 4</value>
   </data>
   <data name="ProfileEditLinkPlaceholder" xml:space="preserve">
-    <value>https://</value>
+    <value>instagram.com/yourname</value>
   </data>
   <data name="ProfileEditAddLinkButton" xml:space="preserve">
     <value>Add link</value>
@@ -1675,7 +1675,7 @@
     <value>You can add up to 4 links.</value>
   </data>
   <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
-    <value>Type the full address, starting with https://.</value>
+    <value>Type the link like this: instagram.com/yourname.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
     <value>The address is too long.</value>
@@ -2131,7 +2131,7 @@
     <value>The browser could not be opened.</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
-    <value>Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel.</value>
+    <value>Use the link with your username, like instagram.com/yourname or youtube.com/@yourname.</value>
   </data>
   <data name="HowToPlayTitle" xml:space="preserve">
     <value>How to play</value>

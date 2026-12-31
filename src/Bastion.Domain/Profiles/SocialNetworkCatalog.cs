@@ -7,15 +7,17 @@ namespace Bastion.Domain.Profiles;
 
 public static class SocialNetworkCatalog
 {
+    public const string ProfileAddressStart = "https://";
+
     private const char PathSeparator = '/';
     private const char AccountNameSign = '@';
     private const int MaximumNameLength = 50;
-    private const string ProfileAddressStart = "https://";
 
     private static readonly Dictionary<string, SocialNetwork> _networksByDomain =
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["facebook.com"] = SocialNetwork.Facebook,
+            ["fb.com"] = SocialNetwork.Facebook,
             ["instagram.com"] = SocialNetwork.Instagram,
             ["kick.com"] = SocialNetwork.Kick,
             ["tiktok.com"] = SocialNetwork.TikTok,
@@ -25,10 +27,23 @@ public static class SocialNetworkCatalog
             ["youtube.com"] = SocialNetwork.YouTube,
         };
 
+    private static readonly Dictionary<string, SocialNetwork> _networksByShortHost =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["fb.me"] = SocialNetwork.Facebook,
+            ["vm.tiktok.com"] = SocialNetwork.TikTok,
+            ["vt.tiktok.com"] = SocialNetwork.TikTok,
+            ["youtu.be"] = SocialNetwork.YouTube,
+        };
+
     private static readonly string[] _hostPrefixes =
     [
         "",
+        "es-es.",
+        "es-la.",
         "m.",
+        "mobile.",
+        "web.",
         "www.",
     ];
 
@@ -51,25 +66,112 @@ public static class SocialNetworkCatalog
         "home",
         "i",
         "intl",
-        "l.php",
         "login",
         "p",
-        "profile.php",
         "redirect",
         "reel",
         "reels",
         "search",
         "settings",
         "share",
-        "sharer.php",
         "stories",
         "videos",
         "watch",
     ];
 
+    private static readonly Dictionary<SocialNetwork, string[]> _reservedPathWordsByNetwork = new()
+    {
+        [SocialNetwork.Facebook] =
+        [
+            "dialog",
+            "events",
+            "friends",
+            "games",
+            "gaming",
+            "groups",
+            "help",
+            "home.php",
+            "l.php",
+            "live",
+            "login.php",
+            "marketplace",
+            "me",
+            "media",
+            "messages",
+            "notifications",
+            "pages",
+            "people",
+            "permalink.php",
+            "pg",
+            "photo",
+            "photo.php",
+            "plugins",
+            "policies",
+            "privacy",
+            "profile.php",
+            "public",
+            "saved",
+            "sharer",
+            "sharer.php",
+            "story.php",
+            "video.php",
+        ],
+        [SocialNetwork.Instagram] = ["about", "accounts", "audio", "channel", "direct", "legal", "s", "tv"],
+        [SocialNetwork.Kick] =
+        [
+            "browse",
+            "categories",
+            "category",
+            "clips",
+            "community-guidelines",
+            "dashboard",
+            "following",
+            "privacy-policy",
+            "terms-of-service",
+            "video",
+        ],
+        [SocialNetwork.Twitch] =
+        [
+            "directory",
+            "downloads",
+            "drops",
+            "inventory",
+            "jobs",
+            "moderator",
+            "popout",
+            "prime",
+            "signup",
+            "store",
+            "subscriptions",
+            "team",
+            "turbo",
+            "u",
+            "wallet",
+        ],
+        [SocialNetwork.X] =
+        [
+            "account",
+            "compose",
+            "intent",
+            "jobs",
+            "logout",
+            "messages",
+            "notifications",
+            "oauth",
+            "privacy",
+            "signup",
+            "tos",
+        ],
+    };
+
     public static Lookup<SocialNetwork> FindNetwork(Uri address)
     {
         ArgumentNullException.ThrowIfNull(address);
+
+        if (_networksByShortHost.TryGetValue(address.Host, out SocialNetwork shortHostNetwork))
+        {
+            return Lookup.Found(shortHostNetwork);
+        }
 
         Lookup<string> domain = FindListedDomain(address.Host);
         if (!domain.IsFound)
@@ -140,14 +242,24 @@ public static class SocialNetworkCatalog
             return false;
         }
 
-        string bareName = hasSign ? pathName[1..] : pathName;
-        return IsBareName(bareName);
+        if (hasSign)
+        {
+            string signedName = pathName[1..];
+            return IsBareName(signedName);
+        }
+
+        IEnumerable<string> reservedWords = _reservedPathWords.Concat(_reservedPathWordsByNetwork[network]);
+        if (reservedWords.Contains(pathName, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        return IsBareName(pathName);
     }
 
     private static bool IsBareName(string name)
     {
-        bool hasNameLength = name.Length is > 0 and <= MaximumNameLength;
-        if (!hasNameLength || _reservedPathWords.Contains(name, StringComparer.OrdinalIgnoreCase))
+        if (name.Length > MaximumNameLength || name.All(IsDotOrHyphen))
         {
             return false;
         }
@@ -157,6 +269,11 @@ public static class SocialNetworkCatalog
 
     private static bool IsNameCharacter(char character)
     {
-        return char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-';
+        return char.IsAsciiLetterOrDigit(character) || character == '_' || IsDotOrHyphen(character);
+    }
+
+    private static bool IsDotOrHyphen(char character)
+    {
+        return character is '.' or '-';
     }
 }

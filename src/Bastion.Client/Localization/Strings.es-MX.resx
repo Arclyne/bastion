@@ -1663,7 +1663,7 @@
     <value>{0} de 4</value>
   </data>
   <data name="ProfileEditLinkPlaceholder" xml:space="preserve">
-    <value>https://</value>
+    <value>instagram.com/tunombre</value>
   </data>
   <data name="ProfileEditAddLinkButton" xml:space="preserve">
     <value>Añadir enlace</value>
@@ -1675,7 +1675,7 @@
     <value>Puedes tener hasta 4 enlaces.</value>
   </data>
   <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
-    <value>Escribe la dirección completa, empezando por https://.</value>
+    <value>Escribe el enlace así: instagram.com/tunombre.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
     <value>La dirección es demasiado larga.</value>
@@ -2131,7 +2131,7 @@
     <value>No se pudo abrir el navegador.</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
-    <value>Pega el enlace de tu perfil o canal, por ejemplo https://www.youtube.com/@tucanal.</value>
+    <value>Usa el enlace que lleva tu nombre de usuario, como instagram.com/tunombre o youtube.com/@tunombre.</value>
   </data>
   <data name="HowToPlayTitle" xml:space="preserve">
     <value>Cómo jugar</value>

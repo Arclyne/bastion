@@ -22,6 +22,9 @@ public sealed class TestProfileEditViewModel : IDisposable
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
     private const string InstagramLink = "https://www.instagram.com/luisquo";
     private const string XLink = "https://x.com/luisquo";
+    private const string LinkWithoutScheme = "twitch.tv/luisquo";
+    private const string LinkWithoutNetwork = "luisquo";
+    private const string CompletedLink = "https://twitch.tv/luisquo";
     private const string UnlistedLink = "https://luisquo.example.com";
     private const byte StoredIconId = 7;
     private const byte ChosenIconId = 19;
@@ -740,6 +743,71 @@ public sealed class TestProfileEditViewModel : IDisposable
         await _viewModel.Open();
 
         Assert.False(_viewModel.IsBelowLinkLimit);
+    }
+
+    [Fact]
+    public async Task Save_LinkWithoutScheme_SavesTheSecureAddress()
+    {
+        await _viewModel.Open();
+        _viewModel.AddLink();
+        _viewModel.LinkSlots[FirstSlot].Text = LinkWithoutScheme;
+
+        await _viewModel.Save();
+
+        Assert.Equal([CompletedLink], _profiles.StoredProfile.Links);
+    }
+
+    [Fact]
+    public async Task Save_LinkWithoutNetwork_KeepsTheTypedText()
+    {
+        await _viewModel.Open();
+        _viewModel.AddLink();
+        _viewModel.LinkSlots[FirstSlot].Text = LinkWithoutNetwork;
+
+        await _viewModel.Save();
+
+        Assert.Equal(
+            (LinkWithoutNetwork, true),
+            (_viewModel.LinkSlots[FirstSlot].Text, _viewModel.LinkSlots[FirstSlot].HasError));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task Save_EmptyLinkBetweenOthers_SavesOnlyTheOthers(string emptyText)
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink, InstagramLink, TwitchLink]);
+        await _viewModel.Open();
+        _viewModel.LinkSlots[SecondSlot].Text = emptyText;
+
+        await _viewModel.Save();
+
+        Assert.Equal([YouTubeLink, TwitchLink], _profiles.StoredProfile.Links);
+    }
+
+    [Fact]
+    public async Task Save_EmptyLinkBeforeAWrongOne_MarksTheWrongOne()
+    {
+        await _viewModel.Open();
+        _viewModel.AddLink();
+        _timeProvider.Advance(ProfileEditViewModel.PauseBetweenLinkChanges);
+        _viewModel.AddLink();
+        _viewModel.LinkSlots[SecondSlot].Text = UnlistedLink;
+
+        await _viewModel.Save();
+
+        Assert.Equal((UnlistedLink, true), (_viewModel.LinkSlots[FirstSlot].Text, _viewModel.LinkSlots[FirstSlot].HasError));
+    }
+
+    [Fact]
+    public async Task Cancel_OnlyAnEmptyLink_ClosesWithoutAsking()
+    {
+        await _viewModel.Open();
+        _viewModel.AddLink();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.IsOpen);
     }
 
     [Fact]

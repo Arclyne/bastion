@@ -274,11 +274,13 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         }
 
         ClearNotice();
+        RemoveEmptyLinks();
         if (!AreLinksValid())
         {
             return;
         }
 
+        CompleteLinks();
         EditableProfile chosenProfile = ReadChosenProfile();
         Stage = ProfileEditStage.Saving;
         try
@@ -497,12 +499,26 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         LinkCount = links.Count;
     }
 
+    private void RemoveEmptyLinks()
+    {
+        IEnumerable<string> links = ListTypedLinks();
+        ShowLinks([.. links]);
+    }
+
+    private void CompleteLinks()
+    {
+        IEnumerable<string> links = ListTypedLinks()
+            .Select(ProfilePolicy.CompleteLink);
+        ShowLinks([.. links]);
+    }
+
     private bool AreLinksValid()
     {
         bool areLinksValid = true;
         foreach (LinkSlotViewModel slot in ListShownSlots())
         {
-            Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(slot.Text);
+            string link = ProfilePolicy.CompleteLink(slot.Text);
+            Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
             if (foundDefect.IsFound)
             {
                 LinkDefect defect = foundDefect.GetValue();
@@ -528,9 +544,21 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
 
     private EditableProfile ReadChosenProfile()
     {
-        IEnumerable<string> chosenLinks = ListShownSlots()
-            .Select(slot => slot.Text);
-        return new EditableProfile(SelectedIconId, [.. chosenLinks]);
+        IEnumerable<string> typedLinks = ListTypedLinks();
+        return new EditableProfile(SelectedIconId, [.. typedLinks]);
+    }
+
+    private IEnumerable<string> ListTypedLinks()
+    {
+        IEnumerable<string> typedLinks = ListShownSlots()
+            .Select(slot => slot.Text)
+            .Where(HasText);
+        return typedLinks;
+    }
+
+    private static bool HasText(string link)
+    {
+        return !string.IsNullOrWhiteSpace(link);
     }
 
     private bool HasChanges()

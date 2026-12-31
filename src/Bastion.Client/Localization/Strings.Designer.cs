@@ -4780,7 +4780,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://.
+        ///   Looks up a localized string similar to instagram.com/yourname.
         /// </summary>
         internal static string ProfileEditLinkPlaceholder {
             get {
@@ -4816,7 +4816,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Type the full address, starting with https://..
+        ///   Looks up a localized string similar to Type the link like this: instagram.com/yourname..
         /// </summary>
         internal static string ProfileEditLinkNotWebAddress {
             get {
@@ -6146,7 +6146,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel..
+        ///   Looks up a localized string similar to Use the link with your username, like instagram.com/yourname or youtube.com/@yourname..
         /// </summary>
         internal static string ProfileEditLinkNotProfileLink {
             get {
