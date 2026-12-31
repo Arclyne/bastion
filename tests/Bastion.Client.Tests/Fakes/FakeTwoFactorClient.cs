@@ -15,9 +15,12 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
     private static readonly PendingVerification _pendingVerification = new(VerificationToken, _expiresAt);
 
-    private readonly TaskCompletionSource _abandonment = new();
+    private readonly TaskCompletionSource _enablingAbandonment = new();
+    private readonly TaskCompletionSource _disablingAbandonment = new();
 
-    public Task Abandoned => _abandonment.Task;
+    public Task EnablingAbandoned => _enablingAbandonment.Task;
+
+    public Task DisablingAbandoned => _disablingAbandonment.Task;
 
     public bool IsEnabled { get; set; }
 
@@ -31,9 +34,13 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public Exception? PasswordFailure { get; set; }
 
+    public int PasswordCheckCount { get; private set; }
+
     public Exception? CodeFailure { get; set; }
 
     public Action? WhileCheckingCode { get; set; }
+
+    public int CodeCheckCount { get; private set; }
 
     public Exception? EmailCodeFailure { get; set; }
 
@@ -57,6 +64,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public AuthenticatorSetup StartEnablingTwoFactor(string sessionToken, string password)
     {
+        PasswordCheckCount++;
         WhileCheckingPassword?.Invoke();
         if (PasswordFailure is not null)
         {
@@ -68,6 +76,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void CompleteEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification, string authenticatorCode)
     {
+        CodeCheckCount++;
         WhileCheckingCode?.Invoke();
         if (CodeFailure is not null)
         {
@@ -79,7 +88,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void AbandonEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
     {
-        _abandonment.TrySetResult();
+        _enablingAbandonment.TrySetResult();
     }
 
     public PendingVerification StartDisablingTwoFactor(string sessionToken, string password)
@@ -116,6 +125,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void CompleteDisablingWithEmailCode(string sessionToken, PendingVerification pendingVerification, string emailCode)
     {
+        WhileCheckingCode?.Invoke();
         if (CodeFailure is not null)
         {
             throw CodeFailure;
@@ -127,6 +137,6 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
     {
-        _abandonment.TrySetResult();
+        _disablingAbandonment.TrySetResult();
     }
 }

@@ -394,6 +394,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         IsPasswordMissing = Password.Length == 0;
         if (IsPasswordMissing)
         {
+            ClearNotice();
             return;
         }
 
@@ -416,6 +417,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)
         {
+            ClearNotice();
             return;
         }
 

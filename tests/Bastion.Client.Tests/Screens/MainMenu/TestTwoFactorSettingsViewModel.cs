@@ -24,11 +24,13 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const string Password = "Secret#2026";
     private const string ValidCode = "123456";
     private const string MalformedCode = "12a456";
+    private const string SpacedCode = " 123 456 ";
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
     private const int WaitSeconds = 37;
     private const int LockMinutes = 5;
     private const int OneRead = 1;
+    private const int OneRequest = 1;
     private const int CountdownTickSeconds = 1;
     private const string WholeTime = "5:00";
     private const string TimeAfterOneTick = "4:59";
@@ -49,6 +51,9 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private string _statusTextKeyWhileReading = string.Empty;
     private bool _isButtonShownWhileReading = true;
     private string _confirmTextKeyWhileBusy = string.Empty;
+    private Task _secondOpening = Task.CompletedTask;
+    private Task _secondRequest = Task.CompletedTask;
+    private bool _isCodeStepAfterCanceling;
 
     public TestTwoFactorSettingsViewModel()
     {
@@ -98,6 +103,19 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.ConfirmPassword();
 
         Assert.True(_viewModel.IsPasswordMissing);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_EmptyAfterAWrongPassword_ClearsTheNotice()
+    {
+        await OpenAndBeginChange();
+        _twoFactor.PasswordFailure = CreateRejection(TwoFactorRejection.WrongPassword, NoAttemptsLeft);
+        _viewModel.Password = Password;
+        await _viewModel.ConfirmPassword();
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.False(_viewModel.HasStepNotice);
     }
 
     [Fact]
@@ -179,6 +197,19 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.ConfirmCode();
 
         Assert.True(_viewModel.IsCodeMalformed);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EmptyAfterAWrongCode_ClearsTheNotice()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = CreateRejection(TwoFactorRejection.WrongCode, TwoAttemptsLeft);
+        _viewModel.Code = ValidCode;
+        await _viewModel.ConfirmCode();
+
+        await _viewModel.ConfirmCode();
+
+        Assert.False(_viewModel.HasStepNotice);
     }
 
     [Fact]
@@ -538,6 +569,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         _twoFactor.WhileReadingStatus = ReopenOnce;
 
         await _viewModel.Open();
+        await _secondOpening;
 
         Assert.Equal(OneRead, _twoFactor.StatusReadCount);
     }
@@ -876,8 +908,8 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
 
         RunOutOfTime();
 
-        await _twoFactor.Abandoned.WaitAsync(_answerWait);
-        Assert.True(_twoFactor.Abandoned.IsCompletedSuccessfully);
+        await _twoFactor.EnablingAbandoned.WaitAsync(_answerWait);
+        Assert.True(_twoFactor.EnablingAbandoned.IsCompletedSuccessfully);
     }
 
     [Fact]
@@ -923,6 +955,101 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.ConfirmPassword();
 
         Assert.Equal(FormatTimeLeft(WholeTime), _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public async Task Cancel_TurningOnCodeStep_TellsTheServer()
+    {
+        await ReachCodeStep();
+
+        _viewModel.Cancel();
+
+        await _twoFactor.EnablingAbandoned.WaitAsync(_answerWait);
+        Assert.True(_twoFactor.EnablingAbandoned.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task Cancel_TurningOffCodeStep_TellsTheServer()
+    {
+        await ReachDisablingCodeStep();
+
+        _viewModel.Cancel();
+
+        await _twoFactor.DisablingAbandoned.WaitAsync(_answerWait);
+        Assert.True(_twoFactor.DisablingAbandoned.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task Cancel_WhileCheckingTheCode_KeepsTheStep()
+    {
+        await ReachCodeStep();
+        _twoFactor.WhileCheckingCode = CancelAndRecordTheStep;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_isCodeStepAfterCanceling);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_WhileCheckingThePassword_SendsItOnce()
+    {
+        await OpenAndBeginChange();
+        _twoFactor.WhileCheckingPassword = SendThePasswordAgain;
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+        await _secondRequest;
+
+        Assert.Equal(OneRequest, _twoFactor.PasswordCheckCount);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_WhileCheckingTheCode_SendsItOnce()
+    {
+        await ReachCodeStep();
+        _twoFactor.WhileCheckingCode = SendTheCodeAgain;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+        await _secondRequest;
+
+        Assert.Equal(OneRequest, _twoFactor.CodeCheckCount);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_CodeWithSpaces_TurnsTheSecondFactorOn()
+    {
+        await ReachCodeStep();
+        _viewModel.Code = SpacedCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_WhileCheckingTheEmailCode_KeepsTheEmail()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _twoFactor.WhileCheckingCode = _viewModel.UseAuthenticator;
+        _twoFactor.CodeFailure = new ServerUnreachableException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_FirstEmail_ShowsNoNotice()
+    {
+        await ReachDisablingCodeStep();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_viewModel.HasStepNotice);
     }
 
     [Fact]
@@ -1569,6 +1696,25 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         _isCodeStepWhileSending = _viewModel.IsCodeStep;
     }
 
+    private void CancelAndRecordTheStep()
+    {
+        _viewModel.Cancel();
+        _isCodeStepAfterCanceling = _viewModel.IsCodeStep;
+    }
+
+    private void SendThePasswordAgain()
+    {
+        _twoFactor.WhileCheckingPassword = null;
+        _viewModel.Password = Password;
+        _secondRequest = _viewModel.ConfirmPassword();
+    }
+
+    private void SendTheCodeAgain()
+    {
+        _twoFactor.WhileCheckingCode = null;
+        _secondRequest = _viewModel.ConfirmCode();
+    }
+
     private static string FormatTimeUp(string buttonText)
     {
         return string.Format(CultureInfo.CurrentCulture, Strings.TwoFactorTimeUpFormat, buttonText);
@@ -1598,7 +1744,7 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     {
         _twoFactor.WhileReadingStatus = null;
         _viewModel.Close();
-        _ = _viewModel.Open();
+        _secondOpening = _viewModel.Open();
     }
 
     private async Task OpenAndBeginChange()

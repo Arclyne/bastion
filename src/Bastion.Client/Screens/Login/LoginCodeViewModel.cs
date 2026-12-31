@@ -220,6 +220,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             return;
         }
 
+        ClearNotice();
         string code = AuthenticatorCodePolicy.RemoveSpaces(Code);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
@@ -228,7 +229,6 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             return;
         }
 
-        ClearNotice();
         IsBusy = true;
         Func<Task> submitCode = () => SubmitCode(code);
         try

@@ -344,6 +344,16 @@ public sealed class TestAccount
     }
 
     [Fact]
+    public void DisableTwoFactor_EnabledAccount_ForgetsTheLastCode()
+    {
+        Account account = CreateTwoFactorAccount();
+
+        account.DisableTwoFactor();
+
+        Assert.False(account.IsTimeStepUsed(ConfirmedTimeStep));
+    }
+
+    [Fact]
     public void RecordTwoFactorStep_EarlierStep_ThrowsInvalidOperationException()
     {
         Account account = CreateTwoFactorAccount();

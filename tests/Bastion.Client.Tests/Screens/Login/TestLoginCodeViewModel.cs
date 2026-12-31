@@ -286,6 +286,19 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Verify_EmptyAfterAWrongCode_ClearsTheNotice()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft));
+        _viewModel.Code = ValidCode;
+        await _viewModel.Verify();
+
+        await _viewModel.Verify();
+
+        Assert.Empty(_viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task Verify_MalformedCode_MarksCodeMalformed()
     {
         _viewModel.Code = MalformedCode;

@@ -276,6 +276,30 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
+    public void AbandonEnablingTwoFactor_PendingSetup_ClosesTheStep()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationCode setupStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.Equal(VerificationStatus.Invalidated, setupStep.Status);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_PendingSetup_SavesTheChange()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        int savesBefore = _unitOfWork.SaveCount;
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.NotEqual(savesBefore, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
     public void AbandonEnablingTwoFactor_EarlierStep_KeepsTheKeyOfTheNewOne()
     {
         Account account = AddActiveAccount();
@@ -780,6 +804,18 @@ public sealed class TestTwoFactorSettingsService
 
         VerificationCode verification = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
         Assert.Equal(VerificationStatus.Invalidated, verification.Status);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_PendingStep_SavesTheChange()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        int savesBefore = _unitOfWork.SaveCount;
+
+        _twoFactorSettingsService.AbandonDisablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.NotEqual(savesBefore, _unitOfWork.SaveCount);
     }
 
     [Fact]
