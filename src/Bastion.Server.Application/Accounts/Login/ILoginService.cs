@@ -37,7 +37,8 @@ public interface ILoginService
     /// log records the rejection without an account.
     /// </exception>
     /// <exception cref="ConcurrentChangeException">
-    /// Another request changed the password or a pending code first. No session was opened.
+    /// Another request changed the password, the second factor, the lock or the status of the account, or a pending
+    /// code, first. No session was opened.
     /// </exception>
     LoggedInPlayer LogIn(AccessAttempt attempt, string password);
 
@@ -63,6 +64,10 @@ public interface ILoginService
     /// <exception cref="AccountRestrictedException">The account was locked, suspended or banned while the player was typing the code.</exception>
     /// <exception cref="InvalidCredentialsException">The account was deleted; no operation deletes accounts yet.</exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password, the second factor, the lock or the status of the account, or the code,
+    /// first. No session was opened.
+    /// </exception>
     LoggedInPlayer CompleteLogIn(VerificationAnswer answer, ClientConnection connection, DateTime now);
 
     /// <summary>
@@ -104,6 +109,10 @@ public interface ILoginService
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked, suspended or banned while the player was typing the code.</exception>
     /// <exception cref="InvalidCredentialsException">The account was deleted; no operation deletes accounts yet.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password, the second factor, the lock or the status of the account, or the code,
+    /// first. No session was opened.
+    /// </exception>
     LoggedInPlayer CompleteLogInWithEmailCode(VerificationAnswer answer, ClientConnection connection, DateTime now);
 
     /// <summary>

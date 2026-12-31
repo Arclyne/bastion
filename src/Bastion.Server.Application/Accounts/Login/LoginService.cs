@@ -236,29 +236,56 @@ public sealed class LoginService : ILoginService
     {
         if (account.IsTwoFactorEnabled)
         {
-            PendingVerification pendingVerification = _twoFactorVerifier.Start(account, attempt.OccurredAt);
+            Func<PendingVerification> startVerification = () => StartVerification(account, attempt.OccurredAt);
+            PendingVerification pendingVerification = _unitOfWork.RunInTransaction(startVerification);
             throw new TwoFactorRequiredException(pendingVerification);
         }
 
-        Func<LoggedInPlayer> openSession = () => OpenSessionWithSamePassword(account, attempt);
-        LoggedInPlayer player = _unitOfWork.RunInTransaction(openSession);
-        return player;
+        return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
     }
 
-    private LoggedInPlayer OpenSessionWithSamePassword(Account account, AccessAttempt attempt)
+    private PendingVerification StartVerification(Account account, DateTime now)
     {
-        _unitOfWork.SaveChanges();
-        PasswordLock.Acquire(account, _unitOfWork);
-        return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
+        LockUnchangedAccount(account, now);
+        return _twoFactorVerifier.Start(account, now);
     }
 
     private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt, AccessLogResult result)
     {
+        Func<LoggedInPlayer> addSession = () => AddSession(account, attempt, result);
+        return _unitOfWork.RunInTransaction(addSession);
+    }
+
+    private LoggedInPlayer AddSession(Account account, AccessAttempt attempt, AccessLogResult result)
+    {
+        LockUnchangedAccount(account, attempt.OccurredAt);
         GeneratedToken token = _tokenGenerator.Generate();
         var session = new Session(account.AccountId, token.TokenHash, attempt.OccurredAt, attempt.Connection);
         _unitOfWork.Sessions.Add(session);
         RecordAccessLog(result, attempt, account.AccountId);
         return new LoggedInPlayer(token.Token, account.Nickname, account.PreferredLanguage);
+    }
+
+    private void LockUnchangedAccount(Account account, DateTime now)
+    {
+        bool hadTwoFactor = account.IsTwoFactorEnabled;
+        _unitOfWork.Accounts.LockForUpdate(account.AccountId);
+        _unitOfWork.SaveChanges();
+        PasswordLock.Acquire(account, _unitOfWork);
+        bool isStillAdmitted = account.AccountStatus == AccountStatus.Active
+            && account.IsTwoFactorEnabled == hadTwoFactor
+            && !account.IsLockedAt(now)
+            && !HasSanctionInEffect(account.AccountId, now);
+        if (!isStillAdmitted)
+        {
+            throw new ConcurrentChangeException("The account changed while the login was being checked.");
+        }
+    }
+
+    private bool HasSanctionInEffect(int accountId, DateTime now)
+    {
+        IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(accountId);
+        return accountSanctions.Any(sanction => sanction.IsInEffectAt(now));
     }
 
     private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int? accountId)
