@@ -16,6 +16,7 @@ using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Profiles;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
@@ -46,6 +47,9 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const int FirstChip = 0;
     private const string OtherNickname = "pedro_peon";
     private const string OtherFriendCode = "PDR7WX";
+    private const string UnrelatedNickname = "luis_quo";
+    private const int OneRequest = 1;
+    private const int TwoRequests = 2;
     private const int ViewerWins = 3;
     private const int ShownPlayerWins = 1;
     private const int Draws = 2;
@@ -54,9 +58,11 @@ public sealed class TestPlayerCardViewModel : IDisposable
 
     private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _photo = [1, 2, 3];
+    private static readonly TimeSpan _reloadTimeout = TimeSpan.FromSeconds(10);
 
     private readonly FakeProfileClient _profiles = new();
     private readonly IWebBrowser _webBrowser = Substitute.For<IWebBrowser>();
+    private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly ProfileEditViewModel _profileEdit;
     private readonly PlayerCardViewModel _viewModel;
 
@@ -69,7 +75,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
             new FakePhotoDropSource(),
             new FakePhotoPreparer(),
             TimeProvider.System);
-        var actions = new PlayerCardActionsViewModel(session, Substitute.For<IFriendClient>(), TimeProvider.System);
+        var actions = new PlayerCardActionsViewModel(session, _friends, TimeProvider.System);
         var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
         _viewModel = new PlayerCardViewModel(session, _profiles, _profileEdit, actions, linkDialog);
     }
@@ -554,6 +560,106 @@ public sealed class TestPlayerCardViewModel : IDisposable
     }
 
     [Fact]
+    public async Task AcceptRequest_RequestGone_AsksForTheProfileAgain()
+    {
+        var rejected = new FriendshipRejectedException(
+            FriendshipRejection.RequestNotFound,
+            new InvalidOperationException());
+        _friends.WhenForAnyArgs(friends => friends.AcceptFriendRequest(default!, default!)).Throw(rejected);
+        GiveOtherProfile([], FriendRelationship.RequestReceived);
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.HeldNickname = OtherNickname;
+
+        await _viewModel.Actions.AcceptRequest();
+        bool hasReloaded = await _profiles.HeldCallStarted.WaitAsync(
+            _reloadTimeout,
+            TestContext.Current.CancellationToken);
+        _profiles.HeldCallRelease.Release();
+
+        Assert.True(hasReloaded);
+    }
+
+    [Fact]
+    public async Task ReloadIfShowing_ShownPlayer_AsksForTheProfileAgain()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+
+        await _viewModel.ReloadIfShowing(OtherNickname);
+
+        Assert.Equal(TwoRequests, _profiles.ProfileRequestCount);
+    }
+
+    [Fact]
+    public async Task ReloadIfShowing_AnotherPlayer_AsksForNothing()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+
+        await _viewModel.ReloadIfShowing(UnrelatedNickname);
+
+        Assert.Equal(OneRequest, _profiles.ProfileRequestCount);
+    }
+
+    [Fact]
+    public async Task ReloadIfShowing_ClosedCard_AsksForNothing()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+        _viewModel.Close();
+
+        await _viewModel.ReloadIfShowing(OtherNickname);
+
+        Assert.Equal(OneRequest, _profiles.ProfileRequestCount);
+    }
+
+    [Fact]
+    public async Task ReloadIfShowing_FirstLoadPending_ShowsTheNewerRelationship()
+    {
+        GiveOtherProfile([], FriendRelationship.None);
+        _profiles.HeldNickname = OtherNickname;
+        Task opening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        _profiles.HeldNickname = string.Empty;
+        GiveOtherProfile([], FriendRelationship.RequestReceived);
+
+        await _viewModel.ReloadIfShowing(OtherNickname);
+        _profiles.HeldCallRelease.Release();
+        await opening;
+
+        Assert.True(_viewModel.Actions.IsAcceptShown);
+    }
+
+    [Fact]
+    public async Task Reload_RequestSentMeanwhile_KeepsTheRequestAsSent()
+    {
+        Task reloading = await StartHeldReload();
+        _friends.SendFriendRequest(default!, default!).ReturnsForAnyArgs(FriendRequestOutcome.RequestSent);
+
+        await _viewModel.Actions.AddFriend();
+        _profiles.HeldCallRelease.Release();
+        await reloading;
+
+        Assert.True(_viewModel.Actions.IsRequestSent);
+    }
+
+    [Fact]
+    public async Task Reload_RequestRejectedMeanwhile_KeepsTheReason()
+    {
+        Task reloading = await StartHeldReload();
+        var rejected = new FriendshipRejectedException(
+            FriendshipRejection.FriendLimitReached,
+            new InvalidOperationException());
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(rejected);
+
+        await _viewModel.Actions.AddFriend();
+        _profiles.HeldCallRelease.Release();
+        await reloading;
+
+        Assert.True(_viewModel.Actions.HasError);
+    }
+
+    [Fact]
     public async Task OpenFor_PreviousPhotoFailsLate_KeepsTheShownPhoto()
     {
         _profiles.StoredPhoto = _photo;
@@ -596,6 +702,16 @@ public sealed class TestPlayerCardViewModel : IDisposable
         await _viewModel.Open();
 
         Assert.False(_viewModel.IsSharedRecordShown);
+    }
+
+    private async Task<Task> StartHeldReload()
+    {
+        GiveOtherProfile([], FriendRelationship.None);
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.HeldNickname = OtherNickname;
+        Task reloading = _viewModel.Reload();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        return reloading;
     }
 
     private static SharedMatch CreateSharedMatch(SharedMatchResult result)

@@ -130,6 +130,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchResumedEventArgs>? MatchResumed;
 
+    public event EventHandler? Reconnected;
+
     public event EventHandler? SessionEnded;
 
     public event EventHandler? SessionLeft;
@@ -293,11 +295,17 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private async Task FinishConnecting()
     {
         _attemptNumber = 0;
+        bool wasOffline = IsOffline;
         IsOffline = false;
         if (!_notifications.IsConnected)
         {
             StartReconnecting();
             return;
+        }
+
+        if (wasOffline && !_isClosed)
+        {
+            Reconnected?.Invoke(this, EventArgs.Empty);
         }
 
         await ReloadPanelsUnlessClosed();

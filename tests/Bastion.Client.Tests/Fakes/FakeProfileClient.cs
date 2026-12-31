@@ -28,6 +28,8 @@ public sealed class FakeProfileClient : IProfileClient
 
     public string RequestedNickname { get; private set; }
 
+    public int ProfileRequestCount { get; private set; }
+
     public string HeldNickname { get; set; } = string.Empty;
 
     public SemaphoreSlim HeldCallStarted { get; } = new(0);
@@ -96,6 +98,7 @@ public sealed class FakeProfileClient : IProfileClient
     public PlayerProfile GetProfile(string sessionToken, string nickname)
     {
         RequestedNickname = nickname;
+        ProfileRequestCount++;
         if (ProfileFailure is not null)
         {
             throw ProfileFailure;

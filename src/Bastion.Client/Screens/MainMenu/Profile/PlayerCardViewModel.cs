@@ -50,11 +50,12 @@ public sealed class PlayerCardViewModel : ViewModel
         _session = session;
         _profiles = profiles;
         _profileEdit = profileEdit;
-        _profileEdit.ProfileChanged += HandleProfileChanged;
+        _profileEdit.ProfileChanged += HandleProfileOutdated;
         _shownNickname = session.Nickname;
         Actions = actions;
         Actions.SessionEnded += HandleActionsSessionEnded;
         Actions.ChallengeRequested += HandleChallengeRequested;
+        Actions.RelationshipOutdated += HandleProfileOutdated;
         LinkDialog = linkDialog;
         SharedMatchRows = CreateSharedMatchRows();
         ScoreText = string.Empty;
@@ -239,6 +240,18 @@ public sealed class PlayerCardViewModel : ViewModel
         await LoadProfile();
     }
 
+    public async Task ReloadIfShowing(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        if (nickname != _shownNickname)
+        {
+            return;
+        }
+
+        await Reload();
+    }
+
     public void Close()
     {
         LinkDialog.Close();
@@ -277,7 +290,7 @@ public sealed class PlayerCardViewModel : ViewModel
         return linkChips;
     }
 
-    private async void HandleProfileChanged(object? sender, EventArgs e)
+    private async void HandleProfileOutdated(object? sender, EventArgs e)
     {
         if (!IsOpen)
         {
@@ -306,6 +319,7 @@ public sealed class PlayerCardViewModel : ViewModel
     {
         _loadNumber++;
         int loadNumber = _loadNumber;
+        int answerCount = Actions.AnswerCount;
         ClearNotice();
         IsLoading = true;
         try
@@ -319,6 +333,7 @@ public sealed class PlayerCardViewModel : ViewModel
             }
 
             ShowProfile(profile);
+            ShowActions(profile, answerCount);
             await ShowPhoto(profile.Owner, loadNumber);
         }
         catch (ProfileRejectedException ex)
@@ -461,9 +476,16 @@ public sealed class PlayerCardViewModel : ViewModel
         IsLoaded = true;
     }
 
+    private void ShowActions(PlayerProfile profile, int answerCount)
+    {
+        if (answerCount == Actions.AnswerCount)
+        {
+            Actions.Show(profile);
+        }
+    }
+
     private void ShowSharedRecord(PlayerProfile profile)
     {
-        Actions.Show(profile);
         SharedRecord sharedRecord = profile.SharedRecord;
         HeadToHead score = sharedRecord.Score;
         string shownName = PlayerNameText.Show(profile.Owner.Nickname);

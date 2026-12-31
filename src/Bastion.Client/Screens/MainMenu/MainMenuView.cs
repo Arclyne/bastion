@@ -829,8 +829,11 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         var openLinkDialogView = new OpenLinkDialogView(_playerCard.LinkDialog);
         friendActions.ProfileRequested += HandleProfileRequested;
         friendActions.FriendRemoved += HandleFriendRemoved;
+        _friendsPanelViewModel.FriendshipNoticed += HandleFriendshipNoticed;
+        _viewModel.Reconnected += HandleReconnected;
         _leaderboard.ProfileRequested += HandleProfileRequested;
         _playerCard.Actions.RemovalRequested += HandleCardRemovalRequested;
+        _playerCard.Actions.FriendshipChanged += HandleCardFriendshipChanged;
         AddDialog(searchChoiceSheetView, _matchSearchViewModel.Sheet, nameof(SearchChoiceSheetViewModel.IsOpen));
         AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddDialog(openLinkDialogView, _playerCard.LinkDialog, nameof(OpenLinkDialogViewModel.IsOpen));
@@ -863,6 +866,36 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         {
             _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
         }
+    }
+
+    private async void HandleFriendshipNoticed(object? sender, FriendshipNoticedEventArgs e)
+    {
+        try
+        {
+            await _playerCard.ReloadIfShowing(e.Player.Nickname);
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
+    }
+
+    private async void HandleReconnected(object? sender, EventArgs e)
+    {
+        try
+        {
+            _friendsPanelViewModel.ReloadFriendsAndRequests();
+            await _playerCard.Reload();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
+    }
+
+    private void HandleCardFriendshipChanged(object? sender, EventArgs e)
+    {
+        _friendsPanelViewModel.ReloadFriendsAndRequests();
     }
 
     private void HandleCardRemovalRequested(object? sender, FriendRemovalRequestedEventArgs e)

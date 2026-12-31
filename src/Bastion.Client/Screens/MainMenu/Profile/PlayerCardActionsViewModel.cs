@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -17,11 +18,25 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 {
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardActionsViewModel));
 
+    private static readonly IReadOnlyDictionary<FriendshipRejection, FriendRelationship> _relationshipsByRejection =
+        new Dictionary<FriendshipRejection, FriendRelationship>
+        {
+            [FriendshipRejection.AlreadyFriends] = FriendRelationship.AlreadyFriends,
+            [FriendshipRejection.RequestAlreadySent] = FriendRelationship.RequestSent,
+        };
+
+    private static readonly IReadOnlySet<FriendshipRejection> _outdatedCardRejections = new HashSet<FriendshipRejection>
+    {
+        FriendshipRejection.RequestNotFound,
+        FriendshipRejection.PlayerNotFound,
+    };
+
     private readonly LoggedInSession _session;
     private readonly IFriendClient _friends;
     private readonly TimeProvider _timeProvider;
     private string _friendCode = string.Empty;
     private int _callNumber;
+    private bool _isWaitingForReload;
     private DateTimeOffset _nextChallengeTime;
 
     public PlayerCardActionsViewModel(LoggedInSession session, IFriendClient friends, TimeProvider timeProvider)
@@ -44,7 +59,13 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
     public event EventHandler<FriendRemovalRequestedEventArgs>? RemovalRequested;
 
+    public event EventHandler? FriendshipChanged;
+
+    public event EventHandler? RelationshipOutdated;
+
     public event EventHandler? SessionEnded;
+
+    public int AnswerCount { get; private set; }
 
     public string Nickname
     {
@@ -107,11 +128,22 @@ public sealed class PlayerCardActionsViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(profile);
 
+        bool wasRequestButtonShown = AreShown && !IsFriend;
         Nickname = profile.Owner.Nickname;
         _friendCode = profile.Owner.FriendCode;
         IsShownPlayerGuest = profile.Owner.IsGuest;
         Relationship = profile.Relationship;
-        ErrorText = string.Empty;
+        if (wasRequestButtonShown && IsFriend)
+        {
+            PauseChallenge();
+        }
+
+        if (!_isWaitingForReload || IsFriend)
+        {
+            ErrorText = string.Empty;
+        }
+
+        _isWaitingForReload = false;
     }
 
     public void Hide()
@@ -199,15 +231,18 @@ public sealed class PlayerCardActionsViewModel : ViewModel
         int callNumber = _callNumber;
         IsBusy = true;
         ErrorText = string.Empty;
+        _isWaitingForReload = false;
         try
         {
             FriendRelationship relationship = await Task.Run(friendCall);
             ShowRelationship(callNumber, relationship);
+            FriendshipChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (FriendshipRejectedException ex)
         {
             _logger.Warn($"The server turned down a friend action from the card. Rejection={ex.Rejection}", ex);
             ShowError(callNumber, FriendRejectionText.Describe(ex.Rejection));
+            CorrectRelationship(callNumber, ex.Rejection);
         }
         catch (InvalidSessionException ex)
         {
@@ -235,6 +270,32 @@ public sealed class PlayerCardActionsViewModel : ViewModel
         }
     }
 
+    private void CorrectRelationship(int callNumber, FriendshipRejection rejection)
+    {
+        if (_relationshipsByRejection.TryGetValue(rejection, out FriendRelationship relationship))
+        {
+            ShowRelationship(callNumber, relationship);
+            FriendshipChanged?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (_outdatedCardRejections.Contains(rejection))
+        {
+            FriendshipChanged?.Invoke(this, EventArgs.Empty);
+            AskForReload(callNumber);
+        }
+    }
+
+    private void AskForReload(int callNumber)
+    {
+        if (callNumber != _callNumber)
+        {
+            return;
+        }
+
+        _isWaitingForReload = true;
+        RelationshipOutdated?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ShowRelationship(int callNumber, FriendRelationship relationship)
     {
         if (callNumber != _callNumber)
@@ -242,8 +303,14 @@ public sealed class PlayerCardActionsViewModel : ViewModel
             return;
         }
 
-        _nextChallengeTime = _timeProvider.GetUtcNow() + PauseBeforeChallenge;
+        AnswerCount++;
+        PauseChallenge();
         Relationship = relationship;
+    }
+
+    private void PauseChallenge()
+    {
+        _nextChallengeTime = _timeProvider.GetUtcNow() + PauseBeforeChallenge;
     }
 
     private void ReportFailure(int callNumber, Exception cause)
@@ -254,9 +321,12 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
     private void ShowError(int callNumber, string message)
     {
-        if (callNumber == _callNumber)
+        if (callNumber != _callNumber)
         {
-            ErrorText = message;
+            return;
         }
+
+        AnswerCount++;
+        ErrorText = message;
     }
 }

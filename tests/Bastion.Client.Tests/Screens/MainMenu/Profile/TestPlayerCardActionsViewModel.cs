@@ -12,6 +12,7 @@ using Bastion.Client.Screens.MainMenu.Friends.Roster;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
+using NSubstitute.ClearExtensions;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
 
@@ -27,6 +28,8 @@ public sealed class TestPlayerCardActionsViewModel
     private const string AnotherNickname = "luis_quo";
     private const string AnotherFriendCode = "LSQ4KM";
     private const byte IconId = 1;
+    private const int NoChanges = 0;
+    private const int OneChange = 1;
 
     private static readonly DateTimeOffset _now = new(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
     private static readonly PlayerTag _shownPlayer = new(ShownNickname, ShownFriendCode);
@@ -35,6 +38,8 @@ public sealed class TestPlayerCardActionsViewModel
     private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly PlayerCardActionsViewModel _actions;
     private bool _isChallengeRequested;
+    private int _friendshipChangeCount;
+    private bool _isReloadRequested;
 
     public TestPlayerCardActionsViewModel()
     {
@@ -259,6 +264,235 @@ public sealed class TestPlayerCardActionsViewModel
     }
 
     [Fact]
+    public async Task AddFriend_AlreadyFriends_ShowsThemAsFriend()
+    {
+        RejectWith(FriendshipRejection.AlreadyFriends);
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        await _actions.AddFriend();
+
+        Assert.True(_actions.IsFriend);
+    }
+
+    [Fact]
+    public async Task AddFriend_RequestAlreadySent_MarksTheRequestAsSent()
+    {
+        RejectWith(FriendshipRejection.RequestAlreadySent);
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        await _actions.AddFriend();
+
+        Assert.True(_actions.IsRequestSent);
+    }
+
+    [Theory]
+    [InlineData(FriendshipRejection.RequestNotFound)]
+    [InlineData(FriendshipRejection.PlayerNotFound)]
+    public async Task AcceptRequest_OutdatedCard_AsksToReloadIt(FriendshipRejection rejection)
+    {
+        RejectWith(rejection);
+        _actions.RelationshipOutdated += RecordReloadRequest;
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        await _actions.AcceptRequest();
+
+        Assert.True(_isReloadRequested);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_AnotherPlayerShownMeanwhile_DoesNotAskToReload()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        _friends
+            .WhenForAnyArgs(friends => friends.AcceptFriendRequest(default!, default!))
+            .Do(_ => RejectAfter(serverAnswer));
+        _actions.RelationshipOutdated += RecordReloadRequest;
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        Task accepting = _actions.AcceptRequest();
+        ShowAnotherPlayer();
+
+        serverAnswer.Set();
+        await accepting;
+
+        Assert.False(_isReloadRequested);
+    }
+
+    [Fact]
+    public async Task Show_ReloadedAfterRequestGone_KeepsTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        await _actions.AcceptRequest();
+
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Assert.Equal(FriendRejectionText.Describe(FriendshipRejection.RequestNotFound), _actions.ErrorText);
+    }
+
+    [Fact]
+    public async Task Show_ReloadedAsFriendAfterRequestGone_RemovesTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        await _actions.AcceptRequest();
+
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.False(_actions.HasError);
+    }
+
+    [Fact]
+    public async Task Show_SecondReloadAfterRequestGone_RemovesTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        await _actions.AcceptRequest();
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Assert.False(_actions.HasError);
+    }
+
+    [Fact]
+    public async Task Show_ServerFailedAfterRequestGone_RemovesTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        await _actions.AcceptRequest();
+        _friends.ClearSubstitute(ClearOptions.CallActions);
+        _friends
+            .WhenForAnyArgs(friends => friends.AcceptFriendRequest(default!, default!))
+            .Throw(new ServerErrorException());
+        await _actions.AcceptRequest();
+
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Assert.False(_actions.HasError);
+    }
+
+    [Fact]
+    public async Task Show_AnotherPlayerAfterRequestGone_RemovesTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        await _actions.AcceptRequest();
+
+        ShowAnotherPlayer();
+
+        Assert.False(_actions.HasError);
+    }
+
+    [Fact]
+    public async Task AddFriend_FriendLimitReached_KeepsOfferingToAdd()
+    {
+        RejectWith(FriendshipRejection.FriendLimitReached);
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        await _actions.AddFriend();
+
+        Assert.True(_actions.CanAddFriend);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_RequestGone_ShowsTheReason()
+    {
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        await _actions.AcceptRequest();
+
+        Assert.Equal(FriendRejectionText.Describe(FriendshipRejection.RequestNotFound), _actions.ErrorText);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_RequestReceived_ReportsTheChange()
+    {
+        _actions.FriendshipChanged += RecordFriendshipChange;
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        await _actions.AcceptRequest();
+
+        Assert.Equal(OneChange, _friendshipChangeCount);
+    }
+
+    [Fact]
+    public async Task AddFriend_AlreadyFriends_ReportsTheChange()
+    {
+        _actions.FriendshipChanged += RecordFriendshipChange;
+        RejectWith(FriendshipRejection.AlreadyFriends);
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        await _actions.AddFriend();
+
+        Assert.Equal(OneChange, _friendshipChangeCount);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_RequestGone_ReportsTheChange()
+    {
+        _actions.FriendshipChanged += RecordFriendshipChange;
+        RejectWith(FriendshipRejection.RequestNotFound);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        await _actions.AcceptRequest();
+
+        Assert.Equal(OneChange, _friendshipChangeCount);
+    }
+
+    [Fact]
+    public async Task AddFriend_AnotherPlayerShownMeanwhile_ReportsTheChange()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldRequestUntil(serverAnswer);
+        _actions.FriendshipChanged += RecordFriendshipChange;
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Task sending = _actions.AddFriend();
+        ShowAnotherPlayer();
+        serverAnswer.Set();
+        await sending;
+
+        Assert.Equal(OneChange, _friendshipChangeCount);
+    }
+
+    [Fact]
+    public async Task AddFriend_ServerFails_ReportsNoChange()
+    {
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(new ServerErrorException());
+        _actions.FriendshipChanged += RecordFriendshipChange;
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        await _actions.AddFriend();
+
+        Assert.Equal(NoChanges, _friendshipChangeCount);
+    }
+
+    [Fact]
+    public void RequestChallenge_ReloadedAsFriend_WaitsForThePause()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+        _actions.ChallengeRequested += RecordChallenge;
+
+        _actions.RequestChallenge();
+
+        Assert.False(_isChallengeRequested);
+    }
+
+    [Fact]
+    public void RequestChallenge_FriendReloaded_NeedsNoPause()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+        _actions.ChallengeRequested += RecordChallenge;
+
+        _actions.RequestChallenge();
+
+        Assert.True(_isChallengeRequested);
+    }
+
+    [Fact]
     public void RequestChallenge_NotAFriend_RaisesNothing()
     {
         _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
@@ -307,6 +541,31 @@ public sealed class TestPlayerCardActionsViewModel
     private void RecordChallenge(object? sender, ChallengeRequestedEventArgs e)
     {
         _isChallengeRequested = true;
+    }
+
+    private void RecordFriendshipChange(object? sender, EventArgs e)
+    {
+        _friendshipChangeCount++;
+    }
+
+    private void RecordReloadRequest(object? sender, EventArgs e)
+    {
+        _isReloadRequested = true;
+    }
+
+    private static void RejectAfter(ManualResetEventSlim serverAnswer)
+    {
+        serverAnswer.Wait();
+        var cause = new InvalidOperationException();
+        throw new FriendshipRejectedException(FriendshipRejection.RequestNotFound, cause);
+    }
+
+    private void RejectWith(FriendshipRejection rejection)
+    {
+        var cause = new InvalidOperationException();
+        var rejected = new FriendshipRejectedException(rejection, cause);
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(rejected);
+        _friends.WhenForAnyArgs(friends => friends.AcceptFriendRequest(default!, default!)).Throw(rejected);
     }
 
     private static ServerErrorException WaitForFailure(ManualResetEventSlim serverAnswer)
