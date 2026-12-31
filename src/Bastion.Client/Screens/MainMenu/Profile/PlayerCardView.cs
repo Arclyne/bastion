@@ -43,6 +43,7 @@ public sealed class PlayerCardView : DialogCard
     private const float NoteRadius = 18;
     private const float EditButtonWidth = 180;
     private const float HistoryButtonWidth = 150;
+    private const float RetryButtonWidth = 150;
     private const float OtherActionButtonWidth = 158;
     private const float SharedSectionSpacing = 8;
     private const float SharedRowSpacing = 10;
@@ -73,6 +74,7 @@ public sealed class PlayerCardView : DialogCard
         Panel headerPanel = CreateHeader();
         StackPanel chipsStackPanel = CreateLinkChips();
         NoticeBox noticeBox = CreateNotice();
+        Button retryButton = CreateRetryButton();
         Label loadingLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.PlayerCardLoading),
             nameof(PlayerCardViewModel.IsWaitingForProfile),
@@ -86,6 +88,7 @@ public sealed class PlayerCardView : DialogCard
         Content.AddChild(headerPanel);
         Content.AddChild(chipsStackPanel);
         Content.AddChild(noticeBox);
+        Content.AddChild(retryButton);
         Content.AddChild(loadingLabel);
         Content.AddChild(tilesStackPanel);
         Content.AddChild(ownNotePanel);
@@ -129,7 +132,6 @@ public sealed class PlayerCardView : DialogCard
         return headerPanel;
     }
 
-
     private void HandleCloseClick(object? sender, EventArgs e)
     {
         _viewModel.Close();
@@ -142,7 +144,7 @@ public sealed class PlayerCardView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = ChipSpacing,
         };
-        chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasLinks));
+        chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.AreLinksShown));
         foreach (LinkChipViewModel linkChip in _viewModel.LinkChips)
         {
             Panel chipPanel = CreateLinkChip(linkChip);
@@ -206,6 +208,30 @@ public sealed class PlayerCardView : DialogCard
         noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(PlayerCardViewModel.NoticeMessage));
         noticeBox.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasNotice));
         return noticeBox;
+    }
+
+    private Button CreateRetryButton()
+    {
+        Button retryButton = ViewFactory.CreateButton(
+            nameof(Strings.CommonRetryButton),
+            RetryButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(retryButton, ButtonLookCatalog.Secondary);
+        retryButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.CanRetry));
+        retryButton.Click += HandleRetryClick;
+        return retryButton;
+    }
+
+    private async void HandleRetryClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Reload();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
     }
 
     private StackPanel CreateModeTiles()
@@ -393,8 +419,9 @@ public sealed class PlayerCardView : DialogCard
         PlayerCardActionsViewModel actions = _viewModel.Actions;
         Button addFriendButton = CreateOtherActionButton(
             nameof(Strings.PlayerCardAddFriend),
-            nameof(PlayerCardActionsViewModel.CanAddFriend),
+            nameof(PlayerCardActionsViewModel.IsAddFriendShown),
             ButtonLookCatalog.Primary);
+        addFriendButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanAddFriend));
         addFriendButton.Click += HandleAddFriendClick;
         Button requestSentButton = CreateOtherActionButton(
             nameof(Strings.FriendsRequestSent),
@@ -403,8 +430,9 @@ public sealed class PlayerCardView : DialogCard
         requestSentButton.IsEnabled = false;
         Button acceptButton = CreateOtherActionButton(
             nameof(Strings.FriendsAccept),
-            nameof(PlayerCardActionsViewModel.CanAcceptRequest),
+            nameof(PlayerCardActionsViewModel.IsAcceptShown),
             ButtonLookCatalog.Primary);
+        acceptButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanAcceptRequest));
         acceptButton.Click += HandleAcceptClick;
         Button challengeButton = CreateOtherActionButton(
             nameof(Strings.FriendsChallenge),
@@ -481,7 +509,6 @@ public sealed class PlayerCardView : DialogCard
 
     private void HandleChallengeClick(object? sender, EventArgs e)
     {
-        _viewModel.Close();
         _viewModel.Actions.RequestChallenge();
     }
 

@@ -1756,10 +1756,10 @@
     <value>Cargando el perfil...</value>
   </data>
   <data name="PlayerCardLoadFailure" xml:space="preserve">
-    <value>No pudimos cargar el perfil. Inténtalo de nuevo en un momento.</value>
+    <value>No pudimos cargar el perfil. Elige «Reintentar».</value>
   </data>
   <data name="PlayerCardPlayerNotFound" xml:space="preserve">
-    <value>Este jugador ya no está disponible.</value>
+    <value>Este perfil no está disponible. Cierra la tarjeta para volver.</value>
   </data>
   <data name="PlayerCardCloseButton" xml:space="preserve">
     <value>×</value>

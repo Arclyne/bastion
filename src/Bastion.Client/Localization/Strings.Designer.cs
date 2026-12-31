@@ -5050,7 +5050,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't load the profile. Try again in a moment..
+        ///   Looks up a localized string similar to We could not load the profile. Choose "Try again"..
         /// </summary>
         internal static string PlayerCardLoadFailure {
             get {
@@ -5059,7 +5059,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This player is no longer available..
+        ///   Looks up a localized string similar to This profile is not available. Close the card to go back..
         /// </summary>
         internal static string PlayerCardPlayerNotFound {
             get {

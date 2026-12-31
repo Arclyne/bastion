@@ -53,6 +53,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const int SecondRow = 1;
 
     private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly byte[] _photo = [1, 2, 3];
 
     private readonly FakeProfileClient _profiles = new();
     private readonly IWebBrowser _webBrowser = Substitute.For<IWebBrowser>();
@@ -68,7 +69,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
             new FakePhotoDropSource(),
             new FakePhotoPreparer(),
             TimeProvider.System);
-        var actions = new PlayerCardActionsViewModel(session, Substitute.For<IFriendClient>());
+        var actions = new PlayerCardActionsViewModel(session, Substitute.For<IFriendClient>(), TimeProvider.System);
         var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
         _viewModel = new PlayerCardViewModel(session, _profiles, _profileEdit, actions, linkDialog);
     }
@@ -413,6 +414,17 @@ public sealed class TestPlayerCardViewModel : IDisposable
     }
 
     [Fact]
+    public async Task RequestChallenge_ShownFriend_ClosesTheCard()
+    {
+        GiveOtherProfile([], FriendRelationship.AlreadyFriends);
+        await _viewModel.OpenFor(OtherNickname);
+
+        _viewModel.Actions.RequestChallenge();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
     public async Task OpenFor_NextPlayerFailsToLoad_HidesTheActionsOfThePreviousOne()
     {
         GiveOtherProfile([]);
@@ -423,6 +435,141 @@ public sealed class TestPlayerCardViewModel : IDisposable
         await _viewModel.OpenFor(Nickname);
 
         Assert.False(_viewModel.Actions.AreShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_NextPlayerFailsToLoad_HidesTheLinksOfThePreviousOne()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.Close();
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.AreLinksShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_LoadFails_OffersToRetry()
+    {
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.True(_viewModel.CanRetry);
+    }
+
+    [Fact]
+    public async Task OpenFor_PlayerNotFound_SaysTheProfileIsNotAvailable()
+    {
+        GivePlayerNotFound();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardPlayerNotFound, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task OpenFor_PlayerNotFound_DoesNotOfferToRetry()
+    {
+        GivePlayerNotFound();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.CanRetry);
+    }
+
+    [Fact]
+    public async Task Reload_AfterAFailure_ShowsTheProfile()
+    {
+        _profiles.ProfileFailure = new ServerErrorException();
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.ProfileFailure = null;
+
+        await _viewModel.Reload();
+
+        Assert.True(_viewModel.IsLoaded);
+    }
+
+    [Fact]
+    public async Task Reload_AfterAFailure_StopsOfferingToRetry()
+    {
+        _profiles.ProfileFailure = new ServerErrorException();
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.ProfileFailure = null;
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.CanRetry);
+    }
+
+    [Fact]
+    public async Task Reload_LoadFails_KeepsTheLoadedProfile()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.Reload();
+
+        Assert.True(_viewModel.IsLoaded);
+    }
+
+    [Fact]
+    public async Task Reload_PlayerNoLongerAvailable_HidesTheLoadedProfile()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+        GivePlayerNotFound();
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.IsLoaded);
+    }
+
+    [Fact]
+    public async Task Reload_PlayerNoLongerAvailable_HidesTheActions()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+        GivePlayerNotFound();
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.Actions.AreShown);
+    }
+
+    [Fact]
+    public async Task Reload_PlayerNoLongerAvailable_ClosesTheLinkDialog()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+        GivePlayerNotFound();
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.LinkDialog.IsOpen);
+    }
+
+    [Fact]
+    public async Task OpenFor_PreviousPhotoFailsLate_KeepsTheShownPhoto()
+    {
+        _profiles.StoredPhoto = _photo;
+        GiveProfileWithPhoto(OtherNickname);
+        _profiles.IsPhotoHeld = true;
+        Task firstOpening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        _profiles.IsPhotoHeld = false;
+        GiveProfileWithPhoto(Nickname);
+        await _viewModel.OpenFor(Nickname);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        _profiles.HeldCallRelease.Release();
+        await firstOpening;
+
+        Assert.Equal(_photo, _viewModel.PhotoBytes);
     }
 
     [Fact]
@@ -456,7 +603,28 @@ public sealed class TestPlayerCardViewModel : IDisposable
         return new SharedMatch(RankingGameMode.Classic, EndedMatchReason.Goal, _endedAt, result);
     }
 
+    private void GivePlayerNotFound()
+    {
+        var cause = new InvalidOperationException();
+        _profiles.ProfileFailure = new ProfileRejectedException(ProfileRejection.PlayerNotFound, [], cause);
+    }
+
+    private void GiveProfileWithPhoto(string nickname)
+    {
+        var owner = new ProfileOwner(nickname, ChosenIconId, isGuest: false)
+        {
+            PhotoId = FakeProfileClient.DefaultPhotoId,
+        };
+        var showcase = new ProfileShowcase([], []);
+        _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.None);
+    }
+
     private void GiveOtherProfile(SharedMatch[] sharedMatches)
+    {
+        GiveOtherProfile(sharedMatches, FriendRelationship.None);
+    }
+
+    private void GiveOtherProfile(SharedMatch[] sharedMatches, FriendRelationship relationship)
     {
         var owner = new ProfileOwner(OtherNickname, ChosenIconId, isGuest: false)
         {
@@ -464,7 +632,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
         };
         var showcase = new ProfileShowcase([], []);
         var score = new HeadToHead(ViewerWins, ShownPlayerWins, Draws);
-        _profiles.ShownProfile = new PlayerProfile(owner, showcase, FriendRelationship.None)
+        _profiles.ShownProfile = new PlayerProfile(owner, showcase, relationship)
         {
             SharedRecord = new SharedRecord(score, sharedMatches),
         };

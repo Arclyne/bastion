@@ -269,7 +269,7 @@ public sealed class Navigator : INavigator, IDisposable
             settingsViewModel.ProfileEdit);
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard, profilePhotos);
         leaderboardViewModel.SessionExpired += endSession;
-        var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends);
+        var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends, _timeProvider);
         playerCardActions.ChallengeRequested += challengeFriend;
         var playerCardViewModel = new PlayerCardViewModel(
             session,
