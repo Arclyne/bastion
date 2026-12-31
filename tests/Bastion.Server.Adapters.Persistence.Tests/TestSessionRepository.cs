@@ -128,6 +128,21 @@ public sealed class TestSessionRepository
         Assert.NotEqual(NotStoredId, accessLog.AccessLogId);
     }
 
+    [Fact]
+    public void SaveChanges_PasswordChangeRejectedRecord_IsStored()
+    {
+        using BastionDbContext context = _database.CreateContext();
+        var unitOfWork = new UnitOfWork(context);
+        Session session = AddSession(unitOfWork);
+        var attempt = new AccessAttempt(Nickname, _connection, _now);
+        var accessLog = new AccessLog(AccessLogResult.PasswordChangeRejected, attempt, session.AccountId);
+        unitOfWork.AccessLogs.Add(accessLog);
+
+        unitOfWork.SaveChanges();
+
+        Assert.NotEqual(NotStoredId, accessLog.AccessLogId);
+    }
+
     private Session AddSession(UnitOfWork unitOfWork)
     {
         NewPlayerAccount registration = AccountSampleFactory.CreateRegistration();

@@ -38,6 +38,7 @@ public sealed class TestPasswordChangeService
     private const int OtherSessionId = 77;
     private const int CheckAndChangeTransactions = 2;
     private const int OneRecord = 1;
+    private const int AssignedAccountId = 7;
     private const int OneOpenSession = 1;
 
     private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
@@ -476,6 +477,62 @@ public sealed class TestPasswordChangeService
         Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
     }
 
+    [Theory]
+    [InlineData(Password)]
+    [InlineData(WeakPassword)]
+    public void ChangePassword_NewPasswordTurnedDown_RecordsTheRejection(string newPassword)
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, newPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.PasswordChangeRejected, accessLog.Result);
+    }
+
+    [Fact]
+    public void ChangePassword_SamePassword_RecordsWhoseAccountItWas()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, Password);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AssignedAccountId, accessLog.AccountId);
+    }
+
+    [Theory]
+    [InlineData(Password)]
+    [InlineData(WeakPassword)]
+    public void ChangePassword_NewPasswordTurnedDown_SavesTheRecord(string newPassword)
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, newPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        Assert.Equal(OneRecord, _unitOfWork.SavedRecordCount);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPasswordAndWeakNewOne_RecordsOnlyTheWrongPassword()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, WeakPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        IEnumerable<AccessLogResult> results = _unitOfWork.AccessLogRepository.AccessLogs
+            .Select(accessLog => accessLog.Result);
+        Assert.Equal([AccessLogResult.WrongPassword], results);
+    }
+
     [Fact]
     public void ChangePassword_PasswordWithNickname_ThrowsPolicyNotMet()
     {
@@ -562,6 +619,7 @@ public sealed class TestPasswordChangeService
         byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
         account.ChangePassword(passwordHash, _salt);
         account.Activate();
+        FakeAccounts.AssignAccountId(account, AssignedAccountId);
         _unitOfWork.AccountRepository.AddAccount(account);
         var player = new ConnectedPlayer(account.AccountId, Nickname);
         _sessionVerifier.Add(FakeSessionTokenGenerator.Token, player);

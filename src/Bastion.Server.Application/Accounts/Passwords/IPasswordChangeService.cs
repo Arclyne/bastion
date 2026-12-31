@@ -6,7 +6,7 @@ namespace Bastion.Server.Application.Accounts.Passwords;
 
 /// <summary>
 /// Changes the password of a logged-in player's account. The current password proves who the player is, a wrong one
-/// counts toward the lock of the account, and every result is recorded in the access log.
+/// counts toward the lock of the account, and every answer to a registered player is recorded in the access log.
 /// </summary>
 public interface IPasswordChangeService
 {

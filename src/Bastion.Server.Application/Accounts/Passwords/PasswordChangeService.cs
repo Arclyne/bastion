@@ -72,7 +72,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
             throw new PasswordChangeRejectedException(PasswordChangeRejection.WrongPassword);
         }
 
-        RequireNewPassword(account, change);
+        RequireNewPassword(account, change, accessAttempt);
         HashedPassword newPassword = _passwordHasher.HashNewPassword(change.NewPassword);
         Func<IReadOnlyList<Session>> applyChange = () => ApplyChange(account, newPassword, attempt);
         IReadOnlyList<Session> closedSessions = _unitOfWork.RunInTransaction(applyChange);
@@ -93,20 +93,31 @@ public sealed class PasswordChangeService : IPasswordChangeService
         return _passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt);
     }
 
-    private void RequireNewPassword(Account account, PasswordChange change)
+    private void RequireNewPassword(Account account, PasswordChange change, AccessAttempt attempt)
     {
         string email = account.Email ?? string.Empty;
         PasswordShortfalls shortfalls = PasswordPolicy.FindShortfalls(change.NewPassword, account.Nickname, email);
         if (shortfalls != PasswordShortfalls.None)
         {
-            _logger.Warn($"A new password that breaks the policy reached the server. AccountId={account.AccountId}");
-            throw new PasswordChangeRejectedException(PasswordChangeRejection.PolicyNotMet);
+            throw RejectChange(PasswordChangeRejection.PolicyNotMet, account, attempt);
         }
 
         if (IsCurrentPassword(account, change.NewPassword))
         {
-            throw new PasswordChangeRejectedException(PasswordChangeRejection.SamePassword);
+            throw RejectChange(PasswordChangeRejection.SamePassword, account, attempt);
         }
+    }
+
+    private PasswordChangeRejectedException RejectChange(
+        PasswordChangeRejection rejection,
+        Account account,
+        AccessAttempt attempt)
+    {
+        _logger.Warn($"A password change was turned down. Rejection={rejection}; AccountId={account.AccountId}");
+        var accessLog = new AccessLog(AccessLogResult.PasswordChangeRejected, attempt, account.AccountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
+        _unitOfWork.SaveChanges();
+        return new PasswordChangeRejectedException(rejection);
     }
 
     private IReadOnlyList<Session> ApplyChange(Account account, HashedPassword newPassword, SessionAttempt attempt)
