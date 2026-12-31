@@ -860,6 +860,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
     {
         try
         {
+            _playerCard.Actions.EndFriendship(e.FriendCode);
             await _playerCard.Reload();
         }
         catch (ObjectDisposedException ex)

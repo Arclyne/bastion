@@ -75,7 +75,11 @@ public sealed class TestPlayerCardViewModel : IDisposable
             new FakePhotoDropSource(),
             new FakePhotoPreparer(),
             TimeProvider.System);
-        var actions = new PlayerCardActionsViewModel(session, _friends, TimeProvider.System);
+        var actions = new PlayerCardActionsViewModel(
+            session,
+            _friends,
+            new FakeFriendDirectory(),
+            TimeProvider.System);
         var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
         _viewModel = new PlayerCardViewModel(session, _profiles, _profileEdit, actions, linkDialog);
     }

@@ -269,7 +269,20 @@ public sealed class Navigator : INavigator, IDisposable
             settingsViewModel.ProfileEdit);
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard, profilePhotos);
         leaderboardViewModel.SessionExpired += endSession;
-        var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends, _timeProvider);
+        var friendsPanel = new FriendsPanelViewModel(
+            session,
+            _connection.Friends,
+            _connection.Chat,
+            _connection.Conversations,
+            _connection.Notifications,
+            _clipboard,
+            _timeProvider);
+        friendsPanel.Actions.ChallengeRequested += challengeFriend;
+        var playerCardActions = new PlayerCardActionsViewModel(
+            session,
+            _connection.Friends,
+            friendsPanel,
+            _timeProvider);
         playerCardActions.ChallengeRequested += challengeFriend;
         var playerCardViewModel = new PlayerCardViewModel(
             session,
@@ -295,15 +308,6 @@ public sealed class Navigator : INavigator, IDisposable
         settingsViewModel.PasswordChange.PasswordChanged += watchOngoingMatch;
         EventHandler watchAfterLostOutcome = (_, _) => WatchOngoingMatch(mainMenuViewModel);
         settingsViewModel.PasswordChange.OutcomeLost += watchAfterLostOutcome;
-        var friendsPanel = new FriendsPanelViewModel(
-            session,
-            _connection.Friends,
-            _connection.Chat,
-            _connection.Conversations,
-            _connection.Notifications,
-            _clipboard,
-            _timeProvider);
-        friendsPanel.Actions.ChallengeRequested += challengeFriend;
         var matchSearchViewModel = new MatchSearchViewModel(
             session,
             _connection.Matchmaking,

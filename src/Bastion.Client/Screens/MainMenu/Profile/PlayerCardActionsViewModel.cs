@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Friends.Roster;
 using Gum.Mvvm;
@@ -33,23 +34,32 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly IFriendClient _friends;
+    private readonly IFriendDirectory _friendDirectory;
     private readonly TimeProvider _timeProvider;
     private string _friendCode = string.Empty;
     private int _callNumber;
     private bool _isWaitingForReload;
     private DateTimeOffset _nextChallengeTime;
 
-    public PlayerCardActionsViewModel(LoggedInSession session, IFriendClient friends, TimeProvider timeProvider)
+    public PlayerCardActionsViewModel(
+        LoggedInSession session,
+        IFriendClient friends,
+        IFriendDirectory friendDirectory,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(friends);
+        ArgumentNullException.ThrowIfNull(friendDirectory);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _friends = friends;
+        _friendDirectory = friendDirectory;
+        _friendDirectory.FriendsChanged += HandleFriendsChanged;
         _timeProvider = timeProvider;
         Nickname = string.Empty;
         ErrorText = string.Empty;
+        PresenceText = string.Empty;
         Relationship = FriendRelationship.OwnAccount;
     }
 
@@ -121,6 +131,26 @@ public sealed class PlayerCardActionsViewModel : ViewModel
     [DependsOn(nameof(IsBusy))]
     public bool CanAcceptRequest => IsAcceptShown && !IsBusy;
 
+    private bool IsDisconnected
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    public string PresenceText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(IsFriend))]
+    [DependsOn(nameof(PresenceText))]
+    public bool IsPresenceShown => IsFriend && PresenceText.Length > 0;
+
+    [DependsOn(nameof(IsFriend))]
+    [DependsOn(nameof(IsDisconnected))]
+    public bool CanChallenge => IsFriend && !IsDisconnected;
+
     [DependsOn(nameof(Relationship))]
     public bool IsFriend => Relationship == FriendRelationship.AlreadyFriends;
 
@@ -144,6 +174,7 @@ public sealed class PlayerCardActionsViewModel : ViewModel
         }
 
         _isWaitingForReload = false;
+        ReadPresence();
     }
 
     public void Hide()
@@ -181,13 +212,23 @@ public sealed class PlayerCardActionsViewModel : ViewModel
 
     public void RequestChallenge()
     {
-        if (!IsFriend || _timeProvider.GetUtcNow() < _nextChallengeTime)
+        if (!CanChallenge || _timeProvider.GetUtcNow() < _nextChallengeTime)
         {
             return;
         }
 
         var challengeRequest = new ChallengeRequestedEventArgs(CreateFriendTag());
         ChallengeRequested?.Invoke(this, challengeRequest);
+    }
+
+    public void EndFriendship(string friendCode)
+    {
+        ArgumentNullException.ThrowIfNull(friendCode);
+
+        if (friendCode == _friendCode)
+        {
+            Relationship = FriendRelationship.None;
+        }
     }
 
     public void RequestRemoval()
@@ -218,6 +259,40 @@ public sealed class PlayerCardActionsViewModel : ViewModel
     {
         _friends.AcceptFriendRequest(_session.Token, friendCode);
         return FriendRelationship.AlreadyFriends;
+    }
+
+    private void HandleFriendsChanged(object? sender, EventArgs e)
+    {
+        ReadPresence();
+    }
+
+    private void ReadPresence()
+    {
+        if (_friendDirectory.HasLoadFailed)
+        {
+            ShowPresence(PartnerPresence.NotFriend);
+            return;
+        }
+
+        ConversationPresence presence = _friendDirectory.GetPresence(_friendCode);
+        ShowPresence(presence.Presence);
+    }
+
+    private void ShowPresence(PartnerPresence presence)
+    {
+        IsDisconnected = presence == PartnerPresence.Disconnected;
+        PresenceText = DescribePresence(presence);
+    }
+
+    private static string DescribePresence(PartnerPresence presence)
+    {
+        return presence switch
+        {
+            PartnerPresence.NotFriend => string.Empty,
+            PartnerPresence.Connected => Strings.FriendsStatusInMenu,
+            PartnerPresence.Disconnected => Strings.FriendsStatusOffline,
+            _ => throw new ArgumentOutOfRangeException(nameof(presence), presence, "Unknown friend presence."),
+        };
     }
 
     private PlayerTag CreateFriendTag()

@@ -41,6 +41,7 @@ public sealed class TestFriendsPanelViewModel
     private readonly TaskCompletionSource _friendsRequested = new();
     private readonly TaskCompletionSource _requestsRequested = new();
     private string _noticedFriendCode = string.Empty;
+    private bool _haveFriendsChanged;
 
     public TestFriendsPanelViewModel()
     {
@@ -170,6 +171,18 @@ public sealed class TestFriendsPanelViewModel
     }
 
     [Fact]
+    public async Task LoadFriends_ListReceived_ReportsThatTheFriendsChanged()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        _friends.ListFriends(default!).ReturnsForAnyArgs(new FriendListing(OtherFriendCode, [], _now.UtcDateTime));
+        viewModel.FriendsChanged += RecordFriendsChange;
+
+        await viewModel.LoadFriends();
+
+        Assert.True(_haveFriendsChanged);
+    }
+
+    [Fact]
     public void FriendshipStarted_FromAnotherPlayer_SaysWithWhom()
     {
         using FriendsPanelViewModel viewModel = CreateViewModel();
@@ -243,6 +256,46 @@ public sealed class TestFriendsPanelViewModel
     {
         _requestsRequested.TrySetResult();
         return new FriendRequestListing([], [], _now.UtcDateTime);
+    }
+
+    [Fact]
+    public async Task LoadFriends_ServerUnreachable_ReportsThatTheFriendsChanged()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        _friends.ListFriends(default!).ThrowsForAnyArgs(new ServerUnreachableException());
+        viewModel.FriendsChanged += RecordFriendsChange;
+
+        await viewModel.LoadFriends();
+
+        Assert.True(_haveFriendsChanged);
+    }
+
+    [Fact]
+    public async Task FriendPresenceChanged_ListedFriend_ReportsThatTheFriendsChanged()
+    {
+        using FriendsPanelViewModel viewModel = CreateViewModel();
+        ListedFriend offlineFriend = CreateListedFriend(FriendPresence.Disconnected);
+        var listing = new FriendListing(OwnFriendCode, [offlineFriend], _now.UtcDateTime);
+        _friends.ListFriends(default!).ReturnsForAnyArgs(listing);
+        await viewModel.LoadFriends();
+        viewModel.FriendsChanged += RecordFriendsChange;
+        ListedFriend connectedFriend = CreateListedFriend(FriendPresence.Connected);
+        var presenceChange = new FriendPresenceChangedEventArgs(connectedFriend, _now.UtcDateTime);
+
+        _notifications.RaiseFriendPresenceChanged(presenceChange);
+
+        Assert.True(_haveFriendsChanged);
+    }
+
+    private static ListedFriend CreateListedFriend(FriendPresence presence)
+    {
+        var friend = new PlayerTag(OtherNickname, OtherFriendCode);
+        return new ListedFriend(friend, presence, _now.UtcDateTime);
+    }
+
+    private void RecordFriendsChange(object? sender, EventArgs e)
+    {
+        _haveFriendsChanged = true;
     }
 
     private void RecordNoticedFriend(object? sender, FriendshipNoticedEventArgs e)

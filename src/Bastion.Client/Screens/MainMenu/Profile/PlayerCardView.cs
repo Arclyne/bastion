@@ -106,14 +106,15 @@ public sealed class PlayerCardView : DialogCard
         Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
             nameof(PlayerCardViewModel.Nickname),
             TextStyleCatalog.RoomTitle);
-        ViewFactory.CenterVertically(nicknameLabel);
+        Label presenceLabel = CreatePresence();
+        StackPanel nameStackPanel = ViewFactory.CreateCenteredLines(nicknameLabel, presenceLabel);
         var identityStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = HeaderSpacing,
         };
         identityStackPanel.AddChild(avatarView);
-        identityStackPanel.AddChild(nicknameLabel);
+        identityStackPanel.AddChild(nameStackPanel);
         Button closeButton = ViewFactory.CreateButton(
             nameof(Strings.PlayerCardCloseButton),
             CloseButtonSize,
@@ -130,6 +131,16 @@ public sealed class PlayerCardView : DialogCard
         headerPanel.AddChild(identityStackPanel);
         headerPanel.AddChild(closeButton);
         return headerPanel;
+    }
+
+    private Label CreatePresence()
+    {
+        Label presenceLabel = ViewFactory.CreateBoundNotice(
+            nameof(PlayerCardActionsViewModel.PresenceText),
+            nameof(PlayerCardActionsViewModel.IsPresenceShown),
+            TextStyleCatalog.Hint);
+        presenceLabel.BindingContext = _viewModel.Actions;
+        return presenceLabel;
     }
 
     private void HandleCloseClick(object? sender, EventArgs e)
@@ -438,6 +449,7 @@ public sealed class PlayerCardView : DialogCard
             nameof(Strings.FriendsChallenge),
             nameof(PlayerCardActionsViewModel.IsFriend),
             ButtonLookCatalog.Primary);
+        challengeButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanChallenge));
         challengeButton.Click += HandleChallengeClick;
         Button removeButton = CreateOtherActionButton(
             nameof(Strings.FriendsRemoveFriend),

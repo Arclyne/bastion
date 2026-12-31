@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Chat;
 using Bastion.Client.Screens.MainMenu.Friends;
 using Bastion.Client.Screens.MainMenu.Friends.Roster;
 using Bastion.Client.Screens.MainMenu.Profile;
@@ -36,6 +37,7 @@ public sealed class TestPlayerCardActionsViewModel
 
     private readonly ManualTimeProvider _timeProvider = new(_now);
     private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
+    private readonly FakeFriendDirectory _friendDirectory = new();
     private readonly PlayerCardActionsViewModel _actions;
     private bool _isChallengeRequested;
     private int _friendshipChangeCount;
@@ -44,7 +46,7 @@ public sealed class TestPlayerCardActionsViewModel
     public TestPlayerCardActionsViewModel()
     {
         var session = new LoggedInSession(SessionToken, OwnNickname, PreferredLanguage);
-        _actions = new PlayerCardActionsViewModel(session, _friends, _timeProvider);
+        _actions = new PlayerCardActionsViewModel(session, _friends, _friendDirectory, _timeProvider);
     }
 
     [Fact]
@@ -223,6 +225,137 @@ public sealed class TestPlayerCardActionsViewModel
         _actions.RequestChallenge();
 
         Assert.Equal(_shownPlayer, challengedFriend);
+    }
+
+    [Fact]
+    public void RequestChallenge_DisconnectedFriend_RaisesNothing()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Disconnected);
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+        _actions.ChallengeRequested += RecordChallenge;
+
+        _actions.RequestChallenge();
+
+        Assert.False(_isChallengeRequested);
+    }
+
+    [Fact]
+    public void CanChallenge_FriendConnectsLater_BecomesTrue()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Disconnected);
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Connected);
+
+        Assert.True(_actions.CanChallenge);
+    }
+
+    [Fact]
+    public void Show_ConnectedFriend_SaysThatTheyAreConnected()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Connected);
+
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.Equal(Strings.FriendsStatusInMenu, _actions.PresenceText);
+    }
+
+    [Fact]
+    public void Show_DisconnectedFriend_SaysThatTheyAreDisconnected()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Disconnected);
+
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.Equal(Strings.FriendsStatusOffline, _actions.PresenceText);
+    }
+
+    [Fact]
+    public void CanChallenge_AnotherFriendDisconnected_StaysTrue()
+    {
+        _friendDirectory.ChangePresence(AnotherFriendCode, PartnerPresence.Disconnected);
+
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.True(_actions.CanChallenge);
+    }
+
+    [Fact]
+    public void CanChallenge_FriendListCannotBeLoaded_IgnoresTheOldList()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Disconnected);
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        _friendDirectory.FailLoad();
+
+        Assert.True(_actions.CanChallenge);
+    }
+
+    [Fact]
+    public void PresenceText_FriendListCannotBeLoaded_SaysNothing()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Disconnected);
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        _friendDirectory.FailLoad();
+
+        Assert.False(_actions.IsPresenceShown);
+    }
+
+    [Fact]
+    public void EndFriendship_ShownFriend_OffersToAddAsFriend()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        _actions.EndFriendship(ShownFriendCode);
+
+        Assert.True(_actions.CanAddFriend);
+    }
+
+    [Fact]
+    public void EndFriendship_AnotherPlayer_KeepsTheShownFriend()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        _actions.EndFriendship(AnotherFriendCode);
+
+        Assert.True(_actions.IsFriend);
+    }
+
+    [Fact]
+    public void Show_FriendMissingFromTheList_SaysNothingAboutTheConnection()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.False(_actions.IsPresenceShown);
+    }
+
+    [Fact]
+    public void Show_FriendMissingFromTheList_AllowsTheChallenge()
+    {
+        _actions.Show(CreateProfile(FriendRelationship.AlreadyFriends, isGuest: false));
+
+        Assert.True(_actions.CanChallenge);
+    }
+
+    [Fact]
+    public void Show_PlayerWhoIsNotAFriend_SaysNothingAboutTheConnection()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Connected);
+
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Assert.False(_actions.IsPresenceShown);
+    }
+
+    [Fact]
+    public void CanChallenge_ConnectedPlayerWhoIsNotAFriend_IsFalse()
+    {
+        _friendDirectory.ChangePresence(ShownFriendCode, PartnerPresence.Connected);
+
+        _actions.Show(CreateProfile(FriendRelationship.RequestSent, isGuest: false));
+
+        Assert.False(_actions.CanChallenge);
     }
 
     [Fact]

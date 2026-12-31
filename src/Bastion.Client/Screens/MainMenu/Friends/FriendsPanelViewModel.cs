@@ -82,6 +82,8 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
 
     public event EventHandler<FriendshipNoticedEventArgs>? FriendshipNoticed;
 
+    public event EventHandler? FriendsChanged;
+
     public AddFriendViewModel AddFriend { get; }
 
     public FriendRequestsViewModel Requests { get; }
@@ -282,12 +284,12 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         catch (FriendshipRejectedException ex)
         {
             _logger.Warn($"The server turned down the friend list. Rejection={ex.Rejection}", ex);
-            HasLoadFailed = true;
+            MarkLoadFailed();
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The friend list could not be loaded because the session is no longer valid.", ex);
-            HasLoadFailed = true;
+            MarkLoadFailed();
         }
         catch (ServerUnreachableException ex)
         {
@@ -377,6 +379,7 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
         IsEmpty = _allRows.Count == 0;
         UpdateHeaderText();
         ApplyFilter();
+        FriendsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UpdateHeaderText()
@@ -472,6 +475,12 @@ public sealed class FriendsPanelViewModel : ViewModel, IFriendDirectory, IDispos
     private void ReportLoadFailure(Exception cause)
     {
         _logger.Error("The friend list could not be loaded.", cause);
+        MarkLoadFailed();
+    }
+
+    private void MarkLoadFailed()
+    {
         HasLoadFailed = true;
+        FriendsChanged?.Invoke(this, EventArgs.Empty);
     }
 }

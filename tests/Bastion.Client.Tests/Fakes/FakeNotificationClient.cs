@@ -102,6 +102,11 @@ public sealed class FakeNotificationClient : INotificationClient
         Disconnected?.Invoke(this, EventArgs.Empty);
     }
 
+    public void RaiseFriendPresenceChanged(FriendPresenceChangedEventArgs e)
+    {
+        FriendPresenceChanged?.Invoke(this, e);
+    }
+
     public void RaiseFriendshipRequested(FriendshipRequestedEventArgs e)
     {
         FriendshipRequested?.Invoke(this, e);
