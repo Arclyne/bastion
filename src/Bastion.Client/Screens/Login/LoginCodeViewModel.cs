@@ -1,6 +1,4 @@
 using System;
-using System.Globalization;
-using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -14,10 +12,6 @@ namespace Bastion.Client.Screens.Login;
 
 public sealed class LoginCodeViewModel : ViewModel, IDisposable
 {
-    private const int CountdownTickSeconds = 1;
-    private const string TimeLeftFormat = @"m\:ss";
-
-    private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
@@ -26,10 +20,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
     private readonly TimeProvider _timeProvider;
-    private readonly SynchronizationContext? _uiContext;
-    private readonly ITimer _countdownTimer;
-    private readonly long _startedAt;
-    private bool _isCountingDown = true;
+    private readonly TwoFactorCountdown _countdown;
     private bool _canHaveEmailCode;
 
     public LoginCodeViewModel(
@@ -53,13 +44,13 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         _accounts = accounts;
         _navigator = navigator;
         _timeProvider = timeProvider;
-        _uiContext = SynchronizationContext.Current;
+        _countdown = new TwoFactorCountdown(timeProvider);
+        _countdown.Ticked += HandleCountdownTick;
         Code = string.Empty;
         NoticeTitle = string.Empty;
         NoticeMessage = string.Empty;
-        _startedAt = timeProvider.GetTimestamp();
-        TimeLeftText = DescribeTimeLeft(VerificationCodePolicy.TwoFactorValidity);
-        _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
+        _countdown.Start();
+        TimeLeftText = _countdown.DescribeTimeLeft();
     }
 
     public string TimeLeftText
@@ -246,7 +237,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         finally
         {
             IsBusy = false;
-            UpdateTimeLeft();
+            _countdown.Refresh();
         }
     }
 
@@ -266,7 +257,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         finally
         {
             IsSendingEmailCode = false;
-            UpdateTimeLeft();
+            _countdown.Refresh();
         }
     }
 
@@ -294,49 +285,17 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        StopCountdown();
-        _countdownTimer.Dispose();
+        _countdown.Dispose();
     }
 
-    private static string DescribeTimeLeft(TimeSpan timeLeft)
+    private void HandleCountdownTick(object? sender, EventArgs e)
     {
-        double roundedUpSeconds = Math.Ceiling(timeLeft.TotalSeconds);
-        var shownTime = TimeSpan.FromSeconds(roundedUpSeconds);
-        string timeText = shownTime.ToString(TimeLeftFormat, CultureInfo.InvariantCulture);
-        return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeText);
-    }
-
-    private void HandleCountdownTick(object? state)
-    {
-        UiThread.Run(_uiContext, UpdateTimeLeft);
-    }
-
-    private void UpdateTimeLeft()
-    {
-        if (!_isCountingDown)
-        {
-            return;
-        }
-
-        TimeSpan timeLeft = MeasureTimeLeft();
-        if (timeLeft > TimeSpan.Zero)
-        {
-            TimeLeftText = DescribeTimeLeft(timeLeft);
-            return;
-        }
-
-        TimeLeftText = DescribeTimeLeft(TimeSpan.Zero);
-        if (IsIdle)
+        TimeLeftText = _countdown.DescribeTimeLeft();
+        bool isTimeUp = _countdown.MeasureTimeLeft() == TimeSpan.Zero;
+        if (isTimeUp && IsIdle)
         {
             EndByTime();
         }
-    }
-
-    private TimeSpan MeasureTimeLeft()
-    {
-        TimeSpan elapsedTime = _timeProvider.GetElapsedTime(_startedAt);
-        TimeSpan timeLeft = VerificationCodePolicy.TwoFactorValidity - elapsedTime;
-        return timeLeft;
     }
 
     private void EndByTime()
@@ -344,12 +303,6 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         _logger.Info("The time to enter the second-factor code ran out.");
         EndVerification(Strings.LoginCodeTimeUp);
         _ = Task.Run(AbandonLogIn);
-    }
-
-    private void StopCountdown()
-    {
-        _isCountingDown = false;
-        _countdownTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void ResetCode()
@@ -476,7 +429,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void EnterMainMenu(LoggedInSession session)
     {
-        StopCountdown();
+        _countdown.Stop();
         _languages.ShowAccountLanguage(session.PreferredLanguage);
         _navigator.ShowMainMenu(session);
     }
@@ -507,8 +460,8 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void EndInvalidVerification()
     {
-        TimeSpan timeLeft = MeasureTimeLeft();
-        string message = timeLeft > _countdownTick
+        TimeSpan timeLeft = _countdown.MeasureTimeLeft();
+        string message = timeLeft > TwoFactorCountdown.Tick
             ? Strings.LoginCodeVerificationEnded
             : Strings.LoginCodeTimeUp;
         EndVerification(message);
@@ -552,7 +505,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void EndVerification(string message)
     {
-        StopCountdown();
+        _countdown.Stop();
         HasEnded = true;
         ResetCode();
         ShowNotice(NoticeTone.Error, message);

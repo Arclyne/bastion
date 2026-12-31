@@ -924,7 +924,7 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
-    public async Task NoticeMessage_TimeUpWithTheCodeMarkedAsMissing_RemovesTheMark()
+    public async Task HasCodeError_TimeUpWithTheCodeMissing_TurnsFalse()
     {
         await _viewModel.Verify();
 

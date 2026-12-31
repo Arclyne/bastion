@@ -1098,6 +1098,9 @@
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>Escribiste varios códigos equivocados. Vuelve a intentarlo.</value>
   </data>
+  <data name="TwoFactorTimeUpFormat" xml:space="preserve">
+    <value>Se acabó el tiempo para escribir el código. Elige «{0}» para empezar otra vez.</value>
+  </data>
   <data name="LoginCodeVerificationEnded" xml:space="preserve">
     <value>Lo sentimos, algo salió mal. Vuelve a iniciar sesión.</value>
   </data>

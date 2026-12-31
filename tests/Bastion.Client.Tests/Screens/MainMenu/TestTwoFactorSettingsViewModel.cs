@@ -9,6 +9,7 @@ using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Tests.Fakes;
+using Bastion.Domain.Accounts;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu;
@@ -26,18 +27,28 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private const int WaitSeconds = 37;
     private const int LockMinutes = 5;
     private const int OneRead = 1;
+    private const int CountdownTickSeconds = 1;
+    private const string WholeTime = "5:00";
+    private const string TimeAfterOneTick = "4:59";
+    private const int NoActiveTimers = 0;
+    private const int AnswerWaitSeconds = 5;
+
+    private static readonly DateTimeOffset _openedAt = new(2026, 11, 27, 18, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
+    private static readonly TimeSpan _answerWait = TimeSpan.FromSeconds(AnswerWaitSeconds);
 
     private readonly FakeTwoFactorClient _twoFactor = new();
+    private readonly ManualTimeProvider _timeProvider = new(_openedAt);
     private readonly TwoFactorSettingsViewModel _viewModel;
     private bool _isIdleWhileSending = true;
+    private bool _isCodeStepWhileSending;
     private string _buttonTextKeyWhileSending = string.Empty;
     private string _statusTextKeyWhileReading = string.Empty;
     private bool _isButtonShownWhileReading = true;
 
     public TestTwoFactorSettingsViewModel()
     {
-        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _viewModel = new TwoFactorSettingsViewModel(session, _twoFactor);
+        _viewModel = InlineUiContext.CreateViewModel(CreateViewModel);
     }
 
     public void Dispose()
@@ -790,6 +801,158 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task TimeLeftText_CodeStep_ShowsTheWholeTime()
+    {
+        await ReachCodeStep();
+
+        Assert.Equal(FormatTimeLeft(WholeTime), _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public async Task TimeLeftText_OneTickLater_ShowsLessTime()
+    {
+        await ReachCodeStep();
+
+        _timeProvider.Advance(_countdownTick);
+
+        Assert.Equal(FormatTimeLeft(TimeAfterOneTick), _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public async Task TimeLeftText_SecondChange_StartsAgain()
+    {
+        await ReachCodeStep();
+        _timeProvider.Advance(_countdownTick);
+        _viewModel.Cancel();
+        _viewModel.BeginChange();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.Equal(FormatTimeLeft(WholeTime), _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public async Task IsOverviewStep_TimeUp_TurnsTrue()
+    {
+        await ReachCodeStep();
+
+        RunOutOfTime();
+
+        Assert.True(_viewModel.IsOverviewStep);
+    }
+
+    [Fact]
+    public async Task NoticeMessage_TimeUp_SaysHowToStartAgain()
+    {
+        await ReachCodeStep();
+
+        RunOutOfTime();
+
+        Assert.Equal(FormatTimeUp(Strings.TwoFactorEnableButton), _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_StepEndedInTheLastSecond_SaysTheTimeIsUp()
+    {
+        await ReachCodeStep();
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity - _countdownTick);
+        _twoFactor.CodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(FormatTimeUp(Strings.TwoFactorEnableButton), _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task IsOverviewStep_TimeUp_TellsTheServer()
+    {
+        await ReachCodeStep();
+
+        RunOutOfTime();
+
+        await _twoFactor.Abandoned.WaitAsync(_answerWait);
+        Assert.True(_twoFactor.Abandoned.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TimeUpWhileSending_SaysTheTimeIsUp()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = RunOutOfTime;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(FormatTimeUp(Strings.TwoFactorDisableButton), _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_TimeUpWhileSending_KeepsTheStepOpenUntilTheAnswer()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.WhileSendingEmailCode = RunOutOfTimeWhileSending;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.True(_isCodeStepWhileSending);
+    }
+
+    [Fact]
+    public async Task NoticeMessage_TimeUpWithoutKnowingTheStatus_SaysSomethingWentWrong()
+    {
+        await ReachCodeStep();
+        await FailCodeAndStatus();
+
+        RunOutOfTime();
+
+        Assert.Equal(Strings.TwoFactorServerFailure, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_LongWaitBeforeThePassword_StartsWithTheWholeTime()
+    {
+        await OpenAndBeginChange();
+        RunOutOfTime();
+        _viewModel.Password = Password;
+
+        await _viewModel.ConfirmPassword();
+
+        Assert.Equal(FormatTimeLeft(WholeTime), _viewModel.TimeLeftText);
+    }
+
+    [Fact]
+    public async Task Cancel_CodeStep_StopsTheCountdown()
+    {
+        await ReachCodeStep();
+
+        _viewModel.Cancel();
+
+        Assert.Equal(NoActiveTimers, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AcceptedCode_StopsTheCountdown()
+    {
+        await ReachCodeStep();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(NoActiveTimers, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public async Task Dispose_CodeStep_ReleasesTheTimer()
+    {
+        await ReachCodeStep();
+
+        _viewModel.Dispose();
+
+        Assert.False(_timeProvider.HasUndisposedTimers());
+    }
+
+    [Fact]
     public async Task OffersEmailCode_TurningOnCodeStep_IsFalse()
     {
         await ReachCodeStep();
@@ -1212,6 +1375,33 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         var cause = new InvalidOperationException();
         var retryDelay = TimeSpan.FromSeconds(WaitSeconds);
         return new EmailCodeNotSentException(reason, retryDelay, cause);
+    }
+
+    private TwoFactorSettingsViewModel CreateViewModel()
+    {
+        var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
+        return new TwoFactorSettingsViewModel(session, _twoFactor, _timeProvider);
+    }
+
+    private void RunOutOfTime()
+    {
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity);
+    }
+
+    private void RunOutOfTimeWhileSending()
+    {
+        RunOutOfTime();
+        _isCodeStepWhileSending = _viewModel.IsCodeStep;
+    }
+
+    private static string FormatTimeUp(string buttonText)
+    {
+        return string.Format(CultureInfo.CurrentCulture, Strings.TwoFactorTimeUpFormat, buttonText);
+    }
+
+    private static string FormatTimeLeft(string timeLeft)
+    {
+        return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeLeft);
     }
 
     private void RecordStatusText()

@@ -27,7 +27,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         IProfileClient profiles,
         IPhotoDropSource photoDrops,
         IPhotoPreparer photoPreparer,
-        ILanguageService languages)
+        ILanguageService languages,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(accountSettings);
@@ -36,10 +37,11 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
         ArgumentNullException.ThrowIfNull(languages);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _accountSettings = accountSettings;
-        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor, timeProvider);
         TwoFactor.SessionEnded += HandleSessionEnded;
         TwoFactor.AccountLocked += HandleAccountLocked;
         PasswordChange = new PasswordChangeViewModel(session, accountSettings);

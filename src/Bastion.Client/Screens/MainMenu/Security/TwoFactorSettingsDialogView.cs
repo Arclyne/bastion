@@ -211,6 +211,10 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             _codeTextField,
             warningLabel,
             malformedWarningLabel);
+        Label timeLeftLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(TwoFactorSettingsViewModel.TimeLeftText),
+            TextStyleCatalog.Hint,
+            DialogMetrics.ContentWidth);
         Panel emailCodePanel = CreateEmailCodeButton();
         Panel useAppPanel = CreateUseAppButton();
         StackPanel buttonsStackPanel = CreateStepButtons(nameof(Strings.TwoFactorVerifyButton), HandleVerifyRequested);
@@ -219,6 +223,7 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             qrCodePanel,
             manualKeyLabel,
             fieldStackPanel,
+            timeLeftLabel,
             emailCodePanel,
             useAppPanel,
             buttonsStackPanel);

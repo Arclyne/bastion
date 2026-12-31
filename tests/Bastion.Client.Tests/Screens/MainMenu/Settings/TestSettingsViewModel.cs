@@ -34,6 +34,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
+    private readonly ManualTimeProvider _timeProvider = new(DateTimeOffset.UnixEpoch);
     private readonly SettingsViewModel _viewModel;
     private int _logoutsAskedAtStart = UnknownCount;
 
@@ -47,12 +48,21 @@ public sealed class TestSettingsViewModel : IDisposable
             _profiles,
             new FakePhotoDropSource(),
             new FakePhotoPreparer(),
-            new FakeLanguageService());
+            new FakeLanguageService(),
+            _timeProvider);
     }
 
     public void Dispose()
     {
         _viewModel.Dispose();
+    }
+
+    [Fact]
+    public void Dispose_NoOpenDialog_ReleasesTheTimer()
+    {
+        _viewModel.Dispose();
+
+        Assert.False(_timeProvider.HasUndisposedTimers());
     }
 
     [Fact]

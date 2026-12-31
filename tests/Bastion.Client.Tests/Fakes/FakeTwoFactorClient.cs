@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
 
@@ -13,6 +14,10 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     private static readonly DateTime _expiresAt = new(2026, 11, 27, 18, 5, 0, DateTimeKind.Utc);
     private static readonly PendingVerification _pendingVerification = new(VerificationToken, _expiresAt);
+
+    private readonly TaskCompletionSource _abandonment = new();
+
+    public Task Abandoned => _abandonment.Task;
 
     public bool IsEnabled { get; set; }
 
@@ -71,6 +76,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void AbandonEnablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
     {
+        _abandonment.TrySetResult();
     }
 
     public PendingVerification StartDisablingTwoFactor(string sessionToken, string password)
@@ -118,5 +124,6 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public void AbandonDisablingTwoFactor(string sessionToken, PendingVerification pendingVerification)
     {
+        _abandonment.TrySetResult();
     }
 }

@@ -2113,6 +2113,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Time ran out to type the code. Choose "{0}" to start again..
+        /// </summary>
+        internal static string TwoFactorTimeUpFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorTimeUpFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to VS.
         /// </summary>
         internal static string VersusLabel {

@@ -18,20 +18,25 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private readonly LoggedInSession _session;
     private readonly ITwoFactorClient _twoFactor;
+    private readonly TwoFactorCountdown _countdown;
     private PendingVerification? _pendingVerification;
     private bool _canHaveEmailCode;
 
-    public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor)
+    public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(twoFactor);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _twoFactor = twoFactor;
+        _countdown = new TwoFactorCountdown(timeProvider);
+        _countdown.Ticked += HandleCountdownTick;
         Password = string.Empty;
         Code = string.Empty;
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
+        TimeLeftText = string.Empty;
         NoticeMessage = string.Empty;
     }
 
@@ -265,6 +270,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public string TimeLeftText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
     private bool IsBusy
     {
         get => Get<bool>();
@@ -438,6 +449,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         CloseDialog();
+        _countdown.Dispose();
     }
 
     private void CloseDialog()
@@ -451,6 +463,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         _pendingVerification = null;
         ClearNotice();
+        _countdown.Stop();
         ResetPassword();
         ResetCode();
         SetupUri = string.Empty;
@@ -519,6 +532,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         finally
         {
             IsBusy = false;
+            _countdown.Refresh();
         }
     }
 
@@ -612,6 +626,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         _canHaveEmailCode = false;
         ResetCode();
         CodeSource = TwoFactorCodeSource.Authenticator;
+        _countdown.Start();
+        TimeLeftText = _countdown.DescribeTimeLeft();
         Step = TwoFactorSettingsStep.Code;
     }
 
@@ -652,6 +668,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private async Task EndWithStatus(Action showChange)
     {
+        string failureMessage = DescribeEndedStep();
         ReturnToOverview();
         await LoadStatus();
         if (IsTwoFactorEnabled == IsEnabling)
@@ -660,7 +677,19 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        EndChange(Strings.TwoFactorChangeFailed);
+        EndChange(failureMessage);
+    }
+
+    private string DescribeEndedStep()
+    {
+        bool isTimeUp = _countdown.MeasureTimeLeft() <= TwoFactorCountdown.Tick;
+        return isTimeUp ? DescribeRestart(Strings.TwoFactorTimeUpFormat) : Strings.TwoFactorChangeFailed;
+    }
+
+    private string DescribeRestart(string format)
+    {
+        string buttonText = IsEnabling ? Strings.TwoFactorEnableButton : Strings.TwoFactorDisableButton;
+        return FormatWithCurrentCulture(format, buttonText);
     }
 
     private void ShowChangedElsewhere()
@@ -796,6 +825,26 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         ReturnToOverview();
         ShowNotice(NoticeTone.Error, message);
+    }
+
+    private void HandleCountdownTick(object? sender, EventArgs e)
+    {
+        TimeLeftText = _countdown.DescribeTimeLeft();
+        bool isTimeUp = _countdown.MeasureTimeLeft() == TimeSpan.Zero;
+        if (isTimeUp && IsIdle)
+        {
+            EndByTime();
+        }
+    }
+
+    private void EndByTime()
+    {
+        _logger.Info("The time to finish the second-factor change ran out.");
+        AbandonPendingChange();
+        string message = IsStatusKnown
+            ? DescribeRestart(Strings.TwoFactorTimeUpFormat)
+            : Strings.TwoFactorServerFailure;
+        EndChange(message);
     }
 
     private void AbandonPendingChange()
