@@ -1122,6 +1122,12 @@
   <data name="TwoFactorStatusOff" xml:space="preserve">
     <value>Off: you log in with your password only.</value>
   </data>
+  <data name="TwoFactorStatusLoading" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="TwoFactorStatusUnknown" xml:space="preserve">
+    <value>We couldn't check whether it's on.</value>
+  </data>
   <data name="TwoFactorEnableButton" xml:space="preserve">
     <value>Turn on</value>
   </data>

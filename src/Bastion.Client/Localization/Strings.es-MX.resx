@@ -1122,6 +1122,12 @@
   <data name="TwoFactorStatusOff" xml:space="preserve">
     <value>Desactivada: inicias sesión solo con tu contraseña.</value>
   </data>
+  <data name="TwoFactorStatusLoading" xml:space="preserve">
+    <value>Consultando...</value>
+  </data>
+  <data name="TwoFactorStatusUnknown" xml:space="preserve">
+    <value>No pudimos ver si está activada.</value>
+  </data>
   <data name="TwoFactorEnableButton" xml:space="preserve">
     <value>Activar</value>
   </data>

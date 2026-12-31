@@ -31,6 +31,8 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     private readonly TwoFactorSettingsViewModel _viewModel;
     private bool _isIdleWhileSending = true;
     private string _buttonTextKeyWhileSending = string.Empty;
+    private string _statusTextKeyWhileReading = string.Empty;
+    private bool _isButtonShownWhileReading = true;
 
     public TestTwoFactorSettingsViewModel()
     {
@@ -401,6 +403,38 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Cancel_AfterAWrongPassword_ClearsTheNotice()
+    {
+        _twoFactor.PasswordFailure = CreateRejection(TwoFactorRejection.WrongPassword, TwoAttemptsLeft);
+        await ReachCodeStep();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.HasOverviewNotice);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_ClosedBeforeTheAnswer_DropsTheSetupUri()
+    {
+        _twoFactor.WhileCheckingPassword = _viewModel.Dispose;
+
+        await ReachCodeStep();
+
+        Assert.Empty(_viewModel.SetupUri);
+    }
+
+    [Fact]
+    public async Task ConfirmPassword_ClosedBeforeTheAnswer_DoesNotReachTheCode()
+    {
+        _twoFactor.IsEnabled = true;
+        _twoFactor.WhileCheckingPassword = _viewModel.Dispose;
+
+        await ReachCodeStep();
+
+        Assert.False(_viewModel.IsCodeStep);
+    }
+
+    [Fact]
     public async Task Code_TypedAfterAWrongOne_ClearsTheNotice()
     {
         await ReachCodeStep();
@@ -517,6 +551,242 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         await _viewModel.ConfirmPassword();
 
         Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task StatusTextKey_StatusNotRead_SaysItIsUnknown()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+
+        await _viewModel.Open();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusUnknown), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task StatusTextKey_WhileReadingTheStatus_SaysItIsBeingChecked()
+    {
+        _twoFactor.WhileReadingStatus = RecordStatusText;
+
+        await _viewModel.Open();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusLoading), _statusTextKeyWhileReading);
+    }
+
+    [Theory]
+    [InlineData(true, nameof(Strings.TwoFactorStatusOn))]
+    [InlineData(false, nameof(Strings.TwoFactorStatusOff))]
+    public async Task StatusTextKey_StatusRead_SaysHowItIs(bool isEnabled, string expectedTextKey)
+    {
+        _twoFactor.IsEnabled = isEnabled;
+
+        await _viewModel.Open();
+
+        Assert.Equal(expectedTextKey, _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task ChangeButtonTextKey_StatusNotRead_OffersToRetry()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+
+        await _viewModel.Open();
+
+        Assert.Equal(nameof(Strings.CommonRetryButton), _viewModel.ChangeButtonTextKey);
+    }
+
+    [Fact]
+    public async Task ShowsChangeButton_ReadingTheStatus_HidesIt()
+    {
+        _twoFactor.WhileReadingStatus = RecordTheButton;
+
+        await _viewModel.Open();
+
+        Assert.False(_isButtonShownWhileReading);
+    }
+
+    [Fact]
+    public async Task ShowsChangeButton_StatusNotRead_ShowsIt()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.ShowsChangeButton);
+    }
+
+    [Fact]
+    public async Task BeginChange_StatusNotRead_StaysInTheOverview()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        await _viewModel.Open();
+
+        _viewModel.BeginChange();
+
+        Assert.True(_viewModel.IsOverviewStep);
+    }
+
+    [Fact]
+    public async Task RetryStatus_ServerIsBack_ShowsTheStatus()
+    {
+        _twoFactor.IsEnabled = true;
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        await _viewModel.Open();
+        _twoFactor.StatusFailure = null;
+
+        await _viewModel.RetryStatus();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusOn), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task RetryStatus_ServerIsBack_RemovesTheNotice()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        await _viewModel.Open();
+        _twoFactor.StatusFailure = null;
+
+        await _viewModel.RetryStatus();
+
+        Assert.False(_viewModel.HasOverviewNotice);
+    }
+
+    [Fact]
+    public async Task RetryStatus_StatusKnown_ReadsNothing()
+    {
+        await _viewModel.Open();
+
+        await _viewModel.RetryStatus();
+
+        Assert.Equal(OneRead, _twoFactor.StatusReadCount);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AnswerLostAndStatusUnreachable_SaysTheStatusIsUnknown()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ConnectionLostException();
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusUnknown), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_ServerErrorAfterTurningOn_SaysItIsOn()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ServerErrorException();
+        _twoFactor.IsEnabled = true;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorEnabledNotice, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_ServerErrorWithoutChange_AsksToTryAgain()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ServerErrorException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorServerFailure, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_AcceptedAfterAnUnreachableStatus_KnowsTheStatus()
+    {
+        await ReachCodeStep();
+        await FailCodeAndStatus();
+        _twoFactor.CodeFailure = null;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusOn), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_OwnChangeFoundAfterAnUnreachableStatus_SaysItIsOn()
+    {
+        await ReachCodeStep();
+        await FailCodeAndStatus();
+        _twoFactor.CodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _twoFactor.StatusFailure = null;
+        _twoFactor.IsEnabled = true;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorEnabledNotice, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EndedStepTurnedOnElsewhere_ShowsItOn()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _twoFactor.IsEnabled = true;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusOn), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_EndedStepTurnedOnElsewhere_NamesTheOtherDevice()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _twoFactor.IsEnabled = true;
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.Equal(Strings.TwoFactorAlreadyChanged, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_EndedStepTurnedOffElsewhere_ShowsItOff()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _twoFactor.IsEnabled = false;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(nameof(Strings.TwoFactorStatusOff), _viewModel.StatusTextKey);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_EndedStepTurnedOffElsewhere_NamesTheOtherDevice()
+    {
+        await ReachDisablingCodeStep();
+        _twoFactor.EmailCodeFailure = new InvalidVerificationException(new InvalidOperationException());
+        _twoFactor.IsEnabled = false;
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.TwoFactorAlreadyChanged, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ConfirmCode_ServerErrorWithoutChange_StaysOnTheCode()
+    {
+        await ReachCodeStep();
+        _twoFactor.CodeFailure = new ServerErrorException();
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.ConfirmCode();
+
+        Assert.True(_viewModel.IsCodeStep);
     }
 
     [Fact]
@@ -931,6 +1201,11 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
         return new EmailCodeNotSentException(reason, retryDelay, cause);
     }
 
+    private void RecordStatusText()
+    {
+        _statusTextKeyWhileReading = _viewModel.StatusTextKey;
+    }
+
     private void ReopenOnce()
     {
         _twoFactor.WhileReadingStatus = null;
@@ -942,6 +1217,19 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     {
         await _viewModel.Open();
         _viewModel.BeginChange();
+    }
+
+    private void RecordTheButton()
+    {
+        _isButtonShownWhileReading = _viewModel.ShowsChangeButton;
+    }
+
+    private async Task FailCodeAndStatus()
+    {
+        _twoFactor.CodeFailure = new ServerErrorException();
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        _viewModel.Code = ValidCode;
+        await _viewModel.ConfirmCode();
     }
 
     private async Task ReachCodeStep()

@@ -70,6 +70,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool IsStatusKnown
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public bool IsEnabling
     {
         get => Get<bool>();
@@ -131,21 +137,41 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
     }
 
+    [DependsOn(nameof(IsStatusKnown))]
+    [DependsOn(nameof(IsBusy))]
     [DependsOn(nameof(IsTwoFactorEnabled))]
     public string StatusTextKey
     {
         get
         {
+            if (!IsStatusKnown)
+            {
+                string unknownTextKey = IsBusy
+                    ? nameof(Strings.TwoFactorStatusLoading)
+                    : nameof(Strings.TwoFactorStatusUnknown);
+                return unknownTextKey;
+            }
+
             string textKey = IsTwoFactorEnabled ? nameof(Strings.TwoFactorStatusOn) : nameof(Strings.TwoFactorStatusOff);
             return textKey;
         }
     }
 
+    [DependsOn(nameof(IsStatusKnown))]
+    [DependsOn(nameof(IsBusy))]
+    public bool ShowsChangeButton => IsStatusKnown || !IsBusy;
+
+    [DependsOn(nameof(IsStatusKnown))]
     [DependsOn(nameof(IsTwoFactorEnabled))]
     public string ChangeButtonTextKey
     {
         get
         {
+            if (!IsStatusKnown)
+            {
+                return nameof(Strings.CommonRetryButton);
+            }
+
             string textKey = IsTwoFactorEnabled
                 ? nameof(Strings.TwoFactorDisableButton)
                 : nameof(Strings.TwoFactorEnableButton);
@@ -290,13 +316,22 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        Func<Task> loadStatus = LoadStatus;
-        await RunStep(loadStatus);
+        await RunStep(LoadStatus);
+    }
+
+    public async Task RetryStatus()
+    {
+        if (IsBusy || IsStatusKnown)
+        {
+            return;
+        }
+
+        await RunStep(LoadStatus);
     }
 
     public void BeginChange()
     {
-        if (IsBusy || Step != TwoFactorSettingsStep.Overview)
+        if (IsBusy || !IsStatusKnown || Step != TwoFactorSettingsStep.Overview)
         {
             return;
         }
@@ -342,7 +377,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         Func<Task> submitCode = () => SubmitCode(pendingVerification, code);
-        await RunStep(submitCode);
+        Func<Task> checkCode = () => RunCodeStep(submitCode);
+        await RunStep(checkCode);
     }
 
     public async Task SendEmailCode()
@@ -354,10 +390,11 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         PendingVerification pendingVerification = _pendingVerification;
         Func<Task> requestEmailCode = () => RequestEmailCode(pendingVerification);
+        Func<Task> sendEmailCode = () => RunCodeStep(requestEmailCode);
         IsSendingEmailCode = true;
         try
         {
-            await RunStep(requestEmailCode);
+            await RunStep(sendEmailCode);
         }
         finally
         {
@@ -413,6 +450,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ReturnToOverview()
     {
         _pendingVerification = null;
+        ClearNotice();
         ResetPassword();
         ResetCode();
         SetupUri = string.Empty;
@@ -452,11 +490,6 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             _logger.Warn($"The server did not send the email code. Reason={ex.Reason}", ex);
             ShowEmailCodeNotSent(ex);
         }
-        catch (InvalidVerificationException ex)
-        {
-            _logger.Warn("The verification of the second-factor change is no longer valid.", ex);
-            EndChange(Strings.TwoFactorChangeFailed);
-        }
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The account was locked during the second-factor change. Restriction={ex.Restriction}", ex);
@@ -486,6 +519,19 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         finally
         {
             IsBusy = false;
+        }
+    }
+
+    private async Task RunCodeStep(Func<Task> step)
+    {
+        try
+        {
+            await step();
+        }
+        catch (InvalidVerificationException ex)
+        {
+            _logger.Warn("The verification of the second-factor change is no longer valid.", ex);
+            await ConfirmEndedStep();
         }
     }
 
@@ -521,7 +567,15 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private async Task LoadStatus()
     {
         string sessionToken = _session.Token;
-        IsTwoFactorEnabled = await Task.Run(() => _twoFactor.IsTwoFactorEnabled(sessionToken));
+        IsStatusKnown = false;
+        bool isTwoFactorEnabled = await Task.Run(() => _twoFactor.IsTwoFactorEnabled(sessionToken));
+        ShowStatus(isTwoFactorEnabled);
+    }
+
+    private void ShowStatus(bool isTwoFactorEnabled)
+    {
+        IsTwoFactorEnabled = isTwoFactorEnabled;
+        IsStatusKnown = true;
     }
 
     private async Task SubmitPassword(string password)
@@ -549,6 +603,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ShowCodeStep(PendingVerification pendingVerification)
     {
         _pendingVerification = pendingVerification;
+        if (!IsOpen)
+        {
+            CloseDialog();
+            return;
+        }
+
         _canHaveEmailCode = false;
         ResetCode();
         CodeSource = TwoFactorCodeSource.Authenticator;
@@ -568,13 +628,48 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             await ConfirmLostChange();
             return;
         }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server failed while it was changing the second factor.", ex);
+            await ConfirmFailedChange();
+            return;
+        }
 
         FinishChange();
     }
 
     private async Task ConfirmLostChange()
     {
+        await EndWithStatus(FinishChange);
+    }
+
+    private async Task ConfirmEndedStep()
+    {
+        bool hasUnconfirmedChange = !IsStatusKnown;
+        Action showChange = hasUnconfirmedChange ? FinishChange : ShowChangedElsewhere;
+        await EndWithStatus(showChange);
+    }
+
+    private async Task EndWithStatus(Action showChange)
+    {
         ReturnToOverview();
+        await LoadStatus();
+        if (IsTwoFactorEnabled == IsEnabling)
+        {
+            showChange();
+            return;
+        }
+
+        EndChange(Strings.TwoFactorChangeFailed);
+    }
+
+    private void ShowChangedElsewhere()
+    {
+        ShowAlreadyChanged(IsEnabling);
+    }
+
+    private async Task ConfirmFailedChange()
+    {
         await LoadStatus();
         if (IsTwoFactorEnabled == IsEnabling)
         {
@@ -582,7 +677,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        EndChange(Strings.TwoFactorChangeFailed);
+        ShowNotice(NoticeTone.Error, Strings.TwoFactorServerFailure);
     }
 
     private Action CreateCompletion(PendingVerification pendingVerification, string code)
@@ -648,7 +743,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void FinishChange()
     {
-        IsTwoFactorEnabled = IsEnabling;
+        ShowStatus(IsEnabling);
         string message = IsEnabling ? Strings.TwoFactorEnabledNotice : Strings.TwoFactorDisabledNotice;
         ReturnToOverview();
         ShowNotice(NoticeTone.Success, message);
@@ -686,7 +781,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void ShowAlreadyChanged(bool isTwoFactorEnabled)
     {
-        IsTwoFactorEnabled = isTwoFactorEnabled;
+        ShowStatus(isTwoFactorEnabled);
         ReturnToOverview();
         ShowNotice(NoticeTone.Warning, Strings.TwoFactorAlreadyChanged);
     }

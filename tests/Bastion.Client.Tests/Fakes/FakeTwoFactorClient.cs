@@ -22,6 +22,8 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public int StatusReadCount { get; private set; }
 
+    public Action? WhileCheckingPassword { get; set; }
+
     public Exception? PasswordFailure { get; set; }
 
     public Exception? CodeFailure { get; set; }
@@ -48,6 +50,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public AuthenticatorSetup StartEnablingTwoFactor(string sessionToken, string password)
     {
+        WhileCheckingPassword?.Invoke();
         if (PasswordFailure is not null)
         {
             throw PasswordFailure;
@@ -72,6 +75,7 @@ public sealed class FakeTwoFactorClient : ITwoFactorClient
 
     public PendingVerification StartDisablingTwoFactor(string sessionToken, string password)
     {
+        WhileCheckingPassword?.Invoke();
         if (PasswordFailure is not null)
         {
             throw PasswordFailure;

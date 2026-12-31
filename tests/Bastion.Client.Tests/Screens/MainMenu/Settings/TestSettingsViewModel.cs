@@ -146,6 +146,28 @@ public sealed class TestSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task BeginTwoFactorChange_StatusKnown_AsksForThePassword()
+    {
+        await _viewModel.Open();
+
+        await _viewModel.BeginTwoFactorChange();
+
+        Assert.True(_viewModel.TwoFactor.IsPasswordStep);
+    }
+
+    [Fact]
+    public async Task BeginTwoFactorChange_StatusNotRead_ReadsItAgain()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        await _viewModel.Open();
+        _twoFactor.StatusFailure = null;
+
+        await _viewModel.BeginTwoFactorChange();
+
+        Assert.True(_viewModel.TwoFactor.IsStatusKnown);
+    }
+
+    [Fact]
     public async Task ConfirmLogOut_AskedFirst_ClosesTheSessionOnTheServer()
     {
         await _viewModel.Open();
@@ -263,7 +285,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private async Task TurnOnTwoFactor()
     {
         await _viewModel.Open();
-        _viewModel.BeginTwoFactorChange();
+        await _viewModel.BeginTwoFactorChange();
         TwoFactorSettingsViewModel twoFactor = _viewModel.TwoFactor;
         twoFactor.Password = CurrentPassword;
         await twoFactor.ConfirmPassword();

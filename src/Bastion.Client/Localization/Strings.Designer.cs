@@ -2095,6 +2095,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Checking....
+        /// </summary>
+        internal static string TwoFactorStatusLoading {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't check whether it's on..
+        /// </summary>
+        internal static string TwoFactorStatusUnknown {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to VS.
         /// </summary>
         internal static string VersusLabel {

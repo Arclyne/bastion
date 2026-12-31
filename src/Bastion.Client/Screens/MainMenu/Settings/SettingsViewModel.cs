@@ -161,9 +161,15 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         await ProfileEdit.Open();
     }
 
-    public void BeginTwoFactorChange()
+    public async Task BeginTwoFactorChange()
     {
         ClearNotice();
+        if (!TwoFactor.IsStatusKnown)
+        {
+            await TwoFactor.RetryStatus();
+            return;
+        }
+
         TwoFactor.BeginChange();
     }
 
