@@ -19,27 +19,22 @@ public sealed class ProfilePhotoViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly IProfileClient _profiles;
-    private readonly IPhotoDropSource _photoDrops;
     private readonly IPhotoPreparer _photoPreparer;
     private byte[] _savedPhoto = [];
     private byte[] _pendingPhoto = [];
-    private bool _isListening;
     private int _readNumber;
 
     public ProfilePhotoViewModel(
         LoggedInSession session,
         IProfileClient profiles,
-        IPhotoDropSource photoDrops,
         IPhotoPreparer photoPreparer)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
-        ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
 
         _session = session;
         _profiles = profiles;
-        _photoDrops = photoDrops;
         _photoPreparer = photoPreparer;
         PhotoBytes = [];
         ErrorText = string.Empty;
@@ -134,23 +129,6 @@ public sealed class ProfilePhotoViewModel : ViewModel
         PhotoBytes = savedPhoto;
     }
 
-    public void StartListening()
-    {
-        if (_isListening)
-        {
-            return;
-        }
-
-        _photoDrops.PhotoDropped += HandlePhotoDropped;
-        _isListening = true;
-    }
-
-    public void StopListening()
-    {
-        _photoDrops.PhotoDropped -= HandlePhotoDropped;
-        _isListening = false;
-    }
-
     public void UsePhotoFile(string filePath)
     {
         ArgumentNullException.ThrowIfNull(filePath);
@@ -232,6 +210,8 @@ public sealed class ProfilePhotoViewModel : ViewModel
                     CultureInfo.CurrentCulture,
                     Strings.ProfileEditPhotoTooLargeFormat,
                     MaximumMegabytes);
+            case PhotoDefect.TooManyPixels:
+                return Strings.ProfileEditPhotoTooManyPixels;
             case PhotoDefect.Unreadable:
                 return Strings.ProfileEditPhotoUnreadable;
             case PhotoDefect.None:
@@ -254,10 +234,5 @@ public sealed class ProfilePhotoViewModel : ViewModel
         _pendingPhoto = [];
         PendingChange = PhotoChange.None;
         ErrorText = string.Empty;
-    }
-
-    private void HandlePhotoDropped(object? sender, PhotoDroppedEventArgs e)
-    {
-        UsePhotoFile(e.FilePath);
     }
 }

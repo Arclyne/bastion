@@ -1381,6 +1381,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The photo has too much resolution. Try a smaller one..
+        /// </summary>
+        internal static string ProfileEditPhotoTooManyPixels {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoTooManyPixels", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Loading....
         /// </summary>
         internal static string ProfileEditSaveButtonLoading {

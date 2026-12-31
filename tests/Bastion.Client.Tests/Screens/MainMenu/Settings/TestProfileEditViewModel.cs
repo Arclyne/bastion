@@ -304,6 +304,70 @@ public sealed class TestProfileEditViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Open_PhotoDropped_ShowsIt()
+    {
+        await _viewModel.Open();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.Equal(_photoPreparer.NextPhoto.Png, _viewModel.Photo.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task Open_PhotoDroppedWhileLoading_IgnoresIt()
+    {
+        Task opening = await StartHeldLoad();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        bool hasPhoto = _viewModel.Photo.HasPhoto;
+        _profiles.HeldCallRelease.Release();
+        await opening;
+        Assert.False(hasPhoto);
+    }
+
+    [Fact]
+    public async Task Save_PhotoDroppedWhileSaving_IgnoresIt()
+    {
+        await _viewModel.Open();
+        _profiles.IsSaveHeld = true;
+        Task saving = _viewModel.Save();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        bool hasPhoto = _viewModel.Photo.HasPhoto;
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.False(hasPhoto);
+    }
+
+    [Fact]
+    public async Task Cancel_PhotoDroppedWhileAskingToDiscard_IgnoresIt()
+    {
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+        _viewModel.Cancel();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.False(_viewModel.Photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task KeepEditing_PhotoDropped_ShowsIt()
+    {
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+        _viewModel.Cancel();
+        _viewModel.KeepEditing();
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.True(_viewModel.Photo.HasPhoto);
+    }
+
+    [Fact]
     public async Task Discard_OpenDialog_StopsListeningForPhotos()
     {
         await _viewModel.Open();

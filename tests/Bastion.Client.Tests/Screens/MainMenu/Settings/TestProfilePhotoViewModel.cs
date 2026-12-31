@@ -24,14 +24,13 @@ public sealed class TestProfilePhotoViewModel
     private static readonly byte[] _latestPhoto = [0x89, 0x50, 0x4E, 0x47, 0x03];
 
     private readonly FakeProfileClient _profiles = new();
-    private readonly FakePhotoDropSource _photoDrops = new();
     private readonly FakePhotoPreparer _photoPreparer = new();
     private readonly ProfilePhotoViewModel _photo;
 
     public TestProfilePhotoViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _photo = new ProfilePhotoViewModel(session, _profiles, _photoDrops, _photoPreparer);
+        _photo = new ProfilePhotoViewModel(session, _profiles, _photoPreparer);
     }
 
     [Fact]
@@ -70,6 +69,16 @@ public sealed class TestProfilePhotoViewModel
 
         string limitText = LimitMegabytes.ToString(CultureInfo.CurrentCulture);
         Assert.Contains(limitText, _photo.ErrorText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UsePhotoFile_TooManyPixels_AsksForASmallerOne()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Equal(Strings.ProfileEditPhotoTooManyPixels, _photo.ErrorText);
     }
 
     [Fact]
@@ -264,27 +273,6 @@ public sealed class TestProfilePhotoViewModel
         _photo.DiscardChanges();
 
         Assert.Equal(_savedPhoto, _photo.PhotoBytes);
-    }
-
-    [Fact]
-    public void StartListening_PhotoDropped_PreparesTheDroppedFile()
-    {
-        _photo.StartListening();
-
-        _photoDrops.DropPhoto(PhotoFilePath);
-
-        Assert.Equal(PhotoFilePath, _photoPreparer.PreparedFilePath);
-    }
-
-    [Fact]
-    public void StopListening_PhotoDropped_IgnoresIt()
-    {
-        _photo.StartListening();
-        _photo.StopListening();
-
-        _photoDrops.DropPhoto(PhotoFilePath);
-
-        Assert.False(_photo.HasPhoto);
     }
 
     private async Task<Task> StartHeldRead()

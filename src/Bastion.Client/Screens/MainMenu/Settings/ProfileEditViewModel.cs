@@ -22,6 +22,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
 
     private readonly LoggedInSession _session;
     private readonly IProfileClient _profiles;
+    private readonly IPhotoDropSource _photoDrops;
     private readonly TimeProvider _timeProvider;
     private EditableProfile _savedProfile;
     private int _loadNumber;
@@ -43,8 +44,9 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
 
         _session = session;
         _profiles = profiles;
+        _photoDrops = photoDrops;
         _timeProvider = timeProvider;
-        Photo = new ProfilePhotoViewModel(session, profiles, photoDrops, photoPreparer);
+        Photo = new ProfilePhotoViewModel(session, profiles, photoPreparer);
         _savedProfile = new EditableProfile(ProfilePolicy.FirstIconId, []);
         IEnumerable<IconChoiceViewModel> iconChoices = Enumerable
             .Range(ProfilePolicy.FirstIconId, ProfilePolicy.LastIconId)
@@ -182,7 +184,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
 
         ShowProfile(_savedProfile);
         Photo.DiscardChanges();
-        Photo.StartListening();
+        _photoDrops.PhotoDropped += HandlePhotoDropped;
         IsOpen = true;
         await Load();
     }
@@ -359,7 +361,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         _loadNumber++;
-        Photo.StopListening();
+        _photoDrops.PhotoDropped -= HandlePhotoDropped;
     }
 
     private static IconChoiceViewModel CreateIconChoice(int iconNumber)
@@ -585,6 +587,16 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         ProfileSaved?.Invoke(this, EventArgs.Empty);
     }
 
+    private void HandlePhotoDropped(object? sender, PhotoDroppedEventArgs e)
+    {
+        if (!IsEditing || IsDiscardDialogOpen)
+        {
+            return;
+        }
+
+        Photo.UsePhotoFile(e.FilePath);
+    }
+
     private void HandleContentChanged(object? sender, PropertyChangedEventArgs e)
     {
         bool hasNewContent = e.PropertyName is nameof(LinkSlotViewModel.Text)
@@ -644,7 +656,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
     private void CloseDialog()
     {
         _loadNumber++;
-        Photo.StopListening();
+        _photoDrops.PhotoDropped -= HandlePhotoDropped;
         Photo.DiscardChanges();
         IsDiscardDialogOpen = false;
         ClearNotice();

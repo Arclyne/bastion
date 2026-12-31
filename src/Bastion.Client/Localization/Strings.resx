@@ -1938,6 +1938,9 @@
   <data name="ProfileEditPhotoTooLargeFormat" xml:space="preserve">
     <value>The photo is too large. Use one smaller than {0} MB.</value>
   </data>
+  <data name="ProfileEditPhotoTooManyPixels" xml:space="preserve">
+    <value>The photo has too much resolution. Try a smaller one.</value>
+  </data>
   <data name="ProfileEditPhotoUnreadable" xml:space="preserve">
     <value>The photo could not be opened. Try another file.</value>
   </data>

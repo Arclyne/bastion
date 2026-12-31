@@ -8,15 +8,8 @@ public static class JpegOrientationReader
     public const int UprightOrientation = 1;
 
     private const int LastOrientation = 8;
-    private const int PrefixPosition = 0;
-    private const int MarkerPosition = 1;
     private const int ByteOrderPosition = 0;
-    private const byte MarkerPrefix = 0xFF;
-    private const byte StartOfImage = 0xD8;
     private const byte ExifSegment = 0xE1;
-    private const byte StartOfScan = 0xDA;
-    private const int MarkerLength = 2;
-    private const int SegmentLengthSize = 2;
     private const int ExifHeaderLength = 6;
     private const int ByteOrderLength = 2;
     private const int FirstDirectoryOffsetPosition = 4;
@@ -32,41 +25,13 @@ public static class JpegOrientationReader
     {
         ArgumentNullException.ThrowIfNull(jpeg);
 
-        ReadOnlySpan<byte> bytes = jpeg;
-        bool isJpeg = bytes.Length >= MarkerLength
-            && bytes[PrefixPosition] == MarkerPrefix
-            && bytes[MarkerPosition] == StartOfImage;
-        if (!isJpeg)
-        {
-            return UprightOrientation;
-        }
+        ReadOnlySpan<byte> exifSegment = JpegSegments.FindFirst(jpeg, IsExifMarker);
+        return ReadExifOrientation(exifSegment);
+    }
 
-        int position = MarkerLength;
-        while (position + MarkerLength + SegmentLengthSize <= bytes.Length && bytes[position] == MarkerPrefix)
-        {
-            byte marker = bytes[position + MarkerPosition];
-            if (marker == StartOfScan)
-            {
-                return UprightOrientation;
-            }
-
-            int segmentLength = BinaryPrimitives.ReadUInt16BigEndian(bytes[(position + MarkerLength)..]);
-            int segmentStart = position + MarkerLength + SegmentLengthSize;
-            int segmentEnd = position + MarkerLength + segmentLength;
-            if (segmentLength < SegmentLengthSize || segmentEnd > bytes.Length)
-            {
-                return UprightOrientation;
-            }
-
-            if (marker == ExifSegment)
-            {
-                return ReadExifOrientation(bytes[segmentStart..segmentEnd]);
-            }
-
-            position = segmentEnd;
-        }
-
-        return UprightOrientation;
+    private static bool IsExifMarker(byte marker)
+    {
+        return marker == ExifSegment;
     }
 
     private static int ReadExifOrientation(ReadOnlySpan<byte> segment)

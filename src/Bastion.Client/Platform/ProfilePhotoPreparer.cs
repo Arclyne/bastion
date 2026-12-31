@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Bastion.Client.Screens;
+using Bastion.Domain.Common;
 using Bastion.Domain.Profiles;
 using log4net;
 using Microsoft.Xna.Framework.Graphics;
@@ -55,8 +56,18 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
             }
 
             byte[] fileBytes = File.ReadAllBytes(filePath);
-            bool isJpeg = !extension.Equals(ProfilePhotoPolicy.FileExtension, StringComparison.OrdinalIgnoreCase);
-            return PrepareBytes(fileBytes, isJpeg);
+            Lookup<ImageSize> imageSize = ImageSizeReader.ReadSize(fileBytes);
+            if (!imageSize.IsFound)
+            {
+                return PreparedPhoto.Rejected(PhotoDefect.Unreadable);
+            }
+
+            if (imageSize.GetValue().IsTooLarge)
+            {
+                return PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
+            }
+
+            return PrepareBytes(fileBytes);
         }
         catch (IOException ex)
         {
@@ -86,9 +97,9 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         return PreparedPhoto.Rejected(PhotoDefect.Unreadable);
     }
 
-    private PreparedPhoto PrepareBytes(byte[] fileBytes, bool isJpeg)
+    private PreparedPhoto PrepareBytes(byte[] fileBytes)
     {
-        SourcePixels source = Decode(fileBytes, isJpeg);
+        SourcePixels source = Decode(fileBytes);
         byte[] squareRgba = PhotoSquareSampler.SampleRoundSquare(source, ProfilePhotoPolicy.SidePixels);
         byte[] png = EncodePng(squareRgba);
         if (png.Length > ProfilePhotoPolicy.MaximumByteCount)
@@ -99,15 +110,13 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         return PreparedPhoto.Ready(png);
     }
 
-    private SourcePixels Decode(byte[] fileBytes, bool isJpeg)
+    private SourcePixels Decode(byte[] fileBytes)
     {
         using var fileStream = new MemoryStream(fileBytes);
         using var texture = Texture2D.FromStream(_graphicsDevice, fileStream);
         byte[] rgba = new byte[texture.Width * texture.Height * PhotoSquareSampler.ChannelCount];
         texture.GetData(rgba);
-        int orientation = isJpeg
-            ? JpegOrientationReader.ReadOrientation(fileBytes)
-            : JpegOrientationReader.UprightOrientation;
+        int orientation = JpegOrientationReader.ReadOrientation(fileBytes);
         return new SourcePixels
         {
             Rgba = rgba,
