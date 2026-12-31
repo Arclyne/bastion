@@ -19,6 +19,8 @@ public sealed class TestProfilePolicy
     private const string LookAlikeLink = "https://twitch.tv.example.com/luisquo";
     private const string LinkStart = "https://example.com/";
     private const char LinkFiller = 'a';
+    private const string TwitchStart = "https://www.twitch.tv/";
+    private const int LongestNameLength = 50;
     private const string TwitchAddressWithoutScheme = "www.twitch.tv/luisquo";
 
     private static readonly string _plainHttpLink = Uri.UriSchemeHttp + Uri.SchemeDelimiter + TwitchAddressWithoutScheme;
@@ -156,6 +158,18 @@ public sealed class TestProfilePolicy
         Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
 
         Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
+    }
+
+    [Theory]
+    [InlineData(LongestNameLength, false)]
+    [InlineData(LongestNameLength + 1, true)]
+    public void FindLinkDefect_NameOfAnyLength_ComparesWithTheLongest(int nameLength, bool isExpectedDefect)
+    {
+        string link = TwitchStart + new string(LinkFiller, nameLength);
+
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
+
+        Assert.Equal(isExpectedDefect, foundDefect.IsFound);
     }
 
     [Fact]

@@ -40,9 +40,36 @@ public sealed class TestImageSizeReader
 
     private static readonly byte[] _jpegWithoutFrame = [0xFF, 0xD8, 0xFF, 0xDA, 0x00, 0x02];
 
+    private static readonly byte[] _jpegWithFrameAfterThePixels =
+    [
+        0xFF, 0xD8,
+        0xFF, 0xDA, 0x00, 0x02,
+        0xFF, 0xC0, 0x00, 0x07, 0x08, 0x04, 0x38, 0x07, 0x80,
+    ];
+
+    private static readonly byte[] _jpegWithSegmentPastTheEnd =
+    [
+        0xFF, 0xD8,
+        0xFF, 0xC0, 0x00, 0xFF, 0x08, 0x04, 0x38, 0x07, 0x80,
+    ];
+
+    private static readonly byte[] _jpegWithEmptySegment =
+    [
+        0xFF, 0xD8,
+        0xFF, 0xC0, 0x00, 0x00, 0x08, 0x04, 0x38, 0x07, 0x80,
+    ];
+
     private static readonly byte[] _webp = [0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50];
 
     private static readonly ImageSize _fullHd = new(1920, 1080);
+
+    public static TheoryData<byte[]> DamagedJpegs =>
+    [
+        _jpegWithoutFrame,
+        _jpegWithFrameAfterThePixels,
+        _jpegWithSegmentPastTheEnd,
+        _jpegWithEmptySegment,
+    ];
 
     [Fact]
     public void ReadSize_Png_ReadsWidthAndHeight()
@@ -60,10 +87,11 @@ public sealed class TestImageSizeReader
         Assert.Equal(_fullHd, size.GetValue());
     }
 
-    [Fact]
-    public void ReadSize_JpegWithoutFrame_IsMissing()
+    [Theory]
+    [MemberData(nameof(DamagedJpegs))]
+    public void ReadSize_JpegWithoutAUsableFrame_IsMissing(byte[] damagedJpeg)
     {
-        Lookup<ImageSize> size = ImageSizeReader.ReadSize(_jpegWithoutFrame);
+        Lookup<ImageSize> size = ImageSizeReader.ReadSize(damagedJpeg);
 
         Assert.False(size.IsFound);
     }

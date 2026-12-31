@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Profiles;
 using Xunit;
@@ -13,6 +15,8 @@ public sealed class TestProfilePhotoPolicy
     private const int ShortLength = 4;
     private const int RowLength = 1 + (ProfilePhotoPolicy.SidePixels * 4);
     private const int PixelDataLength = RowLength * ProfilePhotoPolicy.SidePixels;
+    private const int EmptyChunkLength = 12;
+    private const int EmptyChunkCount = ProfilePhotoPolicy.MaximumByteCount / EmptyChunkLength;
     private const string NotGeneratedFileName = "../../etc/passwd.png";
     private const string JpegFileName = "0123456789abcdef0123456789abcdef.jpg";
     private const int RandomSeed = 7;
@@ -56,9 +60,13 @@ public sealed class TestProfilePhotoPolicy
     [Fact]
     public void IsValidPhoto_LargerThanAllowed_ReturnsFalse()
     {
-        byte[] header = PngSampleFactory.Create(ProfilePhotoPolicy.SidePixels, ProfilePhotoPolicy.SidePixels);
-        byte[] photo = new byte[ProfilePhotoPolicy.MaximumByteCount + 1];
-        header.CopyTo(photo, index: 0);
+        byte[] rows = new byte[ProfilePhotoPolicy.SidePixels * RowLength];
+        byte[] pixels = PngSampleFactory.Compress(rows);
+        IEnumerable<byte[]> emptyChunks = Enumerable.Repeat(Array.Empty<byte>(), EmptyChunkCount);
+        byte[] photo = PngSampleFactory.CreateWithPixels(
+            ProfilePhotoPolicy.SidePixels,
+            ProfilePhotoPolicy.SidePixels,
+            [pixels, .. emptyChunks]);
 
         bool isValid = ProfilePhotoPolicy.IsValidPhoto(photo);
 

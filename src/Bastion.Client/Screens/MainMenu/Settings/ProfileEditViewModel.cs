@@ -364,6 +364,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
     {
         _loadNumber++;
         _photoDrops.PhotoDropped -= HandlePhotoDropped;
+        IsOpen = false;
     }
 
     private static IconChoiceViewModel CreateIconChoice(int iconNumber)

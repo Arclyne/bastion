@@ -29,6 +29,9 @@ public sealed class TestProfileEditService
     private const byte FirstPosition = 1;
     private const int SecondPosition = 2;
     private const int OneTransaction = 1;
+    private const int OneSave = 1;
+    private const string PhotoFileName = "0123456789abcdef0123456789abcdef.png";
+    private const string PhotoId = "0123456789abcdef0123456789abcdef";
 
     private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -113,6 +116,29 @@ public sealed class TestProfileEditService
         _profileEditService.SaveProfile(_attempt, profile);
 
         Assert.Equal(OneTransaction, _unitOfWork.TransactionCount);
+    }
+
+    [Fact]
+    public void SaveProfile_ValidProfile_SavesOnce()
+    {
+        AddActiveAccount();
+        var profile = new EditableProfile(ChosenIconId, [TwitchLink]);
+
+        _profileEditService.SaveProfile(_attempt, profile);
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public void SaveProfile_AccountWithPhoto_ReturnsItsId()
+    {
+        Account account = AddActiveAccount();
+        account.ChangePhoto(PhotoFileName);
+        var profile = new EditableProfile(ChosenIconId, [TwitchLink]);
+
+        EditableProfile savedProfile = _profileEditService.SaveProfile(_attempt, profile);
+
+        Assert.Equal(PhotoId, savedProfile.PhotoId);
     }
 
     [Fact]
@@ -265,6 +291,17 @@ public sealed class TestProfileEditService
 
         string[] expectedLinks = [YouTubeLink];
         Assert.Equal(expectedLinks, profile.Links);
+    }
+
+    [Fact]
+    public void GetEditableProfile_AccountWithPhoto_ReturnsItsId()
+    {
+        Account account = AddActiveAccount();
+        account.ChangePhoto(PhotoFileName);
+
+        EditableProfile profile = _profileEditService.GetEditableProfile(FakeSessionTokenGenerator.Token, _now);
+
+        Assert.Equal(PhotoId, profile.PhotoId);
     }
 
     [Fact]

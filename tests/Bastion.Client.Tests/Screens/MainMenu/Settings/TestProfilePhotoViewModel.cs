@@ -82,6 +82,30 @@ public sealed class TestProfilePhotoViewModel
     }
 
     [Fact]
+    public void UsePhotoFile_ReadyAfterARejectedOne_ClearsTheError()
+    {
+        PreparedPhoto readyPhoto = _photoPreparer.NextPhoto;
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+        _photo.UsePhotoFile(PhotoFilePath);
+        _photoPreparer.NextPhoto = readyPhoto;
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Empty(_photo.ErrorText);
+    }
+
+    [Fact]
+    public void UseIcon_AfterARejectedFile_ClearsTheError()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        _photo.UseIcon();
+
+        Assert.Empty(_photo.ErrorText);
+    }
+
+    [Fact]
     public void UsePhotoFile_Unreadable_KeepsTheShownAvatar()
     {
         _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.Unreadable);
@@ -133,6 +157,17 @@ public sealed class TestProfilePhotoViewModel
     public async Task ShowSavedPhoto_ServerUnreachable_ShowsTheIcon()
     {
         _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_SecondReadFails_DoesNotShowTheEarlierOne()
+    {
+        await ShowSavedPhoto();
+        _profiles.PhotoFailure = new ServerErrorException();
 
         await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
 

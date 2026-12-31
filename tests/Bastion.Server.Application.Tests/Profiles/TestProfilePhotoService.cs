@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Accounts;
+using Bastion.Domain.Moderation;
 using Bastion.Domain.Profiles;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Tests.Profiles;
@@ -19,10 +20,12 @@ public sealed class TestProfilePhotoService
     private const string Email = "luis.quo@correo.mx";
     private const string FriendCode = "LUQ8T2";
     private const string GuestToken = "guest-token";
+    private const string UnknownToken = "unknown-token";
     private const string UnknownNickname = "nadie_aqui";
     private const int SmallSide = 128;
     private const byte ChosenIconId = 19;
     private const int NoSaves = 0;
+    private const int OneSave = 1;
     private const int OneFile = 1;
     private const int TwoFiles = 2;
     private const int OneTransaction = 1;
@@ -314,6 +317,16 @@ public sealed class TestProfilePhotoService
     }
 
     [Fact]
+    public void RemovePhoto_WithPhoto_SavesTheAccount()
+    {
+        AddAccountWithPhoto();
+
+        _photoService.RemovePhoto(FakeSessionTokenGenerator.Token, _now);
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
     public void RemovePhoto_WithPhoto_DeletesTheFile()
     {
         AddAccountWithPhoto();
@@ -398,6 +411,28 @@ public sealed class TestProfilePhotoService
         ProfileRejection? rejection = RecordPhotoRejection(Nickname);
 
         Assert.Equal(ProfileRejection.NoPhoto, rejection);
+    }
+
+    [Fact]
+    public void GetPhoto_SuspendedPlayer_RejectsPlayerNotFound()
+    {
+        Account account = AddAccountWithPhoto();
+        var sanction = new Sanction(account.AccountId, SanctionScope.Account, _now.AddDays(1));
+        account.ApplySanction(sanction);
+
+        ProfileRejection? rejection = RecordPhotoRejection(Nickname);
+
+        Assert.Equal(ProfileRejection.PlayerNotFound, rejection);
+    }
+
+    [Fact]
+    public void GetPhoto_UnknownSession_ThrowsInvalidSessionException()
+    {
+        AddAccountWithPhoto();
+
+        Action getPhoto = () => _photoService.GetPhoto(UnknownToken, Nickname, _now);
+
+        Assert.Throws<InvalidSessionException>(getPhoto);
     }
 
     [Fact]

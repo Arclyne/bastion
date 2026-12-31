@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -28,10 +30,12 @@ public sealed class TestProfileEditViewModel : IDisposable
     private const string UnlistedLink = "https://luisquo.example.com";
     private const byte StoredIconId = 7;
     private const byte ChosenIconId = 19;
+    private const byte UnknownIconId = 40;
     private const int FirstSlot = 0;
     private const int SecondSlot = 1;
     private const int FirstPosition = 1;
     private const int SecondPosition = 2;
+    private const int NoLinks = 0;
     private const int OneLink = 1;
     private const int TwoLinks = 2;
     private const int NoCalls = 0;
@@ -607,6 +611,35 @@ public sealed class TestProfileEditViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Dispose_SaveThatFailsLater_LeavesTheDialogClosed()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ServerErrorException();
+        Task saving = await StartHeldSave();
+
+        _viewModel.Dispose();
+
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Dispose_ProfileSaving_StillSavesThePhoto()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        Task saving = await StartHeldSave();
+
+        _viewModel.Dispose();
+
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.Single(_profiles.ChangedPhotos);
+    }
+
+    [Fact]
     public async Task AddLink_FourLinks_KeepsFour()
     {
         _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink, TwitchLink, InstagramLink, XLink]);
@@ -987,6 +1020,244 @@ public sealed class TestProfileEditViewModel : IDisposable
         _viewModel.Discard();
 
         Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Discard_AfterAsking_ClosesTheQuestion()
+    {
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+        _viewModel.Cancel();
+
+        _viewModel.Discard();
+
+        Assert.False(_viewModel.IsDiscardDialogOpen);
+    }
+
+    [Fact]
+    public async Task Discard_DroppedPhoto_ForgetsIt()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        _viewModel.Discard();
+
+        Assert.False(_viewModel.Photo.HasChanges);
+    }
+
+    [Fact]
+    public async Task Cancel_ChangedLink_AsksToDiscard()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink]);
+        await _viewModel.Open();
+        _viewModel.LinkSlots[FirstSlot].Text = TwitchLink;
+
+        _viewModel.Cancel();
+
+        Assert.True(_viewModel.IsDiscardDialogOpen);
+    }
+
+    [Fact]
+    public async Task Cancel_OnlyThePhotoWasRejected_ClosesWithoutAsking()
+    {
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ProfileRejectedException(
+            ProfileRejection.InvalidPhoto,
+            [],
+            new InvalidOperationException());
+        await _viewModel.Save();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Cancel_AfterAFailure_ClearsTheNotice()
+    {
+        _profiles.SaveFailure = new ServerErrorException();
+        await _viewModel.Open();
+        await _viewModel.Save();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task Cancel_PhotoLoading_LeavesTheProfileClosedToChanges()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [])
+        {
+            PhotoId = FakeProfileClient.DefaultPhotoId,
+        };
+        _profiles.IsPhotoHeld = true;
+        Task opening = _viewModel.Open();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+
+        _viewModel.Cancel();
+
+        _profiles.HeldCallRelease.Release();
+        await opening;
+        Assert.False(_viewModel.IsEditing);
+    }
+
+    [Fact]
+    public async Task Close_ProfileSaving_KeepsTheDialogOpen()
+    {
+        Task saving = await StartHeldSave();
+
+        _viewModel.Close();
+
+        bool isOpen = _viewModel.IsOpen;
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.True(isOpen);
+    }
+
+    [Fact]
+    public async Task Save_DialogClosed_DoesNotCallTheServer()
+    {
+        await _viewModel.Open();
+        _viewModel.Cancel();
+
+        await _viewModel.Save();
+
+        Assert.Equal(NoCalls, _profiles.SaveCount);
+    }
+
+    [Fact]
+    public async Task Open_AlreadyOpen_LoadsOnce()
+    {
+        await _viewModel.Open();
+
+        await _viewModel.Open();
+
+        Assert.Equal(OneCall, _profiles.EditableProfileRequestCount);
+    }
+
+    [Fact]
+    public async Task Open_SessionEnded_RaisesSessionEnded()
+    {
+        _profiles.LoadFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.Open();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task Open_UnknownIcon_SelectsTheFirstOne()
+    {
+        _profiles.StoredProfile = new EditableProfile(UnknownIconId, []);
+
+        await _viewModel.Open();
+
+        Assert.Equal(ProfilePolicy.FirstIconId, _viewModel.SelectedIconId);
+    }
+
+    [Fact]
+    public async Task SelectIcon_AnotherIcon_MarksOnlyThatOne()
+    {
+        await _viewModel.Open();
+
+        _viewModel.SelectIcon(ChosenIconId);
+
+        IEnumerable<byte> markedIcons = _viewModel.IconChoices
+            .Where(iconChoice => iconChoice.IsSelected)
+            .Select(iconChoice => iconChoice.IconId);
+        Assert.Equal([ChosenIconId], markedIcons);
+    }
+
+    [Fact]
+    public async Task RemovePhoto_DroppedPhoto_ShowsTheIcon()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        _viewModel.RemovePhoto();
+
+        Assert.False(_viewModel.Photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task RemovePhoto_ProfileSaving_StillSavesThePhoto()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        Task saving = await StartHeldSave();
+
+        _viewModel.RemovePhoto();
+
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.Single(_profiles.ChangedPhotos);
+    }
+
+    [Fact]
+    public async Task AddLink_ProfileSaving_KeepsTheLinks()
+    {
+        Task saving = await StartHeldSave();
+
+        _viewModel.AddLink();
+
+        int linkCount = _viewModel.LinkCount;
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.Equal(NoLinks, linkCount);
+    }
+
+    [Fact]
+    public async Task RemoveLink_ProfileSaving_KeepsTheLink()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink]);
+        Task saving = await StartHeldSave();
+
+        _viewModel.RemoveLink(FirstPosition);
+
+        int linkCount = _viewModel.LinkCount;
+        _profiles.HeldCallRelease.Release();
+        await saving;
+        Assert.Equal(OneLink, linkCount);
+    }
+
+    [Fact]
+    public async Task LinkSlots_MarkedLinkCorrected_ClearsItsMark()
+    {
+        await _viewModel.Open();
+        _viewModel.AddLink();
+        _viewModel.LinkSlots[FirstSlot].Text = UnlistedLink;
+        await _viewModel.Save();
+
+        _viewModel.LinkSlots[FirstSlot].Text = TwitchLink;
+
+        Assert.False(_viewModel.LinkSlots[FirstSlot].HasError);
+    }
+
+    [Fact]
+    public async Task Open_UnusableFileDroppedAfterAFailure_KeepsTheNotice()
+    {
+        _profiles.SaveFailure = new ServerErrorException();
+        await _viewModel.Open();
+        await _viewModel.Save();
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.Equal(Strings.ProfileEditServerFailure, _viewModel.NoticeMessage);
+    }
+
+    private async Task<Task> StartHeldSave()
+    {
+        await _viewModel.Open();
+        _profiles.IsSaveHeld = true;
+        Task saving = _viewModel.Save();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        return saving;
     }
 
     private async Task<Task> StartHeldLoad()
