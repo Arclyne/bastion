@@ -1,4 +1,5 @@
 using System;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Accounts.Passwords;
@@ -28,6 +29,9 @@ public interface IPasswordChangeService
     /// </exception>
     /// <exception cref="AccountRestrictedException">
     /// The account is locked, or this wrong password locked it and closed all its sessions.
+    /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password or a pending code first. The new password was not saved.
     /// </exception>
     int ChangePassword(SessionAttempt attempt, PasswordChange change);
 }

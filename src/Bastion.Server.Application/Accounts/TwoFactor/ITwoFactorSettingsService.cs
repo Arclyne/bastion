@@ -1,5 +1,6 @@
 using System;
 using System.Security.Cryptography;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Accounts.TwoFactor;
@@ -41,6 +42,9 @@ public interface ITwoFactorSettingsService
     /// </exception>
     /// <exception cref="AccountRestrictedException">
     /// The account is locked, or this wrong password locked it and closed all its sessions.
+    /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password or a pending code first. The second factor stays off.
     /// </exception>
     AuthenticatorSetup StartEnablingTwoFactor(SessionAttempt attempt, string password);
 
@@ -92,6 +96,9 @@ public interface ITwoFactorSettingsService
     /// </exception>
     /// <exception cref="AccountRestrictedException">
     /// The account is locked, or this wrong password locked it and closed all its sessions.
+    /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password or a pending code first. The second factor stays on.
     /// </exception>
     PendingVerification StartDisablingTwoFactor(SessionAttempt attempt, string password);
 

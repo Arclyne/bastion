@@ -68,13 +68,12 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         RequireNewPassword(account, change);
-        Session currentSession = FindSession(attempt.SessionToken);
-        IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
-        CloseSessions(otherSessions, attempt.OccurredAt);
-        SaveNewPassword(account, change.NewPassword);
-        CloseChannels(otherSessions);
-        RecordAccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
-        return otherSessions.Count;
+        HashedPassword newPassword = _passwordHasher.HashNewPassword(change.NewPassword);
+        Func<IReadOnlyList<Session>> applyChange = () => ApplyChange(account, newPassword, attempt);
+        IReadOnlyList<Session> closedSessions = _unitOfWork.RunInTransaction(applyChange);
+        CloseChannels(closedSessions);
+        _logger.Info($"Password changed. AccountId={account.AccountId}; ClosedSessions={closedSessions.Count}");
+        return closedSessions.Count;
     }
 
     private Account FindAccount(int accountId)
@@ -104,6 +103,26 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
     }
 
+    private IReadOnlyList<Session> ApplyChange(Account account, HashedPassword newPassword, SessionAttempt attempt)
+    {
+        PasswordLock.Acquire(account, _unitOfWork);
+        Session currentSession = FindSession(attempt.SessionToken);
+        IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
+        CloseSessions(otherSessions, attempt.OccurredAt);
+        account.ChangePassword(newPassword.Hash, newPassword.Salt);
+        InvalidatePendingCodes(account.AccountId);
+        RecordChange(account, attempt);
+        _unitOfWork.SaveChanges();
+        return otherSessions;
+    }
+
+    private void RecordChange(Account account, SessionAttempt attempt)
+    {
+        var accessAttempt = new AccessAttempt(account.Nickname, attempt.Connection, attempt.OccurredAt);
+        var accessLog = new AccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
+    }
+
     private Session FindSession(string sessionToken)
     {
         byte[] tokenHash = _tokenGenerator.Hash(sessionToken);
@@ -127,14 +146,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
             .Where(session => session.IsActiveAt(now));
         IReadOnlyList<Session> foundSessions = [.. activeSessions];
         return foundSessions;
-    }
-
-    private void SaveNewPassword(Account account, string newPassword)
-    {
-        HashedPassword hashedPassword = _passwordHasher.HashNewPassword(newPassword);
-        account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
-        InvalidatePendingCodes(account.AccountId);
-        _unitOfWork.SaveChanges();
     }
 
     private static void CloseSessions(IReadOnlyList<Session> sessions, DateTime now)
@@ -168,20 +179,5 @@ public sealed class PasswordChangeService : IPasswordChangeService
         {
             code.Invalidate();
         }
-    }
-
-    private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
-    {
-        var accessLog = new AccessLog(result, attempt, accountId);
-        _unitOfWork.AccessLogs.Add(accessLog);
-        _unitOfWork.SaveChanges();
-        string message = $"Password change processed. Result={result}; AccountId={accountId}";
-        if (result == AccessLogResult.PasswordChanged)
-        {
-            _logger.Info(message);
-            return;
-        }
-
-        _logger.Warn(message);
     }
 }

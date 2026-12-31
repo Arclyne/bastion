@@ -62,7 +62,7 @@ public sealed class PasswordVerifier : IPasswordVerifier
 
     private PasswordVerdict SettleAttempt(Account account, PasswordAttempt attempt, bool isPasswordCorrect)
     {
-        _unitOfWork.Accounts.LockAndReload(account);
+        PasswordLock.Acquire(account, _unitOfWork);
         if (account.IsLockedAt(attempt.Access.OccurredAt))
         {
             RecordAccessLog(AccessLogResult.AccountLocked, attempt.Access, account.AccountId);
@@ -74,13 +74,13 @@ public sealed class PasswordVerifier : IPasswordVerifier
             return CountWrongPassword(account, attempt);
         }
 
-        ClearFailures(account, attempt.Use);
+        ClearFailures(account);
         return PasswordVerdict.Accepted;
     }
 
-    private void ClearFailures(Account account, PasswordUse use)
+    private void ClearFailures(Account account)
     {
-        if (use != PasswordUse.LogIn || account.IsTwoFactorEnabled)
+        if (account.IsTwoFactorEnabled)
         {
             return;
         }

@@ -240,6 +240,15 @@ public sealed class LoginService : ILoginService
             throw new TwoFactorRequiredException(pendingVerification);
         }
 
+        Func<LoggedInPlayer> openSession = () => OpenSessionWithSamePassword(account, attempt);
+        LoggedInPlayer player = _unitOfWork.RunInTransaction(openSession);
+        return player;
+    }
+
+    private LoggedInPlayer OpenSessionWithSamePassword(Account account, AccessAttempt attempt)
+    {
+        _unitOfWork.SaveChanges();
+        PasswordLock.Acquire(account, _unitOfWork);
         return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
     }
 

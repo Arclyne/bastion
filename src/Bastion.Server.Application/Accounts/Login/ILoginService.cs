@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 
 namespace Bastion.Server.Application.Accounts.Login;
 
@@ -34,6 +35,9 @@ public interface ILoginService
     /// <exception cref="OutdatedClientException">
     /// The client is older than the oldest version the server accepts; the exception says which one that is. The access
     /// log records the rejection without an account.
+    /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password or a pending code first. No session was opened.
     /// </exception>
     LoggedInPlayer LogIn(AccessAttempt attempt, string password);
 
