@@ -154,7 +154,7 @@ public sealed class ProfileEditDialogView : DialogCard
             RemovePhotoButtonHeight);
         ButtonSkin.CreateAndAttach(removePhotoButton, ButtonLookCatalog.Secondary);
         removePhotoButton.BindingContext = _viewModel.Photo;
-        removePhotoButton.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.HasPhoto));
+        removePhotoButton.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.CanRemove));
         removePhotoButton.Click += HandleRemovePhotoClick;
         var textStackPanel = new StackPanel
         {

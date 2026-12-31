@@ -5,6 +5,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Profiles;
@@ -34,6 +35,8 @@ public sealed class TestProfileEditViewModel : IDisposable
     private const int OneCall = 1;
     private const string PhotoFilePath = "/Users/luis/Fotos/perfil.jpg";
 
+    private static readonly byte[] _otherPng = [0x89, 0x50, 0x4E, 0x47, 0x02];
+
     private readonly FakeProfileClient _profiles = new();
     private readonly FakePhotoDropSource _photoDrops = new();
     private readonly FakePhotoPreparer _photoPreparer = new();
@@ -45,6 +48,13 @@ public sealed class TestProfileEditViewModel : IDisposable
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
         _viewModel = new ProfileEditViewModel(session, _profiles, _photoDrops, _photoPreparer, _timeProvider);
     }
+
+    public static TheoryData<Exception> PhotoFailures =>
+    [
+        new ServerUnreachableException(new InvalidOperationException()),
+        new ConnectionLostException(),
+        new ServerErrorException(),
+    ];
 
     public void Dispose()
     {
@@ -86,6 +96,184 @@ public sealed class TestProfileEditViewModel : IDisposable
         await _viewModel.Save();
 
         Assert.Equal(Strings.ProfileEditServerRejectedPhoto, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Save_ServerRejectsThePhoto_ForgetsIt()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ProfileRejectedException(
+            ProfileRejection.InvalidPhoto,
+            [],
+            new InvalidOperationException());
+
+        await _viewModel.Save();
+
+        Assert.False(_viewModel.Photo.HasChanges);
+    }
+
+    [Theory]
+    [MemberData(nameof(PhotoFailures))]
+    public async Task Save_OnlyThePhotoFails_SaysTheRestWasSaved(Exception failure)
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = failure;
+
+        await _viewModel.Save();
+
+        Assert.Equal(Strings.ProfileEditPhotoNotSaved, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Save_OnlyThePhotoFails_KeepsThePhotoToTryAgain()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        await _viewModel.Save();
+
+        Assert.Equal(PhotoChange.NewPhoto, _viewModel.Photo.PendingChange);
+    }
+
+    [Fact]
+    public async Task Save_OnlyThePhotoFails_RaisesProfileChanged()
+    {
+        int changeCount = 0;
+        _viewModel.ProfileChanged += (_, _) => changeCount++;
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        await _viewModel.Save();
+
+        Assert.Equal(OneCall, changeCount);
+    }
+
+    [Fact]
+    public async Task Save_OnlyThePhotoFails_DoesNotRaiseProfileSaved()
+    {
+        bool isProfileSaved = false;
+        _viewModel.ProfileSaved += (_, _) => isProfileSaved = true;
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        await _viewModel.Save();
+
+        Assert.False(isProfileSaved);
+    }
+
+    [Fact]
+    public async Task Save_SessionEndsBeforeThePhoto_RaisesSessionEnded()
+    {
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new InvalidSessionException();
+
+        await _viewModel.Save();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task Save_ValidProfile_RaisesProfileSaved()
+    {
+        bool isProfileSaved = false;
+        _viewModel.ProfileSaved += (_, _) => isProfileSaved = true;
+        await _viewModel.Open();
+
+        await _viewModel.Save();
+
+        Assert.True(isProfileSaved);
+    }
+
+    [Fact]
+    public async Task Save_ValidProfile_RaisesProfileChanged()
+    {
+        int changeCount = 0;
+        _viewModel.ProfileChanged += (_, _) => changeCount++;
+        await _viewModel.Open();
+
+        await _viewModel.Save();
+
+        Assert.Equal(OneCall, changeCount);
+    }
+
+    [Fact]
+    public async Task Save_ConnectionLost_RaisesProfileChanged()
+    {
+        int changeCount = 0;
+        _viewModel.ProfileChanged += (_, _) => changeCount++;
+        _profiles.SaveFailure = new ConnectionLostException();
+        await _viewModel.Open();
+
+        await _viewModel.Save();
+
+        Assert.Equal(OneCall, changeCount);
+    }
+
+    [Fact]
+    public async Task Save_LinkCorrectedAfterARejection_ClearsTheNotice()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [YouTubeLink]);
+        _profiles.SaveFailure = new ProfileRejectedException(
+            ProfileRejection.InvalidLinks,
+            [FirstPosition],
+            new InvalidOperationException());
+        await _viewModel.Open();
+        await _viewModel.Save();
+
+        _viewModel.LinkSlots[FirstSlot].Text = TwitchLink;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task SelectIcon_AfterAFailure_ClearsTheNotice()
+    {
+        _profiles.SaveFailure = new ServerErrorException();
+        await _viewModel.Open();
+        await _viewModel.Save();
+
+        _viewModel.SelectIcon(ChosenIconId);
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task RemovePhoto_NotShownAndAfterAFailure_ClearsTheNotice()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, [])
+        {
+            PhotoId = FakeProfileClient.DefaultPhotoId,
+        };
+        _profiles.PhotoFailure = new ServerErrorException();
+        _profiles.SaveFailure = new ServerErrorException();
+        await _viewModel.Open();
+        await _viewModel.Save();
+
+        _viewModel.RemovePhoto();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task Save_AnotherPhotoAfterAFailure_ClearsTheNotice()
+    {
+        await _viewModel.Open();
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ServerErrorException();
+        await _viewModel.Save();
+        _photoPreparer.NextPhoto = PreparedPhoto.Ready(_otherPng);
+
+        _photoDrops.DropPhoto(PhotoFilePath);
+
+        Assert.False(_viewModel.HasNotice);
     }
 
     [Fact]
@@ -596,6 +784,55 @@ public sealed class TestProfileEditViewModel : IDisposable
         _viewModel.Cancel();
 
         Assert.True(_viewModel.IsDiscardDialogOpen);
+    }
+
+    [Fact]
+    public async Task Cancel_UnconfirmedIconChangedBack_AsksToDiscard()
+    {
+        _profiles.StoredProfile = new EditableProfile(StoredIconId, []);
+        await _viewModel.Open();
+        _viewModel.SelectIcon(ChosenIconId);
+        _profiles.SaveFailure = new ConnectionLostException();
+        await _viewModel.Save();
+        _viewModel.SelectIcon(StoredIconId);
+
+        _viewModel.Cancel();
+
+        Assert.True(_viewModel.IsDiscardDialogOpen);
+    }
+
+    [Fact]
+    public async Task Cancel_ConfirmedAfterAnUnconfirmedSave_ClosesWithoutAsking()
+    {
+        await _viewModel.Open();
+        _profiles.SaveFailure = new ConnectionLostException();
+        await _viewModel.Save();
+        _profiles.SaveFailure = null;
+        _photoDrops.DropPhoto(PhotoFilePath);
+        _profiles.PhotoFailure = new ProfileRejectedException(
+            ProfileRejection.InvalidPhoto,
+            [],
+            new InvalidOperationException());
+        await _viewModel.Save();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Cancel_OpenedAgainAfterAnUnconfirmedSave_ClosesWithoutAsking()
+    {
+        await _viewModel.Open();
+        _profiles.SaveFailure = new ConnectionLostException();
+        await _viewModel.Save();
+        _viewModel.Cancel();
+        _viewModel.Discard();
+        await _viewModel.Open();
+
+        _viewModel.Cancel();
+
+        Assert.False(_viewModel.IsOpen);
     }
 
     [Fact]

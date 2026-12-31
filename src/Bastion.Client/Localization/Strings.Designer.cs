@@ -1363,6 +1363,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again..
+        /// </summary>
+        internal static string ProfileEditPhotoNotSaved {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not show your photo. You can remove it or drag another one..
+        /// </summary>
+        internal static string ProfileEditPhotoNotShown {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoNotShown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Loading....
         /// </summary>
         internal static string ProfileEditSaveButtonLoading {
@@ -4879,7 +4897,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We could not save your profile. No change was applied..
+        ///   Looks up a localized string similar to We could not save your profile. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditServerFailure {
             get {
@@ -4888,7 +4906,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Open your profile again to see whether your changes were saved..
+        ///   Looks up a localized string similar to We could not confirm that it was saved. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditOutcomeUnknown {
             get {
@@ -4906,7 +4924,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to If you leave now, they are not saved..
+        ///   Looks up a localized string similar to If you leave now, you lose what was not saved..
         /// </summary>
         internal static string ProfileEditDiscardMessage {
             get {
@@ -4933,7 +4951,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Profile saved. Others now see your icon and your links..
+        ///   Looks up a localized string similar to Profile saved. Others can now see your changes..
         /// </summary>
         internal static string ProfileEditSaved {
             get {
@@ -5581,7 +5599,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That photo can't be used. Try another one..
+        ///   Looks up a localized string similar to We saved your icon and your links. That photo can't be used; drag another one..
         /// </summary>
         internal static string ProfileEditServerRejectedPhoto {
             get {

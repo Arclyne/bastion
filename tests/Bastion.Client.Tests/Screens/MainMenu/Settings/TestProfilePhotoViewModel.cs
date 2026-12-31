@@ -107,6 +107,20 @@ public sealed class TestProfilePhotoViewModel
     }
 
     [Fact]
+    public async Task ShowSavedPhoto_EarlierReadFailsLast_ShowsNoError()
+    {
+        Task earlierRead = await StartHeldRead();
+        _profiles.IsPhotoHeld = false;
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        _profiles.HeldCallRelease.Release();
+        await earlierRead;
+
+        Assert.False(_photo.HasError);
+    }
+
+    [Fact]
     public async Task ShowSavedPhoto_ServerUnreachable_ShowsTheIcon()
     {
         _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
@@ -114,6 +128,78 @@ public sealed class TestProfilePhotoViewModel
         await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
 
         Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_ServerUnreachable_SaysThePhotoIsNotShown()
+    {
+        _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.Equal(Strings.ProfileEditPhotoNotShown, _photo.ErrorText);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_ServerUnreachable_LetsThePlayerRemoveIt()
+    {
+        _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.True(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_NoPhotoId_HasNothingToRemove()
+    {
+        await _photo.ShowSavedPhoto(string.Empty);
+
+        Assert.False(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task UseIcon_UnreadablePhoto_WaitsToRemoveIt()
+    {
+        _profiles.PhotoFailure = new ServerErrorException();
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
+    }
+
+    [Fact]
+    public async Task UseIcon_SavedPhoto_HasNothingElseToRemove()
+    {
+        await ShowSavedPhoto();
+
+        _photo.UseIcon();
+
+        Assert.False(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterSavingAPhoto_WaitsToRemoveIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+        await _photo.SaveChanges();
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterRemovingThePhoto_HasNoChanges()
+    {
+        await ShowSavedPhoto();
+        _photo.UseIcon();
+        await _photo.SaveChanges();
+
+        _photo.UseIcon();
+
+        Assert.False(_photo.HasChanges);
     }
 
     [Fact]
@@ -134,6 +220,18 @@ public sealed class TestProfilePhotoViewModel
         _photo.UseIcon();
 
         Assert.False(_photo.HasChanges);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterAnUnconfirmedPhoto_WaitsToRemoveIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+        _profiles.PhotoFailure = new ConnectionLostException();
+        _ = await Record.ExceptionAsync(_photo.SaveChanges);
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
     }
 
     [Fact]

@@ -1708,16 +1708,16 @@
     <value>No pudimos cargar tu perfil. Elige «Reintentar».</value>
   </data>
   <data name="ProfileEditServerFailure" xml:space="preserve">
-    <value>No pudimos guardar tu perfil. No se aplicó ningún cambio.</value>
+    <value>No pudimos guardar tu perfil. Elige «Guardar» para intentarlo otra vez.</value>
   </data>
   <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
-    <value>Abre tu perfil otra vez para ver si se guardaron tus cambios.</value>
+    <value>No pudimos confirmar si se guardó. Elige «Guardar» para intentarlo otra vez.</value>
   </data>
   <data name="ProfileEditDiscardTitle" xml:space="preserve">
     <value>¿Descartar los cambios?</value>
   </data>
   <data name="ProfileEditDiscardMessage" xml:space="preserve">
-    <value>Si sales ahora, no se guardan.</value>
+    <value>Si sales ahora, pierdes lo que no se haya guardado.</value>
   </data>
   <data name="ProfileEditKeepEditingButton" xml:space="preserve">
     <value>Seguir editando</value>
@@ -1726,7 +1726,7 @@
     <value>Descartar</value>
   </data>
   <data name="ProfileEditSaved" xml:space="preserve">
-    <value>Perfil guardado. Los demás ya ven tu icono y tus enlaces.</value>
+    <value>Perfil guardado. Los demás ya ven tus cambios.</value>
   </data>
   <data name="PlayerCardModeClassic" xml:space="preserve">
     <value>Clásico 9×9</value>
@@ -1942,7 +1942,13 @@
     <value>No se pudo abrir la foto. Prueba con otro archivo.</value>
   </data>
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
-    <value>Esa foto no se puede usar. Prueba con otra.</value>
+    <value>Guardamos tu icono y tus enlaces. Esa foto no se puede usar; arrastra otra.</value>
+  </data>
+  <data name="ProfileEditPhotoNotSaved" xml:space="preserve">
+    <value>Guardamos tu icono y tus enlaces, pero no pudimos confirmar la foto. Elige «Guardar» para intentarlo otra vez.</value>
+  </data>
+  <data name="ProfileEditPhotoNotShown" xml:space="preserve">
+    <value>No pudimos mostrar tu foto. Puedes quitarla o arrastrar otra.</value>
   </data>
   <data name="ReportPlayer" xml:space="preserve">
     <value>Reportar</value>

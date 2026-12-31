@@ -18,8 +18,10 @@ public sealed class TestOwnAvatarViewModel : IDisposable
     private const string Nickname = "luis_quo";
     private const byte ChosenIconId = 7;
     private const int NoRequests = 0;
+    private const int MaximumWaits = 100;
 
     private static readonly byte[] _photo = [0x89, 0x50, 0x4E, 0x47];
+    private static readonly TimeSpan _waitInterval = TimeSpan.FromMilliseconds(20);
 
     private readonly FakeProfileClient _profiles = new();
     private readonly ProfileEditViewModel _profileEdit;
@@ -85,6 +87,27 @@ public sealed class TestOwnAvatarViewModel : IDisposable
 
         Assert.Equal(ProfilePolicy.FirstIconId, viewModel.IconId);
         Assert.Empty(viewModel.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task Load_ProfileChanged_ShowsTheNewIcon()
+    {
+        OwnAvatarViewModel viewModel = CreateViewModel(isGuest: false);
+        await _profileEdit.Open();
+        _profileEdit.SelectIcon(ChosenIconId);
+
+        await _profileEdit.Save();
+
+        await WaitForIcon(viewModel, ChosenIconId);
+        Assert.Equal(ChosenIconId, viewModel.IconId);
+    }
+
+    private static async Task WaitForIcon(OwnAvatarViewModel viewModel, byte expectedIconId)
+    {
+        for (int attempt = 0; attempt < MaximumWaits && viewModel.IconId != expectedIconId; attempt++)
+        {
+            await Task.Delay(_waitInterval, TestContext.Current.CancellationToken);
+        }
     }
 
     private OwnAvatarViewModel CreateViewModel(bool isGuest)

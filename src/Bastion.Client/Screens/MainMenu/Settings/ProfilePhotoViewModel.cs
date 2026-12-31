@@ -63,6 +63,17 @@ public sealed class ProfilePhotoViewModel : ViewModel
     [DependsOn(nameof(ErrorText))]
     public bool HasError => ErrorText.Length > 0;
 
+    private bool HasSavedPhoto
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(PhotoBytes))]
+    [DependsOn(nameof(HasSavedPhoto))]
+    [DependsOn(nameof(PendingChange))]
+    public bool CanRemove => HasPhoto || (HasSavedPhoto && PendingChange != PhotoChange.Removal);
+
     public PhotoChange PendingChange
     {
         get => Get<PhotoChange>();
@@ -81,7 +92,8 @@ public sealed class ProfilePhotoViewModel : ViewModel
         ForgetChanges();
         _savedPhoto = [];
         PhotoBytes = [];
-        if (string.IsNullOrEmpty(photoId))
+        HasSavedPhoto = photoId.Length > 0;
+        if (!HasSavedPhoto)
         {
             return;
         }
@@ -95,19 +107,19 @@ public sealed class ProfilePhotoViewModel : ViewModel
         }
         catch (ProfileRejectedException ex)
         {
-            _logger.Warn($"The saved photo could not be read; the icon is shown. Rejection={ex.Rejection}", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ServerUnreachableException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ConnectionLostException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ServerErrorException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
     }
 
@@ -160,7 +172,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
     {
         _pendingPhoto = [];
         ErrorText = string.Empty;
-        PendingChange = _savedPhoto.Length > NoPhotoBytes ? PhotoChange.Removal : PhotoChange.None;
+        PendingChange = HasSavedPhoto ? PhotoChange.Removal : PhotoChange.None;
         PhotoBytes = [];
     }
 
@@ -173,18 +185,33 @@ public sealed class ProfilePhotoViewModel : ViewModel
                 return;
             case PhotoChange.NewPhoto:
                 byte[] photo = _pendingPhoto;
-                await Task.Run(() => _profiles.ChangePhoto(sessionToken, photo));
+                await SendPhoto(sessionToken, photo);
                 _savedPhoto = photo;
+                HasSavedPhoto = true;
                 break;
             case PhotoChange.Removal:
                 await Task.Run(() => _profiles.RemovePhoto(sessionToken));
                 _savedPhoto = [];
+                HasSavedPhoto = false;
                 break;
             default:
                 throw new InvalidOperationException($"Unsupported photo change. Change={PendingChange}");
         }
 
         ForgetChanges();
+    }
+
+    private async Task SendPhoto(string sessionToken, byte[] photo)
+    {
+        try
+        {
+            await Task.Run(() => _profiles.ChangePhoto(sessionToken, photo));
+        }
+        catch (ConnectionLostException)
+        {
+            HasSavedPhoto = true;
+            throw;
+        }
     }
 
     public void DiscardChanges()
@@ -210,6 +237,15 @@ public sealed class ProfilePhotoViewModel : ViewModel
             case PhotoDefect.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(defect), defect, "Unsupported photo defect.");
+        }
+    }
+
+    private void ReportUnreadablePhoto(Exception cause, int readNumber)
+    {
+        _logger.Warn("The saved photo could not be read; the icon is shown.", cause);
+        if (readNumber == _readNumber)
+        {
+            ErrorText = Strings.ProfileEditPhotoNotShown;
         }
     }
 

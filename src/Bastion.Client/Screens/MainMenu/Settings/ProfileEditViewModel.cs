@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
@@ -24,6 +25,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private EditableProfile _savedProfile;
     private int _loadNumber;
+    private bool _isSaveUnconfirmed;
     private DateTimeOffset _nextLinkChangeTime;
 
     public ProfileEditViewModel(
@@ -52,11 +54,19 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
             .Range(ProfilePolicy.FirstLinkPosition, ProfilePolicy.MaximumLinkCount)
             .Select(CreateLinkSlot);
         LinkSlots = [.. linkSlots];
+        foreach (LinkSlotViewModel slot in LinkSlots)
+        {
+            slot.PropertyChanged += HandleContentChanged;
+        }
+
+        Photo.PropertyChanged += HandleContentChanged;
         NoticeMessage = string.Empty;
         ShowSelectedIcon(ProfilePolicy.FirstIconId);
     }
 
     public event EventHandler? ProfileSaved;
+
+    public event EventHandler? ProfileChanged;
 
     public event EventHandler? SessionEnded;
 
@@ -195,6 +205,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
             return;
         }
 
+        ClearNotice();
         ShowSelectedIcon(iconId);
         Photo.UseIcon();
     }
@@ -206,6 +217,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
             return;
         }
 
+        ClearNotice();
         Photo.UseIcon();
     }
 
@@ -272,8 +284,8 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
             string sessionToken = _session.Token;
             EditableProfile savedProfile = await Task.Run(() => _profiles.SaveProfile(sessionToken, chosenProfile));
             _savedProfile = savedProfile;
-            await Photo.SaveChanges();
-            FinishSave(savedProfile);
+            _isSaveUnconfirmed = false;
+            await SavePhoto();
         }
         catch (ProfileRejectedException ex)
         {
@@ -288,7 +300,9 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         catch (ConnectionLostException ex)
         {
             _logger.Error("The connection was lost while the profile was being saved.", ex);
+            _isSaveUnconfirmed = true;
             ShowNotice(NoticeTone.Error, Strings.ProfileEditOutcomeUnknown);
+            ProfileChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
@@ -406,6 +420,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         }
 
         _savedProfile = profile;
+        _isSaveUnconfirmed = false;
         ShowProfile(profile);
         await Photo.ShowSavedPhoto(profile.PhotoId);
         if (loadNumber == _loadNumber)
@@ -519,7 +534,7 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
     private bool HasChanges()
     {
         EditableProfile chosenProfile = ReadChosenProfile();
-        if (chosenProfile.IconId != _savedProfile.IconId || Photo.HasChanges)
+        if (_isSaveUnconfirmed || chosenProfile.IconId != _savedProfile.IconId || Photo.HasChanges)
         {
             return true;
         }
@@ -527,11 +542,57 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
         return !chosenProfile.Links.SequenceEqual(_savedProfile.Links);
     }
 
-    private void FinishSave(EditableProfile savedProfile)
+    private async Task SavePhoto()
     {
-        _savedProfile = savedProfile;
+        try
+        {
+            await Photo.SaveChanges();
+            FinishSave();
+        }
+        catch (ProfileRejectedException ex)
+        {
+            _logger.Warn($"The server turned down the photo. Rejection={ex.Rejection}", ex);
+            Photo.DiscardChanges();
+            ReportUnsavedPhoto(Strings.ProfileEditServerRejectedPhoto);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            _logger.Error("The server could not be reached to save the photo; the rest was saved.", ex);
+            ReportUnsavedPhoto(Strings.ProfileEditPhotoNotSaved);
+        }
+        catch (ConnectionLostException ex)
+        {
+            _logger.Error("The connection was lost while the photo was being saved; the rest was saved.", ex);
+            ReportUnsavedPhoto(Strings.ProfileEditPhotoNotSaved);
+        }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server could not save the photo; the rest was saved.", ex);
+            ReportUnsavedPhoto(Strings.ProfileEditPhotoNotSaved);
+        }
+    }
+
+    private void ReportUnsavedPhoto(string message)
+    {
+        ShowNotice(NoticeTone.Warning, message);
+        ProfileChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void FinishSave()
+    {
         CloseDialog();
+        ProfileChanged?.Invoke(this, EventArgs.Empty);
         ProfileSaved?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void HandleContentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        bool hasNewContent = e.PropertyName is nameof(LinkSlotViewModel.Text)
+            or nameof(ProfilePhotoViewModel.PhotoBytes);
+        if (hasNewContent && IsEditing)
+        {
+            ClearNotice();
+        }
     }
 
     private void ShowRejection(ProfileRejectedException rejection)
@@ -552,8 +613,6 @@ public sealed class ProfileEditViewModel : ViewModel, IDisposable
                 ShowNotice(NoticeTone.Error, Strings.ProfileEditGuestAccount);
                 break;
             case ProfileRejection.InvalidPhoto:
-                ShowNotice(NoticeTone.Warning, Strings.ProfileEditServerRejectedPhoto);
-                break;
             case ProfileRejection.NoPhoto:
             case ProfileRejection.PlayerNotFound:
                 ShowNotice(NoticeTone.Error, Strings.ProfileEditServerFailure);

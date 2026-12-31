@@ -1708,16 +1708,16 @@
     <value>We could not load your profile. Choose "Try again".</value>
   </data>
   <data name="ProfileEditServerFailure" xml:space="preserve">
-    <value>We could not save your profile. No change was applied.</value>
+    <value>We could not save your profile. Choose "Save" to try again.</value>
   </data>
   <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
-    <value>Open your profile again to see whether your changes were saved.</value>
+    <value>We could not confirm that it was saved. Choose "Save" to try again.</value>
   </data>
   <data name="ProfileEditDiscardTitle" xml:space="preserve">
     <value>Discard the changes?</value>
   </data>
   <data name="ProfileEditDiscardMessage" xml:space="preserve">
-    <value>If you leave now, they are not saved.</value>
+    <value>If you leave now, you lose what was not saved.</value>
   </data>
   <data name="ProfileEditKeepEditingButton" xml:space="preserve">
     <value>Keep editing</value>
@@ -1726,7 +1726,7 @@
     <value>Discard</value>
   </data>
   <data name="ProfileEditSaved" xml:space="preserve">
-    <value>Profile saved. Others now see your icon and your links.</value>
+    <value>Profile saved. Others can now see your changes.</value>
   </data>
   <data name="PlayerCardModeClassic" xml:space="preserve">
     <value>Classic 9×9</value>
@@ -1942,7 +1942,13 @@
     <value>The photo could not be opened. Try another file.</value>
   </data>
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
-    <value>That photo can't be used. Try another one.</value>
+    <value>We saved your icon and your links. That photo can't be used; drag another one.</value>
+  </data>
+  <data name="ProfileEditPhotoNotSaved" xml:space="preserve">
+    <value>We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again.</value>
+  </data>
+  <data name="ProfileEditPhotoNotShown" xml:space="preserve">
+    <value>We could not show your photo. You can remove it or drag another one.</value>
   </data>
   <data name="ReportPlayer" xml:space="preserve">
     <value>Report</value>

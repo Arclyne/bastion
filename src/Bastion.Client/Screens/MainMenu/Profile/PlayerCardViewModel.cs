@@ -49,7 +49,7 @@ public sealed class PlayerCardViewModel : ViewModel
         _session = session;
         _profiles = profiles;
         _profileEdit = profileEdit;
-        _profileEdit.ProfileSaved += HandleProfileSaved;
+        _profileEdit.ProfileChanged += HandleProfileChanged;
         _shownNickname = session.Nickname;
         Actions = actions;
         Actions.SessionEnded += HandleActionsSessionEnded;
@@ -268,7 +268,7 @@ public sealed class PlayerCardViewModel : ViewModel
         return linkChips;
     }
 
-    private async void HandleProfileSaved(object? sender, EventArgs e)
+    private async void HandleProfileChanged(object? sender, EventArgs e)
     {
         if (!IsOpen)
         {
