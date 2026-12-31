@@ -25,25 +25,29 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     private readonly ITwoFactorProvider _twoFactorProvider;
     private readonly IVerificationCodeGenerator _codeGenerator;
     private readonly IVerificationEmailSender _emailSender;
+    private readonly IConcurrentChangeRetry _changeRetry;
 
     public TwoFactorVerifier(
         IUnitOfWork unitOfWork,
         ISessionTokenGenerator tokenGenerator,
         ITwoFactorProvider twoFactorProvider,
         IVerificationCodeGenerator codeGenerator,
-        IVerificationEmailSender emailSender)
+        IVerificationEmailSender emailSender,
+        IConcurrentChangeRetry changeRetry)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
         ArgumentNullException.ThrowIfNull(twoFactorProvider);
         ArgumentNullException.ThrowIfNull(codeGenerator);
         ArgumentNullException.ThrowIfNull(emailSender);
+        ArgumentNullException.ThrowIfNull(changeRetry);
 
         _unitOfWork = unitOfWork;
         _tokenGenerator = tokenGenerator;
         _twoFactorProvider = twoFactorProvider;
         _codeGenerator = codeGenerator;
         _emailSender = emailSender;
+        _changeRetry = changeRetry;
     }
 
     public AuthenticatorSetup StartSetup(Account account, DateTime now)
@@ -127,9 +131,8 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         RequireSendAllowed(account, now);
         GeneratedToken generatedCode = _codeGenerator.Generate();
         VerificationEmail email = ComposeEmail(account, generatedCode.Token, requestedCode.Use);
-        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, generatedCode.TokenHash, now);
         DateTime? previousSentAt = account.LastVerificationSentAt;
-        StoreEmailCode(account, emailCode);
+        ReserveEmailCode(account, now);
         try
         {
             _emailSender.Send(email);
@@ -137,14 +140,15 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         catch (VerificationEmailException ex)
         {
             _logger.Error($"The email code could not be delivered. AccountId={account.AccountId}", ex);
-            UndoEmailCode(account, emailCode, previousSentAt);
+            account.RevertVerificationSent(previousSentAt);
             SaveAccessLog(SelectNotSentResult(requestedCode.Use), attempt, account.AccountId);
             throw new EmailCodeNotSentException(EmailCodeNotSentReason.DeliveryFailed, NoWaitSeconds, ex);
         }
 
-        AccessLogResult sentResult = SelectSentResult(requestedCode.Use);
-        SaveAccessLog(sentResult, attempt, account.AccountId);
-        _logger.Info($"Email code sent. Result={sentResult}; AccountId={account.AccountId}");
+        _logger.Info($"Email code delivered. Use={requestedCode.Use}; AccountId={account.AccountId}");
+        Func<AccessLogResult> saveSentCode = () => SaveSentCode(requestedCode, generatedCode.TokenHash, attempt);
+        AccessLogResult sentResult = _changeRetry.Run(saveSentCode);
+        _logger.Info($"Email code saved. Result={sentResult}; AccountId={account.AccountId}");
     }
 
     public Account VerifyEmailCode(EnteredEmailCode enteredCode, ClientConnection connection, DateTime now)
@@ -264,12 +268,12 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         }
     }
 
-    private void StoreEmailCode(Account account, VerificationCode emailCode)
+    private void ReserveEmailCode(Account account, DateTime now)
     {
-        Action replaceEmailCode = () => ReplaceEmailCode(account, emailCode);
+        account.RecordVerificationSent(now);
         try
         {
-            _unitOfWork.RunInTransaction(replaceEmailCode);
+            _unitOfWork.SaveChanges();
         }
         catch (ConcurrentChangeException ex)
         {
@@ -278,33 +282,30 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         }
     }
 
-    private void ReplaceEmailCode(Account account, VerificationCode emailCode)
+    private AccessLogResult SaveSentCode(RequestedEmailCode requestedCode, byte[] codeHash, AccessAttempt attempt)
     {
-        account.RecordVerificationSent(emailCode.IssuedAt);
-        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
+        _unitOfWork.DiscardChanges();
+        Func<AccessLogResult> replaceEmailCode = () => ReplaceEmailCode(requestedCode, codeHash, attempt);
+        return _unitOfWork.RunInTransaction(replaceEmailCode);
+    }
+
+    private AccessLogResult ReplaceEmailCode(RequestedEmailCode requestedCode, byte[] codeHash, AccessAttempt attempt)
+    {
+        LockAccountOfStep(requestedCode.VerificationToken);
+        VerificationCode twoFactorStep = GetPending(requestedCode.VerificationToken);
+        InvalidatePendingCodes(twoFactorStep.AccountId, VerificationPurpose.EmailCode);
         _unitOfWork.SaveChanges();
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, codeHash, attempt.OccurredAt);
         _unitOfWork.VerificationCodes.Add(emailCode);
-        _unitOfWork.SaveChanges();
+        AccessLogResult sentResult = SelectSentResult(requestedCode.Use);
+        SaveAccessLog(sentResult, attempt, twoFactorStep.AccountId);
+        return sentResult;
     }
 
-    private void UndoEmailCode(Account account, VerificationCode emailCode, DateTime? previousSentAt)
+    private void LockAccountOfStep(string verificationToken)
     {
-        Action revertEmailCode = () => RevertEmailCode(account, emailCode, previousSentAt);
-        try
-        {
-            _unitOfWork.RunInTransaction(revertEmailCode);
-        }
-        catch (ConcurrentChangeException ex)
-        {
-            _logger.Warn($"The email code was already closed. AccountId={account.AccountId}", ex);
-        }
-    }
-
-    private void RevertEmailCode(Account account, VerificationCode emailCode, DateTime? previousSentAt)
-    {
-        emailCode.Invalidate();
-        account.RevertVerificationSent(previousSentAt);
-        _unitOfWork.SaveChanges();
+        VerificationCode twoFactorStep = GetPending(verificationToken);
+        _unitOfWork.Accounts.LockForUpdate(twoFactorStep.AccountId);
     }
 
     private static VerificationEmail ComposeEmail(Account account, string code, EmailCodeUse use)

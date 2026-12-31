@@ -62,17 +62,10 @@ public static class TwoFactorCodeEntry
         };
     }
 
-    public static bool CanReturnToEmail(
-        TwoFactorCodeSource source,
-        bool canHaveEmailCode,
-        EmailCodeNotSentException notSent)
+    public static bool CanReturnToEmail(TwoFactorCodeSource source, bool canHaveEmailCode)
     {
-        ArgumentNullException.ThrowIfNull(notSent);
-
         bool isUsingTheApp = source == TwoFactorCodeSource.Authenticator;
-        bool isEarlierCodeStillPending = canHaveEmailCode && notSent.Reason == EmailCodeNotSentReason.TooSoon;
-        bool canReturnToEmail = isUsingTheApp && isEarlierCodeStillPending;
-        return canReturnToEmail;
+        return isUsingTheApp && canHaveEmailCode;
     }
 
     private static string FormatWait(TimeSpan retryDelay)

@@ -64,7 +64,8 @@ public sealed class TestTwoFactorSettingsService
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
-            _emailSender);
+            _emailSender,
+            new ConcurrentChangeRetry(_unitOfWork));
         ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, sessionChannelCloser);
         var noticeSender = new AccountNoticeSender(_emailSender);

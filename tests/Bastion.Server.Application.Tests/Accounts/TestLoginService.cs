@@ -66,7 +66,8 @@ public sealed class TestLoginService
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
-            emailSender);
+            emailSender,
+            new ConcurrentChangeRetry(_unitOfWork));
         ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher, sessionChannelCloser);
         _loginService = new LoginService(

@@ -718,7 +718,7 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
-    public async Task SendEmailCode_DeliveryFailedAfterUsingTheApp_StaysWithTheApp()
+    public async Task SendEmailCode_DeliveryFailedAfterUsingTheApp_ReturnsToTheEmail()
     {
         await _viewModel.SendEmailCode();
         _viewModel.UseAuthenticator();
@@ -726,7 +726,7 @@ public sealed class TestLoginCodeViewModel : IDisposable
 
         await _viewModel.SendEmailCode();
 
-        Assert.False(_viewModel.IsEmailCode);
+        Assert.True(_viewModel.IsEmailCode);
     }
 
     [Fact]

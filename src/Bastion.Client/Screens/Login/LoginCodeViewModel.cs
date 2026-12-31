@@ -465,7 +465,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode))
         {
             CodeSource = TwoFactorCodeSource.Email;
             ResetCode();

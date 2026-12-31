@@ -150,8 +150,9 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Sends a code to the email of the account, for a player who cannot use the authenticator app and wants to turn
-    /// off the second factor. A new code replaces the one sent before, and one code can be asked for each minute. The
-    /// code works until the verification token expires and shares its three attempts with the codes of the app.
+    /// off the second factor. A new code replaces the one sent before only when its email is sent, and one code can be
+    /// asked for each minute. The code works until the verification token expires and shares its three attempts with the
+    /// codes of the app.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>

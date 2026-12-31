@@ -970,6 +970,19 @@ public sealed class TestTwoFactorSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterUsingTheApp_ReturnsToTheEmail()
+    {
+        await ReachDisablingCodeStep();
+        await _viewModel.SendEmailCode();
+        _viewModel.UseAuthenticator();
+        _twoFactor.EmailCodeFailure = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(TwoFactorCodeSource.Email, _viewModel.CodeSource);
+    }
+
+    [Fact]
     public async Task SendEmailCode_DeliveryFailed_OffersTheEmailAgain()
     {
         await ReachDisablingCodeStep();
