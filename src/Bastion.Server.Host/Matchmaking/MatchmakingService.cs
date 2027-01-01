@@ -39,15 +39,17 @@ public sealed class MatchmakingService : IMatchmakingService
     /// <inheritdoc/>
     public void CancelSearch(string? sessionToken)
     {
-        Action<string> cancelSearch = token => _matchSearchService.CancelSearch(token, GetUtcNow());
-        LogOneWayFailures(nameof(CancelSearch), sessionToken, cancelSearch);
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Action cancelSearch = () => _matchSearchService.CancelSearch(token, GetUtcNow());
+        TranslateMatchmakingFailures(cancelSearch);
     }
 
     /// <inheritdoc/>
     public void ConfirmPresence(string? sessionToken)
     {
-        Action<string> confirmPresence = token => _matchSearchService.ConfirmPresence(token, GetUtcNow());
-        LogOneWayFailures(nameof(ConfirmPresence), sessionToken, confirmPresence);
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Action confirmPresence = () => _matchSearchService.ConfirmPresence(token, GetUtcNow());
+        TranslateMatchmakingFailures(confirmPresence);
     }
 
     private static SearchChoice RequireChoice(SearchOptions? options)
@@ -79,26 +81,6 @@ public sealed class MatchmakingService : IMatchmakingService
         catch (SearchRejectedException ex)
         {
             throw MatchmakingTranslator.ToFault(ex);
-        }
-    }
-
-    private static void LogOneWayFailures(string operationName, string? sessionToken, Action<string> operation)
-    {
-        if (sessionToken is null)
-        {
-            _logger.Warn($"A one-way matchmaking request arrived without a session. Operation={operationName}");
-            return;
-        }
-
-        try
-        {
-            operation(sessionToken);
-        }
-        catch (InvalidSessionException ex)
-        {
-            _logger.Warn(
-                $"A one-way matchmaking request was ignored because the session is not valid. Operation={operationName}",
-                ex);
         }
     }
 

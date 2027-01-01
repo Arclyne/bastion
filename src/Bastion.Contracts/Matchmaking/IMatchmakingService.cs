@@ -32,16 +32,27 @@ public interface IMatchmakingService
     void StartSearch(string? sessionToken, SearchOptions? options);
 
     /// <summary>
-    /// Ends the player's search. The confirmation arrives as a search-ended notification.
+    /// Ends the player's search. When it returns, the player is no longer in the pool.
+    /// Does nothing if the player is not searching.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
-    [OperationContract(IsOneWay = true)]
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not read the session.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
     void CancelSearch(string? sessionToken);
 
     /// <summary>
     /// Answers the presence check, so the search goes on. A late answer is ignored.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
-    [OperationContract(IsOneWay = true)]
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not read the session.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
     void ConfirmPresence(string? sessionToken);
 }

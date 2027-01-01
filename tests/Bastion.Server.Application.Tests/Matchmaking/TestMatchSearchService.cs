@@ -4,7 +4,6 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
-using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Rooms;
@@ -40,7 +39,6 @@ public sealed class TestMatchSearchService
 
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly MatchmakingPool _matchmakingPool = new();
-    private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
     private readonly FakePlayingDevice _playingDevice = new();
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly RoomRegistry _roomRegistry;
@@ -59,7 +57,6 @@ public sealed class TestMatchSearchService
             _sessionVerifier,
             playerVerifier,
             _matchmakingPool,
-            _matchmakingNotifier,
             _matchRepository,
             _playingDevice);
     }
@@ -229,24 +226,32 @@ public sealed class TestMatchSearchService
     }
 
     [Fact]
-    public void CancelSearch_SearchingPlayer_NotifiesCancelled()
+    public void CancelSearch_SearchingPlayer_LeavesThePool()
     {
         AddSearchingPlayer();
 
         _matchSearchService.CancelSearch(Token, _now);
 
-        SearchEndReason reason = _matchmakingNotifier.EndReasonsByAccountId[AccountId];
-        Assert.Equal(SearchEndReason.Cancelled, reason);
+        Assert.False(_matchmakingPool.IsSearching(AccountId));
     }
 
     [Fact]
-    public void CancelSearch_PlayerNotSearching_NotifiesNothing()
+    public void CancelSearch_PlayerNotSearching_ThrowsNothing()
     {
         AddPlayer();
+        Action cancelSearch = () => _matchSearchService.CancelSearch(Token, _now);
 
-        _matchSearchService.CancelSearch(Token, _now);
+        Exception? exception = Record.Exception(cancelSearch);
 
-        Assert.Empty(_matchmakingNotifier.EndReasonsByAccountId);
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void CancelSearch_InvalidSession_ThrowsInvalidSessionException()
+    {
+        Action cancelSearch = () => _matchSearchService.CancelSearch(UnknownToken, _now);
+
+        Assert.Throws<InvalidSessionException>(cancelSearch);
     }
 
     [Fact]

@@ -468,6 +468,9 @@
   <data name="MatchSearchPresenceExpired" xml:space="preserve">
     <value>Se canceló la búsqueda porque no respondiste a tiempo.</value>
   </data>
+  <data name="MatchSearchPresenceFailed" xml:space="preserve">
+    <value>No pudimos confirmar. Inténtalo de nuevo.</value>
+  </data>
   <data name="MatchSearchUnavailable" xml:space="preserve">
     <value>No pudimos empezar la búsqueda. Inténtalo de nuevo.</value>
   </data>
@@ -482,6 +485,9 @@
   </data>
   <data name="MatchSearchConnectionLost" xml:space="preserve">
     <value>Se perdió la conexión y se canceló la búsqueda.</value>
+  </data>
+  <data name="MatchSearchCancelFailed" xml:space="preserve">
+    <value>No pudimos cancelar la búsqueda. Inténtalo de nuevo.</value>
   </data>
   <data name="OngoingMatchTitle" xml:space="preserve">
     <value>Tienes una partida en curso</value>

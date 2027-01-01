@@ -25,7 +25,7 @@ public interface IMatchSearchService
     void StartSearch(string sessionToken, SearchChoice choice, DateTime now);
 
     /// <summary>
-    /// Ends the player's search and tells the player that it was cancelled. Does nothing if the player is not searching.
+    /// Ends the player's search. Does nothing if the player is not searching.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="now">The current UTC time.</param>

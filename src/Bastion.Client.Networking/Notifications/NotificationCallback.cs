@@ -454,7 +454,6 @@ public sealed class NotificationCallback : INotificationCallback
     {
         return reason switch
         {
-            SearchEndedReason.Cancelled => SearchEndReason.Cancelled,
             SearchEndedReason.PresenceExpired => SearchEndReason.PresenceExpired,
             SearchEndedReason.MatchCreationFailed => SearchEndReason.MatchCreationFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason."),

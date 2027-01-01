@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -37,6 +38,9 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private const int OneMatchFound = 1;
     private const int OneConfirmation = 1;
     private const int OneCancellation = 1;
+    private const int MaximumAttempts = 3;
+    private const int MaximumWaitSteps = 200;
+    private const int WaitStepMilliseconds = 10;
     private const int NoActiveTimers = 0;
     private const int OneSave = 1;
     private const byte ThreeMinutes = 3;
@@ -69,6 +73,9 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private int _unfinishedMatchReportCount;
     private int _ownRoomReportCount;
     private int _sessionEndedCount;
+    private bool _wasSearchingWhenObserved;
+    private bool _wasDialogOpenWhenObserved;
+    private bool _couldConfirmWhenObserved = true;
 
     public TestMatchSearchViewModel()
     {
@@ -622,6 +629,235 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public async Task CancelSearch_WaitingForTheAnswer_KeepsThePanelOpen()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = ObserveSearch;
+
+        await _viewModel.CancelSearch();
+
+        Assert.True(_wasSearchingWhenObserved);
+    }
+
+    [Fact]
+    public async Task CancelSearch_AnswerLost_KeepsSearching()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.True(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task CancelSearch_FirstAnswerLost_StopsSearching()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+        Task cancelling = _viewModel.CancelSearch();
+        await WaitUntilRetrying(cancelling);
+        _matchmakingClient.CancelSearchFailure = null;
+
+        await FinishThroughRetries(cancelling);
+
+        Assert.False(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task CancelSearch_NeverAnswered_StopsAfterThreeAttempts()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.Equal(MaximumAttempts, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task CancelSearch_AnswerLost_AsksToTryAgain()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.Equal(nameof(Strings.MatchSearchCancelFailed), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task CancelSearch_AnswerLost_CanCancelAgain()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.True(_viewModel.CanCancelSearch);
+    }
+
+    [Fact]
+    public async Task CancelSearch_SecondTryWorks_ClearsTheStatus()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.CancelSearch());
+        _matchmakingClient.CancelSearchFailure = null;
+
+        await _viewModel.CancelSearch();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task CancelSearch_ConnectionDropsMeanwhile_KeepsTheConnectionStatus()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = _matchmakingClient.RaiseDisconnected;
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.Equal(nameof(Strings.MatchSearchConnectionLost), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task CancelSearch_MatchFoundMeanwhile_KeepsMatchFound()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = RaiseFoundMatch;
+
+        await _viewModel.CancelSearch();
+
+        Assert.Equal(MatchSearchStage.MatchFound, _viewModel.Stage);
+    }
+
+    [Fact]
+    public async Task CancelSearch_AnswerLostAndMatchFound_ShowsNoStatus()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = RaiseFoundMatch;
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task StartSearch_AnswerLost_WithdrawsTheSearch()
+    {
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_AnswerLostTwice_WithdrawsTheSearchAgain()
+    {
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.StartSearch());
+
+        Assert.Equal(MaximumAttempts, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_AnswerLostAndMatchFound_WithdrawsNothing()
+    {
+        _matchmakingClient.ParticipantsFoundDuringStart = _foundMatchParticipants;
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(0, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_ServerUnreachable_WithdrawsNothing()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerUnreachableException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(0, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_WaitingForTheAnswer_KeepsTheDialogOpen()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceArrived = ObservePresenceDialog;
+
+        await _viewModel.ConfirmPresence();
+
+        Assert.True(_wasDialogOpenWhenObserved);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_WaitingForTheAnswer_DisablesTheButton()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceArrived = ObservePresenceDialog;
+
+        await _viewModel.ConfirmPresence();
+
+        Assert.False(_couldConfirmWhenObserved);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_AnswerLost_KeepsTheDialogOpen()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.ConfirmPresence());
+
+        Assert.True(_viewModel.CanConfirmPresence);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_FirstAnswerLost_ClosesTheDialog()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new ConnectionLostException();
+        Task confirming = _viewModel.ConfirmPresence();
+        await WaitUntilRetrying(confirming);
+        _matchmakingClient.ConfirmPresenceFailure = null;
+
+        await FinishThroughRetries(confirming);
+
+        Assert.False(_viewModel.IsPresenceDialogOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_AnswerLost_AsksToTryAgain()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.ConfirmPresence());
+
+        Assert.Equal(nameof(Strings.MatchSearchPresenceFailed), _viewModel.PresenceErrorKey);
+    }
+
+    [Fact]
+    public async Task PresenceRequested_AfterAFailedAnswer_ShowsNoError()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.ConfirmPresence());
+
+        _matchmakingClient.RaisePresenceRequested(_presenceWindow);
+
+        Assert.False(_viewModel.HasPresenceError);
+    }
+
+    [Fact]
     public async Task ClockTick_WhileSearching_ShowsElapsedTime()
     {
         await _viewModel.StartSearch();
@@ -706,6 +942,17 @@ public sealed class TestMatchSearchViewModel : IDisposable
         _matchFoundCount++;
     }
 
+    private void ObserveSearch()
+    {
+        _wasSearchingWhenObserved = _viewModel.IsSearching;
+    }
+
+    private void ObservePresenceDialog()
+    {
+        _wasDialogOpenWhenObserved = _viewModel.IsPresenceDialogOpen;
+        _couldConfirmWhenObserved = _viewModel.CanConfirmPresence;
+    }
+
     private void HandleOwnRoomReported(object? sender, EventArgs e)
     {
         _ownRoomReportCount++;
@@ -719,6 +966,35 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private void HandleUnfinishedMatchReported(object? sender, EventArgs e)
     {
         _unfinishedMatchReportCount++;
+    }
+
+    private void RaiseFoundMatch()
+    {
+        _matchmakingClient.RaiseMatchFound(_foundMatchParticipants);
+    }
+
+    private async Task FinishThroughRetries(Task step)
+    {
+        for (int attempt = 1; attempt < MaximumAttempts && !step.IsCompleted; attempt++)
+        {
+            await WaitUntilRetrying(step);
+            _timeProvider.Advance(MatchSearchViewModel.RetryDelay);
+        }
+
+        await step;
+    }
+
+    private async Task WaitUntilRetrying(Task step)
+    {
+        for (int wait = 0; wait < MaximumWaitSteps && !step.IsCompleted && !IsRetryScheduled(); wait++)
+        {
+            await Task.Delay(WaitStepMilliseconds, TestContext.Current.CancellationToken);
+        }
+    }
+
+    private bool IsRetryScheduled()
+    {
+        return _timeProvider.ListActiveSchedules().Any(schedule => schedule.DueTime == MatchSearchViewModel.RetryDelay);
     }
 
     private async Task StartSearchWithPresenceRequest()

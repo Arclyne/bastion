@@ -183,7 +183,6 @@ public sealed class TestNotificationChannelRegistry
 
     public static TheoryData<SearchEndReason, SearchEndedReason> SearchEndReasons => new()
     {
-        { SearchEndReason.Cancelled, SearchEndedReason.Cancelled },
         { SearchEndReason.PresenceExpired, SearchEndedReason.PresenceExpired },
         { SearchEndReason.MatchCreationFailed, SearchEndedReason.MatchCreationFailed },
     };
@@ -2115,7 +2114,7 @@ public sealed class TestNotificationChannelRegistry
         _registry.NotifyDrawRejected(MatchId, _bothPlayers);
         _registry.NotifyDrawExpired(MatchId, _bothPlayers);
         _registry.NotifyPresenceRequested(new PresenceRequest(FriendAccountId, _deadline));
-        _registry.NotifySearchEnded(FriendAccountId, SearchEndReason.Cancelled);
+        _registry.NotifySearchEnded(FriendAccountId, SearchEndReason.PresenceExpired);
         _registry.NotifyRoomUpdated(CreateRoom(), PlayerAccountId);
         _registry.NotifyRoomClosed(CreateRoom(), PlayerAccountId);
         _registry.NotifyKicked(CreateRoom(), FriendAccountId);

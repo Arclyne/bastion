@@ -16,6 +16,7 @@ namespace Bastion.Client.Screens.MainMenu;
 public sealed class MatchSearchViewModel : ViewModel, IDisposable
 {
     private const int ClockTickSeconds = 1;
+    private const int MaximumAttempts = 3;
     private const string ElapsedFormat = "{0:00}:{1:00}";
     private const string DetailSeparator = " · ";
 
@@ -58,6 +59,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         QueueTitle = string.Empty;
         ElapsedText = string.Empty;
         PresenceMessage = string.Empty;
+        PresenceErrorKey = string.Empty;
         StatusKey = string.Empty;
         _matchmakingClient.MatchFound += HandleMatchFound;
         _matchmakingClient.PresenceRequested += HandlePresenceRequested;
@@ -65,6 +67,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient.MatchTakenOver += HandleMatchTakenOver;
         _matchmakingClient.Disconnected += HandleDisconnected;
     }
+
+    public static TimeSpan RetryDelay { get; } = TimeSpan.FromSeconds(2);
 
     public SearchChoiceSheetViewModel Sheet { get; }
 
@@ -130,6 +134,25 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         get => Get<string>();
         private set => Set(value);
     }
+
+    public string PresenceErrorKey
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(PresenceErrorKey))]
+    public bool HasPresenceError => PresenceErrorKey.Length > 0;
+
+    private bool IsConfirmingPresence
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(IsPresenceDialogOpen))]
+    [DependsOn(nameof(IsConfirmingPresence))]
+    public bool CanConfirmPresence => IsPresenceDialogOpen && !IsConfirmingPresence;
 
     public string StatusKey
     {
@@ -198,7 +221,11 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
                 return;
             }
 
-            ReportFailure(outcome);
+            ReportStartFailure(outcome);
+            if (outcome == SearchStepOutcome.ConnectionLost)
+            {
+                await WithdrawUnconfirmedSearch();
+            }
         }
         catch (SearchRejectedException ex)
         {
@@ -218,12 +245,12 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
             return;
         }
 
+        StatusKey = string.Empty;
         IsBusy = true;
         try
         {
-            SearchStepOutcome outcome = await RunSearchStep(_matchmakingClient.CancelSearch, nameof(CancelSearch));
-            EndActiveSearch(string.Empty);
-            ReportFailure(outcome);
+            SearchStepOutcome outcome = await RunUntilAnswered(_matchmakingClient.CancelSearch, nameof(CancelSearch));
+            ApplyCancelAnswer(outcome);
         }
         finally
         {
@@ -233,20 +260,24 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     public async Task ConfirmPresence()
     {
-        if (!IsPresenceDialogOpen)
+        if (!CanConfirmPresence)
         {
             return;
         }
 
-        IsPresenceDialogOpen = false;
-        SearchStepOutcome outcome = await RunSearchStep(_matchmakingClient.ConfirmPresence, nameof(ConfirmPresence));
-        if (outcome == SearchStepOutcome.Done)
+        PresenceErrorKey = string.Empty;
+        IsConfirmingPresence = true;
+        try
         {
-            return;
+            SearchStepOutcome outcome = await RunUntilAnswered(
+                _matchmakingClient.ConfirmPresence,
+                nameof(ConfirmPresence));
+            ApplyPresenceAnswer(outcome);
         }
-
-        EndActiveSearch(string.Empty);
-        ReportFailure(outcome);
+        finally
+        {
+            IsConfirmingPresence = false;
+        }
     }
 
     public void ClearInRoomStatus()
@@ -312,6 +343,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _presenceRequestedAt = _timeProvider.GetTimestamp();
         _presenceWindow = responseWindow;
         UpdatePresenceMessage();
+        PresenceErrorKey = string.Empty;
         IsPresenceDialogOpen = true;
     }
 
@@ -337,9 +369,6 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
     {
         switch (reason)
         {
-            case SearchEndReason.Cancelled:
-                EndActiveSearch(string.Empty);
-                break;
             case SearchEndReason.PresenceExpired:
                 EndActiveSearch(nameof(Strings.MatchSearchPresenceExpired));
                 break;
@@ -376,6 +405,23 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         UiThread.Run(_uiContext, endActiveSearch);
     }
 
+    private async Task<SearchStepOutcome> RunUntilAnswered(Action<string> searchStep, string stepName)
+    {
+        SearchStepOutcome outcome = await RunSearchStep(searchStep, stepName);
+        for (int attempt = 1; attempt < MaximumAttempts && IsUnanswered(outcome); attempt++)
+        {
+            await Task.Delay(RetryDelay, _timeProvider);
+            outcome = await RunSearchStep(searchStep, stepName);
+        }
+
+        return outcome;
+    }
+
+    private static bool IsUnanswered(SearchStepOutcome outcome)
+    {
+        return outcome is not SearchStepOutcome.Done and not SearchStepOutcome.SessionEnded;
+    }
+
     private async Task<SearchStepOutcome> RunSearchStep(Action<string> searchStep, string stepName)
     {
         try
@@ -410,16 +456,71 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _logger.Error($"A match search request failed. Step={stepName}", cause);
     }
 
-    private void ReportFailure(SearchStepOutcome outcome)
+    private void ReportStartFailure(SearchStepOutcome outcome)
     {
-        StatusKey = ToStatusKey(outcome);
         if (outcome == SearchStepOutcome.SessionEnded)
         {
-            SessionEnded?.Invoke(this, EventArgs.Empty);
+            EndSession();
+            return;
+        }
+
+        StatusKey = ToStartFailureKey(outcome);
+    }
+
+    private void EndSession()
+    {
+        EndActiveSearch(string.Empty);
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task WithdrawUnconfirmedSearch()
+    {
+        if (Stage != MatchSearchStage.Idle)
+        {
+            return;
+        }
+
+        await RunUntilAnswered(_matchmakingClient.CancelSearch, nameof(WithdrawUnconfirmedSearch));
+    }
+
+    private void ApplyCancelAnswer(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        if (outcome == SearchStepOutcome.Done)
+        {
+            EndActiveSearch(string.Empty);
+            return;
+        }
+
+        if (IsSearching)
+        {
+            StatusKey = nameof(Strings.MatchSearchCancelFailed);
         }
     }
 
-    private static string ToStatusKey(SearchStepOutcome outcome)
+    private void ApplyPresenceAnswer(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        if (outcome == SearchStepOutcome.Done)
+        {
+            IsPresenceDialogOpen = false;
+            return;
+        }
+
+        PresenceErrorKey = nameof(Strings.MatchSearchPresenceFailed);
+    }
+
+    private static string ToStartFailureKey(SearchStepOutcome outcome)
     {
         return outcome switch
         {

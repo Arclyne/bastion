@@ -827,7 +827,6 @@ public sealed class TestNotificationCallback
     }
 
     [Theory]
-    [InlineData(SearchEndedReason.Cancelled, SearchEndReason.Cancelled)]
     [InlineData(SearchEndedReason.PresenceExpired, SearchEndReason.PresenceExpired)]
     [InlineData(SearchEndedReason.MatchCreationFailed, SearchEndReason.MatchCreationFailed)]
     public void Notify_AnySearchEndReason_RaisesSameReason(SearchEndedReason reason, SearchEndReason expected)

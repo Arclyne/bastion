@@ -1309,6 +1309,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to We could not cancel the search. Try again..
+        /// </summary>
+        internal static string MatchSearchCancelFailed {
+            get {
+                return ResourceManager.GetString("MatchSearchCancelFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not confirm. Try again..
+        /// </summary>
+        internal static string MatchSearchPresenceFailed {
+            get {
+                return ResourceManager.GetString("MatchSearchPresenceFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to We could not start the search. Check your internet connection..
         /// </summary>
         internal static string MatchSearchServerUnreachable {

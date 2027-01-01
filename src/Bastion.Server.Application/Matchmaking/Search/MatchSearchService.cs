@@ -14,7 +14,6 @@ public sealed class MatchSearchService : IMatchSearchService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IMatchmakingPlayerVerifier _playerVerifier;
     private readonly IMatchmakingPool _matchmakingPool;
-    private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IMatchRepository _matchRepository;
     private readonly IPlayingDevice _playingDevice;
 
@@ -22,21 +21,18 @@ public sealed class MatchSearchService : IMatchSearchService
         ISessionVerifier sessionVerifier,
         IMatchmakingPlayerVerifier playerVerifier,
         IMatchmakingPool matchmakingPool,
-        IMatchmakingNotifier matchmakingNotifier,
         IMatchRepository matchRepository,
         IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
-        ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _matchmakingPool = matchmakingPool;
-        _matchmakingNotifier = matchmakingNotifier;
         _matchRepository = matchRepository;
         _playingDevice = playingDevice;
     }
@@ -65,12 +61,7 @@ public sealed class MatchSearchService : IMatchSearchService
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        if (!_matchmakingPool.TryRemove(player.AccountId))
-        {
-            return;
-        }
-
-        _matchmakingNotifier.NotifySearchEnded(player.AccountId, SearchEndReason.Cancelled);
+        _matchmakingPool.TryRemove(player.AccountId);
     }
 
     /// <inheritdoc/>

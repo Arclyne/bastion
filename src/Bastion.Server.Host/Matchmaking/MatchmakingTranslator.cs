@@ -123,7 +123,6 @@ public static class MatchmakingTranslator
     {
         return reason switch
         {
-            SearchEndReason.Cancelled => SearchEndedReason.Cancelled,
             SearchEndReason.PresenceExpired => SearchEndedReason.PresenceExpired,
             SearchEndReason.MatchCreationFailed => SearchEndedReason.MatchCreationFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported search end reason."),
