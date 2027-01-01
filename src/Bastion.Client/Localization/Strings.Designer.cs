@@ -5068,7 +5068,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Guests have no statistics or links. Create an account to keep them..
+        ///   Looks up a localized string similar to This player joined as a guest, so they have no statistics or links..
         /// </summary>
         internal static string PlayerCardGuestDetail {
             get {
@@ -6164,7 +6164,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The browser could not be opened..
+        ///   Looks up a localized string similar to We could not open your browser. Open it yourself and type the address above..
         /// </summary>
         internal static string PlayerCardOpenLinkFailed {
             get {

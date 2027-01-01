@@ -1750,7 +1750,7 @@
     <value>Es la misma tarjeta que ven los demás desde el ranking, sus amigos o su historial.</value>
   </data>
   <data name="PlayerCardGuestDetail" xml:space="preserve">
-    <value>Los invitados no tienen estadísticas ni enlaces. Crea una cuenta para guardarlos.</value>
+    <value>Este jugador entró como invitado, así que no tiene estadísticas ni enlaces.</value>
   </data>
   <data name="PlayerCardLoading" xml:space="preserve">
     <value>Cargando el perfil...</value>
@@ -2134,7 +2134,7 @@
     <value>Abrir</value>
   </data>
   <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
-    <value>No se pudo abrir el navegador.</value>
+    <value>No pudimos abrir tu navegador. Ábrelo tú y escribe la dirección de arriba.</value>
   </data>
   <data name="RivalPickerTitle" xml:space="preserve">
     <value>¿De quién quieres ver el perfil?</value>

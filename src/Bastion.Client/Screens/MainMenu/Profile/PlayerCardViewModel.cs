@@ -52,6 +52,7 @@ public sealed class PlayerCardViewModel : ViewModel
         _profiles = profiles;
         _profileEdit = profileEdit;
         _profileEdit.ProfileChanged += HandleProfileOutdated;
+        _profileEdit.ProfileSaved += HandleProfileSaved;
         _shownNickname = session.Nickname;
         Actions = actions;
         Actions.SessionEnded += HandleActionsSessionEnded;
@@ -311,6 +312,14 @@ public sealed class PlayerCardViewModel : ViewModel
         catch (ObjectDisposedException ex)
         {
             _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
+    }
+
+    private void HandleProfileSaved(object? sender, EventArgs e)
+    {
+        if (IsOpen)
+        {
+            ShowNotice(NoticeTone.Success, Strings.ProfileEditSaved);
         }
     }
 

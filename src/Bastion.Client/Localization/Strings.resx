@@ -1750,7 +1750,7 @@
     <value>This is the same card other players see from the leaderboard, their friends or their history.</value>
   </data>
   <data name="PlayerCardGuestDetail" xml:space="preserve">
-    <value>Guests have no statistics or links. Create an account to keep them.</value>
+    <value>This player joined as a guest, so they have no statistics or links.</value>
   </data>
   <data name="PlayerCardLoading" xml:space="preserve">
     <value>Loading the profile...</value>
@@ -2134,7 +2134,7 @@
     <value>Open</value>
   </data>
   <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
-    <value>The browser could not be opened.</value>
+    <value>We could not open your browser. Open it yourself and type the address above.</value>
   </data>
   <data name="RivalPickerTitle" xml:space="preserve">
     <value>Whose profile do you want to see?</value>

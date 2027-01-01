@@ -49,6 +49,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const string OtherNickname = "pedro_peon";
     private const string OtherFriendCode = "PDR7WX";
     private const string UnrelatedNickname = "luis_quo";
+    private const byte EditedIconId = 5;
     private const int OneRequest = 1;
     private const int TwoRequests = 2;
     private const int ViewerWins = 3;
@@ -309,6 +310,30 @@ public sealed class TestPlayerCardViewModel : IDisposable
         await _viewModel.Open();
 
         Assert.False(_viewModel.CanEditProfile);
+    }
+
+    [Fact]
+    public async Task EditProfile_SavedFromTheOwnCard_SaysSo()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        await _viewModel.EditProfile();
+        _profileEdit.SelectIcon(EditedIconId);
+
+        await _profileEdit.Save();
+
+        Assert.Equal(Strings.ProfileEditSaved, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task ProfileSaved_ClosedCard_ShowsNoNotice()
+    {
+        await _profileEdit.Open();
+        _profileEdit.SelectIcon(EditedIconId);
+
+        await _profileEdit.Save();
+
+        Assert.False(_viewModel.HasNotice);
     }
 
     [Fact]
