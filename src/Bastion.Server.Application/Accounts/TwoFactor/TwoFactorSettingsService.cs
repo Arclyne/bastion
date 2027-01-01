@@ -216,7 +216,8 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     private Account VerifyOwnCode(SessionAttempt attempt, VerificationAnswer answer)
     {
         RequireOwnStep(attempt, answer.VerificationToken);
-        return _twoFactorVerifier.Verify(answer, attempt.Connection, attempt.OccurredAt);
+        var enteredCode = new EnteredAuthenticatorCode(answer, AuthenticatorCodeUse.AccountSettings);
+        return _twoFactorVerifier.Verify(enteredCode, attempt.Connection, attempt.OccurredAt);
     }
 
     private void RequireOwnStep(SessionAttempt attempt, string verificationToken)

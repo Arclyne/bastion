@@ -67,7 +67,10 @@ public interface ITwoFactorSettingsService
     /// <exception cref="TwoFactorCodeRejectedException">
     /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    /// <exception cref="AccountRestrictedException">
+    /// The account was locked while the player was typing the code, or this wrong code locked it and closed all its
+    /// sessions.
+    /// </exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
     /// <exception cref="ConcurrentChangeException">
     /// Another request changed the account or the verification first. This request did not turn the
@@ -130,7 +133,10 @@ public interface ITwoFactorSettingsService
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    /// <exception cref="AccountRestrictedException">
+    /// The account was locked while the player was typing the code, or this wrong code locked it and closed all its
+    /// sessions.
+    /// </exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
     /// <exception cref="ConcurrentChangeException">
     /// Another request changed the account or the verification first. This request did not turn the
@@ -182,7 +188,10 @@ public interface ITwoFactorSettingsService
     /// <exception cref="TwoFactorCodeRejectedException">
     /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
     /// </exception>
-    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    /// <exception cref="AccountRestrictedException">
+    /// The account was locked while the player was typing the code, or this wrong code locked it and closed all its
+    /// sessions.
+    /// </exception>
     /// <exception cref="ConcurrentChangeException">
     /// Another request changed the account or the verification first. This request did not turn the
     /// second factor off.

@@ -84,7 +84,8 @@ public sealed class LoginService : ILoginService
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(connection);
 
-        Account account = _twoFactorVerifier.Verify(answer, connection, now);
+        var enteredCode = new EnteredAuthenticatorCode(answer, AuthenticatorCodeUse.LogIn);
+        Account account = _twoFactorVerifier.Verify(enteredCode, connection, now);
         account.RecordSuccessfulLogin();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
         RejectRestrictedAccount(account, attempt);
