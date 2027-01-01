@@ -139,7 +139,13 @@ public sealed class TestFriendInvitationService
     {
         AddOnlinePlayer(HostToken, _host);
         AddOnlineFriend(FriendToken, _friend);
-        _matchmakingPool.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
+        var friendSearch = new MatchSearch(
+            FriendAccountId,
+            FriendNickname,
+            ModeStatistic.DefaultEloRating,
+            _classicChoice,
+            _now);
+        _matchmakingPool.Place(friendSearch);
         RequestedInvitation invitation = CreateInvitation(FriendCode);
 
         RoomInvitationRejection? rejection = RecordInvitationRejection(HostToken, invitation);
@@ -418,7 +424,13 @@ public sealed class TestFriendInvitationService
     public void AcceptInvitation_FriendStartedSearching_RejectsSearchingMatch()
     {
         InviteFriend();
-        _matchmakingPool.TryAdd(new MatchSearch(FriendAccountId, FriendNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now));
+        var friendSearch = new MatchSearch(
+            FriendAccountId,
+            FriendNickname,
+            ModeStatistic.DefaultEloRating,
+            _classicChoice,
+            _now);
+        _matchmakingPool.Place(friendSearch);
         Action accept = () => _invitationService.AcceptInvitation(FriendToken, HostNickname, _now);
 
         Exception? exception = Record.Exception(accept);

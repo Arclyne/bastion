@@ -318,6 +318,37 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void RegisterChannel_SearchingSessionReconnects_KeepsItsSearch()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_playerSession, _secondDeviceCallback);
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void IsPlaying_SessionThatReconnected_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _secondDeviceCallback);
+
+        bool isPlaying = _registry.IsPlaying(_playerSession);
+
+        Assert.True(isPlaying);
+    }
+
+    [Fact]
+    public void IsPlaying_OtherDeviceOfThePlayer_ReturnsFalse()
+    {
+        RegisterBothDevices();
+
+        bool isPlaying = _registry.IsPlaying(_secondDeviceSession);
+
+        Assert.False(isPlaying);
+    }
+
+    [Fact]
     public void RegisterChannel_SameChannelAgain_SendsNoTakeover()
     {
         _registry.RegisterChannel(_playerSession, _playerCallback);

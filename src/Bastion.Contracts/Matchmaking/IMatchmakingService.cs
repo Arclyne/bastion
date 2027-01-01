@@ -12,7 +12,7 @@ public interface IMatchmakingService
 {
     /// <summary>
     /// Starts a ranked search for the player of the session in the chosen mode and clock.
-    /// A repeated request keeps the first search.
+    /// A repeated request keeps the waiting time; a request with another choice replaces the search.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="options">The game mode and the clock, in minutes, the player wants to play.</param>
@@ -33,7 +33,7 @@ public interface IMatchmakingService
 
     /// <summary>
     /// Ends the player's search. When it returns, the player is no longer in the pool.
-    /// Does nothing if the player is not searching.
+    /// Does nothing if the player is not searching or if the search was moved to another device.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <exception cref="FaultException{TDetail}">
@@ -45,7 +45,8 @@ public interface IMatchmakingService
     void CancelSearch(string? sessionToken);
 
     /// <summary>
-    /// Answers the presence check, so the search goes on. A late answer is ignored.
+    /// Answers the presence check, so the search goes on. A late answer is ignored,
+    /// and so is one from a device that no longer has the search.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <exception cref="FaultException{TDetail}">

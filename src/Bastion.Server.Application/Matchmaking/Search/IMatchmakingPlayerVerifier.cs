@@ -7,4 +7,6 @@ namespace Bastion.Server.Application.Matchmaking.Search;
 public interface IMatchmakingPlayerVerifier
 {
     ConnectedPlayer VerifyPlayerCanSearch(string sessionToken, SearchChoice choice, DateTime now);
+
+    void VerifyPlayerCanKeepSearching(PlayerSession session);
 }

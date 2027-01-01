@@ -36,7 +36,7 @@ public sealed class TestMatchmakingDispatcher
         var rankedMatchCreator = new RankedMatchCreator(_matchRepository, turnOrderShuffler, _matchmakingNotifier);
         _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingPool, _matchmakingNotifier, rankedMatchCreator);
         var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingPool.TryAdd(firstSearch);
+        _matchmakingPool.Place(firstSearch);
     }
 
     [Fact]
@@ -85,6 +85,6 @@ public sealed class TestMatchmakingDispatcher
     private void AddSecondSearch()
     {
         var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingPool.TryAdd(secondSearch);
+        _matchmakingPool.Place(secondSearch);
     }
 }

@@ -151,6 +151,14 @@ public sealed class NotificationChannelRegistry
         return foundDevice.IsFound;
     }
 
+    public bool IsPlaying(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        Lookup<NotificationSubscription> foundPlayingDevice = _devices.FindPlaying(session.AccountId);
+        return foundPlayingDevice.IsFound && foundPlayingDevice.GetValue().Session == session;
+    }
+
     public void MoveTo(PlayerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);

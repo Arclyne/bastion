@@ -1,4 +1,5 @@
 using System;
+using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
@@ -50,13 +51,42 @@ public sealed class TestMatchmakingPool
     }
 
     [Fact]
-    public void TryAdd_PlayerAlreadySearching_ReturnsFalse()
+    public void Place_SameChoiceAgain_KeepsTheWaitingTime()
     {
-        var repeatedSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
+        PlaceFirstPlayerAgain(_classicChoice, _windowWidenedAt);
 
-        bool isAdded = _matchmakingPool.TryAdd(repeatedSearch);
+        Lookup<DateTime> foundSearchStart = _matchmakingPool.FindSearchStart(FirstAccountId);
+        Assert.Equal(_startedAt, foundSearchStart.GetValue());
+    }
 
-        Assert.False(isAdded);
+    [Fact]
+    public void Place_SameChoiceWhileAwaitingPresence_CountsAsPresent()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        PlaceFirstPlayerAgain(_classicChoice, _presenceCheckAt);
+
+        Assert.False(_matchmakingPool.IsAwaitingPresence(FirstAccountId));
+    }
+
+    [Fact]
+    public void Place_OtherChoice_StartsTheWaitAgain()
+    {
+        PlaceFirstPlayerAgain(_quickChoice, _windowWidenedAt);
+
+        Lookup<DateTime> foundSearchStart = _matchmakingPool.FindSearchStart(FirstAccountId);
+        Assert.Equal(_windowWidenedAt, foundSearchStart.GetValue());
+    }
+
+    [Fact]
+    public void Place_OtherChoice_StopsPairingInTheFirstOne()
+    {
+        PlaceFirstPlayerAgain(_quickChoice, _startedAt);
+        AddSecondSearch(_startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.Pairings);
     }
 
     [Fact]
@@ -207,7 +237,7 @@ public sealed class TestMatchmakingPool
         AddSearch(SecondAccountId, SecondNickname, _fourPlayersChoice);
         AddSearch(ThirdAccountId, ThirdNickname, _fourPlayersChoice);
         var farSearch = new MatchSearch(FourthAccountId, FourthNickname, FarEloRating, _fourPlayersChoice, _startedAt);
-        _matchmakingPool.TryAdd(farSearch);
+        _matchmakingPool.Place(farSearch);
 
         PoolReview review = _matchmakingPool.Review(_startedAt);
 
@@ -254,33 +284,44 @@ public sealed class TestMatchmakingPool
         Assert.Empty(review.ExpiredSearches);
     }
 
+    private void PlaceFirstPlayerAgain(SearchChoice choice, DateTime startedAt)
+    {
+        var repeatedSearch = new MatchSearch(
+            FirstAccountId,
+            FirstNickname,
+            ModeStatistic.DefaultEloRating,
+            choice,
+            startedAt);
+        _matchmakingPool.Place(repeatedSearch);
+    }
+
     private void AddFirstSearch()
     {
         var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingPool.TryAdd(firstSearch);
+        _matchmakingPool.Place(firstSearch);
     }
 
     private void AddSearch(int accountId, string nickname, SearchChoice choice)
     {
         var matchSearch = new MatchSearch(accountId, nickname, ModeStatistic.DefaultEloRating, choice, _startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddSearchWithElo(int accountId, string nickname, short eloRating, DateTime startedAt)
     {
         var matchSearch = new MatchSearch(accountId, nickname, eloRating, _classicChoice, startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddFourPlayerSearch(int accountId, string nickname, short eloRating, DateTime startedAt)
     {
         var matchSearch = new MatchSearch(accountId, nickname, eloRating, _fourPlayersChoice, startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddSecondSearch(DateTime startedAt)
     {
         var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, startedAt);
-        _matchmakingPool.TryAdd(secondSearch);
+        _matchmakingPool.Place(secondSearch);
     }
 }

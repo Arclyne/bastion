@@ -6,7 +6,7 @@ namespace Bastion.Server.Application.Matchmaking.Pool;
 
 public interface IMatchmakingPool
 {
-    bool TryAdd(MatchSearch matchSearch);
+    void Place(MatchSearch matchSearch);
 
     bool TryRemove(int accountId);
 

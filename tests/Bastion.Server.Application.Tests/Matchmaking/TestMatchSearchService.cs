@@ -4,6 +4,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
+using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Matchmaking.Search;
 using Bastion.Server.Application.Rooms;
@@ -144,18 +145,88 @@ public sealed class TestMatchSearchService
     public void StartSearch_PlayerInRoom_RejectsInRoom()
     {
         AddPlayer();
-        GameMode classicMode = GameModeSampleFactory.CreateClassic();
-        var settings = new RoomSettings(classicMode, classicMode.WallsPerPlayer, PrivateRoomClockMinutes);
-        var identity = new RoomIdentity(RoomId, RoomCode);
-        var host = new RoomMember(AccountId, Nickname);
-        var room = new WaitingRoom(identity, settings, host);
-        _roomRegistry.TryOpen(room);
+        OpenRoom();
         Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
 
         Exception? exception = Record.Exception(start);
 
         var rejection = exception as SearchRejectedException;
         Assert.Equal(SearchRejection.InRoom, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_ConnectionDropsMeanwhile_RejectsNotificationsUnavailable()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = _playingDevice.ConnectedSessions.Clear;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as SearchRejectedException;
+        Assert.Equal(SearchRejection.NotificationsUnavailable, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_ConnectionDropsMeanwhile_LeavesNobodyInThePool()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = _playingDevice.ConnectedSessions.Clear;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.False(_matchmakingPool.IsSearching(AccountId));
+    }
+
+    [Fact]
+    public void StartSearch_RoomOpenedMeanwhile_RejectsInRoom()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = OpenRoom;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as SearchRejectedException;
+        Assert.Equal(SearchRejection.InRoom, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_RoomOpenedMeanwhile_LeavesNobodyInThePool()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = OpenRoom;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.False(_matchmakingPool.IsSearching(AccountId));
+    }
+
+    [Fact]
+    public void StartSearch_MatchCreatedMeanwhile_RejectsUnfinishedMatch()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = StartMatch;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        Exception? exception = Record.Exception(start);
+
+        var rejection = exception as SearchRejectedException;
+        Assert.Equal(SearchRejection.UnfinishedMatch, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_SecondCheckFails_LeavesNobodyInThePool()
+    {
+        AddPlayer();
+        _playingDevice.PlayMoved = BreakTheDatabase;
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.False(_matchmakingPool.IsSearching(AccountId));
     }
 
     [Fact]
@@ -218,7 +289,7 @@ public sealed class TestMatchSearchService
             ModeStatistic.DefaultEloRating,
             _classicChoice,
             _now);
-        _matchmakingPool.TryAdd(rivalSearch);
+        _matchmakingPool.Place(rivalSearch);
 
         PoolReview review = _matchmakingPool.Review(_now);
 
@@ -233,6 +304,29 @@ public sealed class TestMatchSearchService
         _matchSearchService.CancelSearch(Token, _now);
 
         Assert.False(_matchmakingPool.IsSearching(AccountId));
+    }
+
+    [Fact]
+    public void CancelSearch_SearchMovedToAnotherDevice_KeepsTheSearch()
+    {
+        AddSearchingPlayer();
+        MoveToAnotherDevice();
+
+        _matchSearchService.CancelSearch(Token, _now);
+
+        Assert.True(_matchmakingPool.IsSearching(AccountId));
+    }
+
+    [Fact]
+    public void ConfirmPresence_SearchMovedToAnotherDevice_KeepsAwaitingPresence()
+    {
+        AddSearchingPlayer();
+        MoveToAnotherDevice();
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        _matchSearchService.ConfirmPresence(Token, _presenceCheckAt);
+
+        Assert.True(_matchmakingPool.IsAwaitingPresence(AccountId));
     }
 
     [Fact]
@@ -266,10 +360,36 @@ public sealed class TestMatchSearchService
         Assert.False(isAwaitingPresence);
     }
 
+    private void StartMatch()
+    {
+        _matchRepository.AccountIdsWithUnfinishedParticipation.Add(AccountId);
+    }
+
+    private void BreakTheDatabase()
+    {
+        _matchRepository.UnfinishedParticipationFailure = new MatchRepositoryException();
+    }
+
+    private void MoveToAnotherDevice()
+    {
+        var otherSession = new PlayerSession(OtherSessionId, AccountId);
+        _playingDevice.MoveTo(otherSession);
+    }
+
     private void AddSearchingPlayer()
     {
         AddPlayer();
         _matchSearchService.StartSearch(Token, _classicChoice, _now);
+    }
+
+    private void OpenRoom()
+    {
+        GameMode classicMode = GameModeSampleFactory.CreateClassic();
+        var settings = new RoomSettings(classicMode, classicMode.WallsPerPlayer, PrivateRoomClockMinutes);
+        var identity = new RoomIdentity(RoomId, RoomCode);
+        var host = new RoomMember(AccountId, Nickname);
+        var room = new WaitingRoom(identity, settings, host);
+        _roomRegistry.TryOpen(room);
     }
 
     private void AddPlayer()

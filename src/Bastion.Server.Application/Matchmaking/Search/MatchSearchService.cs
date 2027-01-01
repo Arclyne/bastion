@@ -52,7 +52,8 @@ public sealed class MatchSearchService : IMatchSearchService
         };
         PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
         _playingDevice.MoveTo(session);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
+        WithdrawIfNoLongerPossible(session);
     }
 
     /// <inheritdoc/>
@@ -60,8 +61,11 @@ public sealed class MatchSearchService : IMatchSearchService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        _matchmakingPool.TryRemove(player.AccountId);
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (_playingDevice.IsPlaying(session))
+        {
+            _matchmakingPool.TryRemove(session.AccountId);
+        }
     }
 
     /// <inheritdoc/>
@@ -69,7 +73,27 @@ public sealed class MatchSearchService : IMatchSearchService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        _matchmakingPool.ConfirmPresence(player.AccountId, now);
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (_playingDevice.IsPlaying(session))
+        {
+            _matchmakingPool.ConfirmPresence(session.AccountId, now);
+        }
+    }
+
+    private void WithdrawIfNoLongerPossible(PlayerSession session)
+    {
+        bool canKeepSearching = false;
+        try
+        {
+            _playerVerifier.VerifyPlayerCanKeepSearching(session);
+            canKeepSearching = true;
+        }
+        finally
+        {
+            if (!canKeepSearching)
+            {
+                _matchmakingPool.TryRemove(session.AccountId);
+            }
+        }
     }
 }

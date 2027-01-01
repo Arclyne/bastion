@@ -12,13 +12,20 @@ public sealed class MatchmakingPool : IMatchmakingPool
     private readonly Lock _searchesLock = new();
     private readonly Dictionary<int, MatchSearch> _searches = [];
 
-    public bool TryAdd(MatchSearch matchSearch)
+    public void Place(MatchSearch matchSearch)
     {
         ArgumentNullException.ThrowIfNull(matchSearch);
 
         lock (_searchesLock)
         {
-            return _searches.TryAdd(matchSearch.AccountId, matchSearch);
+            MatchSearch? currentSearch = _searches.GetValueOrDefault(matchSearch.AccountId);
+            if (currentSearch is not null && currentSearch.Choice == matchSearch.Choice)
+            {
+                currentSearch.ConfirmPresence(matchSearch.StartedAt);
+                return;
+            }
+
+            _searches[matchSearch.AccountId] = matchSearch;
         }
     }
 

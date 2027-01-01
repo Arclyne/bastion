@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Server.Application.Sessions;
 
 namespace Bastion.Server.Application.Tests.Fakes;
@@ -15,6 +17,8 @@ public sealed class FakePlayingDevice : IPlayingDevice
 
     public List<PlayerSession> TakenBySessions { get; }
 
+    public Action? PlayMoved { get; set; }
+
     public void Connect(int accountId)
     {
         var session = new PlayerSession(FakeSessionVerifier.OnlySessionId, accountId);
@@ -26,8 +30,14 @@ public sealed class FakePlayingDevice : IPlayingDevice
         return ConnectedSessions.Contains(session);
     }
 
+    public bool IsPlaying(PlayerSession session)
+    {
+        return TakenBySessions.LastOrDefault() == session;
+    }
+
     public void MoveTo(PlayerSession session)
     {
         TakenBySessions.Add(session);
+        PlayMoved?.Invoke();
     }
 }
