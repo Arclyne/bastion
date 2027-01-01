@@ -6,9 +6,6 @@ using Microsoft.Extensions.Hosting;
 
 namespace Bastion.Server.Host;
 
-/// <summary>
-/// Repeats a review at a fixed interval. A review that fails is logged and the next one still runs.
-/// </summary>
 public abstract class PeriodicReviewService : BackgroundService
 {
     private readonly TimeSpan _interval;

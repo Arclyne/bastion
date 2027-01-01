@@ -428,6 +428,77 @@ public sealed class TestMatchmakingPool
     }
 
     [Fact]
+    public void Review_PresenceJustConfirmed_DoesNotAskAgain()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+        _matchmakingPool.ConfirmPresence(FirstAccountId, _responseDeadline);
+
+        PoolReview review = _matchmakingPool.Review(_responseDeadline);
+
+        Assert.Empty(review.PresenceRequests);
+    }
+
+    [Fact]
+    public void Review_PresenceUnanswered_LeavesNobodyInThePool()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        _matchmakingPool.Review(_responseDeadline);
+
+        Assert.False(_matchmakingPool.IsSearching(FirstAccountId));
+    }
+
+    [Fact]
+    public void Review_ThreeWaitingPlayers_PairsNobodyTwice()
+    {
+        AddSecondSearch(_startedAt);
+        AddSearch(ThirdAccountId, ThirdNickname, _classicChoice);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_ClockSetBack_KeepsTheInitialWindow()
+    {
+        short closeEloRating = (short)(ModeStatistic.DefaultEloRating + MatchmakingPolicy.InitialEloWindow);
+        AddSearchWithElo(SecondAccountId, SecondNickname, closeEloRating, _startedAt);
+        DateTime clockSetBackAt = _startedAt - MatchmakingPolicy.PresenceCheckInterval;
+
+        PoolReview review = _matchmakingPool.Review(clockSetBackAt);
+
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_TwoRivalsTooFarFromEachOther_PairsNobody()
+    {
+        short higherEloRating = (short)(ModeStatistic.DefaultEloRating + MatchmakingPolicy.InitialEloWindow);
+        short lowerEloRating = (short)(ModeStatistic.DefaultEloRating - MatchmakingPolicy.InitialEloWindow);
+        AddFourPlayerSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _startedAt);
+        AddFourPlayerSearch(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, _startedAt);
+        AddFourPlayerSearch(FourthAccountId, FourthNickname, higherEloRating, _startedAt);
+        AddFourPlayerSearch(FifthAccountId, FifthNickname, lowerEloRating, _startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_LastPairingInProgress_KeepsBothInThePool()
+    {
+        AddSecondSearch(_startedAt);
+        PairAndRelease(MatchmakingPolicy.MaximumPairingCount - 1);
+        _matchmakingPool.Review(_startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.UnpairableSearches);
+    }
+
+    [Fact]
     public void Review_PairingsUsedUp_EndsBothSearches()
     {
         AddSecondSearch(_startedAt);

@@ -62,6 +62,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private static readonly TimeSpan _clockCorrection = TimeSpan.FromHours(1);
     private static readonly TimeSpan _slowSearchTime = TimeSpan.FromMinutes(3);
     private static readonly TimeSpan _clockTick = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _halfSecond = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
     private static readonly RankedSearchChoice _storedQuickChoice = new(RankedGameMode.Quick, ThreeMinutes);
 
@@ -79,6 +80,9 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private int _ownRoomReportCount;
     private int _sessionEndedCount;
     private bool _wasSearchingWhenObserved;
+    private string? _statusKeyWhenObserved;
+    private bool _couldStartWhenObserved = true;
+    private bool _couldCancelWhenObserved = true;
     private bool _wasDialogOpenWhenObserved;
     private bool _couldConfirmWhenObserved = true;
     private Task _restoration = Task.CompletedTask;
@@ -445,6 +449,146 @@ public sealed class TestMatchSearchViewModel : IDisposable
         await _viewModel.StartSearch();
 
         Assert.Equal(0, _ownRoomReportCount);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_AnotherMode_ShowsTheNewChoice()
+    {
+        OpenSettledChoice();
+        _viewModel.Sheet.SelectMode(PrivateRoomGameMode.FourPlayers);
+
+        await _viewModel.ConfirmChoice();
+
+        Assert.Equal(RankedModes.Describe(_viewModel.Sheet.GetChoice()), _viewModel.ChoiceText);
+    }
+
+    [Fact]
+    public async Task StartSearch_WaitingForTheAnswer_CannotStartAnother()
+    {
+        _matchmakingClient.StartSearchArrived = ObserveSearch;
+
+        await _viewModel.StartSearch();
+
+        Assert.False(_couldStartWhenObserved);
+    }
+
+    [Fact]
+    public async Task CancelSearch_WaitingForTheAnswer_CannotCancelAgain()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = ObserveSearch;
+
+        await _viewModel.CancelSearch();
+
+        Assert.False(_couldCancelWhenObserved);
+    }
+
+    [Fact]
+    public async Task MatchFound_PresenceDialogOpen_ClosesTheDialog()
+    {
+        await StartSearchWithPresenceRequest();
+
+        _matchmakingClient.RaiseMatchFound(_foundMatchParticipants);
+
+        Assert.False(_viewModel.IsPresenceDialogOpen);
+    }
+
+    [Fact]
+    public async Task MatchFound_WhileSearching_StopsTheClock()
+    {
+        await _viewModel.StartSearch();
+
+        _matchmakingClient.RaiseMatchFound(_foundMatchParticipants);
+
+        Assert.Equal(NoActiveTimers, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public async Task SearchEnded_PresenceDialogOpen_ClosesTheDialog()
+    {
+        await StartSearchWithPresenceRequest();
+
+        _matchmakingClient.RaiseSearchEnded(SearchEndReason.PresenceExpired);
+
+        Assert.False(_viewModel.IsPresenceDialogOpen);
+    }
+
+    [Fact]
+    public async Task SearchEnded_WhileSearching_StopsTheClock()
+    {
+        await _viewModel.StartSearch();
+
+        _matchmakingClient.RaiseSearchEnded(SearchEndReason.MatchCreationFailed);
+
+        Assert.Equal(NoActiveTimers, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public void PresenceRequested_NotSearching_OpensNoDialog()
+    {
+        _matchmakingClient.RaisePresenceRequested(_presenceWindow);
+
+        Assert.False(_viewModel.IsPresenceDialogOpen);
+    }
+
+    [Fact]
+    public async Task ClockTick_PartOfASecondLeft_CountsItAsAWholeSecond()
+    {
+        string expectedMessage = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchSearchPresenceMessageFormat,
+            PresenceWindowSeconds);
+        await StartSearchWithPresenceRequest();
+
+        _timeProvider.Advance(_halfSecond);
+
+        Assert.Equal(expectedMessage, _viewModel.PresenceMessage);
+    }
+
+    [Fact]
+    public async Task OpenChoice_WhileSearching_KeepsTheSheetClosed()
+    {
+        await _viewModel.StartSearch();
+
+        _viewModel.OpenChoice();
+
+        Assert.False(_viewModel.Sheet.IsOpen);
+    }
+
+    [Fact]
+    public async Task OpenChoice_AfterAFailedSearch_RemovesTheNotice()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerErrorException();
+        await _viewModel.StartSearch();
+
+        _viewModel.OpenChoice();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task CancelSearch_InvalidSession_StopsSearching()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new InvalidSessionException();
+
+        await _viewModel.CancelSearch();
+
+        Assert.False(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task CancelSearch_SecondTry_RemovesTheFirstNotice()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.CancelSearch());
+        _matchmakingClient.CancelSearchFailure = null;
+        _matchmakingClient.CancelSearchArrived = ObserveSearch;
+
+        await _viewModel.CancelSearch();
+
+        Assert.Equal(string.Empty, _statusKeyWhenObserved);
     }
 
     [Fact]
@@ -874,6 +1018,19 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ConfirmPresence_SecondTryWorks_RemovesTheError()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.ConfirmPresence());
+        _matchmakingClient.ConfirmPresenceFailure = null;
+
+        await _viewModel.ConfirmPresence();
+
+        Assert.False(_viewModel.HasPresenceError);
+    }
+
+    [Fact]
     public async Task ConfirmPresence_AnswerLost_AsksToTryAgain()
     {
         await StartSearchWithPresenceRequest();
@@ -995,6 +1152,53 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
+    public async Task RestoreSearch_WaitingForTheAnswer_TurnsTheSearchButtonOff()
+    {
+        await InterruptSearch();
+        _matchmakingClient.CancelSearchArrived = ObserveSearch;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.False(_couldStartWhenObserved);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_AnotherSearchAlreadyCancelled_SendsNothingElse()
+    {
+        await InterruptSearch();
+        await _viewModel.StartSearch();
+        await _viewModel.CancelSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_RenewalNeverAnswered_WithdrawsItNextTime()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.RestoreSearch());
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_WhileAFailedCancellation_RenewsTheSearchAfterwards()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+        _matchmakingClient.CancelSearchArrived = RestoreMeanwhile;
+
+        await FinishThroughRetries(_viewModel.CancelSearch());
+
+        Assert.Equal(TwoStarts, _matchmakingClient.StartSearchCount);
+    }
+
+    [Fact]
     public async Task RestoreSearch_AlreadyWithdrawn_SendsNothingElse()
     {
         await InterruptSearch();
@@ -1081,6 +1285,18 @@ public sealed class TestMatchSearchViewModel : IDisposable
         await _viewModel.RestoreSearch();
 
         Assert.False(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_RejectedAfterAnotherCut_KeepsTheNoticeOfTheCut()
+    {
+        await _viewModel.StartSearch();
+        RejectWithUnfinishedMatch();
+        _matchmakingClient.StartSearchArrived = _matchmakingClient.RaiseDisconnected;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(nameof(Strings.MatchSearchConnectionLost), _viewModel.StatusKey);
     }
 
     [Fact]
@@ -1217,6 +1433,9 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private void ObserveSearch()
     {
         _wasSearchingWhenObserved = _viewModel.IsSearching;
+        _statusKeyWhenObserved = _viewModel.StatusKey;
+        _couldStartWhenObserved = _viewModel.CanStartSearch;
+        _couldCancelWhenObserved = _viewModel.CanCancelSearch;
     }
 
     private void ObservePresenceDialog()

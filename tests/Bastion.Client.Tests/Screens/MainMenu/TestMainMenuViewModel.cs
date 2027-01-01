@@ -240,6 +240,22 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ConnectNotifications_ServerBackWithFailedLeaderboard_ReloadsLeaderboard()
+    {
+        await _leaderboard.Open();
+        _leaderboardClient.PageFailure = new ConnectionLostException();
+        await _leaderboard.Reload();
+        _leaderboardClient.PageFailure = null;
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(ThreeLeaderboardRequests, _leaderboardClient.Selections.Count);
+    }
+
+    [Fact]
     public async Task Disconnected_FirstDelayPassed_ConnectsAgain()
     {
         _notificationClient.RaiseDisconnected();

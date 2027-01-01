@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
+using Bastion.Domain.Profiles;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
@@ -21,6 +23,8 @@ public sealed class TestMatchSearchService
     private const string Nickname = "marta_muros";
     private const string Token = "marta-token";
     private const string UnknownToken = "unknown-token";
+    private const string RivalToken = "leo-token";
+    private const byte ChosenIconId = 3;
     private const int RepeatedStartMinutes = 10;
     private const int RoomId = 1;
     private const string RoomCode = "K7MTQ3";
@@ -152,6 +156,55 @@ public sealed class TestMatchSearchService
 
         var rejection = exception as SearchRejectedException;
         Assert.Equal(SearchRejection.InRoom, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartSearch_PlayerWithAnIcon_ShowsItToTheRival()
+    {
+        var avatar = new ProfileAvatar(ChosenIconId, string.Empty);
+        AddRival(avatar);
+        AddPlayer();
+        _matchSearchService.StartSearch(RivalToken, _classicChoice, _now);
+
+        _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        PoolReview review = _matchmakingPool.Review(_now);
+        Assert.Equal(avatar, review.Pairings.Single().Players.Single(IsRival).Avatar);
+    }
+
+    [Fact]
+    public void StartSearch_PlayerInRoom_DoesNotMoveThePlay()
+    {
+        AddPlayer();
+        OpenRoom();
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void StartSearch_PlayerWithUnfinishedMatch_DoesNotMoveThePlay()
+    {
+        AddPlayer();
+        StartMatch();
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void StartSearch_PlayerWithoutNotifications_DoesNotMoveThePlay()
+    {
+        _sessionVerifier.Add(Token, _player);
+        Action start = () => _matchSearchService.StartSearch(Token, _classicChoice, _now);
+
+        _ = Record.Exception(start);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
     }
 
     [Fact]
@@ -390,6 +443,21 @@ public sealed class TestMatchSearchService
         var host = new RoomMember(AccountId, Nickname);
         var room = new WaitingRoom(identity, settings, host);
         _roomRegistry.TryOpen(room);
+    }
+
+    private static bool IsRival(MatchSearch matchSearch)
+    {
+        return matchSearch.AccountId == RivalAccountId;
+    }
+
+    private void AddRival(ProfileAvatar avatar)
+    {
+        var rival = new ConnectedPlayer(RivalAccountId, RivalNickname)
+        {
+            Avatar = avatar,
+        };
+        _sessionVerifier.Add(RivalToken, rival);
+        _playingDevice.Connect(RivalAccountId);
     }
 
     private void AddPlayer()

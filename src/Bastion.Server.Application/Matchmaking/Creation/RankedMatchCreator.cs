@@ -153,7 +153,8 @@ public sealed class RankedMatchCreator : IRankedMatchCreator
         Lookup<int> foundMatchId = _matchRepository.FindUnfinishedMatchId(pairing.Players[0].AccountId);
         if (!foundMatchId.IsFound)
         {
-            return Lookup.Missing<Match>($"AccountIds={ListAccountIds(pairing)}");
+            string accountIds = ListAccountIds(pairing);
+            return Lookup.Missing<Match>($"AccountIds={accountIds}");
         }
 
         int matchId = foundMatchId.GetValue();

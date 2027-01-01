@@ -1142,6 +1142,19 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void NotifyMatchFound_AbsentPlayerWithAnotherDevice_ReportsTheOtherDevice()
+    {
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal((_registry, PlayerAccountId, true), _disconnection);
+    }
+
+    [Fact]
     public void NotifyMatchFound_BothConnected_ReportsNoDisconnection()
     {
         RegisterBothPlayers();
