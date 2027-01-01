@@ -31,6 +31,7 @@ public sealed class TestPlayerCardActionsViewModel
     private const byte IconId = 1;
     private const int NoChanges = 0;
     private const int OneChange = 1;
+    private const int OneCall = 1;
 
     private static readonly DateTimeOffset _now = new(2026, 12, 31, 18, 0, 0, TimeSpan.Zero);
     private static readonly PlayerTag _shownPlayer = new(ShownNickname, ShownFriendCode);
@@ -130,6 +131,72 @@ public sealed class TestPlayerCardActionsViewModel
         bool isEnabled = _actions.CanAddFriend;
         serverAnswer.Set();
         await sending;
+
+        Assert.False(isEnabled);
+    }
+
+    [Fact]
+    public async Task AddFriend_TwiceWhileSending_ContactsTheServerOnce()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldRequestUntil(serverAnswer);
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+
+        Task firstRequest = _actions.AddFriend();
+        Task secondRequest = _actions.AddFriend();
+        serverAnswer.Set();
+        await Task.WhenAll(firstRequest, secondRequest);
+
+        _friends.ReceivedWithAnyArgs(OneCall).SendFriendRequest(default!, default!);
+    }
+
+    [Fact]
+    public async Task AddFriend_EarlierRequestEndsFirst_KeepsTheButtonDisabled()
+    {
+        using var firstAnswer = new ManualResetEventSlim();
+        using var secondAnswer = new ManualResetEventSlim();
+        _friends.SendFriendRequest(SessionToken, ShownFriendCode).Returns(_ => WaitForAnswer(firstAnswer));
+        _friends.SendFriendRequest(SessionToken, AnotherFriendCode).Returns(_ => WaitForAnswer(secondAnswer));
+        _actions.Show(CreateProfile(FriendRelationship.None, isGuest: false));
+        Task firstRequest = _actions.AddFriend();
+        ShowAnotherPlayer();
+        Task secondRequest = _actions.AddFriend();
+
+        firstAnswer.Set();
+        await firstRequest;
+        bool isEnabled = _actions.CanAddFriend;
+        secondAnswer.Set();
+        await secondRequest;
+
+        Assert.False(isEnabled);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_TwiceWhileAccepting_ContactsTheServerOnce()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldAcceptanceUntil(serverAnswer);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        Task firstAcceptance = _actions.AcceptRequest();
+        Task secondAcceptance = _actions.AcceptRequest();
+        serverAnswer.Set();
+        await Task.WhenAll(firstAcceptance, secondAcceptance);
+
+        _friends.ReceivedWithAnyArgs(OneCall).AcceptFriendRequest(default!, default!);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_AcceptanceOnItsWay_DisablesTheButton()
+    {
+        using var serverAnswer = new ManualResetEventSlim();
+        HoldAcceptanceUntil(serverAnswer);
+        _actions.Show(CreateProfile(FriendRelationship.RequestReceived, isGuest: false));
+
+        Task accepting = _actions.AcceptRequest();
+        bool isEnabled = _actions.CanAcceptRequest;
+        serverAnswer.Set();
+        await accepting;
 
         Assert.False(isEnabled);
     }
@@ -716,6 +783,13 @@ public sealed class TestPlayerCardActionsViewModel
     private void HoldRequestUntil(ManualResetEventSlim serverAnswer)
     {
         _friends.SendFriendRequest(default!, default!).ReturnsForAnyArgs(_ => WaitForAnswer(serverAnswer));
+    }
+
+    private void HoldAcceptanceUntil(ManualResetEventSlim serverAnswer)
+    {
+        _friends
+            .WhenForAnyArgs(friends => friends.AcceptFriendRequest(default!, default!))
+            .Do(_ => serverAnswer.Wait());
     }
 
     private void ShowAnotherPlayer()

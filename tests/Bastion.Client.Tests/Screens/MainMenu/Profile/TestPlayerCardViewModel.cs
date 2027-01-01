@@ -35,6 +35,9 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const string UnlistedHost = "luisquo.example.com";
     private const string LongNameLink = "https://www.twitch.tv/el_canal_con_un_nombre_larguisimo";
     private const string CutLongName = "el_canal_con_un_nombr...";
+    private const string LongestNameThatFitsLink = "https://www.twitch.tv/un_canal_de_24_letras_ok";
+    private const string LongestNameThatFits = "un_canal_de_24_letras_ok";
+    private const string EndDateFormat = "d MMM yyyy";
     private const byte ChosenIconId = 19;
     private const short ClassicElo = 1016;
     private const short QuickElo = 1000;
@@ -46,6 +49,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const int FourPlayersTile = 1;
     private const int QuickTile = 2;
     private const int FirstChip = 0;
+    private const int SecondChip = 1;
     private const string OtherNickname = "pedro_peon";
     private const string OtherFriendCode = "PDR7WX";
     private const string UnrelatedNickname = "luis_quo";
@@ -59,7 +63,9 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private const int SecondRow = 1;
 
     private static readonly DateTime _endedAt = new(2026, 11, 28, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly DateTime _endedAfterMidnight = new(2026, 11, 28, 1, 0, 0, DateTimeKind.Utc);
     private static readonly byte[] _photo = [1, 2, 3];
+    private static readonly byte[] _anotherPhoto = [4, 5];
     private static readonly TimeSpan _reloadTimeout = TimeSpan.FromSeconds(10);
 
     private readonly FakeProfileClient _profiles = new();
@@ -179,6 +185,16 @@ public sealed class TestPlayerCardViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Open_LongestAccountNameThatFits_ShowsItWhole()
+    {
+        GiveProfileWithLink(LongestNameThatFitsLink);
+
+        await _viewModel.Open();
+
+        Assert.Equal(LongestNameThatFits, _viewModel.LinkChips[FirstChip].Text);
+    }
+
+    [Fact]
     public async Task Open_LongAccountName_CutsItToTheChip()
     {
         GiveProfileWithLink(LongNameLink);
@@ -276,6 +292,20 @@ public sealed class TestPlayerCardViewModel : IDisposable
         _viewModel.LinkDialog.Confirm();
 
         Assert.Equal(Strings.PlayerCardOpenLinkFailed, _viewModel.LinkDialog.ErrorText);
+    }
+
+    [Fact]
+    public async Task AskToOpenLink_AfterTheBrowserFailed_RemovesTheEarlierError()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _webBrowser.WhenForAnyArgs(browser => browser.Open(default!)).Throw(new Win32Exception());
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+        _viewModel.LinkDialog.Confirm();
+
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+
+        Assert.Empty(_viewModel.LinkDialog.ErrorText);
     }
 
     [Fact]
@@ -436,6 +466,79 @@ public sealed class TestPlayerCardViewModel : IDisposable
         await _viewModel.OpenFor(OtherNickname);
 
         Assert.Equal(Strings.PlayerCardSharedMatchViewerWon, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Fact]
+    public async Task Reload_SharedMatchesGoneMeanwhile_HidesTheEarlierRows()
+    {
+        GiveOtherProfile([CreateSharedMatch(SharedMatchResult.ViewerWon)]);
+        await _viewModel.OpenFor(OtherNickname);
+        GiveOtherProfile([]);
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.SharedMatchRows[FirstRow].IsShown);
+    }
+
+    [Fact]
+    public async Task Reload_LinkRemovedMeanwhile_HidesItsChip()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        GiveProfileWithLink(YouTubeLink);
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.LinkChips[SecondChip].IsShown);
+    }
+
+    [Fact]
+    public async Task Reload_ProfileWithoutModes_HidesTheEarlierTiles()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        GiveOtherProfile([]);
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.ModeTiles[ClassicTile].IsShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_MatchEndedNearMidnight_ShowsTheLocalDate()
+    {
+        var match = new SharedMatch(
+            RankingGameMode.Classic,
+            EndedMatchReason.Goal,
+            _endedAfterMidnight,
+            SharedMatchResult.ViewerWon);
+        GiveOtherProfile([match]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        DateTime localEndedAt = _endedAfterMidnight.ToLocalTime();
+        string expectedDate = localEndedAt.ToString(EndDateFormat, CultureInfo.CurrentCulture);
+        Assert.Contains(expectedDate, _viewModel.SharedMatchRows[FirstRow].DetailText);
+    }
+
+    [Fact]
+    public async Task OpenFor_DrawBetweenTwo_SaysItWasADraw()
+    {
+        GiveOtherProfile([CreateSharedMatch(SharedMatchResult.Draw)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardSharedMatchDraw, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Fact]
+    public async Task OpenFor_DrawAmongFour_SaysItWasADraw()
+    {
+        GiveOtherProfile([CreateFourPlayerMatch(SharedMatchResult.Draw)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardSharedMatchDraw, _viewModel.SharedMatchRows[FirstRow].ResultText);
     }
 
     [Fact]
@@ -677,6 +780,217 @@ public sealed class TestPlayerCardViewModel : IDisposable
     }
 
     [Fact]
+    public async Task OpenFor_EarlierLoadFailsLate_ShowsNoFailure()
+    {
+        GiveOtherProfile([]);
+        _profiles.HeldNickname = OtherNickname;
+        Task firstOpening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        await _viewModel.OpenFor(Nickname);
+        _profiles.LateProfileFailure = new ServerErrorException();
+
+        _profiles.HeldCallRelease.Release();
+        await firstOpening;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task OpenFor_EarlierPlayerTurnsOutUnavailable_KeepsTheLoadedProfile()
+    {
+        GiveOtherProfile([]);
+        _profiles.HeldNickname = OtherNickname;
+        Task firstOpening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        await _viewModel.OpenFor(Nickname);
+        _profiles.LateProfileFailure = CreateNotFound();
+
+        _profiles.HeldCallRelease.Release();
+        await firstOpening;
+
+        Assert.True(_viewModel.IsLoaded);
+    }
+
+    [Fact]
+    public async Task OpenFor_WhileLoading_SaysItIsLoading()
+    {
+        _profiles.HeldNickname = OtherNickname;
+
+        Task opening = _viewModel.OpenFor(OtherNickname);
+        bool isWaiting = _viewModel.IsWaitingForProfile;
+        _profiles.HeldCallRelease.Release();
+        await opening;
+
+        Assert.True(isWaiting);
+    }
+
+    [Fact]
+    public async Task OpenFor_NextPlayerFailsToLoad_HidesTheIconOfThePreviousOne()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(ProfilePolicy.FirstIconId, _viewModel.IconId);
+    }
+
+    [Fact]
+    public async Task OpenFor_NextPlayerFailsToLoad_HidesThePhotoOfThePreviousOne()
+    {
+        _profiles.StoredPhoto = _photo;
+        GiveProfileWithPhoto(OtherNickname);
+        await _viewModel.OpenFor(OtherNickname);
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(Nickname);
+
+        Assert.Empty(_viewModel.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task OpenFor_PreviousPhotoArrivesLate_KeepsTheShownPhoto()
+    {
+        _profiles.StoredPhoto = _photo;
+        GiveProfileWithPhoto(OtherNickname);
+        _profiles.IsPhotoHeld = true;
+        Task firstOpening = _viewModel.OpenFor(OtherNickname);
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        _profiles.IsPhotoHeld = false;
+        _profiles.StoredPhoto = _anotherPhoto;
+        await _viewModel.OpenFor(Nickname);
+
+        _profiles.HeldCallRelease.Release();
+        await firstOpening;
+
+        Assert.Equal(_anotherPhoto, _viewModel.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task OpenFor_WhileLoading_ShowsTheNicknameAskedFor()
+    {
+        _profiles.HeldNickname = OtherNickname;
+
+        Task opening = _viewModel.OpenFor(OtherNickname);
+        string shownNickname = _viewModel.Nickname;
+        _profiles.HeldCallRelease.Release();
+        await opening;
+
+        Assert.Equal(OtherNickname, shownNickname);
+    }
+
+    [Fact]
+    public async Task AddFriend_SessionEnded_ClosesTheCard()
+    {
+        _friends.SendFriendRequest(default!, default!).ThrowsForAnyArgs(new InvalidSessionException());
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+
+        await _viewModel.Actions.AddFriend();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task Open_PlayerWithLinks_ShowsTheLinks()
+    {
+        GiveRegisteredProfile();
+
+        await _viewModel.Open();
+
+        Assert.True(_viewModel.AreLinksShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_PlayerWithoutLinks_HidesTheEarlierLinks()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        GiveOtherProfile([]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.AreLinksShown);
+    }
+
+    [Fact]
+    public async Task OpenFor_LoadFails_StopsSayingItIsLoading()
+    {
+        _profiles.ProfileFailure = new ServerErrorException();
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.False(_viewModel.IsWaitingForProfile);
+    }
+
+    [Fact]
+    public async Task Reload_SessionEnded_ClosesTheCard()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _profiles.ProfileFailure = new InvalidSessionException();
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.IsOpen);
+    }
+
+    [Fact]
+    public async Task ProfileSaved_ClosedCard_AsksForNothing()
+    {
+        _profiles.HeldNickname = Nickname;
+        await _profileEdit.Open();
+        _profileEdit.SelectIcon(EditedIconId);
+
+        await _profileEdit.Save();
+
+        Assert.False(_viewModel.IsWaitingForProfile);
+    }
+
+    [Fact]
+    public async Task Reload_SessionEnded_ClosesTheLinkDialog()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        _viewModel.LinkDialog.Ask(_viewModel.LinkChips[FirstChip]);
+        _profiles.ProfileFailure = new InvalidSessionException();
+
+        await _viewModel.Reload();
+
+        Assert.False(_viewModel.LinkDialog.IsOpen);
+    }
+
+    [Fact]
+    public async Task EditProfile_CardOfAnotherPlayer_DoesNotOpenTheEditor()
+    {
+        GiveOtherProfile([]);
+        await _viewModel.OpenFor(OtherNickname);
+
+        await _viewModel.EditProfile();
+
+        Assert.False(_profileEdit.IsOpen);
+    }
+
+    [Fact]
+    public async Task EditProfile_Saved_LoadsTheOwnCardAgain()
+    {
+        GiveRegisteredProfile();
+        await _viewModel.Open();
+        await _viewModel.EditProfile();
+        _profileEdit.SelectIcon(EditedIconId);
+        _profiles.HeldNickname = Nickname;
+
+        await _profileEdit.Save();
+        bool hasReloaded = await _profiles.HeldCallStarted.WaitAsync(
+            _reloadTimeout,
+            TestContext.Current.CancellationToken);
+        _profiles.HeldCallRelease.Release();
+
+        Assert.True(hasReloaded);
+    }
+
+    [Fact]
     public async Task ReloadIfShowing_ShownPlayer_AsksForTheProfileAgain()
     {
         GiveOtherProfile([]);
@@ -826,10 +1140,15 @@ public sealed class TestPlayerCardViewModel : IDisposable
         return new SharedMatch(RankingGameMode.Classic, EndedMatchReason.Goal, _endedAt, result);
     }
 
-    private void GivePlayerNotFound()
+    private static ProfileRejectedException CreateNotFound()
     {
         var cause = new InvalidOperationException();
-        _profiles.ProfileFailure = new ProfileRejectedException(ProfileRejection.PlayerNotFound, [], cause);
+        return new ProfileRejectedException(ProfileRejection.PlayerNotFound, [], cause);
+    }
+
+    private void GivePlayerNotFound()
+    {
+        _profiles.ProfileFailure = CreateNotFound();
     }
 
     private void GiveProfileWithPhoto(string nickname)

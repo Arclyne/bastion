@@ -26,6 +26,8 @@ public sealed class FakeProfileClient : IProfileClient
 
     public Exception? ProfileFailure { get; set; }
 
+    public Exception? LateProfileFailure { get; set; }
+
     public string RequestedNickname { get; private set; }
 
     public int ProfileRequestCount { get; private set; }
@@ -105,7 +107,13 @@ public sealed class FakeProfileClient : IProfileClient
         }
 
         PlayerProfile profile = ShownProfile;
-        HoldCall(nickname == HeldNickname);
+        bool isHeld = nickname == HeldNickname;
+        HoldCall(isHeld);
+        if (isHeld && LateProfileFailure is not null)
+        {
+            throw LateProfileFailure;
+        }
+
         return profile;
     }
 

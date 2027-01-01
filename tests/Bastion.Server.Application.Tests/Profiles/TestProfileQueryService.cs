@@ -27,6 +27,7 @@ public sealed class TestProfileQueryService
     private const int GuestNumber = 4821;
     private const string GuestNickname = "Guest#4821";
     private const string GuestFriendCode = "GST4K2";
+    private const string PhotoFileName = "0123456789abcdef0123456789abcdef.png";
     private const string UnknownNickname = "nadie_aqui";
     private const string YouTubeLink = "https://www.youtube.com/@luisquo";
     private const string TwitchLink = "https://www.twitch.tv/luisquo";
@@ -96,6 +97,29 @@ public sealed class TestProfileQueryService
         PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
 
         Assert.Equal(account.FriendCode, profile.Owner.FriendCode);
+    }
+
+    [Fact]
+    public void GetProfile_PlayerWithPhoto_ReturnsThePhotoId()
+    {
+        Account account = AddActiveAccount();
+        account.ChangePhoto(PhotoFileName);
+        AddViewer();
+
+        PlayerProfile profile = _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Equal(account.PhotoId, profile.Owner.PhotoId);
+    }
+
+    [Fact]
+    public void GetProfile_OtherPlayer_AsksForTheMatchesWithTheViewerFirst()
+    {
+        AddActiveAccount();
+        AddViewer();
+
+        _profileQueryService.GetProfile(FakeSessionTokenGenerator.Token, Nickname, _now);
+
+        Assert.Equal(ViewerAccountId, _unitOfWork.PlayedMatchRepository.LastFirstAccountId);
     }
 
     [Fact]
