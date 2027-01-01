@@ -18,6 +18,8 @@ public sealed class ModalLayer : Panel
         ShapeFactory.InsertBehindContent(Visual, overlay);
     }
 
+    public bool ShouldHoldKeyboard { get; init; }
+
     public bool IsOpen
     {
         get => _isOpen;

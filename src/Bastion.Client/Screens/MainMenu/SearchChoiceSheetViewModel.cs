@@ -12,8 +12,14 @@ namespace Bastion.Client.Screens.MainMenu;
 
 public sealed class SearchChoiceSheetViewModel : ViewModel
 {
-    public SearchChoiceSheetViewModel()
+    private readonly TimeProvider _timeProvider;
+    private long _openedAt;
+
+    public SearchChoiceSheetViewModel(TimeProvider timeProvider)
     {
+        ArgumentNullException.ThrowIfNull(timeProvider);
+
+        _timeProvider = timeProvider;
         IEnumerable<RoomModeOptionViewModel> modes = PrivateRoomModes.All.Select(
             mode => new RoomModeOptionViewModel(mode));
         Modes = [.. modes];
@@ -22,6 +28,8 @@ public sealed class SearchChoiceSheetViewModel : ViewModel
         Clocks = [.. clocks];
         ShowChoice(RankedModes.DefaultChoice);
     }
+
+    public static TimeSpan PauseBeforeAnswer { get; } = TimeSpan.FromMilliseconds(500);
 
     public IReadOnlyList<RoomModeOptionViewModel> Modes { get; }
 
@@ -50,30 +58,48 @@ public sealed class SearchChoiceSheetViewModel : ViewModel
         ArgumentNullException.ThrowIfNull(choice);
 
         ShowChoice(choice);
+        _openedAt = _timeProvider.GetTimestamp();
         IsOpen = true;
+    }
+
+    public bool IsTooSoonToAnswer()
+    {
+        return _timeProvider.GetElapsedTime(_openedAt) < PauseBeforeAnswer;
     }
 
     public void SelectMode(PrivateRoomGameMode mode)
     {
-        Mode = RankedModes.ToRankedMode(mode);
-        foreach (RoomModeOptionViewModel option in Modes)
+        if (IsTooSoonToAnswer())
         {
-            option.IsSelected = option.Mode == mode;
+            return;
         }
+
+        ShowMode(mode);
     }
 
     public void SelectClock(byte minutes)
     {
-        ClockMinutes = minutes;
-        foreach (RoomClockOptionViewModel clock in Clocks)
+        if (IsTooSoonToAnswer())
         {
-            clock.IsSelected = clock.Minutes == minutes;
+            return;
         }
+
+        ShowClock(minutes);
     }
 
     public RankedSearchChoice GetChoice()
     {
         return new RankedSearchChoice(Mode, ClockMinutes);
+    }
+
+    public void Cancel()
+    {
+        if (IsTooSoonToAnswer())
+        {
+            return;
+        }
+
+        Close();
     }
 
     public void Close()
@@ -84,7 +110,25 @@ public sealed class SearchChoiceSheetViewModel : ViewModel
     private void ShowChoice(RankedSearchChoice choice)
     {
         PrivateRoomGameMode roomMode = RankedModes.ToRoomMode(choice.GameMode);
-        SelectMode(roomMode);
-        SelectClock(choice.ClockMinutes);
+        ShowMode(roomMode);
+        ShowClock(choice.ClockMinutes);
+    }
+
+    private void ShowMode(PrivateRoomGameMode mode)
+    {
+        Mode = RankedModes.ToRankedMode(mode);
+        foreach (RoomModeOptionViewModel option in Modes)
+        {
+            option.IsSelected = option.Mode == mode;
+        }
+    }
+
+    private void ShowClock(byte minutes)
+    {
+        ClockMinutes = minutes;
+        foreach (RoomClockOptionViewModel clock in Clocks)
+        {
+            clock.IsSelected = clock.Minutes == minutes;
+        }
     }
 }

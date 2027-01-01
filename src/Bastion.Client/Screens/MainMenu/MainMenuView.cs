@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Screens.MainMenu.Chat;
@@ -25,7 +26,7 @@ using RenderingLibrary.Graphics;
 
 namespace Bastion.Client.Screens.MainMenu;
 
-public sealed class MainMenuView : ScreenView, IDismissibleScreen
+public sealed class MainMenuView : ScreenView, IDismissibleScreen, IAcceptingScreen
 {
     private const float HowToPlayWidth = 140;
     private const float SettingsOffsetY = (ChipHeight - ScreenMetrics.MenuPillHeight) / VerticalSideCount;
@@ -140,6 +141,11 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
 
     public void DismissTopmost()
     {
+        if (_viewModel.IsOffline || HandleMatchSearchEscape())
+        {
+            return;
+        }
+
         if (_howToPlay.IsOpen)
         {
             _howToPlay.GoBack();
@@ -149,11 +155,6 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         if (_reportDialog.IsOpen)
         {
             _reportDialog.Close();
-            return;
-        }
-
-        if (CloseMatchSearchDialog())
-        {
             return;
         }
 
@@ -190,6 +191,26 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _matchHistory.Close();
     }
 
+    public Task AcceptTopmost()
+    {
+        if (_viewModel.IsOffline)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_matchSearchViewModel.IsPresenceDialogOpen)
+        {
+            return _matchSearchViewModel.ConfirmPresence();
+        }
+
+        if (_viewModel.IsOngoingMatchDialogOpen)
+        {
+            return _viewModel.ReturnFromMenu();
+        }
+
+        return _matchSearchViewModel.ConfirmChoice();
+    }
+
     private bool CloseProfileDialog()
     {
         if (_playerCard.LinkDialog.IsOpen)
@@ -213,8 +234,13 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         return false;
     }
 
-    private bool CloseMatchSearchDialog()
+    private bool HandleMatchSearchEscape()
     {
+        if (_matchSearchViewModel.IsPresenceDialogOpen)
+        {
+            return true;
+        }
+
         if (_viewModel.IsOngoingMatchDialogOpen)
         {
             _viewModel.CloseOngoingMatchDialog();
@@ -852,14 +878,20 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         _matchHistory.RivalPicker.ProfileRequested += HandleProfileRequested;
         _playerCard.Actions.RemovalRequested += HandleCardRemovalRequested;
         _playerCard.Actions.FriendshipChanged += HandleCardFriendshipChanged;
-        AddDialog(searchChoiceSheetView, _matchSearchViewModel.Sheet, nameof(SearchChoiceSheetViewModel.IsOpen));
+        AddFieldlessDialog(
+            searchChoiceSheetView,
+            _matchSearchViewModel.Sheet,
+            nameof(SearchChoiceSheetViewModel.IsOpen));
         AddDialog(rivalPickerView, _matchHistory.RivalPicker, nameof(RivalPickerViewModel.IsOpen));
         AddDialog(playerCardView, _playerCard, nameof(PlayerCardViewModel.IsOpen));
         AddDialog(openLinkDialogView, _playerCard.LinkDialog, nameof(OpenLinkDialogViewModel.IsOpen));
         AddDialog(removeFriendDialogView, friendActions, nameof(FriendActionsViewModel.IsDialogOpen));
-        AddDialog(presenceDialogView, _matchSearchViewModel, nameof(MatchSearchViewModel.IsPresenceDialogOpen));
+        AddFieldlessDialog(
+            presenceDialogView,
+            _matchSearchViewModel,
+            nameof(MatchSearchViewModel.IsPresenceDialogOpen));
         var ongoingMatchDialogView = new OngoingMatchDialogView(_viewModel, HandleReturnToMatchClick);
-        AddDialog(ongoingMatchDialogView, _viewModel, nameof(MainMenuViewModel.IsOngoingMatchDialogOpen));
+        AddFieldlessDialog(ongoingMatchDialogView, _viewModel, nameof(MainMenuViewModel.IsOngoingMatchDialogOpen));
         AddSettingsDialogs();
     }
 
@@ -1003,7 +1035,7 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen
         AddChild(settingsNoticeStrip);
         AddChild(matchNoticeStrip);
         AddChild(returningToMatchOverlay);
-        AddDialog(CreateOfflineBadge(), _viewModel, nameof(MainMenuViewModel.IsOffline));
+        AddFieldlessDialog(CreateOfflineBadge(), _viewModel, nameof(MainMenuViewModel.IsOffline));
         AddChild(CreateInvitationToast());
     }
 

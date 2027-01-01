@@ -469,16 +469,19 @@
     <value>Se canceló la búsqueda porque no respondiste a tiempo.</value>
   </data>
   <data name="MatchSearchUnavailable" xml:space="preserve">
-    <value>La búsqueda de partida no está disponible en este momento.</value>
+    <value>No pudimos empezar la búsqueda. Inténtalo de nuevo.</value>
+  </data>
+  <data name="MatchSearchServerUnreachable" xml:space="preserve">
+    <value>No pudimos empezar la búsqueda. Revisa tu conexión a internet.</value>
+  </data>
+  <data name="MatchSearchUnconfirmed" xml:space="preserve">
+    <value>Se perdió la conexión. Busca de nuevo.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
     <value>Espera un momento y vuelve a intentarlo.</value>
   </data>
-  <data name="MatchSearchSessionExpired" xml:space="preserve">
-    <value>Tu sesión terminó. Vuelve a iniciar sesión.</value>
-  </data>
   <data name="MatchSearchConnectionLost" xml:space="preserve">
-    <value>Se perdió la conexión.</value>
+    <value>Se perdió la conexión y se canceló la búsqueda.</value>
   </data>
   <data name="OngoingMatchTitle" xml:space="preserve">
     <value>Tienes una partida en curso</value>

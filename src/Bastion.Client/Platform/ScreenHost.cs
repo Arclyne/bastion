@@ -9,6 +9,7 @@ public sealed class ScreenHost : IScreenHost
 {
     private readonly InteractiveGue _root;
     private readonly InteractiveGue _modalRoot;
+    private KeyboardHold _keyboardHold = new();
     private ScreenView? _shownScreen;
 
     public ScreenHost(InteractiveGue root, InteractiveGue modalRoot)
@@ -29,7 +30,10 @@ public sealed class ScreenHost : IScreenHost
         foreach (ModalLayer dialogModalLayer in screen.Dialogs)
         {
             dialogModalLayer.IsOpenChanged += HandleDialogIsOpenChanged;
-            PlaceDialog(dialogModalLayer);
+            if (dialogModalLayer.IsOpen)
+            {
+                PlaceDialog(dialogModalLayer);
+            }
         }
 
         _root.AddChild(screen);
@@ -54,6 +58,7 @@ public sealed class ScreenHost : IScreenHost
         _root.Children.Remove(_shownScreen.Visual);
         _modalRoot.Children.Clear();
         InteractiveGue.CurrentInputReceiver = null;
+        _keyboardHold = new KeyboardHold();
     }
 
     private void HandleDialogIsOpenChanged(object? sender, EventArgs e)
@@ -63,18 +68,34 @@ public sealed class ScreenHost : IScreenHost
             return;
         }
 
-        PlaceDialog(dialogModalLayer);
+        if (dialogModalLayer.IsOpen)
+        {
+            PlaceDialog(dialogModalLayer);
+            return;
+        }
+
+        RemoveDialog(dialogModalLayer);
     }
 
     private void PlaceDialog(ModalLayer dialogModalLayer)
     {
-        if (!dialogModalLayer.IsOpen)
+        dialogModalLayer.Visual.RefreshLocalization();
+        _modalRoot.AddChild(dialogModalLayer);
+        if (dialogModalLayer.ShouldHoldKeyboard)
         {
-            _modalRoot.Children.Remove(dialogModalLayer.Visual);
+            _keyboardHold.Take();
+        }
+    }
+
+    private void RemoveDialog(ModalLayer dialogModalLayer)
+    {
+        _modalRoot.Children.Remove(dialogModalLayer.Visual);
+        if (dialogModalLayer.ShouldHoldKeyboard)
+        {
+            _keyboardHold.GiveBack();
             return;
         }
 
-        dialogModalLayer.Visual.RefreshLocalization();
-        _modalRoot.AddChild(dialogModalLayer);
+        _keyboardHold.ForgetField();
     }
 }

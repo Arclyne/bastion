@@ -19,6 +19,10 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public Exception? StartSearchFailure { get; set; }
 
+    public Exception? CancelSearchFailure { get; set; }
+
+    public Exception? ConfirmPresenceFailure { get; set; }
+
     public IReadOnlyList<FoundMatchParticipant>? ParticipantsFoundDuringStart { get; set; }
 
     public RankedSearchChoice? StartedChoice { get; private set; }
@@ -54,11 +58,19 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
     public void CancelSearch(string sessionToken)
     {
         CancelSearchCount++;
+        if (CancelSearchFailure is not null)
+        {
+            throw CancelSearchFailure;
+        }
     }
 
     public void ConfirmPresence(string sessionToken)
     {
         ConfirmPresenceCount++;
+        if (ConfirmPresenceFailure is not null)
+        {
+            throw ConfirmPresenceFailure;
+        }
     }
 
     public bool HasSubscribers()

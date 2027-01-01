@@ -12,6 +12,7 @@ public sealed class ManualTimeProvider : TimeProvider
     private readonly Lock _timersLock = new();
     private readonly List<ManualTimer> _timers = [];
     private DateTimeOffset _utcNow;
+    private TimeSpan _clockCorrection;
 
     public ManualTimeProvider(DateTimeOffset utcNow)
     {
@@ -22,7 +23,7 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public override DateTimeOffset GetUtcNow()
     {
-        return _utcNow;
+        return _utcNow + _clockCorrection;
     }
 
     public override long GetTimestamp()
@@ -40,6 +41,11 @@ public sealed class ManualTimeProvider : TimeProvider
         }
 
         return timer;
+    }
+
+    public void CorrectClock(TimeSpan correction)
+    {
+        _clockCorrection += correction;
     }
 
     public void Advance(TimeSpan duration)

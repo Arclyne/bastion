@@ -469,16 +469,19 @@
     <value>The search was cancelled because you did not answer in time.</value>
   </data>
   <data name="MatchSearchUnavailable" xml:space="preserve">
-    <value>The match search is not available right now.</value>
+    <value>We could not start the search. Try again.</value>
+  </data>
+  <data name="MatchSearchServerUnreachable" xml:space="preserve">
+    <value>We could not start the search. Check your internet connection.</value>
+  </data>
+  <data name="MatchSearchUnconfirmed" xml:space="preserve">
+    <value>The connection was lost. Search again.</value>
   </data>
   <data name="MatchSearchNotificationsUnavailable" xml:space="preserve">
     <value>Wait a moment and try again.</value>
   </data>
-  <data name="MatchSearchSessionExpired" xml:space="preserve">
-    <value>Your session ended. Sign in again.</value>
-  </data>
   <data name="MatchSearchConnectionLost" xml:space="preserve">
-    <value>The connection was lost.</value>
+    <value>The connection was lost and the search was cancelled.</value>
   </data>
   <data name="OngoingMatchTitle" xml:space="preserve">
     <value>You have a match in progress</value>

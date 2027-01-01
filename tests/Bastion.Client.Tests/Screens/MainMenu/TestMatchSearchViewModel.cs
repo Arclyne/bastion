@@ -7,6 +7,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications.Matchmaking;
 using Bastion.Client.Networking.Rooms;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu;
 using Bastion.Client.Tests.Fakes;
 using Xunit;
@@ -51,6 +52,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
         RivalTurnOrder);
 
     private static readonly FoundMatchParticipant[] _foundMatchParticipants = [_own, _rival];
+    private static readonly TimeSpan _clockCorrection = TimeSpan.FromHours(1);
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
     private static readonly RankedSearchChoice _storedQuickChoice = new(RankedGameMode.Quick, ThreeMinutes);
 
@@ -65,6 +67,8 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private readonly MatchSearchViewModel _viewModel;
     private int _matchFoundCount;
     private int _unfinishedMatchReportCount;
+    private int _ownRoomReportCount;
+    private int _sessionEndedCount;
 
     public TestMatchSearchViewModel()
     {
@@ -75,6 +79,8 @@ public sealed class TestMatchSearchViewModel : IDisposable
             _searchChoices,
             _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
+        _viewModel.OwnRoomReported += HandleOwnRoomReported;
+        _viewModel.SessionEnded += HandleSessionEnded;
     }
 
     public void Dispose()
@@ -110,7 +116,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     [Fact]
     public async Task ConfirmChoice_FourPlayersAndTenMinutes_SendsTheChoice()
     {
-        _viewModel.OpenChoice();
+        OpenSettledChoice();
         _viewModel.Sheet.SelectMode(PrivateRoomGameMode.FourPlayers);
         _viewModel.Sheet.SelectClock(TenMinutes);
 
@@ -123,7 +129,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     [Fact]
     public async Task ConfirmChoice_NewChoice_SavesIt()
     {
-        _viewModel.OpenChoice();
+        OpenSettledChoice();
         _viewModel.Sheet.SelectClock(TenMinutes);
 
         await _viewModel.ConfirmChoice();
@@ -142,7 +148,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     [Fact]
     public async Task ConfirmChoice_NewChoice_SavesItForTheOwnAccount()
     {
-        _viewModel.OpenChoice();
+        OpenSettledChoice();
 
         await _viewModel.ConfirmChoice();
 
@@ -152,11 +158,39 @@ public sealed class TestMatchSearchViewModel : IDisposable
     [Fact]
     public async Task ConfirmChoice_ChoiceSent_ClosesTheSheet()
     {
-        _viewModel.OpenChoice();
+        OpenSettledChoice();
 
         await _viewModel.ConfirmChoice();
 
         Assert.False(_viewModel.Sheet.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_RightAfterOpening_KeepsTheSheetOpen()
+    {
+        _viewModel.OpenChoice();
+
+        await _viewModel.ConfirmChoice();
+
+        Assert.True(_viewModel.Sheet.IsOpen);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_RightAfterOpening_SendsNothing()
+    {
+        _viewModel.OpenChoice();
+
+        await _viewModel.ConfirmChoice();
+
+        Assert.Null(_matchmakingClient.StartedChoice);
+    }
+
+    [Fact]
+    public async Task ConfirmChoice_SheetClosed_SendsNothing()
+    {
+        await _viewModel.ConfirmChoice();
+
+        Assert.Null(_matchmakingClient.StartedChoice);
     }
 
     [Fact]
@@ -263,13 +297,153 @@ public sealed class TestMatchSearchViewModel : IDisposable
     }
 
     [Fact]
-    public async Task StartSearch_ServerUnreachable_ShowsUnavailableStatus()
+    public async Task StartSearch_ServerUnreachable_AsksToCheckTheConnection()
     {
         _matchmakingClient.StartSearchFailure = new ServerUnreachableException();
 
         await _viewModel.StartSearch();
 
+        Assert.Equal(nameof(Strings.MatchSearchServerUnreachable), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_ServerFails_AsksToTryAgain()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerErrorException();
+
+        await _viewModel.StartSearch();
+
         Assert.Equal(nameof(Strings.MatchSearchUnavailable), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_AnswerLost_SaysItIsUnconfirmed()
+    {
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(nameof(Strings.MatchSearchUnconfirmed), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_InvalidSession_EndsTheSession()
+    {
+        _matchmakingClient.StartSearchFailure = new InvalidSessionException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(OneReport, _sessionEndedCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_InvalidSession_ShowsNoStatus()
+    {
+        _matchmakingClient.StartSearchFailure = new InvalidSessionException();
+
+        await _viewModel.StartSearch();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task StartSearch_ServerUnreachable_KeepsTheSession()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerUnreachableException();
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(0, _sessionEndedCount);
+    }
+
+    [Fact]
+    public async Task StartSearch_InRoom_AsksToShowTheRoom()
+    {
+        var cause = new InvalidOperationException(InRoomMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.InRoom, cause);
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(OneReport, _ownRoomReportCount);
+    }
+
+    [Fact]
+    public async Task ClearInRoomStatus_AfterInRoomRejection_LeavesNoStatus()
+    {
+        var cause = new InvalidOperationException(InRoomMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.InRoom, cause);
+        await _viewModel.StartSearch();
+
+        _viewModel.ClearInRoomStatus();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task ClearInRoomStatus_AnotherStatus_KeepsIt()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerUnreachableException();
+        await _viewModel.StartSearch();
+
+        _viewModel.ClearInRoomStatus();
+
+        Assert.Equal(nameof(Strings.MatchSearchServerUnreachable), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task StartSearch_InvalidChoice_ReportsNoRoom()
+    {
+        var cause = new InvalidOperationException(InvalidChoiceMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.InvalidChoice, cause);
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(0, _ownRoomReportCount);
+    }
+
+    [Fact]
+    public async Task CancelSearch_InvalidSession_EndsTheSession()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchFailure = new InvalidSessionException();
+
+        await _viewModel.CancelSearch();
+
+        Assert.Equal(OneReport, _sessionEndedCount);
+    }
+
+    [Fact]
+    public async Task ConfirmPresence_InvalidSession_EndsTheSession()
+    {
+        await StartSearchWithPresenceRequest();
+        _matchmakingClient.ConfirmPresenceFailure = new InvalidSessionException();
+
+        await _viewModel.ConfirmPresence();
+
+        Assert.Equal(OneReport, _sessionEndedCount);
+    }
+
+    [Fact]
+    public async Task ElapsedText_ClockCorrectedBackwards_KeepsCounting()
+    {
+        await _viewModel.StartSearch();
+        _timeProvider.CorrectClock(-_clockCorrection);
+
+        _timeProvider.Advance(TimeSpan.FromSeconds(ElapsedSeconds));
+
+        Assert.Equal(ExpectedElapsedText, _viewModel.ElapsedText);
+    }
+
+    [Fact]
+    public async Task PresenceMessage_ClockCorrectedBackwards_KeepsCounting()
+    {
+        await StartSearchWithPresenceRequest();
+        _timeProvider.CorrectClock(-_clockCorrection);
+
+        _timeProvider.Advance(TimeSpan.FromSeconds(CountdownElapsedSeconds));
+
+        string secondsText = ExpectedSecondsLeft.ToString(CultureInfo.CurrentCulture);
+        Assert.Contains(secondsText, _viewModel.PresenceMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -515,6 +689,12 @@ public sealed class TestMatchSearchViewModel : IDisposable
         Assert.False(hasSubscribers);
     }
 
+    private void OpenSettledChoice()
+    {
+        _viewModel.OpenChoice();
+        _timeProvider.Advance(SearchChoiceSheetViewModel.PauseBeforeAnswer);
+    }
+
     private async Task StartSearchListeningForMatchFound()
     {
         _viewModel.MatchFound += HandleMatchFound;
@@ -524,6 +704,16 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private void HandleMatchFound(object? sender, MatchFoundEventArgs e)
     {
         _matchFoundCount++;
+    }
+
+    private void HandleOwnRoomReported(object? sender, EventArgs e)
+    {
+        _ownRoomReportCount++;
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        _sessionEndedCount++;
     }
 
     private void HandleUnfinishedMatchReported(object? sender, EventArgs e)
