@@ -1093,7 +1093,7 @@
     <value>Ese código ya se usó. Espera a que tu app muestre uno nuevo.</value>
   </data>
   <data name="LoginCodeAttemptsExhausted" xml:space="preserve">
-    <value>Se acabaron los intentos. Vuelve a iniciar sesión.</value>
+    <value>Se acabaron los intentos. Intenta de nuevo más tarde.</value>
   </data>
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>Escribiste varios códigos equivocados. Vuelve a intentarlo.</value>
@@ -1678,7 +1678,7 @@
     <value>Escribe el enlace así: instagram.com/tunombre.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
-    <value>La dirección es demasiado larga.</value>
+    <value>El enlace es demasiado largo.</value>
   </data>
   <data name="ProfileEditLinkRejectedByServer" xml:space="preserve">
     <value>Este enlace no se puede usar.</value>

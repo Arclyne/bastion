@@ -3760,7 +3760,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You used up the attempts. Log in again..
+        ///   Looks up a localized string similar to You used up the attempts. Try again later..
         /// </summary>
         internal static string LoginCodeAttemptsExhausted {
             get {
@@ -4861,7 +4861,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The address is too long..
+        ///   Looks up a localized string similar to The link is too long..
         /// </summary>
         internal static string ProfileEditLinkTooLong {
             get {
