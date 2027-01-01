@@ -19,6 +19,8 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public Exception? StartSearchFailure { get; set; }
 
+    public Action? StartSearchArrived { get; set; }
+
     public Exception? CancelSearchFailure { get; set; }
 
     public Action? CancelSearchArrived { get; set; }
@@ -30,6 +32,8 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
     public IReadOnlyList<FoundMatchParticipant>? ParticipantsFoundDuringStart { get; set; }
 
     public RankedSearchChoice? StartedChoice { get; private set; }
+
+    public int StartSearchCount { get; private set; }
 
     public int CancelSearchCount { get; private set; }
 
@@ -47,7 +51,9 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public void StartSearch(string sessionToken, RankedSearchChoice choice)
     {
+        StartSearchCount++;
         StartedChoice = choice;
+        StartSearchArrived?.Invoke();
         if (ParticipantsFoundDuringStart is not null)
         {
             RaiseMatchFound(ParticipantsFoundDuringStart);

@@ -39,6 +39,9 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private const int OneConfirmation = 1;
     private const int OneCancellation = 1;
     private const int MaximumAttempts = 3;
+    private const int OneStart = 1;
+    private const int TwoStarts = 2;
+    private const int ThreeStarts = 3;
     private const int MaximumWaitSteps = 200;
     private const int WaitStepMilliseconds = 10;
     private const int NoActiveTimers = 0;
@@ -76,6 +79,7 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private bool _wasSearchingWhenObserved;
     private bool _wasDialogOpenWhenObserved;
     private bool _couldConfirmWhenObserved = true;
+    private Task _restoration = Task.CompletedTask;
 
     public TestMatchSearchViewModel()
     {
@@ -393,6 +397,39 @@ public sealed class TestMatchSearchViewModel : IDisposable
         await _viewModel.StartSearch();
 
         _viewModel.ClearInRoomStatus();
+
+        Assert.Equal(nameof(Strings.MatchSearchServerUnreachable), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task ClearConnectionStatus_AfterDisconnection_LeavesNoStatus()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.RaiseDisconnected();
+
+        _viewModel.ClearConnectionStatus();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task ClearConnectionStatus_AfterUnconfirmedStart_LeavesNoStatus()
+    {
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+        await _viewModel.StartSearch();
+
+        _viewModel.ClearConnectionStatus();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task ClearConnectionStatus_AnotherStatus_KeepsIt()
+    {
+        _matchmakingClient.StartSearchFailure = new ServerUnreachableException();
+        await _viewModel.StartSearch();
+
+        _viewModel.ClearConnectionStatus();
 
         Assert.Equal(nameof(Strings.MatchSearchServerUnreachable), _viewModel.StatusKey);
     }
@@ -925,6 +962,219 @@ public sealed class TestMatchSearchViewModel : IDisposable
         Assert.False(hasSubscribers);
     }
 
+    [Fact]
+    public async Task RestoreSearch_InterruptedSearch_WithdrawsIt()
+    {
+        await InterruptSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_AlreadyWithdrawn_SendsNothingElse()
+    {
+        await InterruptSearch();
+        await _viewModel.RestoreSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_WithdrawalNeverAnswered_WithdrawsItNextTime()
+    {
+        await InterruptSearch();
+        _matchmakingClient.CancelSearchFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.RestoreSearch());
+        _matchmakingClient.CancelSearchFailure = null;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(MaximumAttempts + OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_NeverSearched_SendsNothing()
+    {
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(0, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_LaterSearchCancelled_SendsNothingElse()
+    {
+        await InterruptSearch();
+        await _viewModel.StartSearch();
+        await _viewModel.CancelSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_SearchingAgain_RenewsTheSearch()
+    {
+        await InterruptSearch();
+        await _viewModel.StartSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(ThreeStarts, _matchmakingClient.StartSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_SearchingAgain_KeepsSearching()
+    {
+        await InterruptSearch();
+        await _viewModel.StartSearch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.True(_viewModel.CanCancelSearch);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_MatchCreatedMeanwhile_ReportsTheUnfinishedMatch()
+    {
+        await _viewModel.StartSearch();
+        RejectWithUnfinishedMatch();
+        _viewModel.UnfinishedMatchReported += HandleUnfinishedMatchReported;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneReport, _unfinishedMatchReportCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_MatchCreatedMeanwhile_StopsSearching()
+    {
+        await _viewModel.StartSearch();
+        RejectWithUnfinishedMatch();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.False(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_RenewalNeverAnswered_SaysTheSearchWasCancelled()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+
+        await FinishThroughRetries(_viewModel.RestoreSearch());
+
+        Assert.Equal(nameof(Strings.MatchSearchConnectionLost), _viewModel.StatusKey);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_RenewalNeverAnswered_WithdrawsTheSearchNextTime()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+        await FinishThroughRetries(_viewModel.RestoreSearch());
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_InvalidSession_EndsTheSession()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchFailure = new InvalidSessionException();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneReport, _sessionEndedCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_WhileCancelling_RenewsNothing()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.CancelSearchArrived = RestoreMeanwhile;
+        await _viewModel.CancelSearch();
+
+        await _restoration;
+
+        Assert.Equal(OneStart, _matchmakingClient.StartSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_FirstAnswerLost_KeepsSearching()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchFailure = new ConnectionLostException();
+        Task restoring = _viewModel.RestoreSearch();
+        await WaitUntilRetrying(restoring);
+        _matchmakingClient.StartSearchFailure = null;
+
+        await FinishThroughRetries(restoring);
+
+        Assert.True(_viewModel.IsSearching);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_AnotherCutWhileRenewing_WithdrawsTheSearch()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchArrived = _matchmakingClient.RaiseDisconnected;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_SearchEndedWhileRenewing_WithdrawsTheRenewedSearch()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchArrived = EndSearchWithoutPresence;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneCancellation, _matchmakingClient.CancelSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_WhileStarting_RenewsTheSearchAfterwards()
+    {
+        _matchmakingClient.StartSearchArrived = RestoreOnce;
+
+        await _viewModel.StartSearch();
+
+        Assert.Equal(TwoStarts, _matchmakingClient.StartSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_WhileRestoring_StartsOverAfterwards()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.StartSearchArrived = RestoreOnce;
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(ThreeStarts, _matchmakingClient.StartSearchCount);
+    }
+
+    [Fact]
+    public async Task RestoreSearch_SessionEndedWhileWithdrawing_EndsTheSession()
+    {
+        await InterruptSearch();
+        _matchmakingClient.CancelSearchFailure = new InvalidSessionException();
+
+        await _viewModel.RestoreSearch();
+
+        Assert.Equal(OneReport, _sessionEndedCount);
+    }
+
     private void OpenSettledChoice()
     {
         _viewModel.OpenChoice();
@@ -966,6 +1216,34 @@ public sealed class TestMatchSearchViewModel : IDisposable
     private void HandleUnfinishedMatchReported(object? sender, EventArgs e)
     {
         _unfinishedMatchReportCount++;
+    }
+
+    private void RejectWithUnfinishedMatch()
+    {
+        var cause = new InvalidOperationException(UnfinishedMatchMessage);
+        _matchmakingClient.StartSearchFailure = new SearchRejectedException(SearchRejection.UnfinishedMatch, cause);
+    }
+
+    private void RestoreMeanwhile()
+    {
+        _restoration = _viewModel.RestoreSearch();
+    }
+
+    private void RestoreOnce()
+    {
+        _matchmakingClient.StartSearchArrived = null;
+        _restoration = _viewModel.RestoreSearch();
+    }
+
+    private void EndSearchWithoutPresence()
+    {
+        _matchmakingClient.RaiseSearchEnded(SearchEndReason.PresenceExpired);
+    }
+
+    private async Task InterruptSearch()
+    {
+        await _viewModel.StartSearch();
+        _matchmakingClient.RaiseDisconnected();
     }
 
     private void RaiseFoundMatch()

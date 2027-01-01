@@ -151,6 +151,82 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ConnectNotifications_ServerBackWithMatchInProgress_ShowsTheMatch()
+    {
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+        GiveOngoingMatch();
+
+        _ = _viewModel.ConnectNotifications();
+        await WaitUntilMatchIsShown();
+
+        Assert.True(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ServerBackWithoutMatch_ShowsNoMatch()
+    {
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.False(_viewModel.HasOngoingMatch);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ServerBack_LooksForTheMatchOnce()
+    {
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(OneLookup, _matchClient.LookupCount);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ServerBackWithMatchInProgress_ReportsTheMatch()
+    {
+        var matchReport = new TaskCompletionSource();
+        _viewModel.OngoingMatchFound += (_, _) => matchReport.TrySetResult();
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+        GiveOngoingMatch();
+
+        _ = _viewModel.ConnectNotifications();
+        await matchReport.Task.WaitAsync(_patience, TestContext.Current.CancellationToken);
+
+        Assert.True(matchReport.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ServerBackWithoutMatch_ReportsNoMatch()
+    {
+        bool isMatchReported = false;
+        _viewModel.OngoingMatchFound += (_, _) => isMatchReported = true;
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.False(isMatchReported);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_FirstConnection_LooksForNoMatch()
+    {
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(0, _matchClient.LookupCount);
+    }
+
+    [Fact]
     public async Task ConnectNotifications_LeaderboardConnectionLost_ReloadsLeaderboard()
     {
         await _leaderboard.Open();
@@ -875,6 +951,14 @@ public sealed class TestMainMenuViewModel : IDisposable
     private async Task WaitUntilConnected()
     {
         for (int step = 0; step < MaximumWaitSteps && _notificationClient.ConnectCount == 0; step++)
+        {
+            await Task.Delay(WaitStepMilliseconds);
+        }
+    }
+
+    private async Task WaitUntilMatchIsShown()
+    {
+        for (int step = 0; step < MaximumWaitSteps && !_viewModel.HasOngoingMatch; step++)
         {
             await Task.Delay(WaitStepMilliseconds);
         }

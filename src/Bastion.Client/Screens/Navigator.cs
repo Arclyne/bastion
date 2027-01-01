@@ -329,6 +329,10 @@ public sealed class Navigator : INavigator, IDisposable
         EventHandler showReportedRoom = (_, _) => ShowReportedRoom(privateRoomViewModel, matchSearchViewModel);
         matchSearchViewModel.OwnRoomReported += showReportedRoom;
         matchSearchViewModel.SessionEnded += endSession;
+        EventHandler restoreSearch = (_, _) => RestoreSearch(matchSearchViewModel);
+        mainMenuViewModel.Reconnected += restoreSearch;
+        EventHandler clearConnectionStatus = (_, _) => matchSearchViewModel.ClearConnectionStatus();
+        mainMenuViewModel.OngoingMatchFound += clearConnectionStatus;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
         settingsViewModel.Language.LanguageChanged += refreshChoiceText;
         var mainMenuView = new MainMenuView(
@@ -577,6 +581,11 @@ public sealed class Navigator : INavigator, IDisposable
         {
             matchSearchViewModel.ClearInRoomStatus();
         }
+    }
+
+    private static void RestoreSearch(MatchSearchViewModel matchSearchViewModel)
+    {
+        _ = RunSafely(matchSearchViewModel.RestoreSearch());
     }
 
     private static void RestoreOwnRoom(PrivateRoomViewModel privateRoomViewModel)
