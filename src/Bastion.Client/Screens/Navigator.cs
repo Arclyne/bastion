@@ -291,7 +291,7 @@ public sealed class Navigator : INavigator, IDisposable
             playerCardActions,
             new OpenLinkDialogViewModel(_webBrowser));
         playerCardViewModel.SessionEnded += endSession;
-        var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
+        var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory, _timeProvider);
         matchHistoryViewModel.SessionExpired += endSession;
         var reportDialogViewModel = new ReportDialogViewModel(session, _connection.Reports);
         var mainMenuViewModel = new MainMenuViewModel(

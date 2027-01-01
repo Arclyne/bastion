@@ -859,7 +859,10 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private MainMenuViewModel BuildViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
     {
-        var matchHistory = new MatchHistoryViewModel(session, Substitute.For<IMatchHistoryClient>());
+        var matchHistory = new MatchHistoryViewModel(
+            session,
+            Substitute.For<IMatchHistoryClient>(),
+            _timeProvider);
         return new MainMenuViewModel(
             session,
             _notificationClient,

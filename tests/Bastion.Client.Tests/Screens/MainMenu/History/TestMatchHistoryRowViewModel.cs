@@ -1,15 +1,38 @@
+using System;
 using System.Globalization;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.MatchHistory;
 using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Screens.MainMenu.History;
+using Bastion.Client.Tests.Localization;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.History;
 
-public sealed class TestMatchHistoryRowViewModel
+[Collection(nameof(GlobalCultureCollectionDefinition))]
+public sealed class TestMatchHistoryRowViewModel : IDisposable
 {
     private const short LostElo = -12;
+    private const string GuestNickname = "Guest#7";
+    private const string SpanishCultureName = "es-MX";
+
+    private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
+
+    public void Dispose()
+    {
+        CultureInfo.CurrentUICulture = _originalUiCulture;
+    }
+
+    [Fact]
+    public void Create_GuestInSpanish_KeepsTheStoredNickname()
+    {
+        CultureInfo.CurrentUICulture = new CultureInfo(SpanishCultureName);
+        HistoryMatch match = HistoryMatchSampleFactory.CreateAgainst(GuestNickname);
+
+        var row = new MatchHistoryRowViewModel(match);
+
+        Assert.Equal([GuestNickname], row.RivalNicknames);
+    }
 
     [Fact]
     public void Create_WinAtGoal_SaysWin()

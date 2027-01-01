@@ -1426,6 +1426,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Whose profile do you want to see?.
+        /// </summary>
+        internal static string RivalPickerTitle {
+            get {
+                return ResourceManager.GetString("RivalPickerTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {
@@ -5050,7 +5059,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This is the same card other players open from the leaderboard, friends or the end of a match..
+        ///   Looks up a localized string similar to This is the same card other players see from the leaderboard, their friends or their history..
         /// </summary>
         internal static string PlayerCardOwnViewDetail {
             get {

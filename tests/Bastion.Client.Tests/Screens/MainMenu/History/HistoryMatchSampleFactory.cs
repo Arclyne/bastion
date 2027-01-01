@@ -41,9 +41,26 @@ public static class HistoryMatchSampleFactory
         return Create(outcome);
     }
 
+    public static HistoryMatch CreateAgainst(string rivalNickname)
+    {
+        var outcome = new HistoryOutcome
+        {
+            Result = HistoryResult.Won,
+            EndReason = EndedMatchReason.Goal,
+            HasEloChange = false,
+            EloChange = NoEloChange,
+        };
+        return Create(rivalNickname, outcome);
+    }
+
     private static HistoryMatch Create(HistoryOutcome outcome)
     {
-        var rival = new PlayerTag(RivalNickname, RivalFriendCode);
+        return Create(RivalNickname, outcome);
+    }
+
+    private static HistoryMatch Create(string rivalNickname, HistoryOutcome outcome)
+    {
+        var rival = new PlayerTag(rivalNickname, RivalFriendCode);
         var lineup = new HistoryLineup(RankingGameMode.Classic, [rival]);
         var period = new MatchPeriod(_startedAt, _endedAt);
         return new HistoryMatch(lineup, outcome, period);

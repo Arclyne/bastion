@@ -1747,7 +1747,7 @@
     <value>ASÍ TE VEN LOS DEMÁS</value>
   </data>
   <data name="PlayerCardOwnViewDetail" xml:space="preserve">
-    <value>Es la misma tarjeta que abren los demás desde el ranking, amigos o el fin de partida.</value>
+    <value>Es la misma tarjeta que ven los demás desde el ranking, sus amigos o su historial.</value>
   </data>
   <data name="PlayerCardGuestDetail" xml:space="preserve">
     <value>Los invitados no tienen estadísticas ni enlaces. Crea una cuenta para guardarlos.</value>
@@ -2135,6 +2135,9 @@
   </data>
   <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
     <value>No se pudo abrir el navegador.</value>
+  </data>
+  <data name="RivalPickerTitle" xml:space="preserve">
+    <value>¿De quién quieres ver el perfil?</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
     <value>Usa el enlace que lleva tu nombre de usuario, como instagram.com/tunombre o youtube.com/@tunombre.</value>

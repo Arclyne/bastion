@@ -1747,7 +1747,7 @@
     <value>HOW OTHERS SEE YOU</value>
   </data>
   <data name="PlayerCardOwnViewDetail" xml:space="preserve">
-    <value>This is the same card other players open from the leaderboard, friends or the end of a match.</value>
+    <value>This is the same card other players see from the leaderboard, their friends or their history.</value>
   </data>
   <data name="PlayerCardGuestDetail" xml:space="preserve">
     <value>Guests have no statistics or links. Create an account to keep them.</value>
@@ -2135,6 +2135,9 @@
   </data>
   <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
     <value>The browser could not be opened.</value>
+  </data>
+  <data name="RivalPickerTitle" xml:space="preserve">
+    <value>Whose profile do you want to see?</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
     <value>Use the link with your username, like instagram.com/yourname or youtube.com/@yourname.</value>

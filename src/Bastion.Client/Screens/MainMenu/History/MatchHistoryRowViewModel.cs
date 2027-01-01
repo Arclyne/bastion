@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Client.Networking.MatchHistory;
 
 namespace Bastion.Client.Screens.MainMenu.History;
@@ -11,6 +13,7 @@ public sealed class MatchHistoryRowViewModel
     {
         ArgumentNullException.ThrowIfNull(match);
 
+        RivalNicknames = [.. match.Lineup.Rivals.Select(rival => rival.Nickname)];
         ResultText = HistoryText.DescribeResult(match.Outcome);
         RivalsText = HistoryText.DescribeRivals(match.Lineup.Rivals);
         DetailText = HistoryText.DescribeDetail(match);
@@ -20,6 +23,8 @@ public sealed class MatchHistoryRowViewModel
         IsEloGained = match.Outcome.HasEloChange && match.Outcome.EloChange > NoChange;
         IsEloLost = match.Outcome.HasEloChange && match.Outcome.EloChange < NoChange;
     }
+
+    public IReadOnlyList<string> RivalNicknames { get; }
 
     public string ResultText { get; }
 
