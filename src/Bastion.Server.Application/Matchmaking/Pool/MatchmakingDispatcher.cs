@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Bastion.Domain.Matchmaking;
 using Bastion.Server.Application.Matchmaking.Creation;
 
@@ -27,6 +29,7 @@ public sealed class MatchmakingDispatcher : IMatchmakingDispatcher
     public void ReviewAndNotify(DateTime now)
     {
         PoolReview review = _matchmakingPool.Review(now);
+        Task[] creations = StartCreations(review.Pairings, now);
         foreach (MatchSearch matchSearch in review.ExpiredSearches)
         {
             _matchmakingNotifier.NotifySearchEnded(matchSearch.AccountId, SearchEndReason.PresenceExpired);
@@ -37,14 +40,23 @@ public sealed class MatchmakingDispatcher : IMatchmakingDispatcher
             _matchmakingNotifier.NotifySearchEnded(matchSearch.AccountId, SearchEndReason.MatchCreationFailed);
         }
 
-        foreach (MatchPairing pairing in review.Pairings)
-        {
-            _rankedMatchCreator.CreateMatch(pairing, now);
-        }
-
         foreach (PresenceRequest request in review.PresenceRequests)
         {
             _matchmakingNotifier.NotifyPresenceRequested(request);
         }
+
+        Task.WaitAll(creations);
+    }
+
+    private Task[] StartCreations(IReadOnlyList<MatchPairing> pairings, DateTime now)
+    {
+        var creations = new List<Task>();
+        foreach (MatchPairing pairing in pairings)
+        {
+            Action createMatch = () => _rankedMatchCreator.CreateMatch(pairing, now);
+            creations.Add(Task.Run(createMatch));
+        }
+
+        return [.. creations];
     }
 }

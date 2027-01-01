@@ -14,6 +14,7 @@ public sealed class TestSessionExpiryBackgroundService : IDisposable
 {
     private const int ReviewMinutes = 1;
     private const int OneScope = 1;
+    private const string UnexpectedFailureMessage = "The review failed in a way nobody expected.";
 
     private static readonly DateTime _now = new(2026, 12, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromMinutes(ReviewMinutes);
@@ -73,6 +74,19 @@ public sealed class TestSessionExpiryBackgroundService : IDisposable
     [Fact]
     public async Task StartAsync_TimerTicks_KeepsReviewingUntilStopped()
     {
+        ManualTimer timer = await StartTimerAsync();
+
+        timer.Fire();
+        await HostedServiceStopper.StopAsync(_expiryBackgroundService);
+
+        Assert.Equal(TaskStatus.Canceled, _expiryBackgroundService.ExecuteTask?.Status);
+    }
+
+    [Fact]
+    public async Task StartAsync_ReviewFailsUnexpectedly_KeepsRunning()
+    {
+        _expiryService.WhenForAnyArgs(service => service.CloseExpiredSessions(default))
+            .Throw(new InvalidOperationException(UnexpectedFailureMessage));
         ManualTimer timer = await StartTimerAsync();
 
         timer.Fire();

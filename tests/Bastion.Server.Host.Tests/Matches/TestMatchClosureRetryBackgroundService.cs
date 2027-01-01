@@ -11,6 +11,7 @@ namespace Bastion.Server.Host.Tests.Matches;
 public sealed class TestMatchClosureRetryBackgroundService : IDisposable
 {
     private const int ReviewSeconds = 1;
+    private const string UnexpectedFailureMessage = "The review failed in a way nobody expected.";
     private const int OneScope = 1;
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
@@ -59,6 +60,20 @@ public sealed class TestMatchClosureRetryBackgroundService : IDisposable
         ManualTimer timer = await StartTimerAsync();
 
         Assert.Equal((_reviewInterval, _reviewInterval), timer.Schedule);
+    }
+
+    [Fact]
+    public async Task StartAsync_ReviewFailsUnexpectedly_KeepsRunning()
+    {
+        _retryService
+            .WhenForAnyArgs(service => service.RetryDueClosures(default))
+            .Throw(new InvalidOperationException(UnexpectedFailureMessage));
+        ManualTimer timer = await StartTimerAsync();
+
+        timer.Fire();
+        await HostedServiceStopper.StopAsync(_retryBackgroundService);
+
+        Assert.Equal(TaskStatus.Canceled, _retryBackgroundService.ExecuteTask?.Status);
     }
 
     [Fact]

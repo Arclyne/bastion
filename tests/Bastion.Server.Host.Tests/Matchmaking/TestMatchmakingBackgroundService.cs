@@ -11,6 +11,7 @@ namespace Bastion.Server.Host.Tests.Matchmaking;
 public sealed class TestMatchmakingBackgroundService : IDisposable
 {
     private const int ReviewSeconds = 1;
+    private const string UnexpectedFailureMessage = "The review failed in a way nobody expected.";
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _reviewInterval = TimeSpan.FromSeconds(ReviewSeconds);
@@ -61,6 +62,20 @@ public sealed class TestMatchmakingBackgroundService : IDisposable
     [Fact]
     public async Task StartAsync_TimerTicks_KeepsReviewingUntilStopped()
     {
+        ManualTimer timer = await StartTimerAsync();
+
+        timer.Fire();
+        await HostedServiceStopper.StopAsync(_matchmakingService);
+
+        Assert.Equal(TaskStatus.Canceled, _matchmakingService.ExecuteTask?.Status);
+    }
+
+    [Fact]
+    public async Task StartAsync_ReviewFailsUnexpectedly_KeepsRunning()
+    {
+        _matchmakingDispatcher
+            .WhenForAnyArgs(dispatcher => dispatcher.ReviewAndNotify(default))
+            .Throw(new InvalidOperationException(UnexpectedFailureMessage));
         ManualTimer timer = await StartTimerAsync();
 
         timer.Fire();

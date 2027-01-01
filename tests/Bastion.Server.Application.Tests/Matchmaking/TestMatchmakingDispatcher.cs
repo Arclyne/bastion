@@ -1,4 +1,5 @@
 using System;
+using System.Linq.Expressions;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
@@ -7,6 +8,7 @@ using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Matchmaking.Creation;
 using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Matchmaking;
@@ -17,6 +19,10 @@ public sealed class TestMatchmakingDispatcher
     private const int SecondAccountId = 2;
     private const string FirstNickname = "marta_muros";
     private const string SecondNickname = "leo_peon";
+    private const int ThirdAccountId = 3;
+    private const int FourthAccountId = 4;
+    private const string ThirdNickname = "ana_alfil";
+    private const string FourthNickname = "rui_torre";
     private const string RepositoryFailureMessage = "The database is not reachable.";
 
     private static readonly DateTime _startedAt = new(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
@@ -24,6 +30,9 @@ public sealed class TestMatchmakingDispatcher
 
     private static readonly SearchChoice _classicChoice =
         new(GameModeCode.Classic, MatchmakingPolicy.DefaultClockMinutes);
+
+    private static readonly SearchChoice _quickChoice =
+        new(GameModeCode.Quick, MatchmakingPolicy.DefaultClockMinutes);
 
     private readonly MatchmakingPool _matchmakingPool = new();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
@@ -85,6 +94,25 @@ public sealed class TestMatchmakingDispatcher
     }
 
     [Fact]
+    public void ReviewAndNotify_OnePairingFailsUnexpectedly_StillCreatesTheOthers()
+    {
+        IRankedMatchCreator creator = Substitute.For<IRankedMatchCreator>();
+        var dispatcher = new MatchmakingDispatcher(_matchmakingPool, _matchmakingNotifier, creator);
+        AddSecondSearch();
+        AddQuickSearch(ThirdAccountId, ThirdNickname);
+        AddQuickSearch(FourthAccountId, FourthNickname);
+        Expression<Predicate<MatchPairing>> isClassic = pairing => pairing.Choice == _classicChoice;
+        creator
+            .When(each => each.CreateMatch(Arg.Is(isClassic), _startedAt))
+            .Throw(new InvalidOperationException(RepositoryFailureMessage));
+        Action review = () => dispatcher.ReviewAndNotify(_startedAt);
+
+        _ = Record.Exception(review);
+
+        creator.Received(1).CreateMatch(Arg.Is<MatchPairing>(pairing => pairing.Choice == _quickChoice), _startedAt);
+    }
+
+    [Fact]
     public void ReviewAndNotify_FifteenMinutesWaiting_RequestsPresence()
     {
         _matchmakingDispatcher.ReviewAndNotify(_presenceCheckAt);
@@ -102,6 +130,17 @@ public sealed class TestMatchmakingDispatcher
 
         SearchEndReason reason = _matchmakingNotifier.EndReasonsByAccountId[FirstAccountId];
         Assert.Equal(SearchEndReason.PresenceExpired, reason);
+    }
+
+    private void AddQuickSearch(int accountId, string nickname)
+    {
+        var quickSearch = new MatchSearch(
+            accountId,
+            nickname,
+            ModeStatistic.DefaultEloRating,
+            _quickChoice,
+            _startedAt);
+        _matchmakingPool.Place(quickSearch);
     }
 
     private void AddSecondSearch()
