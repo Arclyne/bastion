@@ -32,7 +32,8 @@ public interface IPasswordChangeService
     /// The account is locked, or this wrong password locked it and closed all its sessions.
     /// </exception>
     /// <exception cref="ConcurrentChangeException">
-    /// Another request changed the password or a pending code first. The new password was not saved.
+    /// Another request changed the password or a pending code first, or locked the account. The new password was not
+    /// saved.
     /// </exception>
     int ChangePassword(SessionAttempt attempt, PasswordChange change);
 }

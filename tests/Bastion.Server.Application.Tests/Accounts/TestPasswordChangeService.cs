@@ -386,6 +386,42 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
+    public void ChangePassword_LockedElsewhereMeanwhile_AsksForAnotherCheck()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccountAfterTheCheck;
+
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Throws<ConcurrentChangeException>(changePassword);
+    }
+
+    [Fact]
+    public void ChangePassword_LockedElsewhereMeanwhile_KeepsThePassword()
+    {
+        Account account = AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccountAfterTheCheck;
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(Password), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_LockedElsewhereAndTriedAgain_SaysTheAccountIsLocked()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccountAfterTheCheck;
+        var changeRetry = new ConcurrentChangeRetry(_unitOfWork);
+        Func<int> changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Action changeWithRetry = () => changeRetry.Run(changePassword);
+
+        Assert.Throws<AccountRestrictedException>(changeWithRetry);
+    }
+
+    [Fact]
     public void ChangePassword_ChangedElsewhereMeanwhile_KeepsTheOtherPassword()
     {
         Account account = AddActiveAccount();
@@ -668,6 +704,15 @@ public sealed class TestPasswordChangeService
         {
             byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
             account.ChangePassword(passwordHash, _salt);
+        }
+    }
+
+    private void LockAccountAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndChangeTransactions)
+        {
+            RecordFailures(account, FailuresThatLock);
         }
     }
 

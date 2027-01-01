@@ -13,12 +13,15 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
         "The registry only sends notifications to the callback channel and aborts it.";
 
     private readonly List<Notification?> _notifications = [];
+    private EventHandler? _closed;
 
     public Exception? Failure { get; set; }
 
     public Action? WorkDuringDelivery { get; set; }
 
     public CommunicationState State { get; set; } = CommunicationState.Opened;
+
+    public bool IsLostWhenWatched { get; set; }
 
     public bool IsAborted { get; private set; }
 
@@ -30,7 +33,19 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
         }
     }
 
-    public event EventHandler? Closed;
+    public event EventHandler? Closed
+    {
+        add
+        {
+            _closed += value;
+            LoseChannelIfAsked();
+        }
+
+        remove
+        {
+            _closed -= value;
+        }
+    }
 
     public event EventHandler? Faulted;
 
@@ -82,7 +97,7 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
 
     public void RaiseClosed()
     {
-        Closed?.Invoke(this, EventArgs.Empty);
+        _closed?.Invoke(this, EventArgs.Empty);
     }
 
     public void RaiseFaulted()
@@ -108,5 +123,13 @@ public sealed class FakeNotificationCallback : INotificationCallback, ICommunica
     public Task OpenAsync(CancellationToken token)
     {
         throw new NotSupportedException(OperationNotSupported);
+    }
+
+    private void LoseChannelIfAsked()
+    {
+        if (IsLostWhenWatched)
+        {
+            State = CommunicationState.Closed;
+        }
     }
 }

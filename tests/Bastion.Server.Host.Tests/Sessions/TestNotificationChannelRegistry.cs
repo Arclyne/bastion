@@ -370,6 +370,26 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void RegisterChannel_LostWhileRegistering_ReturnsFalse()
+    {
+        _playerCallback.IsLostWhenWatched = true;
+
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.False(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_LostWhileRegistering_LeavesThePlayerDisconnected()
+    {
+        _playerCallback.IsLostWhenWatched = true;
+
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.False(_registry.IsConnected(_playerSession));
+    }
+
+    [Fact]
     public void RegisterChannel_SameChannelAgain_ReturnsTrue()
     {
         _registry.RegisterChannel(_playerSession, _playerCallback);

@@ -122,6 +122,14 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public void IsInProgress_TickAfterTheTimeWasUp_TurnsFalse()
+    {
+        _timeProvider.Advance(VerificationCodePolicy.TwoFactorValidity + _partOfASecond);
+
+        Assert.False(_viewModel.IsInProgress);
+    }
+
+    [Fact]
     public void NoticeMessage_TimeUp_AsksToLogInAgain()
     {
         RunOutOfTime();

@@ -40,6 +40,7 @@ public sealed class TestRegistrationViewModel
     private const string SpanishCultureName = "es-MX";
     private const string WeakPassword = "lowercase";
     private const string MinimumVersion = "0.2.0";
+    private const int OneNicknameCheck = 1;
     private const RegistrationProblem ProblemMissingFromEnum = (RegistrationProblem)99;
     private const int NoRegistrations = 0;
     private const int TwoRegistrations = 2;
@@ -1285,6 +1286,23 @@ public sealed class TestRegistrationViewModel
         await check;
 
         Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task GoForward_TwiceWhileCheckingNickname_ChecksItOnce()
+    {
+        await AnswerUpToNickname();
+        _viewModel.Nickname = WellFormedNickname;
+        _registrations.HoldsRequests = true;
+        Task firstAdvance = _viewModel.GoForward();
+        await _registrations.RequestStarted.Task;
+
+        Task secondAdvance = _viewModel.GoForward();
+        _registrations.RequestRelease.SetResult();
+        await firstAdvance;
+        await secondAdvance;
+
+        Assert.Equal(OneNicknameCheck, _registrations.CheckNicknameCount);
     }
 
     [Fact]

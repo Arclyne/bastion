@@ -10,6 +10,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Adapters.Persistence.Tests;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
@@ -17,6 +18,7 @@ using Bastion.Server.Application.Matches.Moves;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Security;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
@@ -40,13 +42,19 @@ public sealed class MatchFlowServer : IDisposable
         _database = database;
         IMatchmakingNotifier matchmakingNotifier = Substitute.For<IMatchmakingNotifier>();
         matchmakingNotifier.HasNotificationChannel(Arg.Any<int>()).Returns(true);
+        IPlayingDevice playingDevice = Substitute.For<IPlayingDevice>();
+        playingDevice.IsConnected(Arg.Any<PlayerSession>()).Returns(true);
         _services = database.CreateAdapterServices()
             .AddBastionApplication()
             .AddSingleton(matchmakingNotifier)
+            .AddSingleton(playingDevice)
             .AddSingleton(Substitute.For<IMatchMoveNotifier>())
             .AddSingleton(Substitute.For<IMatchDrawNotifier>())
             .AddSingleton(Substitute.For<IMatchEndNotifier>())
             .AddSingleton(Substitute.For<IRoomNotifier>())
+            .AddSingleton(Substitute.For<ISessionChannelCloser>())
+            .AddSingleton(Substitute.For<IVerificationCodeGenerator>())
+            .AddSingleton(Substitute.For<IVerificationEmailSender>())
             .BuildServiceProvider();
     }
 
