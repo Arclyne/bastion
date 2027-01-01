@@ -1363,6 +1363,33 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You placed higher.
+        /// </summary>
+        internal static string PlayerCardSharedMatchPlacedHigher {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchPlacedHigher", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They placed higher.
+        /// </summary>
+        internal static string PlayerCardSharedMatchPlacedLower {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchPlacedLower", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You lost.
+        /// </summary>
+        internal static string PlayerCardSharedMatchViewerLost {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchViewerLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditPhotoNotSaved {
@@ -6053,15 +6080,6 @@ namespace Bastion.Client.Localization {
         internal static string PlayerCardSharedMatchViewerWon {
             get {
                 return ResourceManager.GetString("PlayerCardSharedMatchViewerWon", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to {0} won.
-        /// </summary>
-        internal static string PlayerCardSharedMatchShownWonFormat {
-            get {
-                return ResourceManager.GetString("PlayerCardSharedMatchShownWonFormat", resourceCulture);
             }
         }
         

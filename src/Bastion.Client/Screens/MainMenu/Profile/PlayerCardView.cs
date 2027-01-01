@@ -5,6 +5,7 @@ using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.Forms.DefaultVisuals.V3;
 using Gum.GueDeriving;
 using log4net;
 
@@ -18,6 +19,10 @@ public sealed class PlayerCardView : DialogCard
     private const float AvatarRingWidth = 4;
     private const float HeaderSpacing = 16;
     private const float CloseButtonSize = 40;
+    private const float NicknameWidth =
+        ContentWidth - AvatarSize - CloseButtonSize - (HeaderSpacing * HeaderGapCount);
+    private const int HeaderGapCount = 2;
+    private const int NicknameLines = 1;
     private const float ChipHeight = 26;
     private const float ChipPaddingX = 13;
     private const float ChipRadius = 13;
@@ -47,6 +52,7 @@ public sealed class PlayerCardView : DialogCard
     private const float OtherActionButtonWidth = 158;
     private const float SharedSectionSpacing = 8;
     private const float SharedRowSpacing = 10;
+    private const float SharedMatchSpacing = 2;
     private const float SharedResultWidth = 150;
     private const float ActionSpacing = 10;
     private const float FitToChildren = 0;
@@ -103,11 +109,7 @@ public sealed class PlayerCardView : DialogCard
         var avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
         avatarView.SetBinding(nameof(AvatarView.IconId), nameof(PlayerCardViewModel.IconId));
         avatarView.SetBinding(nameof(AvatarView.Photo), nameof(PlayerCardViewModel.PhotoBytes));
-        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
-            nameof(PlayerCardViewModel.Nickname),
-            TextStyleCatalog.RoomTitle);
-        Label presenceLabel = CreatePresence();
-        StackPanel nameStackPanel = ViewFactory.CreateCenteredLines(nicknameLabel, presenceLabel);
+        StackPanel nameStackPanel = CreateName();
         var identityStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -133,6 +135,29 @@ public sealed class PlayerCardView : DialogCard
         return headerPanel;
     }
 
+    private StackPanel CreateName()
+    {
+        Label nicknameLabel = CreateNickname(TextStyleCatalog.RoomTitle, nameof(PlayerCardViewModel.IsNicknameShort));
+        Label longNicknameLabel = CreateNickname(
+            TextStyleCatalog.LongNickname,
+            nameof(PlayerCardViewModel.IsNicknameLong));
+        Label presenceLabel = CreatePresence();
+        StackPanel nameStackPanel = ViewFactory.CreateCenteredLines(nicknameLabel, longNicknameLabel);
+        nameStackPanel.AddChild(presenceLabel);
+        return nameStackPanel;
+    }
+
+    private static Label CreateNickname(TextStyle textStyle, string visibilityProperty)
+    {
+        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(nameof(PlayerCardViewModel.Nickname), textStyle);
+        ViewFactory.SetFixedWidth(nicknameLabel, NicknameWidth);
+        var nicknameVisual = (LabelVisual)nicknameLabel.Visual;
+        nicknameVisual.MaxNumberOfLines = NicknameLines;
+        nicknameVisual.IsTruncatingWithEllipsisOnLastLine = true;
+        nicknameLabel.SetBinding(nameof(IsVisible), visibilityProperty);
+        return nicknameLabel;
+    }
+
     private Label CreatePresence()
     {
         Label presenceLabel = ViewFactory.CreateBoundNotice(
@@ -155,6 +180,8 @@ public sealed class PlayerCardView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = ChipSpacing,
         };
+        ViewFactory.SetFixedWidth(chipsStackPanel, ContentWidth);
+        chipsStackPanel.Visual.WrapsChildren = true;
         chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.AreLinksShown));
         foreach (LinkChipViewModel linkChip in _viewModel.LinkChips)
         {
@@ -395,13 +422,24 @@ public sealed class PlayerCardView : DialogCard
         sharedStackPanel.AddChild(scoreLabel);
         sharedStackPanel.AddChild(matchesTitleLabel);
         sharedStackPanel.AddChild(noMatchesLabel);
+        StackPanel matchesStackPanel = CreateSharedMatches();
+        sharedStackPanel.AddChild(matchesStackPanel);
+        return sharedStackPanel;
+    }
+
+    private StackPanel CreateSharedMatches()
+    {
+        var matchesStackPanel = new StackPanel
+        {
+            Spacing = SharedMatchSpacing,
+        };
         foreach (SharedMatchRowViewModel sharedMatchRow in _viewModel.SharedMatchRows)
         {
             StackPanel rowStackPanel = CreateSharedMatchRow(sharedMatchRow);
-            sharedStackPanel.AddChild(rowStackPanel);
+            matchesStackPanel.AddChild(rowStackPanel);
         }
 
-        return sharedStackPanel;
+        return matchesStackPanel;
     }
 
     private static StackPanel CreateSharedMatchRow(SharedMatchRowViewModel sharedMatchRow)

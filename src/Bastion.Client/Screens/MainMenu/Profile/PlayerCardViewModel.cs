@@ -24,6 +24,7 @@ public sealed class PlayerCardViewModel : ViewModel
     private const int NoLinks = 0;
     private const int FirstRowIndex = 0;
     private const int NoSharedMatches = 0;
+    private const int ShortNicknameLength = 20;
     private const int SharedMatchRowCount = ProfilePolicy.RecentSharedMatchCount;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardViewModel));
@@ -73,6 +74,12 @@ public sealed class PlayerCardViewModel : ViewModel
     }
 
     public event EventHandler? SessionEnded;
+
+    [DependsOn(nameof(Nickname))]
+    public bool IsNicknameLong => Nickname.Length > ShortNicknameLength;
+
+    [DependsOn(nameof(IsNicknameLong))]
+    public bool IsNicknameShort => !IsNicknameLong;
 
     public byte IconId
     {
@@ -499,7 +506,7 @@ public sealed class PlayerCardViewModel : ViewModel
         IReadOnlyList<SharedMatch> recentMatches = sharedRecord.RecentMatches;
         for (int rowIndex = FirstRowIndex; rowIndex < SharedMatchRows.Count; rowIndex++)
         {
-            ShowSharedMatch(SharedMatchRows[rowIndex], recentMatches, rowIndex, profile.Owner.Nickname);
+            ShowSharedMatch(SharedMatchRows[rowIndex], recentMatches, rowIndex);
         }
 
         HasSharedMatches = recentMatches.Count > NoSharedMatches;
@@ -508,8 +515,7 @@ public sealed class PlayerCardViewModel : ViewModel
     private static void ShowSharedMatch(
         SharedMatchRowViewModel row,
         IReadOnlyList<SharedMatch> recentMatches,
-        int rowIndex,
-        string shownNickname)
+        int rowIndex)
     {
         if (rowIndex >= recentMatches.Count)
         {
@@ -517,7 +523,7 @@ public sealed class PlayerCardViewModel : ViewModel
             return;
         }
 
-        row.Show(recentMatches[rowIndex], shownNickname);
+        row.Show(recentMatches[rowIndex]);
     }
 
     private static void ShowModeRecord(ModeTileViewModel modeTile, IReadOnlyList<ModeRecord> modeRecords)

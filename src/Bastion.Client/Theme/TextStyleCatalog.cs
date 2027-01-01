@@ -179,6 +179,8 @@ public static class TextStyleCatalog
 
     public static TextStyle LeaderboardTitle { get; } = new(FontCatalog.Display, fontSize: 21, Palette.Ink);
 
+    public static TextStyle LongNickname { get; } = new(FontCatalog.Display, fontSize: 17, Palette.Ink);
+
     public static TextStyle LeaderboardPosition { get; } = new(
         FontCatalog.ExtraBold,
         fontSize: 15,

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -65,6 +66,7 @@ public sealed class TestPlayerCardViewModel : IDisposable
     private readonly IFriendClient _friends = Substitute.For<IFriendClient>();
     private readonly ProfileEditViewModel _profileEdit;
     private readonly PlayerCardViewModel _viewModel;
+    private readonly List<string?> _changedProperties = [];
 
     public TestPlayerCardViewModel()
     {
@@ -399,18 +401,84 @@ public sealed class TestPlayerCardViewModel : IDisposable
         Assert.False(_viewModel.SharedMatchRows[SecondRow].IsShown);
     }
 
+    [Theory]
+    [InlineData(RankingGameMode.Classic)]
+    [InlineData(RankingGameMode.Quick)]
+    public async Task OpenFor_ViewerWonBetweenTwo_SaysTheyWon(RankingGameMode gameMode)
+    {
+        GiveOtherProfile([new SharedMatch(gameMode, EndedMatchReason.Goal, _endedAt, SharedMatchResult.ViewerWon)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardSharedMatchViewerWon, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
     [Fact]
-    public async Task OpenFor_ShownPlayerWon_SaysWhoWon()
+    public async Task OpenFor_ShownPlayerWon_SaysTheViewerLost()
     {
         GiveOtherProfile([CreateSharedMatch(SharedMatchResult.ShownPlayerWon)]);
 
         await _viewModel.OpenFor(OtherNickname);
 
-        string expectedResult = string.Format(
-            CultureInfo.CurrentCulture,
-            Strings.PlayerCardSharedMatchShownWonFormat,
-            OtherNickname);
-        Assert.Equal(expectedResult, _viewModel.SharedMatchRows[FirstRow].ResultText);
+        Assert.Equal(Strings.PlayerCardSharedMatchViewerLost, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Fact]
+    public async Task OpenFor_ViewerPlacedHigherAmongFour_DoesNotSayTheyWon()
+    {
+        GiveOtherProfile([CreateFourPlayerMatch(SharedMatchResult.ViewerWon)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardSharedMatchPlacedHigher, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Fact]
+    public async Task OpenFor_ViewerPlacedLowerAmongFour_SaysSo()
+    {
+        GiveOtherProfile([CreateFourPlayerMatch(SharedMatchResult.ShownPlayerWon)]);
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Equal(Strings.PlayerCardSharedMatchPlacedLower, _viewModel.SharedMatchRows[FirstRow].ResultText);
+    }
+
+    [Theory]
+    [InlineData("Capitan_Bastion_01", false)]
+    [InlineData("Capitan_Bastion_2026", false)]
+    [InlineData("Capitan_Bastion_20261", true)]
+    public async Task OpenFor_NicknameLength_DecidesTheSmallerLetter(string nickname, bool isLong)
+    {
+        GiveProfileWithPhoto(nickname);
+
+        await _viewModel.OpenFor(nickname);
+
+        Assert.Equal(isLong, _viewModel.IsNicknameLong);
+    }
+
+    [Theory]
+    [InlineData("Capitan_Bastion_2026", true)]
+    [InlineData("Capitan_Bastion_20261", false)]
+    public async Task OpenFor_NicknameLength_DecidesTheUsualLetter(string nickname, bool isShort)
+    {
+        GiveProfileWithPhoto(nickname);
+
+        await _viewModel.OpenFor(nickname);
+
+        Assert.Equal(isShort, _viewModel.IsNicknameShort);
+    }
+
+    [Theory]
+    [InlineData(nameof(PlayerCardViewModel.IsNicknameLong))]
+    [InlineData(nameof(PlayerCardViewModel.IsNicknameShort))]
+    public async Task OpenFor_AnotherNickname_AnnouncesItsLetter(string expectedProperty)
+    {
+        GiveProfileWithPhoto(OtherNickname);
+        _viewModel.PropertyChanged += RecordChange;
+
+        await _viewModel.OpenFor(OtherNickname);
+
+        Assert.Contains(expectedProperty, _changedProperties);
     }
 
     [Fact]
@@ -716,6 +784,16 @@ public sealed class TestPlayerCardViewModel : IDisposable
         Task reloading = _viewModel.Reload();
         await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
         return reloading;
+    }
+
+    private void RecordChange(object? sender, PropertyChangedEventArgs e)
+    {
+        _changedProperties.Add(e.PropertyName);
+    }
+
+    private static SharedMatch CreateFourPlayerMatch(SharedMatchResult result)
+    {
+        return new SharedMatch(RankingGameMode.FourPlayers, EndedMatchReason.Goal, _endedAt, result);
     }
 
     private static SharedMatch CreateSharedMatch(SharedMatchResult result)

@@ -2100,8 +2100,14 @@
   <data name="PlayerCardSharedMatchViewerWon" xml:space="preserve">
     <value>Ganaste</value>
   </data>
-  <data name="PlayerCardSharedMatchShownWonFormat" xml:space="preserve">
-    <value>Ganó {0}</value>
+  <data name="PlayerCardSharedMatchViewerLost" xml:space="preserve">
+    <value>Perdiste</value>
+  </data>
+  <data name="PlayerCardSharedMatchPlacedHigher" xml:space="preserve">
+    <value>Quedaste mejor</value>
+  </data>
+  <data name="PlayerCardSharedMatchPlacedLower" xml:space="preserve">
+    <value>Quedó mejor que tú</value>
   </data>
   <data name="PlayerCardSharedMatchDraw" xml:space="preserve">
     <value>Tablas</value>
