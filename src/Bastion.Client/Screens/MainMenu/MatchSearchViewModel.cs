@@ -17,11 +17,13 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 {
     private const int ClockTickSeconds = 1;
     private const int MaximumAttempts = 3;
+    private const int SlowSearchMinutes = 3;
     private const string ElapsedFormat = "{0:00}:{1:00}";
     private const string DetailSeparator = " · ";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchSearchViewModel));
     private static readonly TimeSpan _clockTick = TimeSpan.FromSeconds(ClockTickSeconds);
+    private static readonly TimeSpan _slowSearchTime = TimeSpan.FromMinutes(SlowSearchMinutes);
 
     private readonly LoggedInSession _session;
     private readonly IMatchmakingClient _matchmakingClient;
@@ -686,12 +688,22 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         TimeSpan elapsed = _timeProvider.GetElapsedTime(_searchStartedAt);
         string elapsedText = FormatElapsed(elapsed);
         ElapsedText = elapsedText;
-        SearchDetail = string.Concat(ChoiceText, DetailSeparator, Strings.MatchSearchRankedTag);
+        SearchDetail = DescribeSearch(elapsed);
         QueueTitle = string.Format(CultureInfo.CurrentCulture, Strings.MainMenuQueueTitleFormat, elapsedText);
         if (IsPresenceDialogOpen)
         {
             UpdatePresenceMessage();
         }
+    }
+
+    private string DescribeSearch(TimeSpan elapsed)
+    {
+        if (elapsed >= _slowSearchTime)
+        {
+            return Strings.MatchSearchSlowNotice;
+        }
+
+        return string.Concat(ChoiceText, DetailSeparator, Strings.MatchSearchRankedTag);
     }
 
     private static string FormatElapsed(TimeSpan elapsed)

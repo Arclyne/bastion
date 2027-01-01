@@ -60,6 +60,8 @@ public sealed class TestMatchSearchViewModel : IDisposable
 
     private static readonly FoundMatchParticipant[] _foundMatchParticipants = [_own, _rival];
     private static readonly TimeSpan _clockCorrection = TimeSpan.FromHours(1);
+    private static readonly TimeSpan _slowSearchTime = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan _clockTick = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _presenceWindow = TimeSpan.FromSeconds(PresenceWindowSeconds);
     private static readonly RankedSearchChoice _storedQuickChoice = new(RankedGameMode.Quick, ThreeMinutes);
 
@@ -903,6 +905,26 @@ public sealed class TestMatchSearchViewModel : IDisposable
         _timeProvider.Advance(elapsed);
 
         Assert.Equal(ExpectedElapsedText, _viewModel.ElapsedText);
+    }
+
+    [Fact]
+    public async Task ClockTick_JustBeforeTheSlowTime_KeepsTheChoice()
+    {
+        await _viewModel.StartSearch();
+
+        _timeProvider.Advance(_slowSearchTime - _clockTick);
+
+        Assert.StartsWith(_viewModel.ChoiceText, _viewModel.SearchDetail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ClockTick_SlowSearch_TellsItTakesLonger()
+    {
+        await _viewModel.StartSearch();
+
+        _timeProvider.Advance(_slowSearchTime);
+
+        Assert.Equal(Strings.MatchSearchSlowNotice, _viewModel.SearchDetail);
     }
 
     [Fact]

@@ -456,6 +456,9 @@
   <data name="MatchSearchRankedTag" xml:space="preserve">
     <value>clasificatoria</value>
   </data>
+  <data name="MatchSearchSlowNotice" xml:space="preserve">
+    <value>Lo sentimos, parece que está tomando más tiempo encontrar una partida.</value>
+  </data>
   <data name="MatchSearchPresenceTitle" xml:space="preserve">
     <value>¿Sigues ahí?</value>
   </data>

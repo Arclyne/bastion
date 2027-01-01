@@ -1336,6 +1336,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sorry, it seems to be taking longer to find a match..
+        /// </summary>
+        internal static string MatchSearchSlowNotice {
+            get {
+                return ResourceManager.GetString("MatchSearchSlowNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The connection was lost. Search again..
         /// </summary>
         internal static string MatchSearchUnconfirmed {

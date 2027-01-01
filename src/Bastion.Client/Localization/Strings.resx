@@ -456,6 +456,9 @@
   <data name="MatchSearchRankedTag" xml:space="preserve">
     <value>ranked</value>
   </data>
+  <data name="MatchSearchSlowNotice" xml:space="preserve">
+    <value>Sorry, it seems to be taking longer to find a match.</value>
+  </data>
   <data name="MatchSearchPresenceTitle" xml:space="preserve">
     <value>Are you still there?</value>
   </data>
