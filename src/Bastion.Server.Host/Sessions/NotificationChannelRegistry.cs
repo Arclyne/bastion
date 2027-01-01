@@ -216,10 +216,10 @@ public sealed class NotificationChannelRegistry
         ArgumentNullException.ThrowIfNull(createdMatch);
 
         var notification = MatchmakingTranslator.ToMatchFoundNotification(createdMatch, GetUtcNow());
-        foreach (CreatedMatchParticipant participant in createdMatch.Participants)
-        {
-            NotifyPlayingDevice(participant.Player.AccountId, notification);
-        }
+        IEnumerable<int> accountIds = createdMatch.Participants.Select(participant => participant.Player.AccountId);
+        List<int> participantAccountIds = [.. accountIds];
+        NotifyPlayingDevices(participantAccountIds, notification);
+        ReportAbsentPlayers(participantAccountIds);
     }
 
     public void NotifyMatchChatMessage(
@@ -476,6 +476,20 @@ public sealed class NotificationChannelRegistry
         {
             NotificationSubscription playingDevice = foundDevice.GetValue();
             playingDevice.Enqueue(notification);
+        }
+    }
+
+    private void ReportAbsentPlayers(IEnumerable<int> accountIds)
+    {
+        IEnumerable<int> absentAccountIds = accountIds.Where(accountId => !_devices.FindPlaying(accountId).IsFound);
+        foreach (int accountId in absentAccountIds)
+        {
+            _logger.Info($"A player was away when their match was created. AccountId={accountId}");
+            var disconnection = new PlayerDisconnectedEventArgs(accountId)
+            {
+                HasOtherDevices = HasNotificationChannel(accountId),
+            };
+            OnPlayerDisconnected(disconnection);
         }
     }
 

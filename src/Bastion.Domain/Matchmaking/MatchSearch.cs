@@ -9,6 +9,7 @@ public class MatchSearch
     private DateTime _lastConfirmedAt;
     private DateTime? _presenceRequestedAt;
     private SearchStatus _status = SearchStatus.Searching;
+    private int _pairingCount;
 
     public MatchSearch(int accountId, string nickname, short eloRating, SearchChoice choice, DateTime startedAt)
     {
@@ -40,6 +41,21 @@ public class MatchSearch
         return _status == SearchStatus.Searching;
     }
 
+    public bool IsAwaitingPresence()
+    {
+        return _status == SearchStatus.AwaitingPresence;
+    }
+
+    public bool IsPaired()
+    {
+        return _status == SearchStatus.Paired;
+    }
+
+    public bool HasUsedUpPairings()
+    {
+        return IsSearching() && _pairingCount >= MatchmakingPolicy.MaximumPairingCount;
+    }
+
     public bool CanFace(MatchSearch rival, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(rival);
@@ -47,6 +63,34 @@ public class MatchSearch
         int eloDifference = Math.Abs(EloRating - rival.EloRating);
         int widestEloWindow = Math.Max(GetEloWindow(now), rival.GetEloWindow(now));
         return eloDifference <= widestEloWindow;
+    }
+
+    public void Pair()
+    {
+        if (!IsSearching())
+        {
+            throw new InvalidOperationException("Only a player who is searching can be paired.");
+        }
+
+        _status = SearchStatus.Paired;
+        _pairingCount++;
+    }
+
+    public void ReturnToQueue()
+    {
+        if (IsPaired())
+        {
+            _status = SearchStatus.Searching;
+        }
+    }
+
+    public void UndoPairing()
+    {
+        if (IsPaired())
+        {
+            _status = SearchStatus.Searching;
+            _pairingCount--;
+        }
     }
 
     public bool ShouldStartPresenceCheck(DateTime now)
@@ -81,7 +125,7 @@ public class MatchSearch
 
     public void ConfirmPresence(DateTime now)
     {
-        if (_status != SearchStatus.AwaitingPresence)
+        if (!IsAwaitingPresence())
         {
             return;
         }

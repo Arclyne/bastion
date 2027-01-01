@@ -1131,6 +1131,28 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void NotifyMatchFound_AbsentPlayer_ReportsTheDisconnection()
+    {
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
+    }
+
+    [Fact]
+    public void NotifyMatchFound_BothConnected_ReportsNoDisconnection()
+    {
+        RegisterBothPlayers();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal(default, _disconnection);
+    }
+
+    [Fact]
     public void NotifyMatchFound_CreatedMatch_SendsMatchFormat()
     {
         RegisterBothPlayers();

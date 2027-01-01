@@ -32,6 +32,11 @@ public sealed class MatchmakingDispatcher : IMatchmakingDispatcher
             _matchmakingNotifier.NotifySearchEnded(matchSearch.AccountId, SearchEndReason.PresenceExpired);
         }
 
+        foreach (MatchSearch matchSearch in review.UnpairableSearches)
+        {
+            _matchmakingNotifier.NotifySearchEnded(matchSearch.AccountId, SearchEndReason.MatchCreationFailed);
+        }
+
         foreach (MatchPairing pairing in review.Pairings)
         {
             _rankedMatchCreator.CreateMatch(pairing, now);

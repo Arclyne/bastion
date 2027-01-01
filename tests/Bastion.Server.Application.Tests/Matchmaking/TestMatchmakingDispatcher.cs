@@ -33,7 +33,11 @@ public sealed class TestMatchmakingDispatcher
     public TestMatchmakingDispatcher()
     {
         var turnOrderShuffler = new FakeTurnOrderShuffler();
-        var rankedMatchCreator = new RankedMatchCreator(_matchRepository, turnOrderShuffler, _matchmakingNotifier);
+        var rankedMatchCreator = new RankedMatchCreator(
+            _matchRepository,
+            turnOrderShuffler,
+            _matchmakingNotifier,
+            _matchmakingPool);
         _matchmakingDispatcher = new MatchmakingDispatcher(_matchmakingPool, _matchmakingNotifier, rankedMatchCreator);
         var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
         _matchmakingPool.Place(firstSearch);
@@ -50,11 +54,29 @@ public sealed class TestMatchmakingDispatcher
     }
 
     [Fact]
-    public void ReviewAndNotify_MatchNotSaved_NotifiesMatchCreationFailed()
+    public void ReviewAndNotify_MatchNotSavedOnce_KeepsBothWaiting()
     {
         AddSecondSearch();
         var cause = new InvalidOperationException(RepositoryFailureMessage);
         _matchRepository.MatchSaveFailure = new MatchRepositoryException(cause);
+        _matchmakingDispatcher.ReviewAndNotify(_startedAt);
+        _matchRepository.MatchSaveFailure = null;
+
+        _matchmakingDispatcher.ReviewAndNotify(_startedAt);
+
+        Assert.Single(_matchmakingNotifier.CreatedMatches);
+    }
+
+    [Fact]
+    public void ReviewAndNotify_MatchNeverSaved_NotifiesMatchCreationFailed()
+    {
+        AddSecondSearch();
+        var cause = new InvalidOperationException(RepositoryFailureMessage);
+        _matchRepository.MatchSaveFailure = new MatchRepositoryException(cause);
+        for (int review = 0; review < MatchmakingPolicy.MaximumPairingCount; review++)
+        {
+            _matchmakingDispatcher.ReviewAndNotify(_startedAt);
+        }
 
         _matchmakingDispatcher.ReviewAndNotify(_startedAt);
 

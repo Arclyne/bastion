@@ -8,6 +8,7 @@ public static class MatchmakingPolicy
     public const byte DefaultClockMinutes = 5;
     public const int InitialEloWindow = 100;
     public const int EloWindowGrowth = 50;
+    public const int MaximumPairingCount = 10;
 
     private const int DuelPlayerCount = 2;
     private const int FourPlayerCount = 4;
