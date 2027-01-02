@@ -996,6 +996,9 @@
   <data name="RoomLeaveRoom" xml:space="preserve">
     <value>Leave room</value>
   </data>
+  <data name="RoomLeaveFailed" xml:space="preserve">
+    <value>We couldn't take you out of the room. Try again.</value>
+  </data>
   <data name="RoomChangedNoticeFormat" xml:space="preserve">
     <value>{0} changed the settings. Check them and say you are ready again.</value>
   </data>
@@ -1015,7 +1018,19 @@
     <value>The room closed. {0} left the room.</value>
   </data>
   <data name="RoomLostConnectionNotice" xml:space="preserve">
-    <value>You left the room because the connection was lost.</value>
+    <value>The connection was lost. We'll hold your seat for a minute.</value>
+  </data>
+  <data name="RoomIdleNotice" xml:space="preserve">
+    <value>The room was closed because nobody used it for a while. Open another one whenever you like.</value>
+  </data>
+  <data name="RoomNewHostAloneNotice" xml:space="preserve">
+    <value>You are the host now. Share the code so someone else can join.</value>
+  </data>
+  <data name="RoomNewHostNotice" xml:space="preserve">
+    <value>You are the host now. Start the match when everyone is ready.</value>
+  </data>
+  <data name="RoomNoLongerInNotice" xml:space="preserve">
+    <value>You are no longer in that room.</value>
   </data>
   <data name="RoomJoinTitle" xml:space="preserve">
     <value>Join with code</value>

@@ -21,6 +21,16 @@ public interface IRoomKeeper
 
     void Leave(int accountId, DateTime now);
 
+    void MarkDisconnected(int accountId, DateTime now);
+
+    Lookup<RoomSnapshot> ReturnToRoom(int accountId);
+
+    void LeaveAfterLogout(int accountId, DateTime now);
+
+    void RemoveLostMembers(DateTime now);
+
+    void CloseIdleRooms(DateTime now);
+
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     int CloseRoomsLeftOpen(DateTime now);

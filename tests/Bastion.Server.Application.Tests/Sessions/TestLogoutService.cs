@@ -5,6 +5,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Accounts;
 using Bastion.Server.Application.Tests.Fakes;
@@ -35,12 +36,19 @@ public sealed class TestLogoutService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionTokenGenerator _tokenGenerator = new();
     private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+    private readonly IPlayingDevice _playingDevice = Substitute.For<IPlayingDevice>();
+    private readonly IRoomKeeper _roomKeeper = Substitute.For<IRoomKeeper>();
     private readonly LogoutService _logoutService;
     private int _saveCountWhenClosing;
 
     public TestLogoutService()
     {
-        _logoutService = new LogoutService(_unitOfWork, _tokenGenerator, _sessionChannelCloser);
+        _logoutService = new LogoutService(
+            _unitOfWork,
+            _tokenGenerator,
+            _sessionChannelCloser,
+            _playingDevice,
+            _roomKeeper);
     }
 
     [Fact]
@@ -51,6 +59,37 @@ public sealed class TestLogoutService
         _logoutService.LogOut(_attempt);
 
         Assert.Equal(SessionCloseReason.VoluntaryLogout, session.CloseReason);
+    }
+
+    [Fact]
+    public void LogOut_NoDevicePlaying_LeavesTheRoom()
+    {
+        Session session = AddSession();
+
+        _logoutService.LogOut(_attempt);
+
+        _roomKeeper.Received(1).LeaveAfterLogout(session.AccountId, _now);
+    }
+
+    [Fact]
+    public void LogOut_StillPlayingOnADevice_KeepsTheRoom()
+    {
+        Session session = AddSession();
+        _playingDevice.HasPlayingDevice(session.AccountId).Returns(true);
+
+        _logoutService.LogOut(_attempt);
+
+        _roomKeeper.DidNotReceiveWithAnyArgs().LeaveAfterLogout(default, default);
+    }
+
+    [Fact]
+    public void LogOut_OpenSession_LooksForThePlayingDeviceOnceItsChannelIsClosing()
+    {
+        AddSession();
+
+        _logoutService.LogOut(_attempt);
+
+        Received.InOrder(ExpectClosingBeforeLookup);
     }
 
     [Fact]
@@ -121,6 +160,12 @@ public sealed class TestLogoutService
         Action logOut = () => _logoutService.LogOut(unknownAttempt);
 
         Assert.Throws<InvalidSessionException>(logOut);
+    }
+
+    private void ExpectClosingBeforeLookup()
+    {
+        _sessionChannelCloser.CloseSessionChannels(Arg.Any<IReadOnlyCollection<int>>());
+        _playingDevice.HasPlayingDevice(Arg.Any<int>());
     }
 
     private void RecordSaveCount(CallInfo call)

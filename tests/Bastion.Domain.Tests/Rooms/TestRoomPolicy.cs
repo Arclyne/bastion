@@ -72,6 +72,14 @@ public sealed class TestRoomPolicy
     }
 
     [Fact]
+    public void IsValidWallCount_One_ReturnsTrue()
+    {
+        bool isValid = RoomPolicy.IsValidWallCount(RoomPolicy.MinimumWallsPerPlayer);
+
+        Assert.True(isValid);
+    }
+
+    [Fact]
     public void IsValidWallCount_Twenty_ReturnsTrue()
     {
         bool isValid = RoomPolicy.IsValidWallCount(RoomPolicy.MaximumWallsPerPlayer);

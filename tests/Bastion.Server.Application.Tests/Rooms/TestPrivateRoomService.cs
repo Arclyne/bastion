@@ -80,7 +80,13 @@ public sealed class TestPrivateRoomService
             _roomRegistry,
             _playingDevice);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, _turnOrderShuffler);
-        var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
+        var roomKeeper = new RoomKeeper(
+            _roomRegistry,
+            _roomRepository,
+            _roomNotifier,
+            matchCreator,
+            _matchmakingNotifier,
+            _matchmakingPool);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
         _privateRoomService = new PrivateRoomService(
             _sessionVerifier, playerVerifier, settingsValidator, roomKeeper, _playingDevice);
@@ -200,6 +206,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = FirstSeatIndex,
             IsReady = true,
             IsHost = true,
+            IsAway = false,
             Avatar = ProfileAvatar.Default,
         };
 
@@ -286,6 +293,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = SecondSeatIndex,
             IsReady = false,
             IsHost = false,
+            IsAway = false,
             Avatar = _guestAvatar,
         };
 
@@ -456,6 +464,17 @@ public sealed class TestPrivateRoomService
 
         var rejection = exception as RoomRejectedException;
         Assert.Equal(RoomRejection.TooManyPlayers, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void JoinRoom_Guest_ReturnsANewerVersionOfTheRoom()
+    {
+        RoomSnapshot openedRoom = OpenHostRoom();
+        AddPlayer(GuestToken, _guest);
+
+        RoomSnapshot joinedRoom = _privateRoomService.JoinRoom(GuestToken, FirstCode, _now);
+
+        Assert.True(joinedRoom.Version > openedRoom.Version);
     }
 
     [Fact]

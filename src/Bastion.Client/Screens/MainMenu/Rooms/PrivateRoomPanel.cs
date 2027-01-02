@@ -176,6 +176,7 @@ public sealed class PrivateRoomPanel : Panel
             LeaveWidth,
             LeaveHeight);
         ButtonSkin.CreateAndAttach(leaveButton, ButtonLookCatalog.Secondary);
+        leaveButton.SetBinding(nameof(IsEnabled), nameof(PrivateRoomViewModel.CanLeave));
         leaveButton.Anchor(Gum.Wireframe.Anchor.Right);
         leaveButton.Click += HandleLeaveClick;
         headerPanel.AddChild(titleStackPanel);

@@ -18,6 +18,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 {
     public const int GoneNoticeSeconds = 3;
     private const int TickSeconds = 1;
+    private const int AnswerPauseMilliseconds = 500;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RoomInvitationViewModel));
     private static readonly TimeSpan _tickInterval = TimeSpan.FromSeconds(TickSeconds);
@@ -30,6 +31,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     private readonly List<ReceivedInvitation> _pendingInvitations = [];
     private readonly ITimer _tickTimer;
     private DateTimeOffset _goneNoticeEndsAt;
+    private long _shownAt;
 
     public RoomInvitationViewModel(
         LoggedInSession session,
@@ -51,6 +53,8 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _invitations.InvitationStarted += HandleInvitationStarted;
         _invitations.InvitationEnded += HandleInvitationEnded;
     }
+
+    public static TimeSpan PauseBeforeAnswer { get; } = TimeSpan.FromMilliseconds(AnswerPauseMilliseconds);
 
     public bool IsToastVisible
     {
@@ -100,9 +104,13 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public event EventHandler<InvitationAcceptedEventArgs>? InvitationAccepted;
 
+    public event EventHandler? AnswerLost;
+
+    public event EventHandler? SessionEnded;
+
     public async Task Accept()
     {
-        if (!CanAnswer || _pendingInvitations.Count == 0)
+        if (!CanAnswer || _pendingInvitations.Count == 0 || IsTooSoonToAnswer())
         {
             return;
         }
@@ -113,8 +121,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         try
         {
             PrivateRoom room = await Task.Run(() => _invitations.AcceptInvitation(_session.Token, hostNickname));
-            _pendingInvitations.Clear();
-            Hide();
+            Dismiss();
             var acceptance = new InvitationAcceptedEventArgs(room);
             InvitationAccepted?.Invoke(this, acceptance);
         }
@@ -131,7 +138,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -139,11 +146,11 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (ConnectionLostException ex)
         {
-            ReportFailure(ex);
+            ReportLostAnswer(ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportFailure(ex);
+            ReportLostAnswer(ex);
         }
         finally
         {
@@ -153,7 +160,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public async Task Decline()
     {
-        if (!CanAnswer || _pendingInvitations.Count == 0)
+        if (!CanAnswer || _pendingInvitations.Count == 0 || IsTooSoonToAnswer())
         {
             return;
         }
@@ -173,7 +180,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -193,6 +200,12 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
     }
 
+    public void Dismiss()
+    {
+        _pendingInvitations.Clear();
+        Hide();
+    }
+
     public void Dispose()
     {
         _tickTimer.Dispose();
@@ -200,10 +213,27 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _invitations.InvitationEnded -= HandleInvitationEnded;
     }
 
+    private bool IsTooSoonToAnswer()
+    {
+        return _timeProvider.GetElapsedTime(_shownAt) < PauseBeforeAnswer;
+    }
+
+    private void EndSession(InvalidSessionException cause)
+    {
+        _logger.Warn("The server turned down the answer to a challenge with an invalid session.", cause);
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ReportFailure(Exception cause)
     {
         _logger.Error("The challenge could not be answered.", cause);
         ErrorText = Strings.RoomInvitationFailed;
+    }
+
+    private void ReportLostAnswer(Exception cause)
+    {
+        ReportFailure(cause);
+        AnswerLost?.Invoke(this, EventArgs.Empty);
     }
 
     private bool IsShowing(string hostNickname)
@@ -237,6 +267,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         ErrorText = string.Empty;
         IsGone = false;
         IsToastVisible = true;
+        _shownAt = _timeProvider.GetTimestamp();
         StartTicking();
     }
 

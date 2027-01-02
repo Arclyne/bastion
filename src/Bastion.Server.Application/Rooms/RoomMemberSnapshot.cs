@@ -14,5 +14,7 @@ public sealed record RoomMemberSnapshot
 
     public required bool IsHost { get; init; }
 
+    public required bool IsAway { get; init; }
+
     public required ProfileAvatar Avatar { get; init; }
 }

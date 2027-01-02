@@ -81,6 +81,7 @@ public static class RoomContractTranslator
             SeatCount = state.SeatCount,
             Members = members,
             Invitees = [.. invitees],
+            Version = state.Version,
         };
     }
 
@@ -98,6 +99,7 @@ public static class RoomContractTranslator
         {
             RoomClosedReason.HostLeft => RoomCloseReason.HostLeft,
             RoomClosedReason.Kicked => RoomCloseReason.Kicked,
+            RoomClosedReason.Idle => RoomCloseReason.Idle,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported room closed reason."),
         };
     }
@@ -157,6 +159,7 @@ public static class RoomContractTranslator
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = member.IsHost,
+            IsAway = member.IsAway,
             Avatar = new PlayerAvatar(member.IconId, member.PhotoId ?? string.Empty),
         };
     }

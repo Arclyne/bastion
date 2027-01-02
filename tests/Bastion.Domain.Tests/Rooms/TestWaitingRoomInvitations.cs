@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Rooms;
 using Xunit;
 
@@ -86,6 +87,34 @@ public sealed class TestWaitingRoomInvitations
 
         RoomMember friend = room.FindMember(FriendNickname).GetValue();
         Assert.Equal(expectedSeat, (friend.SeatIndex, friend.IsReady));
+    }
+
+    [Fact]
+    public void AdmitInvitee_KickedBefore_ForgetsTheKick()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
+        room.Admit(new RoomMember(FriendAccountId, FriendNickname));
+        room.Kick(FriendAccountId);
+        room.Invite(CreateFriendInvitation());
+
+        room.AdmitInvitee(FriendAccountId);
+
+        Assert.False(room.HasKicked(FriendAccountId));
+    }
+
+    [Fact]
+    public void AdmitInvitee_FreedSeatInTheMiddle_KeepsTheMembersInSeatOrder()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateFourPlayerRoom();
+        room.Admit(new RoomMember(FriendAccountId, FriendNickname));
+        room.Admit(new RoomMember(OtherFriendAccountId, OtherFriendNickname));
+        room.Remove(FriendAccountId);
+        room.Invite(CreateFriendInvitation());
+
+        room.AdmitInvitee(FriendAccountId);
+
+        string[] expectedNicknames = [HostNickname, FriendNickname, OtherFriendNickname];
+        Assert.Equal(expectedNicknames, room.Members.Select(member => member.Nickname));
     }
 
     [Fact]

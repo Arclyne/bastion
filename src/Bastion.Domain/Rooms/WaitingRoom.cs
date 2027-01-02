@@ -12,7 +12,11 @@ public sealed class WaitingRoom
 
     private readonly List<RoomMember> _members = [];
     private readonly HashSet<int> _kickedAccountIds = [];
+    private readonly Dictionary<string, int> _departedAccountIdsByNickname = [];
+    private readonly HashSet<int> _accountIdsLeavingDuringStart = [];
     private readonly List<RoomInvitation> _invitations = [];
+    private DateTime? _unchangedSince;
+    private int _reviewedVersion;
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
     {
@@ -33,6 +37,10 @@ public sealed class WaitingRoom
     public RoomSettings Settings { get; private set; }
 
     public int HostAccountId { get; private set; }
+
+    public int Version { get; private set; }
+
+    public bool IsStarting { get; private set; }
 
     public IReadOnlyList<RoomMember> Members => _members;
 
@@ -63,7 +71,30 @@ public sealed class WaitingRoom
 
     public bool IsReadyToStart()
     {
-        return _members.Count == GetSeatCount() && _members.All(member => member.IsReady);
+        return _members.Count == GetSeatCount() && _members.All(member => member.IsReady && !member.IsAway);
+    }
+
+    public void BeginStart()
+    {
+        if (!IsReadyToStart() || IsStarting)
+        {
+            throw new InvalidOperationException("The match of this room cannot start now.");
+        }
+
+        IsStarting = true;
+    }
+
+    public void LeaveDuringStart(int accountId)
+    {
+        _accountIdsLeavingDuringStart.Add(accountId);
+    }
+
+    public IReadOnlyList<int> CancelStart()
+    {
+        List<int> leavingAccountIds = [.. _accountIdsLeavingDuringStart];
+        _accountIdsLeavingDuringStart.Clear();
+        IsStarting = false;
+        return leavingAccountIds;
     }
 
     public bool CanSeatAllMembers(RoomSettings settings)
@@ -71,6 +102,45 @@ public sealed class WaitingRoom
         ArgumentNullException.ThrowIfNull(settings);
 
         return CountTakenSeats() <= settings.GameMode.PlayerCount;
+    }
+
+    public void MarkDisconnected(int accountId, DateTime disconnectedAt)
+    {
+        RoomMember member = GetMember(accountId);
+        member.GoAway(disconnectedAt);
+        Version++;
+    }
+
+    public bool IsAway(int accountId)
+    {
+        RoomMember member = GetMember(accountId);
+        return member.IsAway;
+    }
+
+    public void MarkReconnected(int accountId)
+    {
+        RoomMember member = GetMember(accountId);
+        member.ComeBack();
+        Version++;
+    }
+
+    public IReadOnlyList<RoomMember> ListLostMembers(DateTime now)
+    {
+        return _members.FindAll(member => member.HasUsedUpGrace(now));
+    }
+
+    public void NoteChanges(DateTime now)
+    {
+        if (_unchangedSince is null || _reviewedVersion != Version)
+        {
+            _unchangedSince = now;
+            _reviewedVersion = Version;
+        }
+    }
+
+    public bool IsIdle(DateTime now)
+    {
+        return _unchangedSince + RoomPolicy.IdleLimit <= now;
     }
 
     public bool HasInvited(int accountId)
@@ -94,6 +164,7 @@ public sealed class WaitingRoom
         }
 
         _invitations.Add(invitation);
+        Version++;
     }
 
     public void AdmitInvitee(int accountId)
@@ -106,18 +177,21 @@ public sealed class WaitingRoom
         invitee.SetReady(isReady: false);
         _members.Add(invitee);
         _members.Sort(CompareSeats);
+        Version++;
     }
 
     public void WithdrawInvitation(int accountId)
     {
         RoomInvitation invitation = GetInvitation(accountId);
         _invitations.Remove(invitation);
+        Version++;
     }
 
     public IReadOnlyList<RoomInvitation> RemoveExpiredInvitations(DateTime now)
     {
         List<RoomInvitation> expiredInvitations = _invitations.FindAll(invitation => invitation.IsExpiredAt(now));
         _invitations.RemoveAll(invitation => invitation.IsExpiredAt(now));
+        Version += expiredInvitations.Count;
         return expiredInvitations;
     }
 
@@ -133,6 +207,7 @@ public sealed class WaitingRoom
         member.SetReady(isReady: false);
         _members.Add(member);
         _members.Sort(CompareSeats);
+        Version++;
     }
 
     public void SetReady(int accountId, bool isReady)
@@ -144,6 +219,7 @@ public sealed class WaitingRoom
 
         RoomMember member = GetMember(accountId);
         member.SetReady(isReady);
+        Version++;
     }
 
     public void ChangeSettings(RoomSettings settings)
@@ -155,6 +231,7 @@ public sealed class WaitingRoom
         }
 
         Settings = settings;
+        Version++;
         for (int memberIndex = 0; memberIndex < _members.Count; memberIndex++)
         {
             RoomMember member = _members[memberIndex];
@@ -176,6 +253,19 @@ public sealed class WaitingRoom
         return Lookup.Found(member);
     }
 
+    public Lookup<int> FindDepartedAccountId(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        bool isDepartedPlayer = _departedAccountIdsByNickname.TryGetValue(nickname, out int accountId);
+        if (!isDepartedPlayer)
+        {
+            return Lookup.Missing<int>($"DepartedNickname={nickname}");
+        }
+
+        return Lookup.Found(accountId);
+    }
+
     public void Kick(int accountId)
     {
         if (IsHost(accountId))
@@ -184,6 +274,7 @@ public sealed class WaitingRoom
         }
 
         _kickedAccountIds.Add(accountId);
+        Version++;
         RoomMember? member = _members.FirstOrDefault(candidate => candidate.AccountId == accountId);
         if (member is not null)
         {
@@ -198,11 +289,14 @@ public sealed class WaitingRoom
             throw new InvalidOperationException("The host is alone in the room and closes it instead.");
         }
 
-        _members.Remove(GetMember(HostAccountId));
+        RoomMember departingHost = GetMember(HostAccountId);
+        _members.Remove(departingHost);
+        _departedAccountIdsByNickname[departingHost.Nickname] = departingHost.AccountId;
         RoomMember nextHost = FindNextHost();
         HostAccountId = nextHost.AccountId;
         nextHost.SetReady(isReady: true);
         _invitations.Clear();
+        Version++;
     }
 
     public void Remove(int accountId)
@@ -212,7 +306,10 @@ public sealed class WaitingRoom
             throw new InvalidOperationException("The host closes the room instead of leaving it.");
         }
 
-        _members.Remove(GetMember(accountId));
+        RoomMember departingMember = GetMember(accountId);
+        _members.Remove(departingMember);
+        _departedAccountIdsByNickname[departingMember.Nickname] = departingMember.AccountId;
+        Version++;
     }
 
     private int GetSeatCount()
@@ -238,8 +335,10 @@ public sealed class WaitingRoom
 
     private RoomMember FindNextHost()
     {
-        RoomMember? registeredMember = _members.Find(member => !GuestPolicy.IsGuestNickname(member.Nickname));
-        RoomMember nextHost = registeredMember ?? _members[FirstSeatIndex];
+        List<RoomMember> registeredMembers = _members.FindAll(
+            member => !GuestPolicy.IsGuestNickname(member.Nickname));
+        List<RoomMember> candidates = registeredMembers.Count > 0 ? registeredMembers : _members;
+        RoomMember nextHost = candidates.Find(member => !member.IsAway) ?? candidates[FirstSeatIndex];
         return nextHost;
     }
 

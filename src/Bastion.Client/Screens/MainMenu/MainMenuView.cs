@@ -208,6 +208,11 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen, IAcceptingScr
             return _viewModel.ReturnFromMenu();
         }
 
+        if (_privateRoom.HasOpenDialog)
+        {
+            return _privateRoom.AcceptOpenDialog();
+        }
+
         return _matchSearchViewModel.ConfirmChoice();
     }
 
@@ -420,9 +425,9 @@ public sealed class MainMenuView : ScreenView, IDismissibleScreen, IAcceptingScr
         var settingsSheetView = new RoomSettingsSheetView(_privateRoom);
         var joinDialogView = new JoinRoomDialogView(_privateRoom);
         var kickDialogView = new KickPlayerDialogView(_privateRoom);
-        AddDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
+        AddFieldlessDialog(settingsSheetView, _privateRoom.Sheet, nameof(RoomSettingsSheetViewModel.IsOpen));
         AddDialog(joinDialogView, _privateRoom.JoinDialog, nameof(JoinRoomDialogViewModel.IsOpen));
-        AddDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
+        AddFieldlessDialog(kickDialogView, _privateRoom, nameof(PrivateRoomViewModel.IsKickDialogOpen));
         var reportDialogView = new ReportDialogView(_reportDialog);
         AddDialog(reportDialogView, _reportDialog, nameof(ReportDialogViewModel.IsOpen));
     }

@@ -13,4 +13,6 @@ public sealed record PrivateRoom
     public required IReadOnlyList<PrivateRoomMember> Members { get; init; }
 
     public IReadOnlyList<PrivateRoomInvitee> Invitees { get; init; } = [];
+
+    public int Version { get; init; }
 }

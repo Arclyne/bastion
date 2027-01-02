@@ -65,6 +65,12 @@ public sealed class RoomSeatViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool IsAway
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public bool IsKickable
     {
         get => Get<bool>();
@@ -89,7 +95,8 @@ public sealed class RoomSeatViewModel : ViewModel
     [DependsOn(nameof(IsTaken))]
     [DependsOn(nameof(IsReady))]
     [DependsOn(nameof(IsInvited))]
-    public bool IsNotReady => IsTaken && !IsReady && !IsInvited;
+    [DependsOn(nameof(IsAway))]
+    public bool IsNotReady => IsTaken && !IsReady && !IsInvited && !IsAway;
 
     public void ShowMember(PrivateRoomMember member, string ownNickname, bool isHostView)
     {
@@ -104,7 +111,8 @@ public sealed class RoomSeatViewModel : ViewModel
             : playerName;
         ShowAvatar(member.Avatar);
         IsHost = member.IsHost;
-        IsReady = member.IsReady;
+        IsReady = member.IsReady && !member.IsAway;
+        IsAway = member.IsAway;
         IsKickable = isHostView && !isOwn;
         IsReportable = !isOwn;
         IsInvited = false;
@@ -120,6 +128,7 @@ public sealed class RoomSeatViewModel : ViewModel
         ShowAvatar(invitee.Avatar);
         IsHost = false;
         IsReady = false;
+        IsAway = false;
         IsKickable = false;
         IsReportable = false;
         IsInvited = true;
@@ -133,6 +142,7 @@ public sealed class RoomSeatViewModel : ViewModel
         ShowAvatar(PlayerAvatar.Unknown);
         IsHost = false;
         IsReady = false;
+        IsAway = false;
         IsKickable = false;
         IsReportable = false;
         IsInvited = false;

@@ -348,10 +348,12 @@ public sealed class TestMainMenuViewModel : IDisposable
     [InlineData(1, 2)]
     [InlineData(2, 5)]
     [InlineData(3, 10)]
-    [InlineData(4, 20)]
-    [InlineData(5, 30)]
-    [InlineData(6, 30)]
-    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsLongerEachTime(int failedLookups, int expectedSeconds)
+    [InlineData(4, 10)]
+    [InlineData(7, 10)]
+    [InlineData(8, 20)]
+    [InlineData(9, 30)]
+    [InlineData(10, 30)]
+    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsLongerAfterTheFirstMinute(int failedLookups, int expectedSeconds)
     {
         _matchClient.OngoingMatchFailure = new ServerUnreachableException();
         _ = _viewModel.ReturnToOngoingMatch();

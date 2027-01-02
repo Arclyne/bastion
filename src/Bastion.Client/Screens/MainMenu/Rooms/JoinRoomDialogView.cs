@@ -95,6 +95,7 @@ public sealed class JoinRoomDialogView : DialogCard
     private StackPanel CreateButtons()
     {
         Button cancelButton = CreateDialogButton(nameof(Strings.RoomCancel), ButtonLookCatalog.Secondary);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(JoinRoomDialogViewModel.CanCancel));
         cancelButton.Click += HandleCancelClick;
         Button enterButton = ViewFactory.CreateBoundButton(
             nameof(JoinRoomDialogViewModel.EnterKey),
@@ -115,7 +116,7 @@ public sealed class JoinRoomDialogView : DialogCard
 
     private void HandleCancelClick(object? sender, EventArgs e)
     {
-        _joinDialog.Close();
+        _joinDialog.Cancel();
     }
 
     private async void HandleEnterClick(object? sender, EventArgs e)

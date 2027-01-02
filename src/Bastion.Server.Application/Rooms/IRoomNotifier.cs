@@ -8,6 +8,8 @@ public interface IRoomNotifier
 
     void NotifyRoomClosed(RoomSnapshot room, int originAccountId);
 
+    void NotifyIdleRoomClosed(RoomSnapshot room);
+
     void NotifyKicked(RoomSnapshot room, int kickedAccountId);
 
     void NotifyInvited(RoomSnapshot room, InvitationSnapshot invitation);

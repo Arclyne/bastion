@@ -1480,6 +1480,51 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The room was closed because nobody used it for a while. Open another one whenever you like..
+        /// </summary>
+        internal static string RoomIdleNotice {
+            get {
+                return ResourceManager.GetString("RoomIdleNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't take you out of the room. Try again..
+        /// </summary>
+        internal static string RoomLeaveFailed {
+            get {
+                return ResourceManager.GetString("RoomLeaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are the host now. Share the code so someone else can join..
+        /// </summary>
+        internal static string RoomNewHostAloneNotice {
+            get {
+                return ResourceManager.GetString("RoomNewHostAloneNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are the host now. Start the match when everyone is ready..
+        /// </summary>
+        internal static string RoomNewHostNotice {
+            get {
+                return ResourceManager.GetString("RoomNewHostNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are no longer in that room..
+        /// </summary>
+        internal static string RoomNoLongerInNotice {
+            get {
+                return ResourceManager.GetString("RoomNoLongerInNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {
@@ -3526,7 +3571,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You left the room because the connection was lost..
+        ///   Looks up a localized string similar to The connection was lost. We'll hold your seat for a minute..
         /// </summary>
         internal static string RoomLostConnectionNotice {
             get {

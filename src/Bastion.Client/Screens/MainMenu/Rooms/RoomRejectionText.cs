@@ -18,6 +18,7 @@ public static class RoomRejectionText
             [RoomRejection.TooManyPlayers] = () => Strings.RoomTooManyPlayers,
             [RoomRejection.NotReadyToStart] = () => Strings.RoomNotReadyToStart,
             [RoomRejection.GuestAccount] = () => Strings.RegisteredAccountsOnly,
+            [RoomRejection.InvalidOptions] = () => Strings.MatchSearchInvalidChoice,
         };
 
     private static readonly HashSet<RoomRejection> _unavailableRoomRejections =

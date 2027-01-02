@@ -7,6 +7,7 @@ public static class PrivateRoomSampleFactory
     public const string Code = "K7MTQ3";
     public const string HostNickname = "marta_muros";
     public const string GuestNickname = "pedro_peon";
+    public const string NewcomerNickname = "luis_quo";
     public const string GuestFriendCode = "PDR7WX";
     public const int InviteeSecondsLeft = 45;
     public const byte ClassicWalls = 10;
@@ -30,6 +31,25 @@ public static class PrivateRoomSampleFactory
     public static PrivateRoom CreateWithGuest(bool isGuestReady)
     {
         return CreateRoom(ClassicOptions, [CreateHost(), CreateGuest(isGuestReady)]);
+    }
+
+    public static PrivateRoom CreateWithGuestAway()
+    {
+        PrivateRoomMember guest = CreateGuest(isReady: true) with { IsAway = true };
+        return CreateRoom(ClassicOptions, [CreateHost(), guest]);
+    }
+
+    public static PrivateRoom CreateHandedOverToGuest()
+    {
+        PrivateRoomMember newHost = CreateGuest(isReady: true) with { IsHost = true };
+        return CreateRoom(ClassicOptions, [newHost]);
+    }
+
+    public static PrivateRoom CreateHandedOverWithCompany()
+    {
+        PrivateRoomMember newHost = CreateGuest(isReady: true) with { IsHost = true };
+        PrivateRoomMember newcomer = CreateHost() with { Nickname = NewcomerNickname, IsReady = false, IsHost = false };
+        return CreateRoom(ClassicOptions, [newcomer, newHost]);
     }
 
     public static PrivateRoom CreateWithGuestAndOptions(PrivateRoomOptions options)

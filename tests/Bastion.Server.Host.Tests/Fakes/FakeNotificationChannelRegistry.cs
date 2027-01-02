@@ -20,6 +20,15 @@ public sealed class FakeNotificationChannelRegistry : INotificationChannelRegist
         PlayerDisconnected?.Invoke(this, disconnection);
     }
 
+    public void RaiseSessionClosed(int accountId)
+    {
+        var disconnection = new PlayerDisconnectedEventArgs(accountId)
+        {
+            IsSessionClosed = true,
+        };
+        PlayerDisconnected?.Invoke(this, disconnection);
+    }
+
     public void RaisePlayingDeviceDisconnected(int accountId)
     {
         var disconnection = new PlayerDisconnectedEventArgs(accountId)

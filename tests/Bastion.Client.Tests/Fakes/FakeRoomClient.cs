@@ -25,6 +25,12 @@ public sealed class FakeRoomClient : IRoomClient
 
     public Exception? Failure { get; set; }
 
+    public Queue<Exception> RequestFailures { get; } = new();
+
+    public int LookupCount { get; private set; }
+
+    public Action? RequestArrived { get; set; }
+
     public OwnRoom OwnRoom { get; set; }
 
     public PrivateRoomOptions? CreatedOptions { get; private set; }
@@ -37,6 +43,14 @@ public sealed class FakeRoomClient : IRoomClient
 
     public int LeaveCount { get; private set; }
 
+    public Queue<Exception> LeaveFailures { get; } = new();
+
+    public Action? LeaveArrived { get; set; }
+
+    public bool? SentReady { get; private set; }
+
+    public int JoinCount { get; private set; }
+
     public PrivateRoom CreateRoom(string sessionToken, PrivateRoomOptions options)
     {
         CreatedOptions = options;
@@ -45,12 +59,14 @@ public sealed class FakeRoomClient : IRoomClient
 
     public PrivateRoom JoinRoom(string sessionToken, string code)
     {
+        JoinCount++;
         JoinedCode = code;
         return AnswerRoom();
     }
 
     public PrivateRoom SetReady(string sessionToken, bool isReady)
     {
+        SentReady = isReady;
         return AnswerRoom();
     }
 
@@ -61,7 +77,8 @@ public sealed class FakeRoomClient : IRoomClient
 
     public void StartMatch(string sessionToken)
     {
-        ThrowFailure();
+        RequestArrived?.Invoke();
+        ThrowRequestFailure();
         StartCount++;
     }
 
@@ -74,10 +91,16 @@ public sealed class FakeRoomClient : IRoomClient
     public void LeaveRoom(string sessionToken)
     {
         LeaveCount++;
+        LeaveArrived?.Invoke();
+        if (LeaveFailures.TryDequeue(out Exception? failure))
+        {
+            throw failure;
+        }
     }
 
     public OwnRoom FindOwnRoom(string sessionToken)
     {
+        LookupCount++;
         ThrowFailure();
         return OwnRoom;
     }
@@ -106,8 +129,19 @@ public sealed class FakeRoomClient : IRoomClient
 
     private PrivateRoom AnswerRoom()
     {
-        ThrowFailure();
+        RequestArrived?.Invoke();
+        ThrowRequestFailure();
         return NextRoom ?? throw new InvalidOperationException("The fake has no room to answer with.");
+    }
+
+    private void ThrowRequestFailure()
+    {
+        if (RequestFailures.TryDequeue(out Exception? failure))
+        {
+            throw failure;
+        }
+
+        ThrowFailure();
     }
 
     private void ThrowFailure()

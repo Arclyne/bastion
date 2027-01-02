@@ -109,10 +109,16 @@ public sealed class RoomSeatCard : Panel
             TextStyleCatalog.RoomWaitingChip,
             Palette.InfoSoft);
         invitedChipPanel.SetBinding(nameof(IsVisible), nameof(RoomSeatViewModel.IsInvited));
+        Panel awayChipPanel = RoomChip.Create(
+            nameof(Strings.RivalAwayDetail),
+            TextStyleCatalog.RoomWaitingChip,
+            Palette.WarningSoft);
+        awayChipPanel.SetBinding(nameof(IsVisible), nameof(RoomSeatViewModel.IsAway));
         chipsStackPanel.AddChild(hostChipPanel);
         chipsStackPanel.AddChild(readyChipPanel);
         chipsStackPanel.AddChild(waitingChipPanel);
         chipsStackPanel.AddChild(invitedChipPanel);
+        chipsStackPanel.AddChild(awayChipPanel);
         return WrapRow(chipsStackPanel);
     }
 

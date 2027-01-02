@@ -996,6 +996,9 @@
   <data name="RoomLeaveRoom" xml:space="preserve">
     <value>Salir de la sala</value>
   </data>
+  <data name="RoomLeaveFailed" xml:space="preserve">
+    <value>No pudimos sacarte de la sala. Inténtalo de nuevo.</value>
+  </data>
   <data name="RoomChangedNoticeFormat" xml:space="preserve">
     <value>{0} cambió los ajustes. Revísalos y vuelve a decir que estás listo.</value>
   </data>
@@ -1015,7 +1018,19 @@
     <value>La sala se cerró. {0} salió de la sala.</value>
   </data>
   <data name="RoomLostConnectionNotice" xml:space="preserve">
-    <value>Saliste de la sala porque se perdió la conexión.</value>
+    <value>Se perdió la conexión. Te guardamos tu lugar un minuto.</value>
+  </data>
+  <data name="RoomIdleNotice" xml:space="preserve">
+    <value>La sala se cerró porque nadie la usó en un buen rato. Abre otra cuando quieras.</value>
+  </data>
+  <data name="RoomNewHostAloneNotice" xml:space="preserve">
+    <value>Ahora eres el anfitrión. Comparte el código para que entre alguien más.</value>
+  </data>
+  <data name="RoomNewHostNotice" xml:space="preserve">
+    <value>Ahora eres el anfitrión. Inicia la partida cuando todos estén listos.</value>
+  </data>
+  <data name="RoomNoLongerInNotice" xml:space="preserve">
+    <value>Ya no estás en esa sala.</value>
   </data>
   <data name="RoomJoinTitle" xml:space="preserve">
     <value>Unirse con código</value>

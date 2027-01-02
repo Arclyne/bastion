@@ -51,7 +51,7 @@ public sealed class TestRoomCleanupService
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        _roomKeeper.Received(1).Leave(DisconnectedAccountId, Arg.Any<DateTime>());
+        _roomKeeper.Received(1).MarkDisconnected(DisconnectedAccountId, Arg.Any<DateTime>());
     }
 
     [Fact]
@@ -65,11 +65,41 @@ public sealed class TestRoomCleanupService
     }
 
     [Fact]
-    public async Task PlayerDisconnected_Started_LeavesRoomAtClockTime()
+    public async Task PlayerDisconnected_ConnectionLost_KeepsTheSeatFromClockTime()
     {
         await StartAsync();
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
+
+        _roomKeeper.Received(1).MarkDisconnected(DisconnectedAccountId, _now);
+    }
+
+    [Fact]
+    public async Task PlayerDisconnected_ConnectionLost_DoesNotLeaveTheRoom()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
+
+        _roomKeeper.DidNotReceiveWithAnyArgs().Leave(default, default);
+    }
+
+    [Fact]
+    public async Task PlayerDisconnected_SessionClosed_DoesNotKeepTheSeat()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaiseSessionClosed(DisconnectedAccountId);
+
+        _roomKeeper.DidNotReceiveWithAnyArgs().MarkDisconnected(default, default);
+    }
+
+    [Fact]
+    public async Task PlayerDisconnected_SessionClosed_LeavesRoomAtClockTime()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaiseSessionClosed(DisconnectedAccountId);
 
         _roomKeeper.Received(1).Leave(DisconnectedAccountId, _now);
     }
@@ -85,13 +115,13 @@ public sealed class TestRoomCleanupService
     }
 
     [Fact]
-    public async Task PlayerDisconnected_OtherDeviceConnected_LeavesRoom()
+    public async Task PlayerDisconnected_OtherDeviceConnected_KeepsTheSeatForAWhile()
     {
         await StartAsync();
 
         _channelRegistry.RaisePlayingDeviceDisconnected(DisconnectedAccountId);
 
-        _roomKeeper.Received(1).Leave(DisconnectedAccountId, _now);
+        _roomKeeper.Received(1).MarkDisconnected(DisconnectedAccountId, _now);
     }
 
     [Fact]
@@ -99,7 +129,7 @@ public sealed class TestRoomCleanupService
     {
         _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new RoomRepositoryException());
         await StartAsync();
-        Action raiseDisconnection = () => _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
+        Action raiseDisconnection = () => _channelRegistry.RaiseSessionClosed(DisconnectedAccountId);
 
         Exception? exception = Record.Exception(raiseDisconnection);
 
@@ -114,7 +144,7 @@ public sealed class TestRoomCleanupService
 
         _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
 
-        _roomKeeper.DidNotReceiveWithAnyArgs().Leave(default, default);
+        _roomKeeper.DidNotReceiveWithAnyArgs().MarkDisconnected(default, default);
     }
 
     private Task StartAsync()

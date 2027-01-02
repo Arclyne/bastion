@@ -97,6 +97,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         return _roomKeeper.StartMatch(host.AccountId, now);
     }
 
+    /// <inheritdoc/>
     public void LeaveRoom(string sessionToken, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
@@ -111,7 +112,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
-        Lookup<RoomSnapshot> foundRoom = _roomKeeper.FindRoomOf(session.AccountId);
+        Lookup<RoomSnapshot> foundRoom = _roomKeeper.ReturnToRoom(session.AccountId);
         if (foundRoom.IsFound)
         {
             _playingDevice.MoveTo(session);

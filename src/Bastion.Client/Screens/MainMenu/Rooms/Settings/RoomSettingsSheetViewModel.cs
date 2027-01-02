@@ -207,6 +207,16 @@ public sealed class RoomSettingsSheetViewModel : ViewModel
         ErrorText = text;
     }
 
+    public void Cancel()
+    {
+        if (!CanConfirm)
+        {
+            return;
+        }
+
+        Close();
+    }
+
     public void Close()
     {
         IsOpen = false;

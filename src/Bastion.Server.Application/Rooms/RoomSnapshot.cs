@@ -27,6 +27,8 @@ public sealed record RoomSnapshot
 
     public IReadOnlyList<InvitationSnapshot> Invitations { get; private init; } = [];
 
+    public int Version { get; private init; }
+
     public static RoomSnapshot Capture(WaitingRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -37,20 +39,13 @@ public sealed record RoomSnapshot
         return new RoomSnapshot(room.Identity, room.Settings, members)
         {
             Invitations = [.. capturedInvitations],
+            Version = room.Version,
         };
     }
 
     public int GetSeatCount()
     {
         return Settings.GameMode.PlayerCount;
-    }
-
-    public bool CanSeatAllMembers(RoomSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-
-        int takenSeatCount = Members.Count + Invitations.Count;
-        return takenSeatCount <= settings.GameMode.PlayerCount;
     }
 
     public RoomMemberSnapshot GetHost()
@@ -81,6 +76,7 @@ public sealed record RoomSnapshot
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = isHost,
+            IsAway = member.IsAway,
             Avatar = member.Avatar,
         };
     }

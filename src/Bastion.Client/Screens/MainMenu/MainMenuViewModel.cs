@@ -28,7 +28,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private const int OngoingMatchCheckSeconds = 30;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuViewModel));
-    private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 20, 30];
+    private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 10, 10, 10, 10, 20, 30];
     private static readonly TimeSpan _ongoingMatchCheckInterval = TimeSpan.FromSeconds(OngoingMatchCheckSeconds);
 
     private readonly LoggedInSession _session;

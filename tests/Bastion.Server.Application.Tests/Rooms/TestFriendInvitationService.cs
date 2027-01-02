@@ -78,7 +78,13 @@ public sealed class TestFriendInvitationService
             _roomRegistry,
             _playingDevice);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, new FakeTurnOrderShuffler());
-        _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
+        _roomKeeper = new RoomKeeper(
+            _roomRegistry,
+            _roomRepository,
+            _roomNotifier,
+            matchCreator,
+            _matchmakingNotifier,
+            _matchmakingPool);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
         _privateRoomService = new PrivateRoomService(
             _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper, _playingDevice);
@@ -192,6 +198,24 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void InviteFriend_RoomWithMember_ShowsTheReservedSeatToTheMember()
+    {
+        InviteFriendIntoRoomWithMember();
+
+        Assert.Single(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
+    }
+
+    [Fact]
+    public void CreateRoom_PendingChallenge_EndsTheChallenge()
+    {
+        InviteFriend();
+
+        _privateRoomService.CreateRoom(FriendToken, CreateClassicSettings(), _now);
+
+        Assert.Empty(FindHostRoom().Invitations);
+    }
+
+    [Fact]
     public void InviteFriend_HyphenatedLowercaseCode_InvitesFriend()
     {
         AddOnlinePlayer(HostToken, _host);
@@ -254,6 +278,55 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void InviteFriend_FriendEnteredAnotherRoomMeanwhile_RejectsFriendInRoom()
+    {
+        RequestedInvitation invitation = CreateInvitationToFriendWhoOpensARoom();
+
+        RoomInvitationRejection? rejection = RecordInvitationRejection(HostToken, invitation);
+
+        Assert.Equal(RoomInvitationRejection.FriendInRoom, rejection);
+    }
+
+    [Fact]
+    public void InviteFriend_FriendEnteredAnotherRoomMeanwhile_ClosesTheNewRoom()
+    {
+        RequestedInvitation invitation = CreateInvitationToFriendWhoOpensARoom();
+
+        RecordInvitationRejection(HostToken, invitation);
+
+        Assert.Equal((false, 1), (_roomRegistry.IsInRoom(HostAccountId), _roomRepository.ClosedRoomIds.Count));
+    }
+
+    [Fact]
+    public void InviteFriend_AlreadyInvitedFromAnOpenRoom_KeepsTheRoom()
+    {
+        InviteFriend();
+        RequestedInvitation invitation = CreateInvitation(FriendCode);
+
+        RecordInvitationRejection(HostToken, invitation);
+
+        Assert.True(_roomRegistry.IsInRoom(HostAccountId));
+    }
+
+    [Fact]
+    public void AcceptInvitation_SearchStartedMeanwhile_FreesTheSeat()
+    {
+        InviteFriend();
+        var friendSearch = new MatchSearch(
+            FriendAccountId,
+            FriendNickname,
+            ModeStatistic.DefaultEloRating,
+            _classicChoice,
+            _now);
+        _playingDevice.PlayMoved = () => _matchmakingPool.Place(friendSearch);
+        Action accept = () => _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
+
+        Record.Exception(accept);
+
+        Assert.False(_roomRegistry.IsInRoom(FriendAccountId));
+    }
+
+    [Fact]
     public void InviteFriend_LastSeatReservedForAnotherFriend_RejectsRoomFull()
     {
         InviteFriend();
@@ -297,6 +370,16 @@ public sealed class TestFriendInvitationService
         RoomSnapshot room = _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
 
         Assert.Equal(FriendAccountId, room.Members[SecondMemberPosition].AccountId);
+    }
+
+    [Fact]
+    public void AcceptInvitation_PendingInvitation_KeepsFriendInTheRoom()
+    {
+        InviteFriend();
+
+        _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
+
+        Assert.Equal(RoomCode, FindRoomOf(FriendAccountId).Identity.Code);
     }
 
     [Fact]
@@ -358,6 +441,20 @@ public sealed class TestFriendInvitationService
 
         var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, HostAccountId);
         Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void InviteFriend_HostOfOpenRoom_PlaysFromTheDeviceOfTheChallenge()
+    {
+        AddOnlinePlayer(HostToken, _host);
+        AddOnlineFriend(FriendToken, _friend);
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+        _playingDevice.TakenBySessions.Clear();
+        PlayerSession session = _sessionVerifier.VerifySession(HostToken, _now);
+
+        _invitationService.InviteFriend(HostToken, CreateInvitation(FriendCode), _now);
+
+        Assert.Equal(session, Assert.Single(_playingDevice.TakenBySessions));
     }
 
     [Fact]
@@ -459,6 +556,16 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void DeclineInvitation_PendingInvitation_ShowsTheFreeSeat()
+    {
+        InviteFriend();
+
+        _invitationService.DeclineInvitation(FriendToken, HostNickname, _now);
+
+        Assert.Empty(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
+    }
+
+    [Fact]
     public void DeclineInvitation_PendingInvitation_NotifiesDeclined()
     {
         InviteFriend();
@@ -489,6 +596,16 @@ public sealed class TestFriendInvitationService
         _roomKeeper.ExpireInvitations(_afterLifetime);
 
         Assert.Equal(RoomInvitationEndReason.Expired, Assert.Single(_roomNotifier.EndedInvitations).Reason);
+    }
+
+    [Fact]
+    public void ExpireInvitations_AfterLifetime_ShowsTheFreeSeat()
+    {
+        InviteFriend();
+
+        _roomKeeper.ExpireInvitations(_afterLifetime);
+
+        Assert.Empty(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
     }
 
     [Fact]
@@ -550,6 +667,20 @@ public sealed class TestFriendInvitationService
         _roomKeeper.EndInvitationsTo(FriendAccountId);
 
         Assert.Empty(FindHostRoom().Invitations);
+    }
+
+    private RequestedInvitation CreateInvitationToFriendWhoOpensARoom()
+    {
+        AddOnlinePlayer(HostToken, _host);
+        AddOnlineFriend(FriendToken, _friend);
+        _playingDevice.PlayMoved = OpenFriendRoomOnce;
+        return CreateInvitation(FriendCode);
+    }
+
+    private void OpenFriendRoomOnce()
+    {
+        _playingDevice.PlayMoved = null;
+        _privateRoomService.CreateRoom(FriendToken, CreateClassicSettings(), _now);
     }
 
     private void InviteFriend()

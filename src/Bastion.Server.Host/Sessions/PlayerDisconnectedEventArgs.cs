@@ -12,4 +12,6 @@ public sealed class PlayerDisconnectedEventArgs : EventArgs
     public int AccountId { get; }
 
     public bool HasOtherDevices { get; init; }
+
+    public bool IsSessionClosed { get; init; }
 }

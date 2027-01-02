@@ -73,7 +73,7 @@ public interface IPrivateRoomService
 
     /// <summary>
     /// Takes a member out of the room hosted by the player of the session. The kicked player cannot join that room
-    /// again while it stays open.
+    /// again while it stays open, even if they left on their own just before the kick.
     /// </summary>
     /// <param name="sessionToken">The token of the host's open session.</param>
     /// <param name="nickname">The nickname of the member to kick.</param>
@@ -103,8 +103,8 @@ public interface IPrivateRoomService
     int StartMatch(string sessionToken, DateTime now);
 
     /// <summary>
-    /// Takes the player of the session out of their room. When the host leaves, the room closes.
-    /// Does nothing if the player is not in a room.
+    /// Takes the player of the session out of their room. When the host leaves, the next member becomes the host; the
+    /// room closes when nobody remains. Does nothing if the player is not in a room.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="now">The current UTC time, used as the closing time of the room.</param>
@@ -114,7 +114,8 @@ public interface IPrivateRoomService
     void LeaveRoom(string sessionToken, DateTime now);
 
     /// <summary>
-    /// Finds the room of the player of the session, so a client that lost a reply can show where the player is.
+    /// Finds the room of the player of the session, so a client that lost a reply or the connection can show where the
+    /// player is. A player who had lost the connection takes their seat again, and the others are notified.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="now">The current UTC time.</param>

@@ -54,20 +54,22 @@ public sealed class FriendInvitationService : IFriendInvitationService
         RoomSettings settings = _settingsValidator.Validate(invitation.RequestedSettings);
         PlayerIdentity friend = FindFriend(inviter.AccountId, invitation.FriendCode);
         _playerVerifier.VerifyPlayerCanBeInvited(friend.AccountId);
-        Lookup<RoomSnapshot> foundRoom = _roomKeeper.FindRoomOf(inviter.AccountId);
-        if (!foundRoom.IsFound)
-        {
-            ConnectedPlayer host = _playerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
-            _roomKeeper.Open(host, settings, now);
-        }
-
         var invitee = new RoomMember(friend.AccountId, friend.Nickname)
         {
             Avatar = new ProfileAvatar(friend.IconId, friend.PhotoId),
         };
-        RoomSnapshot room = _roomKeeper.Invite(inviter.AccountId, invitee, now);
+        Lookup<RoomSnapshot> foundRoom = _roomKeeper.FindRoomOf(inviter.AccountId);
+        if (foundRoom.IsFound)
+        {
+            RoomSnapshot room = _roomKeeper.Invite(inviter.AccountId, invitee, now);
+            PlayFromThisDevice(sessionToken, now);
+            return room;
+        }
+
+        ConnectedPlayer host = _playerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
         PlayFromThisDevice(sessionToken, now);
-        return room;
+        _roomKeeper.Open(host, settings, now);
+        return InviteToNewRoom(host.AccountId, invitee, now);
     }
 
     /// <inheritdoc/>
@@ -89,6 +91,19 @@ public sealed class FriendInvitationService : IFriendInvitationService
 
         ConnectedPlayer invitee = _sessionVerifier.VerifyRegistered(sessionToken, now);
         _roomKeeper.DeclineInvitation(hostNickname, invitee.AccountId);
+    }
+
+    private RoomSnapshot InviteToNewRoom(int hostAccountId, RoomMember invitee, DateTime now)
+    {
+        try
+        {
+            return _roomKeeper.Invite(hostAccountId, invitee, now);
+        }
+        catch (RoomInvitationRejectedException)
+        {
+            _roomKeeper.Leave(hostAccountId, now);
+            throw;
+        }
     }
 
     private void PlayFromThisDevice(string sessionToken, DateTime now)

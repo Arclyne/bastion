@@ -10,10 +10,21 @@ namespace Bastion.Client.Tests.Rooms;
 
 public sealed class TestRoomContractTranslator
 {
+    private const int RoomVersion = 7;
     private const RoomClosedReason UnknownClosedReason = (RoomClosedReason)99;
     private const byte MemberIconId = 7;
     private const string MemberPhotoId = "member-photo";
     private const byte InviteeIconId = 12;
+
+    [Fact]
+    public void ToPrivateRoom_Version_KeepsTheVersion()
+    {
+        var state = new RoomState { Version = RoomVersion };
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(RoomVersion, room.Version);
+    }
 
     [Fact]
     public void ToPrivateRoom_MemberWithPhoto_GivesMemberSameAvatar()
@@ -25,6 +36,19 @@ public sealed class TestRoomContractTranslator
         var room = RoomContractTranslator.ToPrivateRoom(state);
 
         Assert.Equal(expected, room.Members[0].Avatar);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ToPrivateRoom_Member_KeepsWhetherTheyAreAway(bool isAway)
+    {
+        var member = new RoomMemberState { Nickname = "sofia_salto", IsAway = isAway };
+        var state = new RoomState { Members = [member] };
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(isAway, room.Members[0].IsAway);
     }
 
     [Fact]
@@ -61,6 +85,7 @@ public sealed class TestRoomContractTranslator
     [Theory]
     [InlineData(RoomClosedReason.HostLeft, RoomCloseReason.HostLeft)]
     [InlineData(RoomClosedReason.Kicked, RoomCloseReason.Kicked)]
+    [InlineData(RoomClosedReason.Idle, RoomCloseReason.Idle)]
     public void ToCloseReason_AnyReason_MapsSameReason(RoomClosedReason closedReason, RoomCloseReason expected)
     {
         RoomCloseReason reason = RoomContractTranslator.ToCloseReason(closedReason);

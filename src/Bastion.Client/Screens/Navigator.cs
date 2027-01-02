@@ -255,6 +255,8 @@ public sealed class Navigator : INavigator, IDisposable
             profilePhotos,
             _timeProvider);
         EventHandler endSession = (_, _) => EndExpiredSession(session);
+        privateRoomViewModel.SessionEnded += endSession;
+        privateRoomViewModel.Invitation.SessionEnded += endSession;
         EventHandler lockAccount = (_, _) => EndLockedSession(session);
         EventHandler leaveSession = (_, _) => LeaveSession(session);
         EventHandler stopNotifications = (_, _) => _connection.Notifications.Abort();
@@ -331,6 +333,10 @@ public sealed class Navigator : INavigator, IDisposable
         matchSearchViewModel.SessionEnded += endSession;
         EventHandler restoreSearch = (_, _) => RestoreSearch(matchSearchViewModel);
         mainMenuViewModel.Reconnected += restoreSearch;
+        EventHandler restoreOwnRoom = (_, _) => RestoreRoomAfterReconnection(privateRoomViewModel);
+        mainMenuViewModel.Reconnected += restoreOwnRoom;
+        EventHandler watchAfterRoomGone = (_, _) => WatchOngoingMatch(mainMenuViewModel);
+        privateRoomViewModel.RoomGone += watchAfterRoomGone;
         EventHandler clearConnectionStatus = (_, _) => matchSearchViewModel.ClearConnectionStatus();
         mainMenuViewModel.OngoingMatchFound += clearConnectionStatus;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
@@ -356,8 +362,7 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadAll());
         _ = RunSafely(ownAvatarViewModel.Load());
-        RestoreOwnRoom(privateRoomViewModel);
-        return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel);
+        return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel, privateRoomViewModel);
     }
 
     private void EndExpiredSession(LoggedInSession endedSession)
@@ -540,18 +545,21 @@ public sealed class Navigator : INavigator, IDisposable
     private static async Task ReturnOnceConnected(MainMenuScreen mainMenu)
     {
         await mainMenu.Menu.ConnectNotifications();
+        RestoreOwnRoom(mainMenu.PrivateRoom);
         await mainMenu.Menu.ReturnToOngoingMatch();
     }
 
     private static async Task WatchOnceConnected(MainMenuScreen mainMenu)
     {
         await mainMenu.Menu.RestoreNotifications();
+        RestoreOwnRoom(mainMenu.PrivateRoom);
         await mainMenu.Menu.WatchOngoingMatch();
     }
 
     private static async Task SearchOnceConnected(MainMenuScreen mainMenu)
     {
         await mainMenu.Menu.RestoreNotifications();
+        RestoreOwnRoom(mainMenu.PrivateRoom);
         await mainMenu.Search.StartSearch();
     }
 
@@ -591,6 +599,11 @@ public sealed class Navigator : INavigator, IDisposable
     private static void RestoreOwnRoom(PrivateRoomViewModel privateRoomViewModel)
     {
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
+    }
+
+    private static void RestoreRoomAfterReconnection(PrivateRoomViewModel privateRoomViewModel)
+    {
+        _ = RunSafely(privateRoomViewModel.RestoreAfterReconnection());
     }
 
     private static void ChallengeFriend(PrivateRoomViewModel privateRoom, PlayerTag friend)
@@ -642,5 +655,8 @@ public sealed class Navigator : INavigator, IDisposable
         }
     }
 
-    private sealed record MainMenuScreen(MainMenuViewModel Menu, MatchSearchViewModel Search);
+    private sealed record MainMenuScreen(
+        MainMenuViewModel Menu,
+        MatchSearchViewModel Search,
+        PrivateRoomViewModel PrivateRoom);
 }

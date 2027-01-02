@@ -106,7 +106,8 @@ public interface IRoomService
 
     /// <summary>
     /// Takes a member out of the room hosted by the player of the session. The kicked player receives the room-closed
-    /// notification and cannot join that room again while it stays open; the other members receive the room update.
+    /// notification and cannot join that room again while it stays open; the other members receive the room update. A
+    /// player who left on their own just before the kick cannot join it again either.
     /// </summary>
     /// <param name="sessionToken">The token of the host's open session.</param>
     /// <param name="nickname">The nickname of the member to kick.</param>
@@ -123,14 +124,23 @@ public interface IRoomService
     RoomState KickPlayer(string? sessionToken, string? nickname);
 
     /// <summary>
-    /// Takes the player of the session out of their room. When the host leaves, the room closes for everyone.
+    /// Takes the player of the session out of their room. When the host leaves, the next member becomes the host; the
+    /// room closes when nobody remains. Does nothing if the player is not in a room, so it can be repeated.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
-    [OperationContract(IsOneWay = true)]
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database; the player is out of the room if the session could be read.
+    /// </exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
     void LeaveRoom(string? sessionToken);
 
     /// <summary>
-    /// Finds the room of the player of the session, so a client that lost a reply can show where the player is.
+    /// Finds the room of the player of the session, so a client that lost a reply or the connection can show where the
+    /// player is. A player who had lost the connection takes their seat again, and the others receive the room update.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <returns>Whether the player is in a room and, when they are, that room.</returns>

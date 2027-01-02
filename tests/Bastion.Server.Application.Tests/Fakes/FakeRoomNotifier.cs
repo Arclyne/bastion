@@ -10,6 +10,7 @@ public sealed class FakeRoomNotifier : IRoomNotifier
     {
         UpdatedRooms = [];
         KickedAccountIds = [];
+        IdleRooms = [];
         SentInvitations = [];
         EndedInvitations = [];
     }
@@ -17,6 +18,8 @@ public sealed class FakeRoomNotifier : IRoomNotifier
     public List<NotifiedRoom> UpdatedRooms { get; }
 
     public List<int> KickedAccountIds { get; }
+
+    public List<RoomSnapshot> IdleRooms { get; }
 
     public List<InvitationSnapshot> SentInvitations { get; }
 
@@ -30,6 +33,11 @@ public sealed class FakeRoomNotifier : IRoomNotifier
 
     public void NotifyRoomClosed(RoomSnapshot room, int originAccountId)
     {
+    }
+
+    public void NotifyIdleRoomClosed(RoomSnapshot room)
+    {
+        IdleRooms.Add(room);
     }
 
     public void NotifyKicked(RoomSnapshot room, int kickedAccountId)

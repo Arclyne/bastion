@@ -6,5 +6,7 @@ public interface IPlayingDevice
 
     bool IsPlaying(PlayerSession session);
 
+    bool HasPlayingDevice(int accountId);
+
     void MoveTo(PlayerSession session);
 }

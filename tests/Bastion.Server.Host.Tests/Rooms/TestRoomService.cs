@@ -607,6 +607,17 @@ public sealed class TestRoomService
     }
 
     [Fact]
+    public void KickPlayer_UpdatedRoom_ReturnsSameVersion()
+    {
+        RoomSnapshot updatedRoom = CreateRoomWithInvitees();
+        _privateRoomService.KickPlayer(default!, default!, default).ReturnsForAnyArgs(updatedRoom);
+
+        RoomState room = _roomService.KickPlayer(SessionToken, WaitingNickname);
+
+        Assert.Equal(updatedRoom.Version, room.Version);
+    }
+
+    [Fact]
     public void LeaveRoom_SessionToken_LeavesWithSameTokenAndClockTime()
     {
         _roomService.LeaveRoom(SessionToken);
@@ -615,24 +626,23 @@ public sealed class TestRoomService
     }
 
     [Fact]
-    public void LeaveRoom_NullSessionToken_DoesNotAskApplication()
+    public void LeaveRoom_NullSessionToken_ThrowsInvalidSessionFault()
     {
-        _roomService.LeaveRoom(null);
+        Action leaveRoom = () => _roomService.LeaveRoom(null);
 
-        _privateRoomService.DidNotReceiveWithAnyArgs().LeaveRoom(default!, default);
+        Assert.Throws<FaultException<InvalidSessionFault>>(leaveRoom);
     }
 
     [Fact]
-    public void LeaveRoom_InvalidSession_ThrowsNothing()
+    public void LeaveRoom_InvalidSession_ThrowsInvalidSessionFault()
     {
         _privateRoomService
             .WhenForAnyArgs(service => service.LeaveRoom(default!, default))
             .Throw(new InvalidSessionException());
+
         Action leaveRoom = () => _roomService.LeaveRoom(SessionToken);
 
-        Exception? exception = Record.Exception(leaveRoom);
-
-        Assert.Null(exception);
+        Assert.Throws<FaultException<InvalidSessionFault>>(leaveRoom);
     }
 
     [Fact]

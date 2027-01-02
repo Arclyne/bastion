@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.ServiceModel;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications.Rooms;
@@ -589,6 +590,16 @@ public sealed class TestRoomClient
         _roomClient.LeaveRoom(SessionToken);
 
         _service.Received(1).LeaveRoom(SessionToken);
+    }
+
+    [Fact]
+    public void LeaveRoom_Contract_AnswersTheClient()
+    {
+        MethodInfo leaveRoom = typeof(IRoomService).GetMethod(nameof(IRoomService.LeaveRoom))!;
+
+        OperationContractAttribute? operation = leaveRoom.GetCustomAttribute<OperationContractAttribute>();
+
+        Assert.False(operation?.IsOneWay);
     }
 
     [Fact]
