@@ -659,7 +659,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddClassicMatch;
+        _matchRepository.SaveFailing = AddClassicMatch;
 
         Exception? failure = Record.Exception(MoveFirstPlayerForward);
 
@@ -671,7 +671,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddClassicMatch;
+        _matchRepository.SaveFailing = AddClassicMatch;
 
         Record.Exception(MoveFirstPlayerForward);
 
@@ -684,7 +684,7 @@ public sealed class TestMatchMoveService
         AddFirstPlayerWithClassicMatch();
         PlayFirstTwoMoves();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddMatchWithFirstTwoMoves;
+        _matchRepository.SaveFailing = AddMatchWithFirstTwoMoves;
         ChosenPawnMove thirdMove = CreateMove(ThirdMoveNumber, TwoAheadSquare);
 
         Action movePawn = () => _matchMoveService.MovePawn(FirstToken, thirdMove, _now);
@@ -697,7 +697,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = BreakReadings;
+        _matchRepository.SaveFailing = BreakReadings;
 
         Action movePawn = MoveFirstPlayerForward;
 

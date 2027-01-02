@@ -16,6 +16,7 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchCloser _matchCloser;
     private readonly IMatchGate _matchGate;
+    private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchAbandonmentService(
         ISessionVerifier sessionVerifier,
@@ -32,6 +33,7 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
         _matchRepository = matchRepository;
         _matchCloser = matchCloser;
         _matchGate = matchGate;
+        _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
     /// <inheritdoc/>
@@ -121,7 +123,8 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
 
         byte boardSize = MatchBoardSize.Find(_matchRepository, match);
         match.SkipBlockedPlayers(boardSize);
-        _matchRepository.SaveDeparture(match);
+        Action saveDeparture = () => _matchRepository.SaveDeparture(match);
+        _confirmedSave.Run(match.MatchId, saveDeparture, storedMatch => !storedMatch.IsPlayedBy(abandoningAccountId));
     }
 
     private void AnnounceAbandonment(Match match, int abandoningAccountId, DateTime now)

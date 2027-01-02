@@ -177,6 +177,66 @@ public sealed class TestMatchDrawService
         Assert.Throws<DrawNotPendingException>(respondToDraw);
     }
 
+    [Fact]
+    public void OfferDraw_SavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        int[] expectedRecipients = [SecondAccountId];
+
+        _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Equal(expectedRecipients, _drawNotifier.OfferRecipients);
+    }
+
+    [Fact]
+    public void OfferDraw_NeverSaved_ThrowsTheFailure()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchUnderItsOwnId;
+
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchRepositoryException>(offerDraw);
+    }
+
+    [Fact]
+    public void RespondToDraw_RejectionSavedButUnconfirmed_TellsTheOfferer()
+    {
+        AddMatchWithOffer();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        int[] expectedRecipients = [FirstAccountId];
+
+        _drawService.RespondToDraw(SecondToken, _rejection, _answeredAt);
+
+        Assert.Equal(expectedRecipients, _drawNotifier.RejectionRecipients);
+    }
+
+    [Fact]
+    public void RespondToDraw_RejectionNeverSaved_ThrowsTheFailure()
+    {
+        AddMatchWithOffer();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchWithOffer;
+
+        Action respondToDraw = () => _drawService.RespondToDraw(SecondToken, _rejection, _answeredAt);
+
+        Assert.Throws<MatchRepositoryException>(respondToDraw);
+    }
+
+    private void AddMatchWithOffer()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.MatchesById[MatchId].OfferDraw(FirstAccountId, _offeredAt);
+    }
+
+    private void AddMatchUnderItsOwnId()
+    {
+        Match match = AddMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+    }
+
     private Match AddMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();

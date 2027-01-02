@@ -20,6 +20,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
     private readonly IMatchConnectionNotifier _connectionNotifier;
     private readonly IMatchGate _matchGate;
     private readonly IPlayingDevice _playingDevice;
+    private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchConnectionService(
         ISessionVerifier sessionVerifier,
@@ -42,6 +43,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
         _connectionNotifier = connectionNotifier;
         _matchGate = matchGate;
         _playingDevice = playingDevice;
+        _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
     /// <inheritdoc/>
@@ -151,11 +153,17 @@ public sealed class MatchConnectionService : IMatchConnectionService
         }
 
         match.Disconnect(accountId, now);
-        _matchRepository.SaveConnection(match);
+        SaveConnection(match, storedMatch => !storedMatch.GetParticipation(accountId).IsConnected);
         _logger.Info($"A player lost the connection to the match. AccountId={accountId}; MatchId={matchId}");
         var disconnection = new OpponentDisconnection(disconnecting.TurnOrder, now);
         List<int> recipientAccountIds = ListOtherAccountIds(match, accountId);
         _connectionNotifier.NotifyOpponentDisconnected(matchId, recipientAccountIds, disconnection);
+    }
+
+    private void SaveConnection(Match match, Predicate<Match> isSaved)
+    {
+        Action saveConnection = () => _matchRepository.SaveConnection(match);
+        _confirmedSave.Run(match.MatchId, saveConnection, isSaved);
     }
 
     private static List<int> ListOtherAccountIds(Match match, int accountId)
@@ -210,7 +218,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
         }
 
         match.Reconnect(accountId);
-        _matchRepository.SaveConnection(match);
+        SaveConnection(match, storedMatch => storedMatch.GetParticipation(accountId).IsConnected);
         _logger.Info($"A player came back to the match. AccountId={accountId}; MatchId={match.MatchId}");
         List<int> recipientAccountIds = ListOtherAccountIds(match, accountId);
         _connectionNotifier.NotifyOpponentReconnected(match.MatchId, recipientAccountIds, returning.TurnOrder);

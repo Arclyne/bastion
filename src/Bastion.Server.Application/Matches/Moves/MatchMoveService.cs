@@ -23,6 +23,7 @@ public sealed class MatchMoveService : IMatchMoveService
     private readonly IMatchMoveNotifier _matchMoveNotifier;
     private readonly IMatchCloser _matchCloser;
     private readonly IMatchDrawNotifier _drawNotifier;
+    private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchMoveService(
         ISessionVerifier sessionVerifier,
@@ -42,6 +43,7 @@ public sealed class MatchMoveService : IMatchMoveService
         _matchMoveNotifier = matchMoveNotifier;
         _matchCloser = matchCloser;
         _drawNotifier = drawNotifier;
+        _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
     /// <inheritdoc/>
@@ -188,34 +190,15 @@ public sealed class MatchMoveService : IMatchMoveService
 
     private void SaveMove(Match match, int moverAccountId)
     {
-        try
-        {
-            _matchRepository.SaveMove(match);
-        }
-        catch (MatchRepositoryException ex)
-        {
-            _logger.Warn(
-                "The database did not confirm a move; the match is read again to find out if it was saved. "
-                + $"AccountId={moverAccountId}; MatchId={match.MatchId}",
-                ex);
-            if (!IsNewestMoveSaved(match, moverAccountId))
-            {
-                throw;
-            }
-        }
+        short newestMoveNumber = match.Moves.Max(move => move.MoveNumber);
+        Action saveMove = () => _matchRepository.SaveMove(match);
+        Predicate<Match> isMoveSaved = storedMatch => HasMove(storedMatch, moverAccountId, newestMoveNumber);
+        _confirmedSave.Run(match.MatchId, saveMove, isMoveSaved);
     }
 
-    private bool IsNewestMoveSaved(Match match, int moverAccountId)
+    private static bool HasMove(Match match, int accountId, short moveNumber)
     {
-        short newestMoveNumber = match.Moves.Max(move => move.MoveNumber);
-        Lookup<Match> savedMatch = _matchRepository.FindMatch(match.MatchId);
-        if (!savedMatch.IsFound)
-        {
-            return false;
-        }
-
-        IEnumerable<Move> savedOwnMoves = savedMatch.GetValue().Moves.Where(move => move.AccountId == moverAccountId);
-        return savedOwnMoves.Any(move => move.MoveNumber == newestMoveNumber);
+        return match.Moves.Any(move => move.AccountId == accountId && move.MoveNumber == moveNumber);
     }
 
     private void NotifyPawnMoved(Match match, ConnectedPlayer player, string fromSquare)

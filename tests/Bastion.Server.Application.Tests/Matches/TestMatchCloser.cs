@@ -230,6 +230,29 @@ public sealed class TestMatchCloser
     }
 
     [Fact]
+    public void CloseWithoutMove_SavedButUnconfirmed_KeepsNothing()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.False(_closureStore.Find(match.MatchId).IsFound);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_FirstAttempt_DoesNotReadTheMatchAgain()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.MatchReadFailure = new MatchRepositoryException();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
     public void CloseWithoutMove_ClosureSaved_KeepsNothing()
     {
         Match match = StartAbandonedRankedMatch();
@@ -374,6 +397,42 @@ public sealed class TestMatchCloser
         _matchCloser.ExpireClock(match, _endedAt);
 
         Assert.Single(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void ExpireClock_DepartureSavedButUnconfirmed_AnnouncesIt()
+    {
+        Match match = StartFourPlayerMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void ExpireClock_DepartureNeverSaved_ThrowsTheFailure()
+    {
+        Match match = StartFourPlayerMatch();
+        _matchRepository.MatchesById[match.MatchId] = StartFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        Action expireClock = () => _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Throws<MatchRepositoryException>(expireClock);
+    }
+
+    [Fact]
+    public void ResolveAbsence_DepartureSavedButUnconfirmed_AnnouncesIt()
+    {
+        Match match = StartRankedFourPlayerMatchWithAbsentLeaver();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
     }
 
     [Fact]

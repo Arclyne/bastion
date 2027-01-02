@@ -340,6 +340,64 @@ public sealed class TestMatchConnectionService
         match.ResolveAbsence(_fullDelayLater, classicMode.BoardSize);
     }
 
+    [Fact]
+    public void MarkDisconnected_SavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Single(_connectionNotifier.Disconnections);
+    }
+
+    [Fact]
+    public void MarkDisconnected_NeverSaved_ThrowsTheFailure()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchUnderItsOwnId;
+
+        Action markDisconnected = () => _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Throws<MatchRepositoryException>(markDisconnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_ReturnSavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchWithSecondPlayerAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Single(_connectionNotifier.ReconnectedTurnOrders);
+    }
+
+    [Fact]
+    public void RejoinMatch_ReturnNeverSaved_ThrowsTheFailure()
+    {
+        AddMatchWithSecondPlayerAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchWithSecondPlayerAway;
+
+        Action rejoinMatch = () => _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Throws<MatchRepositoryException>(rejoinMatch);
+    }
+
+    private void AddMatchWithSecondPlayerAway()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.MatchesById[MatchId].Disconnect(SecondAccountId, _disconnectedAt);
+    }
+
+    private void AddMatchUnderItsOwnId()
+    {
+        Match match = AddMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+    }
+
     private Match AddMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();

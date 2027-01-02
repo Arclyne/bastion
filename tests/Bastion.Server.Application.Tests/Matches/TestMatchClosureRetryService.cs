@@ -112,6 +112,44 @@ public sealed class TestMatchClosureRetryService
         Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
     }
 
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_DoesNotSaveItAgain()
+    {
+        KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_AnnouncesTheEnd()
+    {
+        KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedMatchEnds);
+    }
+
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_ForgetsTheClosure()
+    {
+        Match match = KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.False(_closureStore.Find(match.MatchId).IsFound);
+    }
+
+    private Match KeepClosureSavedWithoutConfirmation()
+    {
+        Match match = KeepFailedClosure();
+        _matchRepository.ClosureSaveFailure = null;
+        _matchRepository.MatchesById[match.MatchId] = match;
+        return match;
+    }
+
     private Match KeepFailedClosure()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();

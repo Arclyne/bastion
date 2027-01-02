@@ -342,12 +342,38 @@ public sealed class TestMatchAbandonmentService
         _sessionVerifier.Add(AbandoningToken, leaver);
         Match match = BlockedPawnMatchFactory.CreateBeforeLastPawnMove(BlockedPawnMatchFactory.SingleWall);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
         _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
 
         _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, BlockedPawnMatchFactory.PlayedAt);
 
         NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
         Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
+    }
+
+    [Fact]
+    public void AbandonMatch_DepartureSavedButUnconfirmed_TellsTheOthers()
+    {
+        _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
+        AddFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void AbandonMatch_DepartureNeverSaved_ThrowsTheFailure()
+    {
+        _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
+        AddFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddFourPlayerMatch;
+
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
+
+        Assert.Throws<MatchRepositoryException>(abandon);
     }
 
     private void AddFourPlayerMatch()
@@ -361,6 +387,7 @@ public sealed class TestMatchAbandonmentService
         MatchEntrant[] entrants = [abandoning, rival, third, fourth];
         var match = Match.StartPrivate(format, entrants, _startedAt);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
         _matchRepository.ActiveGameMode = fourPlayerMode;
     }
 

@@ -51,7 +51,9 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public MatchRepositoryException? MoveSaveFailure { get; set; }
 
-    public Action? MoveSaveFailing { get; set; }
+    public MatchRepositoryException? ChangeSaveFailure { get; set; }
+
+    public Action? SaveFailing { get; set; }
 
     public Dictionary<int, List<int>> UnfinishedParticipantAccountIdsByMatchId { get; }
 
@@ -171,6 +173,7 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public void SaveDeparture(Match match)
     {
+        ThrowChangeSaveFailure();
         MatchesSavedWithDeparture.Add(match);
     }
 
@@ -188,7 +191,7 @@ public sealed class FakeMatchRepository : IMatchRepository
     {
         if (MoveSaveFailure is not null)
         {
-            MoveSaveFailing?.Invoke();
+            SaveFailing?.Invoke();
             throw MoveSaveFailure;
         }
 
@@ -204,6 +207,7 @@ public sealed class FakeMatchRepository : IMatchRepository
     {
         if (ClosureSaveFailure is not null)
         {
+            SaveFailing?.Invoke();
             throw ClosureSaveFailure;
         }
 
@@ -214,6 +218,7 @@ public sealed class FakeMatchRepository : IMatchRepository
     {
         if (ClosureSaveFailure is not null)
         {
+            SaveFailing?.Invoke();
             throw ClosureSaveFailure;
         }
 
@@ -247,11 +252,13 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public void SaveConnection(Match match)
     {
+        ThrowChangeSaveFailure();
         MatchesSavedWithConnection.Add(match);
     }
 
     public void SaveDrawOffer(Match match)
     {
+        ThrowChangeSaveFailure();
         MatchesSavedWithDrawOffer.Add(match);
     }
 
@@ -263,5 +270,15 @@ public sealed class FakeMatchRepository : IMatchRepository
     public void SaveRecoveredMatches(IReadOnlyList<Match> matches)
     {
         RecoveredMatches.AddRange(matches);
+    }
+    private void ThrowChangeSaveFailure()
+    {
+        if (ChangeSaveFailure is null)
+        {
+            return;
+        }
+
+        SaveFailing?.Invoke();
+        throw ChangeSaveFailure;
     }
 }
