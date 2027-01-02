@@ -11,6 +11,18 @@ public sealed class FakeMatchGate : IMatchGate
 
     public int RunCallCount { get; private set; }
 
+    public bool IsClosed => false;
+
+    public void Close()
+    {
+        throw FakeUnsupportedCall.Create(nameof(Close));
+    }
+
+    public void Open()
+    {
+        throw FakeUnsupportedCall.Create(nameof(Open));
+    }
+
     public TResult Run<TResult>(int matchId, Func<TResult> operation)
     {
         ArgumentNullException.ThrowIfNull(operation);

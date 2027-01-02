@@ -13,6 +13,18 @@ public sealed class ClosingMatchGate : IMatchGate
         _incidentId = incidentId;
     }
 
+    public bool IsClosed => false;
+
+    public void Close()
+    {
+        throw new NotSupportedException();
+    }
+
+    public void Open()
+    {
+        throw new NotSupportedException();
+    }
+
     public bool HasPendingClosure(int matchId)
     {
         return false;

@@ -68,9 +68,13 @@ public interface IMatchConnectionService
 
     /// <summary>
     /// Picks up the matches that were in progress when the game server stopped: marks every player as disconnected
-    /// from the restart and starts the current turn at the restart, so the time the server was down comes off no clock.
+    /// from now and starts the current turn now, so the time the server was down comes off no clock. Until it succeeds
+    /// nobody can play or return to a match, and no clock is reviewed.
     /// </summary>
-    /// <param name="restartedAt">The UTC time the server started.</param>
+    /// <param name="serverStartedAt">
+    /// The UTC time the game server started. The matches that began later were never interrupted and are left alone.
+    /// </param>
+    /// <param name="now">The UTC time the matches are picked up.</param>
     /// <exception cref="MatchRepositoryException">The matches could not be read or saved.</exception>
-    void RecoverMatchesAfterRestart(DateTime restartedAt);
+    void RecoverMatchesAfterRestart(DateTime serverStartedAt, DateTime now);
 }

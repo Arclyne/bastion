@@ -144,15 +144,19 @@ public sealed class MatchConnectionService : IMatchConnectionService
     }
 
     /// <inheritdoc/>
-    public void RecoverMatchesAfterRestart(DateTime restartedAt)
+    public void RecoverMatchesAfterRestart(DateTime serverStartedAt, DateTime now)
     {
-        IReadOnlyList<Match> matches = _matchRepository.FindMatchesInProgress();
+        _matchGate.Close();
+        IEnumerable<Match> interruptedMatches = _matchRepository.FindMatchesInProgress()
+            .Where(match => match.StartedAt < serverStartedAt);
+        List<Match> matches = [.. interruptedMatches];
         foreach (Match match in matches)
         {
-            match.RecoverAfterRestart(restartedAt);
+            match.RecoverAfterRestart(now);
         }
 
         _matchRepository.SaveRecoveredMatches(matches);
+        _matchGate.Open();
         _logger.Info($"The matches in progress were picked up after the restart. MatchCount={matches.Count}");
     }
 

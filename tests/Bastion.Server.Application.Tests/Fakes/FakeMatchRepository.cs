@@ -95,6 +95,8 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public List<Match> RecoveredMatches { get; }
 
+    public MatchRepositoryException? RecoverySaveFailure { get; set; }
+
     public List<Match> MatchesSavedWithDrawOffer { get; }
 
     public bool HasUnfinishedParticipation(int accountId)
@@ -276,8 +278,14 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public void SaveRecoveredMatches(IReadOnlyList<Match> matches)
     {
+        if (RecoverySaveFailure is not null)
+        {
+            throw RecoverySaveFailure;
+        }
+
         RecoveredMatches.AddRange(matches);
     }
+
     private void ThrowChangeSaveFailure()
     {
         if (ChangeSaveFailure is null)

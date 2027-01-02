@@ -52,6 +52,35 @@ public sealed class TestMatchGate
     }
 
     [Fact]
+    public void Run_Closed_ThrowsMatchRepositoryException()
+    {
+        Func<int> operation = () => Result;
+        _matchGate.Close();
+
+        Func<object> run = () => _matchGate.Run(MatchId, operation);
+
+        Assert.Throws<MatchRepositoryException>(run);
+    }
+
+    [Fact]
+    public void Run_OpenedAgain_ReturnsItsResult()
+    {
+        Func<int> operation = () => Result;
+        _matchGate.Close();
+        _matchGate.Open();
+
+        int result = _matchGate.Run(MatchId, operation);
+
+        Assert.Equal(Result, result);
+    }
+
+    [Fact]
+    public void IsClosed_NewGate_ReturnsFalse()
+    {
+        Assert.False(_matchGate.IsClosed);
+    }
+
+    [Fact]
     public void Run_PendingClosure_ThrowsMatchClosurePendingException()
     {
         int matchId = KeepPendingClosure();

@@ -47,14 +47,15 @@ public sealed class TestMatchConnectionService
     private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new();
     private readonly FakePlayingDevice _playingDevice = new();
+    private readonly MatchGate _matchGate;
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
-        var matchGate = new MatchGate(_closureStore);
+        _matchGate = new MatchGate(_closureStore);
         _connectionService = new MatchConnectionService(
-            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate, _playingDevice);
+            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, _matchGate, _playingDevice);
         _sessionVerifier.Add(FirstToken, _firstPlayer);
         _sessionVerifier.Add(SecondToken, _secondPlayer);
         _sessionVerifier.Add(OutsiderToken, _outsider);
@@ -381,7 +382,7 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Assert.Single(_matchRepository.RecoveredMatches);
     }
@@ -391,7 +392,7 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
         Assert.Equal(_restartedAt, recoveredMatch.TurnStartedAt);
@@ -402,10 +403,46 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
         Assert.False(recoveredMatch.HasClockRunOut(_restartedAt));
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchStartedWithTheServerUp_LeavesItAlone()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_startedAt, _restartedAt);
+
+        Assert.Empty(_matchRepository.RecoveredMatches);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchesSaved_LetsTheMatchesGoOn()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
+
+        Assert.False(_matchGate.IsClosed);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchesNotSaved_HoldsTheMatches()
+    {
+        AddMatchInProgress();
+        _matchRepository.RecoverySaveFailure = new MatchRepositoryException();
+
+        _ = Record.Exception(RecoverMatches);
+
+        Assert.True(_matchGate.IsClosed);
+    }
+
+    private void RecoverMatches()
+    {
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
     }
 
     private void AddMatchDecidedWhileSecondWasAway()
