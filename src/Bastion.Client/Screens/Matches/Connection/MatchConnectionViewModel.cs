@@ -44,6 +44,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly ITimer _toastTimer;
     private int _attemptNumber;
     private bool _wasOwnAway;
+    private bool _hasNewRivalStatus;
     private bool _isClosed;
 
     public MatchConnectionViewModel(
@@ -80,6 +81,8 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
         _matchPlay.SessionEnded += HandleSessionEnded;
+        _matchPlay.StateRequested += HandleStateRequested;
+        _matchPlay.ConnectionDoubted += HandleConnectionDoubted;
     }
 
     public bool IsReconnecting
@@ -207,6 +210,12 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         StartReconnecting();
     }
 
+    public Task RefreshMatch()
+    {
+        _hasNewRivalStatus = false;
+        return AskForMatch(RejoinMatch, ApplyRefreshedMatch, ReportFailedRefresh);
+    }
+
     public Task ReconnectNow()
     {
         if (!IsReconnecting)
@@ -238,6 +247,8 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
         _matchPlay.SessionEnded -= HandleSessionEnded;
+        _matchPlay.StateRequested -= HandleStateRequested;
+        _matchPlay.ConnectionDoubted -= HandleConnectionDoubted;
     }
 
     private void RefreshAwayRivals()
@@ -296,18 +307,26 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         UiThread.Run(_uiContext, RefreshAwayRivals);
     }
 
-    private async Task AttemptReconnection()
+    private Task AttemptReconnection()
     {
         StopRetrying();
         if (_isClosed)
         {
-            return;
+            return Task.CompletedTask;
         }
 
+        return AskForMatch(ReconnectAndRejoin, FinishReconnecting, ReportFailedAttempt);
+    }
+
+    private async Task AskForMatch(
+        Func<RejoinedMatch> question,
+        Action<RejoinedMatch> applyAnswer,
+        Action<Exception> reportFailure)
+    {
         try
         {
-            RejoinedMatch rejoinedMatch = await Task.Run(ReconnectAndRejoin);
-            FinishReconnecting(rejoinedMatch);
+            RejoinedMatch rejoinedMatch = await Task.Run(question);
+            applyAnswer(rejoinedMatch);
         }
         catch (MatchNotJoinedException ex)
         {
@@ -321,15 +340,15 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         }
         catch (ServerUnreachableException ex)
         {
-            ReportFailedAttempt(ex);
+            reportFailure(ex);
         }
         catch (ConnectionLostException ex)
         {
-            ReportFailedAttempt(ex);
+            reportFailure(ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportFailedAttempt(ex);
+            reportFailure(ex);
         }
     }
 
@@ -346,9 +365,13 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private RejoinedMatch ReconnectAndRejoin()
     {
-        string token = _joinedMatch.Session.Token;
-        _notifications.Connect(token);
-        return _matches.RejoinMatch(token, _joinedMatch.FoundMatch.MatchId);
+        _notifications.Connect(_joinedMatch.Session.Token);
+        return RejoinMatch();
+    }
+
+    private RejoinedMatch RejoinMatch()
+    {
+        return _matches.RejoinMatch(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
     }
 
     private void FinishReconnecting(RejoinedMatch rejoinedMatch)
@@ -453,6 +476,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void MarkRivalAway(byte turnOrder)
     {
+        _hasNewRivalStatus = true;
         if (turnOrder == _ownTurnOrder || _awaySinceByTurnOrder.ContainsKey(turnOrder))
         {
             return;
@@ -475,6 +499,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void MarkRivalBack(byte turnOrder)
     {
+        _hasNewRivalStatus = true;
         if (!_awaySinceByTurnOrder.Remove(turnOrder))
         {
             return;
@@ -539,5 +564,36 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private void HandleSessionEnded(object? sender, EventArgs e)
     {
         EndSession();
+    }
+
+    private void HandleStateRequested(object? sender, EventArgs e)
+    {
+        _ = RefreshMatch();
+    }
+
+    private void HandleConnectionDoubted(object? sender, EventArgs e)
+    {
+        StartReconnecting();
+    }
+
+    private void ApplyRefreshedMatch(RejoinedMatch rejoinedMatch)
+    {
+        if (_isClosed || IsReconnecting || IsTakenOver || _matchPlay.IsMatchOver)
+        {
+            return;
+        }
+
+        if (!_hasNewRivalStatus)
+        {
+            TrackRejoinedPlayers(rejoinedMatch);
+        }
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+    }
+
+    private void ReportFailedRefresh(Exception cause)
+    {
+        _logger.Warn($"The match could not be refreshed. MatchId={_joinedMatch.FoundMatch.MatchId}", cause);
+        StartReconnecting();
     }
 }

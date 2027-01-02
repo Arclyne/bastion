@@ -75,6 +75,8 @@ public sealed class FakeMatchClient : IMatchClient
 
     public Action? RejoinStarted { get; set; }
 
+    public Action? MoveStarted { get; set; }
+
     public void AbandonMatch(string sessionToken, int matchId)
     {
         if (AbandonFailure is not null)
@@ -97,6 +99,7 @@ public sealed class FakeMatchClient : IMatchClient
 
     public void MovePawn(string sessionToken, ChosenPawnMove chosenMove)
     {
+        MoveStarted?.Invoke();
         if (MoveFailure is not null)
         {
             throw MoveFailure;

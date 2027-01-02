@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
-using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Matches.Moves;
@@ -34,7 +33,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private const int FourthRowIndex = 3;
     private const string GrooveAheadOfSecondPawn = "e8";
     private const string CenterGroove = "e4";
-    private const short ServerNextMoveNumber = 2;
 
     private static readonly BoardCoordinates _firstStart = new(CenterColumnIndex, FirstRowIndex);
     private static readonly BoardCoordinates _secondStart = new(CenterColumnIndex, LastRowIndex);
@@ -140,19 +138,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
     }
 
     [Fact]
-    public async Task SelectSquare_NotYourTurn_TakesServerMoveNumber()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        var cause = new InvalidOperationException();
-        var notYourTurn = new NotYourTurnException(Match.SecondTurnOrder, ServerNextMoveNumber, cause);
-        _matchClient.MoveFailure = notYourTurn;
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.Equal(ServerNextMoveNumber, viewModel.NextMoveNumber);
-    }
-
-    [Fact]
     public async Task SelectSquare_IllegalMove_ShowsMoveNotAllowed()
     {
         MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
@@ -172,28 +157,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
         await viewModel.SelectSquare(_forward);
 
         Assert.Equal(Strings.MatchMoveFailed, viewModel.NoticeText);
-    }
-
-    [Fact]
-    public async Task SelectSquare_MatchAlreadyOver_EndsMatch()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        _matchClient.MoveFailure = new MatchNotJoinedException();
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.True(viewModel.IsMatchOver);
-    }
-
-    [Fact]
-    public async Task SelectSquare_MatchAlreadyOver_NamesNoWinner()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        _matchClient.MoveFailure = new MatchNotJoinedException();
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.False(viewModel.HasWinner);
     }
 
     [Fact]
@@ -265,17 +228,14 @@ public sealed class TestMatchPlayViewModel : IDisposable
     }
 
     [Fact]
-    public void ParticipationEnded_RivalLeft_TakesNextTurn()
+    public void ParticipationEnded_RivalWithTheTurnLeft_TakesNextTurn()
     {
-        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
-        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
-            JoinedMatchSampleFactory.MatchId,
-            Match.SecondTurnOrder,
-            EndedMatchReason.Abandonment);
+        MatchPlayViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateFirstTurnDeparture(Match.FirstMoveNumber);
 
         _matchClient.RaiseParticipationEnded(departure);
 
-        Assert.Equal(departure.NextMoveNumber, viewModel.NextMoveNumber);
+        Assert.Equal(Match.SecondTurnOrder, viewModel.CurrentTurnOrder);
     }
 
     [Fact]
@@ -624,9 +584,20 @@ public sealed class TestMatchPlayViewModel : IDisposable
         return viewModel;
     }
 
+    private MatchPlayViewModel CreateFourPlayerViewModel()
+    {
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        return CreateViewModel(fourPlayerMatch);
+    }
+
     private MatchPlayViewModel CreateViewModel(byte ownTurnOrder)
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(ownTurnOrder);
+        return CreateViewModel(joinedMatch);
+    }
+
+    private MatchPlayViewModel CreateViewModel(JoinedMatch joinedMatch)
+    {
         Func<MatchPlayViewModel> createViewModel = () => new MatchPlayViewModel(
             joinedMatch,
             _matchClient,

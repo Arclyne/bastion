@@ -238,7 +238,10 @@ public sealed class TestWallPlacementViewModel : IDisposable
     [Fact]
     public async Task CanAdjust_WallNeverCameBack_AllowsChangingItAgain()
     {
-        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(Match.FirstTurnOrder);
+        WallPlacementViewModel viewModel = Follow(matchPlayViewModel);
+        viewModel.Start();
+        viewModel.ChooseGroove(_centerGroove);
         await viewModel.Confirm();
 
         _timeProvider.Advance(_moveNotificationWait);

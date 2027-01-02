@@ -181,7 +181,7 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     private void HandleMatchPlayStateChanged(object? sender, EventArgs e)
     {
         CanStart = _matchPlayViewModel.CanPlaceWall();
-        CanAdjust = !_matchPlayViewModel.IsSending;
+        CanAdjust = !_matchPlayViewModel.IsBusy;
         if (IsActive && !_matchPlayViewModel.IsWallTurn())
         {
             Leave();
