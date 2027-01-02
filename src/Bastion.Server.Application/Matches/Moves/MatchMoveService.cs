@@ -86,7 +86,7 @@ public sealed class MatchMoveService : IMatchMoveService
         EnsureWallFits(match, placement, boardSize);
         bool hadDrawOffer = match.HasPendingDrawOfferFor(player.AccountId);
         match.PlaceWall(placement, boardSize, now);
-        _matchRepository.SaveMove(match);
+        SaveMove(match, player.AccountId);
         _logger.Info(
             "A wall was placed. "
             + $"AccountId={player.AccountId}; MatchId={match.MatchId}; MoveNumber={chosenWall.MoveNumber}");
@@ -152,8 +152,8 @@ public sealed class MatchMoveService : IMatchMoveService
         if (destination == BoardLayout.OffBoardSquare)
         {
             _logger.Warn(
-                $"A move arrived with a square outside board notation. AccountId={player.AccountId}; "
-                + $"MatchId={chosenMove.MatchId}; Square={chosenMove.DestinationSquare}");
+                "A move arrived with a square outside board notation. "
+                + $"AccountId={player.AccountId}; MatchId={chosenMove.MatchId}");
             throw new IllegalMoveException();
         }
 
@@ -183,7 +183,39 @@ public sealed class MatchMoveService : IMatchMoveService
             return;
         }
 
-        _matchRepository.SaveMove(match);
+        SaveMove(match, moverAccountId);
+    }
+
+    private void SaveMove(Match match, int moverAccountId)
+    {
+        try
+        {
+            _matchRepository.SaveMove(match);
+        }
+        catch (MatchRepositoryException ex)
+        {
+            _logger.Warn(
+                "The database did not confirm a move; the match is read again to find out if it was saved. "
+                + $"AccountId={moverAccountId}; MatchId={match.MatchId}",
+                ex);
+            if (!IsNewestMoveSaved(match, moverAccountId))
+            {
+                throw;
+            }
+        }
+    }
+
+    private bool IsNewestMoveSaved(Match match, int moverAccountId)
+    {
+        short newestMoveNumber = match.Moves.Max(move => move.MoveNumber);
+        Lookup<Match> savedMatch = _matchRepository.FindMatch(match.MatchId);
+        if (!savedMatch.IsFound)
+        {
+            return false;
+        }
+
+        IEnumerable<Move> savedOwnMoves = savedMatch.GetValue().Moves.Where(move => move.AccountId == moverAccountId);
+        return savedOwnMoves.Any(move => move.MoveNumber == newestMoveNumber);
     }
 
     private void NotifyPawnMoved(Match match, ConnectedPlayer player, string fromSquare)
@@ -241,8 +273,8 @@ public sealed class MatchMoveService : IMatchMoveService
         if (groove == BoardLayout.OffBoardSquare)
         {
             _logger.Warn(
-                $"A wall arrived with a groove outside board notation. AccountId={player.AccountId}; "
-                + $"MatchId={chosenWall.MatchId}; Groove={chosenWall.Groove}");
+                "A wall arrived with a groove outside board notation. "
+                + $"AccountId={player.AccountId}; MatchId={chosenWall.MatchId}");
             throw new IllegalWallException(WallRejectionReason.OutOfBoard, blockedTurnOrder: null);
         }
 

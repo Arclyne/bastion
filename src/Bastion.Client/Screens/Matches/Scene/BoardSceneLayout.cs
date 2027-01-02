@@ -27,8 +27,12 @@ public static class BoardSceneLayout
     private const float WallHeight = 0.45f;
     private const float WallCenterHeight = SurfaceHeight + (WallHeight * WallMesh.HalfSide);
     private const float OffBoardDistance = 1000f;
+    private const float PawnHeight = 0.9f;
+    private const float PawnHalfWidth = 0.17f;
 
     private static readonly Vector3 _surfaceCenter = new(BoardCenter, SurfaceHeight, BoardCenter);
+    private static readonly Vector3 _pawnNearCorner = new(-PawnHalfWidth, SurfaceHeight, -PawnHalfWidth);
+    private static readonly Vector3 _pawnFarCorner = new(PawnHalfWidth, PawnHeight, PawnHalfWidth);
 
     public static Plane Surface { get; } = new(_surfaceCenter, Vector3.Up);
 
@@ -53,6 +57,14 @@ public static class BoardSceneLayout
         }
 
         return coordinates;
+    }
+
+    public static bool IsPawnHit(byte boardSize, BoardCoordinates pawnSquare, Ray cursorRay)
+    {
+        Vector3 center = GetCellCenter(boardSize, pawnSquare);
+        var pawnBounds = new BoundingBox(center + _pawnNearCorner, center + _pawnFarCorner);
+        float? hitDistance = cursorRay.Intersects(pawnBounds);
+        return hitDistance is not null;
     }
 
     public static BoardCoordinates FindGroove(byte boardSize, Vector3 surfacePoint)

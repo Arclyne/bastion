@@ -225,6 +225,40 @@ public static class MatchEndSampleFactory
         };
     }
 
+    public static ParticipationEndedEventArgs CreateFirstTurnDeparture(short nextMoveNumber)
+    {
+        return CreateFourPlayerDeparture(Match.FirstTurnOrder, Match.SecondTurnOrder, nextMoveNumber);
+    }
+
+    public static ParticipationEndedEventArgs CreateSecondTurnDeparture(short nextMoveNumber)
+    {
+        return CreateFourPlayerDeparture(Match.SecondTurnOrder, Match.ThirdTurnOrder, nextMoveNumber);
+    }
+
+    public static ParticipationEndedEventArgs CreateFourPlayerDeparture(
+        byte departingTurnOrder,
+        byte nextTurnOrder,
+        short nextMoveNumber)
+    {
+        PlayerStanding departing = CreateDepartedStanding(
+            departingTurnOrder,
+            LastPlacement,
+            EndedMatchReason.Abandonment);
+        return new ParticipationEndedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            EndReason = EndedMatchReason.Abandonment,
+            DepartingTurnOrder = departingTurnOrder,
+            ActivePlayerCount = ThreeActivePlayers,
+            IsRanked = false,
+            NextTurnOrder = nextTurnOrder,
+            NextMoveNumber = nextMoveNumber,
+            MoveCount = MoveCount,
+            PlayedSeconds = PlayedSeconds,
+            Standings = [departing],
+        };
+    }
+
     private static MatchEndedEventArgs CreateEnd(
         EndedMatchReason endReason,
         byte decidingTurnOrder,

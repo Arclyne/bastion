@@ -49,6 +49,10 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public MatchRepositoryException? MatchSaveFailure { get; set; }
 
+    public MatchRepositoryException? MoveSaveFailure { get; set; }
+
+    public Action? MoveSaveFailing { get; set; }
+
     public Dictionary<int, List<int>> UnfinishedParticipantAccountIdsByMatchId { get; }
 
     public List<Message> SavedMatchChatMessages { get; }
@@ -182,6 +186,12 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public void SaveMove(Match match)
     {
+        if (MoveSaveFailure is not null)
+        {
+            MoveSaveFailing?.Invoke();
+            throw MoveSaveFailure;
+        }
+
         MatchesSavedWithMove.Add(match);
     }
 

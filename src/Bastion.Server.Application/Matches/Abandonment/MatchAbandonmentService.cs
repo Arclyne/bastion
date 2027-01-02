@@ -119,6 +119,8 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
             return;
         }
 
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
+        match.SkipBlockedPlayers(boardSize);
         _matchRepository.SaveDeparture(match);
     }
 

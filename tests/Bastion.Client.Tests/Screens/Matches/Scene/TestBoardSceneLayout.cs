@@ -1,6 +1,7 @@
 using Bastion.Client.Screens.Matches.Scene;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Walls;
 using Microsoft.Xna.Framework;
 using Xunit;
 
@@ -13,6 +14,10 @@ public sealed class TestBoardSceneLayout
     private const int FirstIndex = 0;
     private const int ClassicLastIndex = 8;
     private const int QuickCenterIndex = 3;
+    private const int ClassicCenterIndex = 4;
+    private const int SeventhRowIndex = 6;
+    private const float PawnHeadHeight = 0.75f;
+    private const float HeightAbovePawn = 1.2f;
     private const float ClassicHalfSpan = 4f;
     private const string ClassicFirstRowGoal = "Meta_Fila1";
     private const string ClassicLastRowGoal = "Meta_Fila9";
@@ -20,6 +25,8 @@ public sealed class TestBoardSceneLayout
     private const string FourPlayerGoal = "Meta4J_ColumnaA";
     private const string FirstCell = "Casilla_a1";
     private const int FourPlayers = 4;
+
+    private static readonly BoardCoordinates _firstGroove = new(FirstIndex, FirstIndex);
 
     [Fact]
     public void GetCellCenter_FirstCell_SitsAtNearLeftCorner()
@@ -64,6 +71,56 @@ public sealed class TestBoardSceneLayout
         Assert.Equal(firstCell, coordinates);
     }
 
+    [Theory]
+    [InlineData(FirstIndex)]
+    [InlineData(ClassicLastIndex)]
+    public void IsPawnHit_RayThroughTheHead_ReturnsTrue(int rowIndex)
+    {
+        var pawnSquare = new BoardCoordinates(ClassicCenterIndex, rowIndex);
+        Ray headRay = CreateRayThroughPawn(pawnSquare, PawnHeadHeight);
+
+        bool isHit = BoardSceneLayout.IsPawnHit(ClassicBoardSize, pawnSquare, headRay);
+
+        Assert.True(isHit);
+    }
+
+    [Fact]
+    public void FindCoordinates_RayThroughTheHead_FindsTheSquareBehind()
+    {
+        var pawnSquare = new BoardCoordinates(ClassicCenterIndex, SeventhRowIndex);
+        var squareBehind = new BoardCoordinates(ClassicCenterIndex, SeventhRowIndex + 1);
+        Ray headRay = CreateRayThroughPawn(pawnSquare, PawnHeadHeight);
+        float surfaceDistance = headRay.Intersects(BoardSceneLayout.Surface).GetValueOrDefault();
+        Vector3 surfaceOffset = headRay.Direction * surfaceDistance;
+
+        BoardCoordinates square = BoardSceneLayout.FindCoordinates(ClassicBoardSize, headRay.Position + surfaceOffset);
+
+        Assert.Equal(squareBehind, square);
+    }
+
+    [Fact]
+    public void IsPawnHit_RayAboveTheHead_ReturnsFalse()
+    {
+        var pawnSquare = new BoardCoordinates(ClassicCenterIndex, SeventhRowIndex);
+        Ray overHeadRay = CreateRayThroughPawn(pawnSquare, HeightAbovePawn);
+
+        bool isHit = BoardSceneLayout.IsPawnHit(ClassicBoardSize, pawnSquare, overHeadRay);
+
+        Assert.False(isHit);
+    }
+
+    [Fact]
+    public void IsPawnHit_RayToTheNextColumn_ReturnsFalse()
+    {
+        var pawnSquare = new BoardCoordinates(ClassicCenterIndex, SeventhRowIndex);
+        var nextSquare = new BoardCoordinates(ClassicCenterIndex + 1, SeventhRowIndex);
+        Ray nextColumnRay = CreateRayThroughPawn(nextSquare, PawnHeadHeight);
+
+        bool isHit = BoardSceneLayout.IsPawnHit(ClassicBoardSize, pawnSquare, nextColumnRay);
+
+        Assert.False(isHit);
+    }
+
     [Fact]
     public void FindCoordinates_OffBoardPoint_ReturnsOffBoardSquare()
     {
@@ -82,6 +139,26 @@ public sealed class TestBoardSceneLayout
         BoardCoordinates groove = BoardSceneLayout.FindGroove(ClassicBoardSize, offBoardPoint);
 
         Assert.Equal(BoardLayout.OffBoardSquare, groove);
+    }
+
+    [Fact]
+    public void GetWallTransform_HorizontalWall_IsLongerAlongTheRow()
+    {
+        var wall = new Wall(_firstGroove, WallOrientation.Horizontal);
+
+        Matrix transform = BoardSceneLayout.GetWallTransform(ClassicBoardSize, wall);
+
+        Assert.True(transform.M11 > transform.M33);
+    }
+
+    [Fact]
+    public void GetWallTransform_VerticalWall_IsLongerAlongTheColumn()
+    {
+        var wall = new Wall(_firstGroove, WallOrientation.Vertical);
+
+        Matrix transform = BoardSceneLayout.GetWallTransform(ClassicBoardSize, wall);
+
+        Assert.True(transform.M33 > transform.M11);
     }
 
     [Fact]
@@ -179,5 +256,15 @@ public sealed class TestBoardSceneLayout
         bool isGoalMesh = BoardSceneLayout.IsGoalMesh(FirstCell);
 
         Assert.False(isGoalMesh);
+    }
+
+    private static Ray CreateRayThroughPawn(BoardCoordinates square, float height)
+    {
+        Vector3 cameraPosition = BoardSceneLayout.GetCameraPosition(Match.FirstTurnOrder);
+        Vector3 pawnHeight = Vector3.Up * height;
+        Vector3 aimedPoint = BoardSceneLayout.GetCellCenter(ClassicBoardSize, square) + pawnHeight;
+        Vector3 direction = aimedPoint - cameraPosition;
+        var normalizedDirection = Vector3.Normalize(direction);
+        return new Ray(cameraPosition, normalizedDirection);
     }
 }

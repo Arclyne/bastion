@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
-using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Matches.Moves;
@@ -23,6 +22,7 @@ public sealed class TestMatchPlayViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
     private const string ForwardSquare = "e2";
+    private const string UnreadableSquare = "?";
     private const int CenterColumnIndex = 4;
     private const int RightColumnIndex = 5;
     private const int LeftColumnIndex = 3;
@@ -34,7 +34,8 @@ public sealed class TestMatchPlayViewModel : IDisposable
     private const int FourthRowIndex = 3;
     private const string GrooveAheadOfSecondPawn = "e8";
     private const string CenterGroove = "e4";
-    private const short ServerNextMoveNumber = 2;
+    private const string SecondForwardSquare = "e8";
+    private const short ThirdMoveNumber = 3;
 
     private static readonly BoardCoordinates _firstStart = new(CenterColumnIndex, FirstRowIndex);
     private static readonly BoardCoordinates _secondStart = new(CenterColumnIndex, LastRowIndex);
@@ -140,19 +141,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
     }
 
     [Fact]
-    public async Task SelectSquare_NotYourTurn_TakesServerMoveNumber()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        var cause = new InvalidOperationException();
-        var notYourTurn = new NotYourTurnException(Match.SecondTurnOrder, ServerNextMoveNumber, cause);
-        _matchClient.MoveFailure = notYourTurn;
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.Equal(ServerNextMoveNumber, viewModel.NextMoveNumber);
-    }
-
-    [Fact]
     public async Task SelectSquare_IllegalMove_ShowsMoveNotAllowed()
     {
         MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
@@ -172,28 +160,6 @@ public sealed class TestMatchPlayViewModel : IDisposable
         await viewModel.SelectSquare(_forward);
 
         Assert.Equal(Strings.MatchMoveFailed, viewModel.NoticeText);
-    }
-
-    [Fact]
-    public async Task SelectSquare_MatchAlreadyOver_EndsMatch()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        _matchClient.MoveFailure = new MatchNotJoinedException();
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.True(viewModel.IsMatchOver);
-    }
-
-    [Fact]
-    public async Task SelectSquare_MatchAlreadyOver_NamesNoWinner()
-    {
-        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
-        _matchClient.MoveFailure = new MatchNotJoinedException();
-
-        await viewModel.SelectSquare(_forward);
-
-        Assert.False(viewModel.HasWinner);
     }
 
     [Fact]
@@ -265,17 +231,25 @@ public sealed class TestMatchPlayViewModel : IDisposable
     }
 
     [Fact]
-    public void ParticipationEnded_RivalLeft_TakesNextTurn()
+    public void ParticipationEnded_RivalWithTheTurnLeft_TakesNextTurn()
     {
-        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
-        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
-            JoinedMatchSampleFactory.MatchId,
-            Match.SecondTurnOrder,
-            EndedMatchReason.Abandonment);
+        MatchPlayViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateFirstTurnDeparture(Match.FirstMoveNumber);
 
         _matchClient.RaiseParticipationEnded(departure);
 
-        Assert.Equal(departure.NextMoveNumber, viewModel.NextMoveNumber);
+        Assert.Equal(Match.SecondTurnOrder, viewModel.CurrentTurnOrder);
+    }
+
+    [Fact]
+    public void ParticipationEnded_RivalLeft_RemovesTheirPawn()
+    {
+        MatchPlayViewModel viewModel = CreateFourPlayerViewModel();
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateFirstTurnDeparture(Match.FirstMoveNumber);
+
+        _matchClient.RaiseParticipationEnded(departure);
+
+        Assert.DoesNotContain(Match.FirstTurnOrder, viewModel.Pawns.Keys);
     }
 
     [Fact]
@@ -331,6 +305,18 @@ public sealed class TestMatchPlayViewModel : IDisposable
 
         byte rivalWallsLeft = viewModel.GetRemainingWalls(Match.FirstTurnOrder);
         Assert.Equal(WallPlacedSampleFactory.WallsLeftAfterFirstWall, rivalWallsLeft);
+    }
+
+    [Fact]
+    public void WallPlaced_RivalPlacedWallWithClock_TakesServerClock()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        WallPlacedEventArgs rivalWall = CreateRivalFirstWallWithClock(_fourMinutes);
+
+        _matchClient.RaiseWallPlaced(rivalWall);
+
+        TimeSpan remainingClock = viewModel.GetRemainingClock(Match.FirstTurnOrder);
+        Assert.Equal(_fourMinutes, remainingClock);
     }
 
     [Fact]
@@ -454,6 +440,165 @@ public sealed class TestMatchPlayViewModel : IDisposable
 
         bool hasSubscribers = _matchClient.HasPawnMovedSubscribers();
         Assert.False(hasSubscribers);
+    }
+
+    [Fact]
+    public void Dispose_Subscribed_StopsListeningToWalls()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        viewModel.Dispose();
+
+        _matchClient.RaiseWallPlaced(CreateRivalFirstWall(CenterGroove));
+
+        Assert.Empty(viewModel.Walls);
+    }
+
+    [Fact]
+    public void Dispose_Subscribed_StopsListeningToDepartures()
+    {
+        MatchPlayViewModel viewModel = CreateFourPlayerViewModel();
+        viewModel.Dispose();
+
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateFirstTurnDeparture(Match.FirstMoveNumber));
+
+        Assert.True(viewModel.Pawns.ContainsKey(Match.FirstTurnOrder));
+    }
+
+    [Fact]
+    public void Dispose_Subscribed_StopsListeningToTheEnd()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        viewModel.Dispose();
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        Assert.False(viewModel.IsMatchOver);
+    }
+
+    [Fact]
+    public async Task SelectSquare_MoveOnItsWay_IsSending()
+    {
+        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
+        bool wasSending = false;
+        _matchClient.MoveStarted = () => wasSending = viewModel.IsSending;
+
+        await viewModel.SelectSquare(_forward);
+
+        Assert.True(wasSending);
+    }
+
+    [Fact]
+    public async Task SelectSquare_ServerUnreachable_LetsThePlayerMoveAgain()
+    {
+        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
+        _matchClient.MoveFailure = new ServerUnreachableException();
+
+        await viewModel.SelectSquare(_forward);
+
+        Assert.False(viewModel.IsBusy);
+    }
+
+    [Fact]
+    public async Task SelectSquare_OldNotice_RemovesIt()
+    {
+        MatchPlayViewModel viewModel = await CreateViewModelWithSelectedPawn();
+        await viewModel.SelectSquare(_twoSquaresForward);
+
+        await viewModel.SelectSquare(_firstStart);
+
+        Assert.False(viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task PlaceWall_OldNotice_RemovesIt()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        _matchClient.WallFailure = new ServerUnreachableException();
+        await viewModel.PlaceWall(_centerWall);
+        _matchClient.WallFailure = null;
+
+        await viewModel.PlaceWall(_centerWall);
+
+        Assert.False(viewModel.HasNotice);
+    }
+
+    [Fact]
+    public void PawnMoved_RivalTookTheirTime_KeepsTheOwnClockFull()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        _timeProvider.Advance(MatchClockPolicy.OpeningDelay + _halfMinute);
+
+        _matchClient.RaisePawnMoved(CreateRivalFirstMoveWithClock(_fourAndAHalfMinutes));
+
+        TimeSpan remainingClock = viewModel.GetRemainingClock(Match.SecondTurnOrder);
+        Assert.Equal(_fiveMinutes, remainingClock);
+    }
+
+    [Fact]
+    public void PawnMoved_WithoutServerClock_TakesOffTheTimeTheRivalSpent()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        _timeProvider.Advance(MatchClockPolicy.OpeningDelay + _halfMinute);
+
+        _matchClient.RaisePawnMoved(CreateRivalFirstMove(JoinedMatchSampleFactory.MatchId));
+
+        TimeSpan remainingClock = viewModel.GetRemainingClock(Match.FirstTurnOrder);
+        Assert.Equal(_fourAndAHalfMinutes, remainingClock);
+    }
+
+    [Fact]
+    public void PawnMoved_SquareOffTheBoard_KeepsTheRivalPawn()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        PawnMovedEventArgs unreadableMove = PawnMovedSampleFactory.CreateFirstMove(
+            JoinedMatchSampleFactory.MatchId,
+            JoinedMatchSampleFactory.RivalNickname,
+            UnreadableSquare);
+
+        _matchClient.RaisePawnMoved(unreadableMove);
+
+        Assert.Equal(_firstStart, viewModel.Pawns[Match.FirstTurnOrder]);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_OnlyAnUnreadableWall_MarksNoWall()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.SecondTurnOrder);
+        MatchPlayViewModel viewModel = CreateViewModel(joinedMatch);
+        RejoinedMatch state = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch);
+        RejoinedMove unreadableWall = state.Moves[0] with { Groove = UnreadableSquare };
+
+        viewModel.ApplyRejoinedMatch(state with { Moves = [unreadableWall] });
+
+        Assert.Null(viewModel.NewestWall);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_OwnPlayHadEnded_EndsOwnPlay()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.SecondTurnOrder);
+        MatchPlayViewModel viewModel = CreateViewModel(joinedMatch);
+        RejoinedMatch openMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch);
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.SecondTurnOrder,
+            EndedMatchReason.Abandonment);
+
+        viewModel.ApplyRejoinedMatch(openMatch with { OwnDeparture = departure });
+
+        Assert.True(viewModel.IsMatchOver);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_AfterAPawnMove_StopsMarkingTheSquare()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.SecondTurnOrder);
+        MatchPlayViewModel viewModel = CreateViewModel(joinedMatch);
+        _matchClient.RaisePawnMoved(CreateRivalFirstMove(JoinedMatchSampleFactory.MatchId));
+
+        viewModel.ApplyRejoinedMatch(RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch));
+
+        Assert.Null(viewModel.VacatedSquare);
     }
 
     [Fact]
@@ -612,6 +757,100 @@ public sealed class TestMatchPlayViewModel : IDisposable
         Assert.Empty(viewModel.ReachableSquares);
     }
 
+    [Fact]
+    public void PawnMoved_RivalMoved_MarksTheSquareTheyLeft()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+
+        _matchClient.RaisePawnMoved(CreateRivalFirstMove(JoinedMatchSampleFactory.MatchId));
+
+        Assert.Equal(_firstStart, viewModel.VacatedSquare);
+    }
+
+    [Fact]
+    public void WallPlaced_RivalPlacedWall_MarksTheWall()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+
+        _matchClient.RaiseWallPlaced(CreateRivalFirstWall(CenterGroove));
+
+        Assert.Equal(_centerWall, viewModel.NewestWall);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_LastMoveWasAPawn_MarksNoWall()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+
+        viewModel.ApplyRejoinedMatch(RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch));
+
+        Assert.Null(viewModel.NewestWall);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_LastMoveWasAWall_MarksTheWall()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(joinedMatch);
+        RejoinedMatch endedInWall = rejoinedMatch with { Moves = [rejoinedMatch.Moves[0]] };
+
+        viewModel.ApplyRejoinedMatch(endedInWall);
+
+        Assert.Equal(_centerWall, viewModel.NewestWall);
+    }
+
+    [Fact]
+    public void WallPlaced_AfterAPawnMove_StopsMarkingTheSquare()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        _matchClient.RaisePawnMoved(CreateRivalFirstMove(JoinedMatchSampleFactory.MatchId));
+
+        _matchClient.RaiseWallPlaced(CreateOwnSecondWall());
+
+        Assert.Null(viewModel.VacatedSquare);
+    }
+
+    [Fact]
+    public void PawnMoved_AfterAWall_StopsMarkingTheWall()
+    {
+        MatchPlayViewModel viewModel = CreateViewModel(Match.SecondTurnOrder);
+        _matchClient.RaiseWallPlaced(CreateRivalFirstWall(CenterGroove));
+
+        _matchClient.RaisePawnMoved(CreateOwnSecondMove());
+
+        Assert.Null(viewModel.NewestWall);
+    }
+
+    private static WallPlacedEventArgs CreateOwnSecondWall()
+    {
+        return new WallPlacedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            PlacerNickname = JoinedMatchSampleFactory.OwnNickname,
+            Groove = CenterGroove,
+            Orientation = PlacedWallOrientation.Horizontal,
+            RemainingWalls = WallPlacedSampleFactory.WallsLeftAfterFirstWall,
+            NextTurnOrder = Match.FirstTurnOrder,
+            NextMoveNumber = ThirdMoveNumber,
+            RemainingClockMilliseconds = null,
+        };
+    }
+
+    private static PawnMovedEventArgs CreateOwnSecondMove()
+    {
+        return new PawnMovedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            MoverNickname = JoinedMatchSampleFactory.OwnNickname,
+            ToSquare = SecondForwardSquare,
+            NextTurnOrder = Match.FirstTurnOrder,
+            NextMoveNumber = ThirdMoveNumber,
+            RemainingClockMilliseconds = null,
+        };
+    }
+
     private static void DisposeViewModel(MatchPlayViewModel viewModel)
     {
         viewModel.Dispose();
@@ -624,9 +863,20 @@ public sealed class TestMatchPlayViewModel : IDisposable
         return viewModel;
     }
 
+    private MatchPlayViewModel CreateFourPlayerViewModel()
+    {
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        return CreateViewModel(fourPlayerMatch);
+    }
+
     private MatchPlayViewModel CreateViewModel(byte ownTurnOrder)
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(ownTurnOrder);
+        return CreateViewModel(joinedMatch);
+    }
+
+    private MatchPlayViewModel CreateViewModel(JoinedMatch joinedMatch)
+    {
         Func<MatchPlayViewModel> createViewModel = () => new MatchPlayViewModel(
             joinedMatch,
             _matchClient,
@@ -649,6 +899,22 @@ public sealed class TestMatchPlayViewModel : IDisposable
             MatchId = JoinedMatchSampleFactory.MatchId,
             MoverNickname = JoinedMatchSampleFactory.RivalNickname,
             ToSquare = ForwardSquare,
+            NextTurnOrder = Match.SecondTurnOrder,
+            NextMoveNumber = PawnMovedSampleFactory.SecondMoveNumber,
+            RemainingClockMilliseconds = remainingMilliseconds,
+        };
+    }
+
+    private static WallPlacedEventArgs CreateRivalFirstWallWithClock(TimeSpan remainingClock)
+    {
+        int remainingMilliseconds = (int)remainingClock.TotalMilliseconds;
+        return new WallPlacedEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            PlacerNickname = JoinedMatchSampleFactory.RivalNickname,
+            Groove = CenterGroove,
+            Orientation = PlacedWallOrientation.Horizontal,
+            RemainingWalls = WallPlacedSampleFactory.WallsLeftAfterFirstWall,
             NextTurnOrder = Match.SecondTurnOrder,
             NextMoveNumber = PawnMovedSampleFactory.SecondMoveNumber,
             RemainingClockMilliseconds = remainingMilliseconds,

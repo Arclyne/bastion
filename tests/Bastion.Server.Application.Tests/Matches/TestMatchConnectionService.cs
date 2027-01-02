@@ -102,6 +102,17 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void MarkDisconnected_BackOnANewChannel_KeepsThePlayerConnected()
+    {
+        Match match = AddMatch();
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        _connectionService.MarkDisconnected(SecondAccountId, _halfMinuteLater);
+
+        Assert.True(match.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
     public void MarkDisconnected_AlreadyDisconnected_NotifiesNothing()
     {
         Match match = AddMatch();
@@ -161,6 +172,40 @@ public sealed class TestMatchConnectionService
         _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
 
         Assert.Equal(Match.SecondTurnOrder, _connectionNotifier.ReconnectedTurnOrders.Single());
+    }
+
+    [Fact]
+    public void RejoinMatch_WithoutNotificationChannel_KeepsThePlayerDisconnected()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        _playingDevice.ConnectedSessions.Clear();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.False(match.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_WithoutNotificationChannel_KeepsThePlayingDevice()
+    {
+        AddMatch();
+        _playingDevice.ConnectedSessions.Clear();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void RejoinMatch_WithoutNotificationChannel_ReturnsTheMatch()
+    {
+        Match match = AddMatch();
+        _playingDevice.ConnectedSessions.Clear();
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Same(match, snapshot.Match);
     }
 
     [Fact]
@@ -296,6 +341,8 @@ public sealed class TestMatchConnectionService
         _matchRepository.MatchesById[MatchId] = match;
         _matchRepository.UnfinishedMatchIdsByAccountId[FirstAccountId] = MatchId;
         _matchRepository.UnfinishedMatchIdsByAccountId[SecondAccountId] = MatchId;
+        _playingDevice.Connect(FirstAccountId);
+        _playingDevice.Connect(SecondAccountId);
         return match;
     }
 

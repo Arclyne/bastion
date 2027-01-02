@@ -335,6 +335,21 @@ public sealed class TestMatchAbandonmentService
         Assert.Throws<MatchNotJoinedException>(preview);
     }
 
+    [Fact]
+    public void AbandonMatch_NextPlayerHasNothingToPlay_AnnouncesTheFollowingTurn()
+    {
+        var leaver = new ConnectedPlayer(BlockedPawnMatchFactory.FourthAccountId, AbandoningNickname);
+        _sessionVerifier.Add(AbandoningToken, leaver);
+        Match match = BlockedPawnMatchFactory.CreateBeforeLastPawnMove(BlockedPawnMatchFactory.SingleWall);
+        _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, BlockedPawnMatchFactory.PlayedAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
+    }
+
     private void AddFourPlayerMatch()
     {
         GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
@@ -346,6 +361,7 @@ public sealed class TestMatchAbandonmentService
         MatchEntrant[] entrants = [abandoning, rival, third, fourth];
         var match = Match.StartPrivate(format, entrants, _startedAt);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.ActiveGameMode = fourPlayerMode;
     }
 
     private static MatchEntrant CreateUnrankedEntrant(int accountId)

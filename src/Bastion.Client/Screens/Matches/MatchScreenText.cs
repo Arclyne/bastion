@@ -11,6 +11,7 @@ public static class MatchScreenText
     private const string ClockFormat = "{0}:{1:00}";
     private const int WholeMinuteSeconds = 0;
     private const int SecondsPerMinute = 60;
+    private const byte SingleWall = 1;
 
     public static string FormatElo(short? eloRating)
     {
@@ -47,6 +48,11 @@ public static class MatchScreenText
 
     public static string FormatWallCount(byte wallCount)
     {
+        if (wallCount == SingleWall)
+        {
+            return Strings.MatchOneWall;
+        }
+
         return string.Format(CultureInfo.CurrentCulture, Strings.MatchWallsFormat, wallCount);
     }
 

@@ -85,6 +85,8 @@ public sealed class MatchCloser : IMatchCloser
             return;
         }
 
+        byte boardSize = MatchBoardSize.Find(_matchRepository, match);
+        match.SkipBlockedPlayers(boardSize);
         _matchRepository.SaveDeparture(match);
         AnnounceDeparture(match, timedOut.AccountId, now);
     }

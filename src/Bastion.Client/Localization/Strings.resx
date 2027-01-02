@@ -540,6 +540,9 @@
   <data name="MatchWallsFormat" xml:space="preserve">
     <value>{0} walls</value>
   </data>
+  <data name="MatchOneWall" xml:space="preserve">
+    <value>1 wall</value>
+  </data>
   <data name="MatchYourTurn" xml:space="preserve">
     <value>Your turn</value>
   </data>
@@ -576,8 +579,14 @@
   <data name="MatchMoveNotAllowed" xml:space="preserve">
     <value>You can't move there.</value>
   </data>
+  <data name="MatchPawnBlocked" xml:space="preserve">
+    <value>Your pawn can't move. Place a wall.</value>
+  </data>
+  <data name="MatchTurnSkipped" xml:space="preserve">
+    <value>You had no possible moves, so your turn was skipped.</value>
+  </data>
   <data name="MatchMoveFailed" xml:space="preserve">
-    <value>The move could not be sent. Try again.</value>
+    <value>We couldn't send your move. Try again.</value>
   </data>
   <data name="MatchYouWon" xml:space="preserve">
     <value>You won!</value>

@@ -540,6 +540,9 @@
   <data name="MatchWallsFormat" xml:space="preserve">
     <value>{0} muros</value>
   </data>
+  <data name="MatchOneWall" xml:space="preserve">
+    <value>1 muro</value>
+  </data>
   <data name="MatchYourTurn" xml:space="preserve">
     <value>Tu turno</value>
   </data>
@@ -576,8 +579,14 @@
   <data name="MatchMoveNotAllowed" xml:space="preserve">
     <value>No puedes mover ahí.</value>
   </data>
+  <data name="MatchPawnBlocked" xml:space="preserve">
+    <value>Tu peón no puede moverse. Coloca un muro.</value>
+  </data>
+  <data name="MatchTurnSkipped" xml:space="preserve">
+    <value>No tenías jugadas posibles, así que tu turno pasó.</value>
+  </data>
   <data name="MatchMoveFailed" xml:space="preserve">
-    <value>No se pudo enviar la jugada. Inténtalo de nuevo.</value>
+    <value>No pudimos enviar tu jugada. Inténtalo de nuevo.</value>
   </data>
   <data name="MatchYouWon" xml:space="preserve">
     <value>¡Ganaste!</value>

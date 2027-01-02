@@ -113,8 +113,12 @@ public sealed class MatchConnectionService : IMatchConnectionService
             return departedSnapshot;
         }
 
-        _playingDevice.MoveTo(session);
-        ReconnectToMatch(match, player.AccountId);
+        if (_playingDevice.IsConnected(session))
+        {
+            _playingDevice.MoveTo(session);
+            ReconnectToMatch(match, player.AccountId);
+        }
+
         return TakeSnapshot(match, player.AccountId, now);
     }
 
@@ -141,7 +145,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
 
         Match match = foundMatch.GetValue();
         Participation disconnecting = match.GetParticipation(accountId);
-        if (!disconnecting.IsConnected)
+        if (!disconnecting.IsConnected || _playingDevice.HasPlayingDevice(accountId))
         {
             return;
         }

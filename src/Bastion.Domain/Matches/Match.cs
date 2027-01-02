@@ -200,6 +200,7 @@ public class Match
         if (!IsTwoPlayerMatch())
         {
             LeaveByDisconnection(absent, decidedAt);
+            SkipBlockedPlayers(boardSize);
             return absent.AccountId;
         }
 
@@ -476,10 +477,13 @@ public class Match
         if (hasReachedGoal)
         {
             ClassifyAtGoal(mover, playedAt);
-            return;
+        }
+        else
+        {
+            PassTurnFrom(mover.TurnOrder, playedAt);
         }
 
-        PassTurnFrom(mover.TurnOrder, playedAt);
+        SkipBlockedPlayers(boardSize);
     }
 
     public bool CanBeRated()
@@ -582,6 +586,21 @@ public class Match
         RecordMove(placer, playedMove);
         placer.SpendWall();
         PassTurnFrom(placer.TurnOrder, playedAt);
+        SkipBlockedPlayers(boardSize);
+    }
+
+    public void SkipBlockedPlayers(byte boardSize)
+    {
+        if (Status != MatchStatus.InProgress)
+        {
+            return;
+        }
+
+        Board board = BuildBoard(boardSize);
+        Participation nextPlayer = ListActiveParticipations()
+            .OrderBy(participation => participation.TurnOrder < CurrentTurnOrder)
+            .First(participation => TurnPolicy.CanPlay(board, participation));
+        CurrentTurnOrder = nextPlayer.TurnOrder;
     }
 
     private void SeatEntrants(IReadOnlyList<MatchEntrant> entrantsInTurnOrder, MatchFormat format)

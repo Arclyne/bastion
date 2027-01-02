@@ -11,6 +11,7 @@ using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Connection;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;
@@ -18,8 +19,12 @@ namespace Bastion.Client.Tests.Screens.Matches;
 public sealed class TestMatchConnectionViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
+    private const int CenterColumnIndex = 4;
+    private const int FirstRowIndex = 0;
     private const string HalfMinuteLeftText = "0:30";
 
+    private static readonly BoardCoordinates _ownStart = new(CenterColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _squareAhead = new(CenterColumnIndex, FirstRowIndex + 1);
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _halfMinute = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _fiftyFiveSeconds = TimeSpan.FromSeconds(55);
@@ -183,6 +188,19 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SelectSquare_SessionClosed_EndsTheSession()
+    {
+        _matchClient.MoveFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _connection.SessionEnded += (_, _) => hasSessionEnded = true;
+        await _matchPlay.SelectSquare(_ownStart);
+
+        await _matchPlay.SelectSquare(_squareAhead);
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
     public async Task ReconnectNow_ServerDown_KeepsReconnecting()
     {
         _notificationClient.ConnectFailure = new ServerUnreachableException();
@@ -263,6 +281,55 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         _connection.TrackRejoinedPlayers(rejoinedMatch);
 
         Assert.True(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void TrackRejoinedPlayers_RivalAlreadyOut_ShowsNoCard()
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            _joinedMatch,
+            isRivalConnected: false);
+        RejoinedPlayer rivalAlreadyOut = rejoinedMatch.Players[^1] with { HasEnded = true };
+
+        _connection.TrackRejoinedPlayers(rejoinedMatch with { Players = [rivalAlreadyOut] });
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task RefreshMatch_FourPlayersNewsOfAnotherRival_ShowsTheAwayRival()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        _fourPlayerMatchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            fourPlayerMatch,
+            isRivalConnected: false);
+        OpponentConnectionEventArgs newsOfAnotherRival = CreateConnection(JoinedMatchSampleFactory.MatchId);
+        _fourPlayerMatchClient.RejoinStarted =
+            () => _fourPlayerMatchClient.RaiseOpponentReconnected(newsOfAnotherRival);
+
+        await connection.RefreshMatch();
+
+        Assert.True(connection.IsAway(Match.FirstTurnOrder));
+    }
+
+    [Fact]
+    public async Task RefreshMatch_FourPlayersRivalLeavesMeanwhile_KeepsTheNews()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        _fourPlayerMatchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            fourPlayerMatch,
+            isRivalConnected: false);
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.FirstTurnOrder,
+            EndedMatchReason.Disconnection);
+        _fourPlayerMatchClient.RejoinStarted = () => _fourPlayerMatchClient.RaiseParticipationEnded(departure);
+
+        await connection.RefreshMatch();
+
+        Assert.False(connection.IsAway(Match.FirstTurnOrder));
     }
 
     [Theory]

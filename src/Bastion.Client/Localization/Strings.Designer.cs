@@ -1852,7 +1852,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The move could not be sent. Try again..
+        ///   Looks up a localized string similar to We couldn't send your move. Try again..
         /// </summary>
         internal static string MatchMoveFailed {
             get {
@@ -1866,6 +1866,24 @@ namespace Bastion.Client.Localization {
         internal static string MatchMoveNotAllowed {
             get {
                 return ResourceManager.GetString("MatchMoveNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your pawn can't move. Place a wall..
+        /// </summary>
+        internal static string MatchPawnBlocked {
+            get {
+                return ResourceManager.GetString("MatchPawnBlocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You had no possible moves, so your turn was skipped..
+        /// </summary>
+        internal static string MatchTurnSkipped {
+            get {
+                return ResourceManager.GetString("MatchTurnSkipped", resourceCulture);
             }
         }
         
@@ -2136,6 +2154,15 @@ namespace Bastion.Client.Localization {
         internal static string MatchWallsFormat {
             get {
                 return ResourceManager.GetString("MatchWallsFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 wall.
+        /// </summary>
+        internal static string MatchOneWall {
+            get {
+                return ResourceManager.GetString("MatchOneWall", resourceCulture);
             }
         }
         

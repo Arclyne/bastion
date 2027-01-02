@@ -26,6 +26,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 {
     public const int MoveNotificationWaitSeconds = 5;
     private const int ClockTickMilliseconds = 250;
+    private const short SingleMove = 1;
+    private const int MaximumOutdatedAnswers = 3;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchPlayViewModel));
     private static readonly TimeSpan _moveNotificationWait = TimeSpan.FromSeconds(MoveNotificationWaitSeconds);
@@ -43,12 +45,16 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     private readonly byte _boardSize;
     private readonly byte _ownTurnOrder;
     private readonly List<Wall> _walls = [];
+    private readonly HashSet<byte> _departedTurnOrders = [];
     private readonly ITimer _moveNotificationTimer;
     private readonly ITimer _clockTimer;
     private List<BoardCoordinates> _reachableSquares = [];
     private bool _isWaitingForMoveNotification;
     private DateTimeOffset _turnStartedAt;
     private bool _areClocksStopped;
+    private bool _isAwaitingState;
+    private short _latestAnnouncedMoveNumber = Match.FirstMoveNumber;
+    private int _outdatedAnswerCount;
 
     public MatchPlayViewModel(JoinedMatch joinedMatch, IMatchClient matches, TimeProvider timeProvider)
     {
@@ -100,9 +106,15 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public bool IsOffline { get; private set; }
 
+    public bool IsBusy => IsSending || _isAwaitingState;
+
     public BoardCoordinates? SelectedPawn { get; private set; }
 
     public IReadOnlyList<BoardCoordinates> ReachableSquares => _reachableSquares;
+
+    public BoardCoordinates? VacatedSquare { get; private set; }
+
+    public Wall? NewestWall { get; private set; }
 
     public IReadOnlyDictionary<byte, BoardCoordinates> Pawns => _pawnsByTurnOrder;
 
@@ -127,6 +139,12 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchRejoinedEventArgs>? Rejoined;
 
+    public event EventHandler? SessionEnded;
+
+    public event EventHandler? StateRequested;
+
+    public event EventHandler? ConnectionDoubted;
+
     public async Task SelectSquare(BoardCoordinates square)
     {
         ArgumentNullException.ThrowIfNull(square);
@@ -136,7 +154,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        NoticeText = string.Empty;
+        ClearNotice();
         if (SelectedPawn is null)
         {
             SelectOwnPawn(square);
@@ -168,6 +186,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         SelectedPawn = null;
         _reachableSquares = [];
         OnStateChanged();
+    }
+
+    public void ClearNotice()
+    {
+        NoticeText = string.Empty;
     }
 
     public Board BuildBoard()
@@ -217,7 +240,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public bool CanPlaceWall()
     {
-        return !IsSending && !IsOffline && IsWallTurn();
+        return !IsBusy && !IsOffline && IsWallTurn();
     }
 
     public async Task PlaceWall(Wall wall)
@@ -229,7 +252,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        NoticeText = string.Empty;
+        ClearNotice();
         string groove = BoardLayout.ToSquare(wall.Groove);
         var orientation = MatchWallTranslator.ToPlacedWallOrientation(wall.Orientation);
         var chosenWall = new ChosenWall
@@ -259,25 +282,20 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(rejoinedMatch);
 
         StopWaitingForMoveNotification();
-        _pawnsByTurnOrder.Clear();
-        _walls.Clear();
-        foreach (RejoinedPlayer player in rejoinedMatch.Players)
-        {
-            PlaceRejoinedPlayer(player);
-        }
-
-        IEnumerable<RejoinedMove> wallMoves = rejoinedMatch.Moves.Where(playedMove => playedMove.IsWall);
-        foreach (RejoinedMove wallMove in wallMoves)
-        {
-            AddRejoinedWall(wallMove);
-        }
-
-        CurrentTurnOrder = rejoinedMatch.CurrentTurnOrder;
-        NextMoveNumber = rejoinedMatch.NextMoveNumber;
-        _turnStartedAt = _timeProvider.GetUtcNow() - rejoinedMatch.TurnElapsed;
         IsOffline = false;
-        SelectedPawn = null;
-        _reachableSquares = [];
+        _isAwaitingState = false;
+        if (IsOutdated(rejoinedMatch) && _outdatedAnswerCount < MaximumOutdatedAnswers)
+        {
+            _outdatedAnswerCount++;
+            _logger.Warn(
+                "The state of the match is older than the board; it is asked for again. "
+                + $"ReceivedNumber={rejoinedMatch.NextMoveNumber}; AnnouncedNumber={_latestAnnouncedMoveNumber}");
+            RequestState();
+            return;
+        }
+
+        _outdatedAnswerCount = 0;
+        RebuildBoard(rejoinedMatch);
         Rejoined?.Invoke(this, new MatchRejoinedEventArgs(rejoinedMatch));
         FinishRejoin(rejoinedMatch);
     }
@@ -292,6 +310,72 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         _matches.WallPlaced -= HandleWallPlaced;
         _matches.ParticipationEnded -= HandleParticipationEnded;
         _matches.MatchEnded -= HandleMatchEnded;
+    }
+
+    private bool IsOutdated(RejoinedMatch rejoinedMatch)
+    {
+        if (rejoinedMatch.Ending is not null || rejoinedMatch.OwnDeparture is not null)
+        {
+            return false;
+        }
+
+        return rejoinedMatch.NextMoveNumber < _latestAnnouncedMoveNumber
+            || rejoinedMatch.Players.Any(HasLeftTheBoard);
+    }
+
+    private bool HasLeftTheBoard(RejoinedPlayer player)
+    {
+        return !player.HasEnded && _departedTurnOrders.Contains(player.TurnOrder);
+    }
+
+    private void RebuildBoard(RejoinedMatch rejoinedMatch)
+    {
+        _pawnsByTurnOrder.Clear();
+        _walls.Clear();
+        _departedTurnOrders.Clear();
+        foreach (RejoinedPlayer player in rejoinedMatch.Players)
+        {
+            PlaceRejoinedPlayer(player);
+        }
+
+        IEnumerable<RejoinedMove> wallMoves = rejoinedMatch.Moves.Where(playedMove => playedMove.IsWall);
+        foreach (RejoinedMove wallMove in wallMoves)
+        {
+            AddRejoinedWall(wallMove);
+        }
+
+        VacatedSquare = null;
+        NewestWall = rejoinedMatch.Moves.LastOrDefault() is { IsWall: true } ? _walls.LastOrDefault() : null;
+        CurrentTurnOrder = rejoinedMatch.CurrentTurnOrder;
+        _turnStartedAt = _timeProvider.GetUtcNow() - rejoinedMatch.TurnElapsed;
+        SelectedPawn = null;
+        _reachableSquares = [];
+        _latestAnnouncedMoveNumber = rejoinedMatch.NextMoveNumber;
+        ReachMoveNumber(rejoinedMatch.NextMoveNumber);
+    }
+
+    private void ReachMoveNumber(short nextMoveNumber)
+    {
+        if (nextMoveNumber > NextMoveNumber)
+        {
+            ClearNotice();
+        }
+
+        NextMoveNumber = nextMoveNumber;
+        _latestAnnouncedMoveNumber = Math.Max(_latestAnnouncedMoveNumber, nextMoveNumber);
+    }
+
+    private void RequestState()
+    {
+        if (IsMatchOver || IsOffline || _isAwaitingState)
+        {
+            return;
+        }
+
+        _isAwaitingState = true;
+        ClearSelection();
+        OnStateChanged();
+        StateRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void PlacePawnsAtStart(IReadOnlyList<FoundMatchParticipant> participants, FoundMatchFormat format)
@@ -313,7 +397,13 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         _remainingWallsByTurnOrder[player.TurnOrder] = player.RemainingWalls;
         _remainingClocksByTurnOrder[player.TurnOrder] = player.RemainingClock;
         BoardCoordinates square = BoardLayout.FindSquare(player.Square);
-        if (player.HasEnded || square == BoardLayout.OffBoardSquare)
+        if (player.HasEnded)
+        {
+            _departedTurnOrders.Add(player.TurnOrder);
+            return;
+        }
+
+        if (square == BoardLayout.OffBoardSquare)
         {
             return;
         }
@@ -375,6 +465,12 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void ApplyPawnMove(PawnMovedEventArgs pawnMove)
     {
+        if (!IsNextMove(pawnMove.NextMoveNumber))
+        {
+            CatchUpWith(pawnMove.NextMoveNumber);
+            return;
+        }
+
         BoardCoordinates destination = BoardLayout.FindSquare(pawnMove.ToSquare);
         bool isKnownMover = _turnOrdersByNickname.TryGetValue(pawnMove.MoverNickname, out byte moverTurnOrder);
         if (!isKnownMover || destination == BoardLayout.OffBoardSquare)
@@ -385,6 +481,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
+        VacatedSquare = _pawnsByTurnOrder.GetValueOrDefault(moverTurnOrder);
+        NewestWall = null;
         _pawnsByTurnOrder[moverTurnOrder] = destination;
         AdvanceTurn(pawnMove.NextTurnOrder, pawnMove.NextMoveNumber);
         SettleClock(moverTurnOrder, pawnMove.RemainingClockMilliseconds);
@@ -392,21 +490,54 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         OnStateChanged();
     }
 
-    private void AdvanceTurn(byte turnOrder, short nextMoveNumber)
+    private bool IsNextMove(short nextMoveNumber)
     {
-        if (nextMoveNumber < NextMoveNumber)
+        return nextMoveNumber == NextMoveNumber + SingleMove;
+    }
+
+    private void CatchUpWith(short announcedMoveNumber)
+    {
+        if (announcedMoveNumber <= NextMoveNumber)
         {
             return;
         }
 
-        if (turnOrder != CurrentTurnOrder || nextMoveNumber > NextMoveNumber)
+        _logger.Warn(
+            "A move was announced before an earlier one; the state of the match is asked for. "
+            + $"NextMoveNumber={NextMoveNumber}; AnnouncedNumber={announcedMoveNumber}");
+        _latestAnnouncedMoveNumber = Math.Max(_latestAnnouncedMoveNumber, announcedMoveNumber);
+        RequestState();
+    }
+
+    private void AdvanceTurn(byte turnOrder, short nextMoveNumber)
+    {
+        bool hasTurnPassed = turnOrder != CurrentTurnOrder || nextMoveNumber > NextMoveNumber;
+        bool isOwnTurnSkipped = hasTurnPassed && IsOwnTurnSkipped(turnOrder);
+        if (hasTurnPassed)
         {
             StartTurnClock();
         }
 
         CurrentTurnOrder = turnOrder;
-        NextMoveNumber = nextMoveNumber;
+        ReachMoveNumber(nextMoveNumber);
         StopWaitingForMoveNotification();
+        if (isOwnTurnSkipped)
+        {
+            NoticeText = Strings.MatchTurnSkipped;
+        }
+    }
+
+    private bool IsOwnTurnSkipped(byte nextTurnOrder)
+    {
+        return _pawnsByTurnOrder.ContainsKey(_ownTurnOrder)
+            && CountTurnsUntil(_ownTurnOrder) < CountTurnsUntil(nextTurnOrder);
+    }
+
+    private int CountTurnsUntil(byte turnOrder)
+    {
+        int playerCount = _joinedMatch.FoundMatch.Participants.Count;
+        int turnCount = (turnOrder - CurrentTurnOrder + playerCount) % playerCount;
+        return turnCount == 0 ? playerCount : turnCount;
     }
 
     private void StartTurnClock()
@@ -479,6 +610,12 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void ApplyWallPlacement(WallPlacedEventArgs wallPlacement)
     {
+        if (!IsNextMove(wallPlacement.NextMoveNumber))
+        {
+            CatchUpWith(wallPlacement.NextMoveNumber);
+            return;
+        }
+
         BoardCoordinates groove = BoardLayout.FindSquare(wallPlacement.Groove);
         bool isKnownPlacer = _turnOrdersByNickname.TryGetValue(wallPlacement.PlacerNickname, out byte placerTurnOrder);
         if (!isKnownPlacer || groove == BoardLayout.OffBoardSquare)
@@ -492,6 +629,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         var orientation = MatchWallTranslator.ToWallOrientation(wallPlacement.Orientation);
         var wall = new Wall(groove, orientation);
         _walls.Add(wall);
+        VacatedSquare = null;
+        NewestWall = wall;
         _remainingWallsByTurnOrder[placerTurnOrder] = wallPlacement.RemainingWalls;
         AdvanceTurn(wallPlacement.NextTurnOrder, wallPlacement.NextMoveNumber);
         SettleClock(placerTurnOrder, wallPlacement.RemainingClockMilliseconds);
@@ -513,7 +652,12 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     private void ApplyParticipationEnd(ParticipationEndedEventArgs participationEnd)
     {
         _pawnsByTurnOrder.Remove(participationEnd.DepartingTurnOrder);
-        AdvanceTurn(participationEnd.NextTurnOrder, participationEnd.NextMoveNumber);
+        bool isNewDeparture = _departedTurnOrders.Add(participationEnd.DepartingTurnOrder);
+        if (isNewDeparture && participationEnd.NextMoveNumber == NextMoveNumber)
+        {
+            AdvanceTurn(participationEnd.NextTurnOrder, participationEnd.NextMoveNumber);
+        }
+
         ClearSelection();
         if (participationEnd.DepartingTurnOrder == _ownTurnOrder)
         {
@@ -523,6 +667,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         }
 
         OnStateChanged();
+        CatchUpWith(participationEnd.NextMoveNumber);
     }
 
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
@@ -556,7 +701,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private bool CanChooseMove()
     {
-        return !IsMatchOver && !IsSending && !IsOffline;
+        return !IsMatchOver && !IsBusy && !IsOffline;
     }
 
     private void SelectOwnPawn(BoardCoordinates square)
@@ -571,7 +716,16 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, _ownTurnOrder);
         _reachableSquares = [.. reachableSquares];
         SelectedPawn = ownPawn;
+        ShowBlockedPawn();
         OnStateChanged();
+    }
+
+    private void ShowBlockedPawn()
+    {
+        if (_reachableSquares.Count == 0 && IsWallTurn())
+        {
+            NoticeText = Strings.MatchPawnBlocked;
+        }
     }
 
     private bool IsOwnTurn()
@@ -599,7 +753,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private async Task<bool> TrySubmitTurn(Action turnSubmission)
     {
-        IsSending = true;
+        short sentMoveNumber = NextMoveNumber;
+        ShowSending(isSending: true);
         try
         {
             await Task.Run(turnSubmission);
@@ -608,39 +763,42 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         catch (NotYourTurnException ex)
         {
             _logger.Warn($"The server says it is not this player's move. NextMoveNumber={ex.NextMoveNumber}", ex);
-            CatchUpTurn(ex.CurrentTurnOrder, ex.NextMoveNumber);
+            RequestState();
         }
         catch (IllegalMoveException ex)
         {
             _logger.Warn("The server turned down a pawn move.", ex);
             NoticeText = Strings.MatchMoveNotAllowed;
+            RequestState();
         }
         catch (IllegalWallException ex)
         {
             _logger.Warn($"The server turned down a wall. Rejection={ex.Rejection}", ex);
             ShowWallRejection(ex.Rejection, ex.BlockedTurnOrder);
+            RequestState();
         }
         catch (MatchNotJoinedException ex)
         {
             _logger.Warn("The server says the player is not in that match.", ex);
-            EndMatch(winnerNickname: string.Empty);
+            RequestState();
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The move could not be sent because the session is no longer valid.", ex);
-            NoticeText = Strings.MatchMoveFailed;
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
-            ReportMoveFailure(ex);
+            ReportMoveFailure(ex, sentMoveNumber);
         }
         catch (ConnectionLostException ex)
         {
-            ReportMoveFailure(ex);
+            ReportMoveFailure(ex, sentMoveNumber);
         }
         catch (ServerErrorException ex)
         {
-            ReportMoveFailure(ex);
+            ReportMoveFailure(ex, sentMoveNumber);
+            RequestState();
         }
         catch (ObjectDisposedException ex)
         {
@@ -648,16 +806,15 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         }
         finally
         {
-            IsSending = false;
+            ShowSending(isSending: false);
         }
 
         return false;
     }
 
-    private void CatchUpTurn(byte turnOrder, short nextMoveNumber)
+    private void ShowSending(bool isSending)
     {
-        AdvanceTurn(turnOrder, nextMoveNumber);
-        ClearSelection();
+        IsSending = isSending;
         OnStateChanged();
     }
 
@@ -667,22 +824,33 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         NoticeText = DescribeWallRejection(reason, blockedTurnOrder);
     }
 
-    private void ReportMoveFailure(Exception cause)
+    private void ReportMoveFailure(Exception cause, short sentMoveNumber)
     {
+        if (HasBeenPlayed(sentMoveNumber))
+        {
+            _logger.Warn($"The move was played, but its answer was lost. MoveNumber={sentMoveNumber}", cause);
+            return;
+        }
+
         _logger.Error("The move could not be sent.", cause);
         NoticeText = Strings.MatchMoveFailed;
     }
 
+    private bool HasBeenPlayed(short sentMoveNumber)
+    {
+        return NextMoveNumber > sentMoveNumber;
+    }
+
     private void WaitForMoveNotification(short sentMoveNumber)
     {
-        if (NextMoveNumber > sentMoveNumber)
+        if (HasBeenPlayed(sentMoveNumber))
         {
             return;
         }
 
-        IsSending = true;
         _isWaitingForMoveNotification = true;
         _moveNotificationTimer.Change(_moveNotificationWait, Timeout.InfiniteTimeSpan);
+        ShowSending(isSending: true);
     }
 
     private void HandleMoveNotificationTimeout(object? state)
@@ -699,6 +867,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
         _logger.Warn($"The own move did not come back from the server in time. NextMoveNumber={NextMoveNumber}");
         StopWaitingForMoveNotification();
+        OnStateChanged();
+        ConnectionDoubted?.Invoke(this, EventArgs.Empty);
     }
 
     private string FindNickname(byte turnOrder)
