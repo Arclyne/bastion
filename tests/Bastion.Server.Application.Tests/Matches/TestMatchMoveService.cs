@@ -539,6 +539,108 @@ public sealed class TestMatchMoveService
         Assert.Empty(_drawNotifier.ExpiryRecipients);
     }
 
+    [Fact]
+    public void MovePawn_SavedButUnconfirmed_NotifiesTheMove()
+    {
+        AddFirstPlayerWithClassicMatch();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
+
+        _matchMoveService.MovePawn(FirstToken, chosenMove, _now);
+
+        NotifiedPawnMove notified = _matchMoveNotifier.NotifiedPawnMoves.Single();
+        Assert.Equal(ForwardSquare, notified.Notice.ToSquare);
+    }
+
+    [Fact]
+    public void PlaceWall_SavedButUnconfirmed_NotifiesTheWall()
+    {
+        AddFirstPlayerWithClassicMatch();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+
+        PlaceFirstPlayerCenterWall();
+
+        NotifiedWallPlacement notified = _matchMoveNotifier.NotifiedWallPlacements.Single();
+        Assert.Equal(CenterGroove, notified.Notice.Groove);
+    }
+
+    [Fact]
+    public void MovePawn_NeverSaved_ThrowsTheFailure()
+    {
+        AddFirstPlayerWithClassicMatch();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        _matchRepository.MoveSaveFailing = AddClassicMatch;
+
+        Exception? failure = Record.Exception(MoveFirstPlayerForward);
+
+        Assert.Same(_matchRepository.MoveSaveFailure, failure);
+    }
+
+    [Fact]
+    public void MovePawn_NeverSaved_NotifiesNobody()
+    {
+        AddFirstPlayerWithClassicMatch();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        _matchRepository.MoveSaveFailing = AddClassicMatch;
+
+        Record.Exception(MoveFirstPlayerForward);
+
+        Assert.Empty(_matchMoveNotifier.NotifiedPawnMoves);
+    }
+
+    [Fact]
+    public void MovePawn_OnlyAnEarlierMoveSaved_ThrowsTheFailure()
+    {
+        AddFirstPlayerWithClassicMatch();
+        PlayFirstTwoMoves();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        _matchRepository.MoveSaveFailing = AddMatchWithFirstTwoMoves;
+        ChosenPawnMove thirdMove = CreateMove(ThirdMoveNumber, TwoAheadSquare);
+
+        Action movePawn = () => _matchMoveService.MovePawn(FirstToken, thirdMove, _now);
+
+        Assert.Throws<MatchRepositoryException>(movePawn);
+    }
+
+    [Fact]
+    public void MovePawn_DatabaseStillDown_ThrowsTheFailure()
+    {
+        AddFirstPlayerWithClassicMatch();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        _matchRepository.MoveSaveFailing = BreakReadings;
+
+        Action movePawn = MoveFirstPlayerForward;
+
+        Assert.Throws<MatchRepositoryException>(movePawn);
+    }
+
+    private void MoveFirstPlayerForward()
+    {
+        ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
+        _matchMoveService.MovePawn(FirstToken, chosenMove, _now);
+    }
+
+    private void PlayFirstTwoMoves()
+    {
+        _sessionVerifier.Add(SecondToken, _secondPlayer);
+        MoveFirstPlayerForward();
+        ChosenPawnMove secondMove = CreateMove(SecondMoveNumber, SecondPlayerForwardSquare);
+        _matchMoveService.MovePawn(SecondToken, secondMove, _now);
+    }
+
+    private void AddMatchWithFirstTwoMoves()
+    {
+        _matchRepository.MoveSaveFailure = null;
+        AddClassicMatch();
+        PlayFirstTwoMoves();
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+    }
+
+    private void BreakReadings()
+    {
+        _matchRepository.MatchReadFailure = new MatchRepositoryException();
+    }
+
     private void PlayQuickMatchBeforeFirstPlayerGoal()
     {
         _sessionVerifier.Add(FirstToken, _firstPlayer);
@@ -588,6 +690,7 @@ public sealed class TestMatchMoveService
     {
         var match = Match.StartRanked(format, _entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
     }
 
     private static ChosenPawnMove CreateMove(short moveNumber, string destinationSquare)
