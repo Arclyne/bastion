@@ -185,6 +185,45 @@ public sealed class TestMatchRefresh : IDisposable
     }
 
     [Fact]
+    public async Task ReconnectNow_RivalCameBackMeanwhile_KeepsTheNews()
+    {
+        _notificationClient.RaiseDisconnected();
+        _matchClient.RejoinStarted = BringTheRivalBack;
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            _joinedMatch,
+            isRivalConnected: false);
+
+        await _connection.ReconnectNow();
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_RivalLeftMeanwhile_KeepsTheNews()
+    {
+        _notificationClient.RaiseDisconnected();
+        _matchClient.RejoinStarted = TakeTheRivalAway;
+
+        await _connection.ReconnectNow();
+
+        Assert.True(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_RivalCameBackBefore_BelievesTheServer()
+    {
+        BringTheRivalBack();
+        _notificationClient.RaiseDisconnected();
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            _joinedMatch,
+            isRivalConnected: false);
+
+        await _connection.ReconnectNow();
+
+        Assert.True(_connection.HasAwayRival);
+    }
+
+    [Fact]
     public async Task RefreshMatch_MatchHadEnded_ShowsTheEnd()
     {
         _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateEndedByRivalClaim(_joinedMatch);

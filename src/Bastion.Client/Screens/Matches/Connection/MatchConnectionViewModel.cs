@@ -38,13 +38,13 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly Dictionary<byte, DateTimeOffset> _awaySinceByTurnOrder = [];
+    private readonly HashSet<byte> _rivalTurnOrdersWithNews = [];
     private readonly byte _ownTurnOrder;
     private readonly ITimer _retryTimer;
     private readonly ITimer _rivalTimer;
     private readonly ITimer _toastTimer;
     private int _attemptNumber;
     private bool _wasOwnAway;
-    private bool _hasNewRivalStatus;
     private bool _isClosed;
 
     public MatchConnectionViewModel(
@@ -189,12 +189,11 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(rejoinedMatch);
 
         DateTimeOffset now = _timeProvider.GetUtcNow();
-        _awaySinceByTurnOrder.Clear();
-        IEnumerable<RejoinedPlayer> awayRivals = rejoinedMatch.Players.Where(
-            player => player.TurnOrder != _ownTurnOrder && !player.IsConnected && !player.HasEnded);
-        foreach (RejoinedPlayer awayRival in awayRivals)
+        IEnumerable<RejoinedPlayer> rivalsWithoutNews = rejoinedMatch.Players.Where(
+            player => player.TurnOrder != _ownTurnOrder && !_rivalTurnOrdersWithNews.Contains(player.TurnOrder));
+        foreach (RejoinedPlayer rival in rivalsWithoutNews)
         {
-            _awaySinceByTurnOrder[awayRival.TurnOrder] = now - awayRival.TimeAway;
+            TrackRejoinedRival(rival, now);
         }
 
         RefreshAwayRivals();
@@ -212,7 +211,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     public Task RefreshMatch()
     {
-        _hasNewRivalStatus = false;
         return AskForMatch(RejoinMatch, ApplyRefreshedMatch, ReportFailedRefresh);
     }
 
@@ -249,6 +247,17 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matchPlay.SessionEnded -= HandleSessionEnded;
         _matchPlay.StateRequested -= HandleStateRequested;
         _matchPlay.ConnectionDoubted -= HandleConnectionDoubted;
+    }
+
+    private void TrackRejoinedRival(RejoinedPlayer rival, DateTimeOffset now)
+    {
+        if (rival.IsConnected || rival.HasEnded)
+        {
+            _awaySinceByTurnOrder.Remove(rival.TurnOrder);
+            return;
+        }
+
+        _awaySinceByTurnOrder[rival.TurnOrder] = now - rival.TimeAway;
     }
 
     private void RefreshAwayRivals()
@@ -323,6 +332,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         Action<RejoinedMatch> applyAnswer,
         Action<Exception> reportFailure)
     {
+        _rivalTurnOrdersWithNews.Clear();
         try
         {
             RejoinedMatch rejoinedMatch = await Task.Run(question);
@@ -476,7 +486,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void MarkRivalAway(byte turnOrder)
     {
-        _hasNewRivalStatus = true;
+        _rivalTurnOrdersWithNews.Add(turnOrder);
         if (turnOrder == _ownTurnOrder || _awaySinceByTurnOrder.ContainsKey(turnOrder))
         {
             return;
@@ -499,7 +509,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void MarkRivalBack(byte turnOrder)
     {
-        _hasNewRivalStatus = true;
+        _rivalTurnOrdersWithNews.Add(turnOrder);
         if (!_awaySinceByTurnOrder.Remove(turnOrder))
         {
             return;
@@ -524,6 +534,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void ForgetDepartedRival(byte departingTurnOrder)
     {
+        _rivalTurnOrdersWithNews.Add(departingTurnOrder);
         if (!_awaySinceByTurnOrder.Remove(departingTurnOrder))
         {
             return;
@@ -583,11 +594,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
             return;
         }
 
-        if (!_hasNewRivalStatus)
-        {
-            TrackRejoinedPlayers(rejoinedMatch);
-        }
-
+        TrackRejoinedPlayers(rejoinedMatch);
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
     }
 

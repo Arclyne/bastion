@@ -283,6 +283,55 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         Assert.True(_connection.HasAwayRival);
     }
 
+    [Fact]
+    public void TrackRejoinedPlayers_RivalAlreadyOut_ShowsNoCard()
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            _joinedMatch,
+            isRivalConnected: false);
+        RejoinedPlayer rivalAlreadyOut = rejoinedMatch.Players[^1] with { HasEnded = true };
+
+        _connection.TrackRejoinedPlayers(rejoinedMatch with { Players = [rivalAlreadyOut] });
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task RefreshMatch_FourPlayersNewsOfAnotherRival_ShowsTheAwayRival()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        _fourPlayerMatchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            fourPlayerMatch,
+            isRivalConnected: false);
+        OpponentConnectionEventArgs newsOfAnotherRival = CreateConnection(JoinedMatchSampleFactory.MatchId);
+        _fourPlayerMatchClient.RejoinStarted =
+            () => _fourPlayerMatchClient.RaiseOpponentReconnected(newsOfAnotherRival);
+
+        await connection.RefreshMatch();
+
+        Assert.True(connection.IsAway(Match.FirstTurnOrder));
+    }
+
+    [Fact]
+    public async Task RefreshMatch_FourPlayersRivalLeavesMeanwhile_KeepsTheNews()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        _fourPlayerMatchClient.Rejoined = RejoinedMatchSampleFactory.CreateWithRivalConnection(
+            fourPlayerMatch,
+            isRivalConnected: false);
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.FirstTurnOrder,
+            EndedMatchReason.Disconnection);
+        _fourPlayerMatchClient.RejoinStarted = () => _fourPlayerMatchClient.RaiseParticipationEnded(departure);
+
+        await connection.RefreshMatch();
+
+        Assert.False(connection.IsAway(Match.FirstTurnOrder));
+    }
+
     [Theory]
     [InlineData(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder, false)]
     [InlineData(OtherMatchId, Match.SecondTurnOrder, true)]
