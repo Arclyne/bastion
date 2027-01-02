@@ -21,6 +21,10 @@ public sealed class TestSocialNetworkCatalog
     private const string FacebookRedirectLink = "https://l.facebook.com/l.php?u=https://evil.example.com";
     private const string MobileYouTubeLink = "https://m.youtube.com/@pablotapias";
     private const string EncodedNameLink = "https://www.twitch.tv/%E5%B0%8F%E6%98%8E";
+    private const string RegionalFacebookLink = "https://es-la.facebook.com/luis.quo?locale=es_LA";
+    private const string FacebookProfileAddress = "https://facebook.com/luis.quo";
+    private const string TwitchAddressStart = "https://www.twitch.tv/";
+    private const char NameLetter = 'a';
     private const string UnlistedLink = "https://luisquo.example.com";
     private const string LinkWithoutScheme = "twitch.tv/luisquo";
     private const string YouTubeHandle = "@pablotapias";
@@ -55,11 +59,92 @@ public sealed class TestSocialNetworkCatalog
     }
 
     [Fact]
+    public void ReadProfileLink_RegionalAddress_OpensTheMainAddress()
+    {
+        SocialProfileLink profileLink = SocialNetworkCatalog.ReadProfileLink(RegionalFacebookLink).GetValue();
+
+        Assert.Equal(FacebookProfileAddress, profileLink.Address);
+    }
+
+    [Theory]
+    [InlineData(50, true)]
+    [InlineData(51, false)]
+    public void ReadProfileLink_LongName_AcceptsUpToFiftyCharacters(int nameLength, bool isExpectedFound)
+    {
+        string link = TwitchAddressStart + new string(NameLetter, nameLength);
+
+        Lookup<SocialProfileLink> foundLink = SocialNetworkCatalog.ReadProfileLink(link);
+
+        Assert.Equal(isExpectedFound, foundLink.IsFound);
+    }
+
+    [Fact]
     public void ReadProfileLink_YouTubeAddressWithoutHandle_IsMissing()
     {
         Lookup<SocialProfileLink> profileLink = SocialNetworkCatalog.ReadProfileLink(YouTubeCustomLink);
 
         Assert.False(profileLink.IsFound);
+    }
+
+    [Theory]
+    [InlineData("https://web.facebook.com/luis.quo", SocialNetwork.Facebook)]
+    [InlineData("https://fb.com/luis.quo", SocialNetwork.Facebook)]
+    [InlineData("https://es-la.facebook.com/luis.quo", SocialNetwork.Facebook)]
+    [InlineData("https://es-es.facebook.com/luis.quo", SocialNetwork.Facebook)]
+    [InlineData("https://mobile.twitter.com/luisquo", SocialNetwork.X)]
+    [InlineData("https://www.instagram.com/people", SocialNetwork.Instagram)]
+    [InlineData("https://www.twitch.tv/groups", SocialNetwork.Twitch)]
+    [InlineData("https://www.instagram.com/_luis_", SocialNetwork.Instagram)]
+    [InlineData("https://www.instagram.com/___", SocialNetwork.Instagram)]
+    [InlineData("https://www.youtube.com/@home", SocialNetwork.YouTube)]
+    [InlineData("https://www.tiktok.com/@search", SocialNetwork.TikTok)]
+    public void ReadProfileLink_ProfileInAnyRealForm_ReadsTheNetwork(string link, SocialNetwork expectedNetwork)
+    {
+        SocialProfileLink profileLink = SocialNetworkCatalog.ReadProfileLink(link).GetValue();
+
+        Assert.Equal(expectedNetwork, profileLink.Network);
+    }
+
+    [Theory]
+    [InlineData("https://www.facebook.com/groups/ajedrez")]
+    [InlineData("https://www.facebook.com/people/Luis-Quo/1000")]
+    [InlineData("https://www.facebook.com/sharer/sharer.php?u=ajedrez")]
+    [InlineData("https://www.facebook.com/login.php")]
+    [InlineData("https://www.facebook.com/live/1000")]
+    [InlineData("https://www.facebook.com/photo.php?fbid=1000")]
+    [InlineData("https://www.facebook.com/story.php?id=1000")]
+    [InlineData("https://www.facebook.com/permalink.php?id=1000")]
+    [InlineData("https://www.facebook.com/events/1000")]
+    [InlineData("https://www.facebook.com/marketplace/item/1000")]
+    [InlineData("https://www.instagram.com/s/abc123")]
+    [InlineData("https://www.instagram.com/accounts/edit")]
+    [InlineData("https://www.instagram.com/tv/abc123")]
+    [InlineData("https://www.instagram.com/direct/inbox")]
+    [InlineData("https://kick.com/dashboard/stream")]
+    [InlineData("https://www.twitch.tv/drops/campaigns")]
+    [InlineData("https://x.com/intent/user")]
+    [InlineData("https://kick.com/categories/games")]
+    [InlineData("https://www.twitch.tv/directory/all")]
+    [InlineData("https://www.facebook.com/messages/t/1000")]
+    [InlineData("https://www.facebook.com/pg/ajedrez")]
+    [InlineData("https://kick.com/video/1000")]
+    [InlineData("https://www.twitch.tv/moderator/luisquo")]
+    [InlineData("https://www.twitch.tv/u/luisquo")]
+    [InlineData("https://www.twitch.tv/team/ajedrez")]
+    [InlineData("https://x.com/tos")]
+    [InlineData("https://x.com/Messages")]
+    [InlineData("https://x.com/...")]
+    [InlineData("https://x.com/")]
+    [InlineData("https://www.youtube.com/@")]
+    [InlineData("https://youtu.be/abc123")]
+    [InlineData("https://vm.tiktok.com/ZMabc/")]
+    [InlineData("https://vt.tiktok.com/ZSabc/")]
+    [InlineData("https://fb.me/luisquo")]
+    public void FindLinkDefect_ListedNetworkWithoutProfile_ReturnsNotProfileLink(string link)
+    {
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
+
+        Assert.Equal(LinkDefect.NotProfileLink, foundDefect.GetValue());
     }
 
     [Fact]

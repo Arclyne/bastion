@@ -1363,6 +1363,42 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again..
+        /// </summary>
+        internal static string ProfileEditPhotoNotSaved {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoNotSaved", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not show your photo. You can remove it or drag another one..
+        /// </summary>
+        internal static string ProfileEditPhotoNotShown {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoNotShown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The photo has too much resolution. Try a smaller one..
+        /// </summary>
+        internal static string ProfileEditPhotoTooManyPixels {
+            get {
+                return ResourceManager.GetString("ProfileEditPhotoTooManyPixels", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Loading....
+        /// </summary>
+        internal static string ProfileEditSaveButtonLoading {
+            get {
+                return ResourceManager.GetString("ProfileEditSaveButtonLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {
@@ -2068,7 +2104,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't save it to your account. This device uses it anyway..
+        ///   Looks up a localized string similar to We could not save the language in your account. If you don't try again, you may see the previous one the next time you log in..
         /// </summary>
         internal static string SettingsLanguageSaveFailed {
             get {
@@ -4744,7 +4780,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to https://.
+        ///   Looks up a localized string similar to instagram.com/yourname.
         /// </summary>
         internal static string ProfileEditLinkPlaceholder {
             get {
@@ -4780,7 +4816,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Type the full address, starting with https://..
+        ///   Looks up a localized string similar to Type the link like this: instagram.com/yourname..
         /// </summary>
         internal static string ProfileEditLinkNotWebAddress {
             get {
@@ -4861,7 +4897,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We could not load your profile. Try again..
+        ///   Looks up a localized string similar to We could not load your profile. Choose "Try again"..
         /// </summary>
         internal static string ProfileEditLoadFailure {
             get {
@@ -4870,7 +4906,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We could not save your profile. No change was applied..
+        ///   Looks up a localized string similar to We could not save your profile. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditServerFailure {
             get {
@@ -4879,7 +4915,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Open your profile again to see whether your changes were saved..
+        ///   Looks up a localized string similar to We could not confirm that it was saved. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditOutcomeUnknown {
             get {
@@ -4897,7 +4933,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to If you leave now, they are not saved..
+        ///   Looks up a localized string similar to If you leave now, you lose what was not saved..
         /// </summary>
         internal static string ProfileEditDiscardMessage {
             get {
@@ -4924,7 +4960,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Profile saved. Others now see your icon and your links..
+        ///   Looks up a localized string similar to Profile saved. Others can now see your changes..
         /// </summary>
         internal static string ProfileEditSaved {
             get {
@@ -5572,7 +5608,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to That photo can't be used. Try another one..
+        ///   Looks up a localized string similar to We saved your icon and your links. That photo can't be used; drag another one..
         /// </summary>
         internal static string ProfileEditServerRejectedPhoto {
             get {
@@ -6110,7 +6146,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel..
+        ///   Looks up a localized string similar to Use the link with your username, like instagram.com/yourname or youtube.com/@yourname..
         /// </summary>
         internal static string ProfileEditLinkNotProfileLink {
             get {

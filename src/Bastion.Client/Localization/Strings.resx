@@ -1663,7 +1663,7 @@
     <value>{0} of 4</value>
   </data>
   <data name="ProfileEditLinkPlaceholder" xml:space="preserve">
-    <value>https://</value>
+    <value>instagram.com/yourname</value>
   </data>
   <data name="ProfileEditAddLinkButton" xml:space="preserve">
     <value>Add link</value>
@@ -1675,7 +1675,7 @@
     <value>You can add up to 4 links.</value>
   </data>
   <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
-    <value>Type the full address, starting with https://.</value>
+    <value>Type the link like this: instagram.com/yourname.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
     <value>The address is too long.</value>
@@ -1698,23 +1698,26 @@
   <data name="ProfileEditSaveButtonBusy" xml:space="preserve">
     <value>Saving...</value>
   </data>
+  <data name="ProfileEditSaveButtonLoading" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
   <data name="ProfileEditGuestAccount" xml:space="preserve">
     <value>Guest accounts have no profile to edit.</value>
   </data>
   <data name="ProfileEditLoadFailure" xml:space="preserve">
-    <value>We could not load your profile. Try again.</value>
+    <value>We could not load your profile. Choose "Try again".</value>
   </data>
   <data name="ProfileEditServerFailure" xml:space="preserve">
-    <value>We could not save your profile. No change was applied.</value>
+    <value>We could not save your profile. Choose "Save" to try again.</value>
   </data>
   <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
-    <value>Open your profile again to see whether your changes were saved.</value>
+    <value>We could not confirm that it was saved. Choose "Save" to try again.</value>
   </data>
   <data name="ProfileEditDiscardTitle" xml:space="preserve">
     <value>Discard the changes?</value>
   </data>
   <data name="ProfileEditDiscardMessage" xml:space="preserve">
-    <value>If you leave now, they are not saved.</value>
+    <value>If you leave now, you lose what was not saved.</value>
   </data>
   <data name="ProfileEditKeepEditingButton" xml:space="preserve">
     <value>Keep editing</value>
@@ -1723,7 +1726,7 @@
     <value>Discard</value>
   </data>
   <data name="ProfileEditSaved" xml:space="preserve">
-    <value>Profile saved. Others now see your icon and your links.</value>
+    <value>Profile saved. Others can now see your changes.</value>
   </data>
   <data name="PlayerCardModeClassic" xml:space="preserve">
     <value>Classic 9×9</value>
@@ -1935,11 +1938,20 @@
   <data name="ProfileEditPhotoTooLargeFormat" xml:space="preserve">
     <value>The photo is too large. Use one smaller than {0} MB.</value>
   </data>
+  <data name="ProfileEditPhotoTooManyPixels" xml:space="preserve">
+    <value>The photo has too much resolution. Try a smaller one.</value>
+  </data>
   <data name="ProfileEditPhotoUnreadable" xml:space="preserve">
     <value>The photo could not be opened. Try another file.</value>
   </data>
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
-    <value>That photo can't be used. Try another one.</value>
+    <value>We saved your icon and your links. That photo can't be used; drag another one.</value>
+  </data>
+  <data name="ProfileEditPhotoNotSaved" xml:space="preserve">
+    <value>We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again.</value>
+  </data>
+  <data name="ProfileEditPhotoNotShown" xml:space="preserve">
+    <value>We could not show your photo. You can remove it or drag another one.</value>
   </data>
   <data name="ReportPlayer" xml:space="preserve">
     <value>Report</value>
@@ -2119,7 +2131,7 @@
     <value>The browser could not be opened.</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
-    <value>Paste the link to your profile or channel, for example https://www.youtube.com/@yourchannel.</value>
+    <value>Use the link with your username, like instagram.com/yourname or youtube.com/@yourname.</value>
   </data>
   <data name="HowToPlayTitle" xml:space="preserve">
     <value>How to play</value>
@@ -2323,6 +2335,6 @@
     <value>Texts, dates and notices.</value>
   </data>
   <data name="SettingsLanguageSaveFailed" xml:space="preserve">
-    <value>We couldn't save it to your account. This device uses it anyway.</value>
+    <value>We could not save the language in your account. If you don't try again, you may see the previous one the next time you log in.</value>
   </data>
 </root>

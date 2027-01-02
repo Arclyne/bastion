@@ -19,6 +19,8 @@ public sealed class TestProfilePolicy
     private const string LookAlikeLink = "https://twitch.tv.example.com/luisquo";
     private const string LinkStart = "https://example.com/";
     private const char LinkFiller = 'a';
+    private const string TwitchStart = "https://www.twitch.tv/";
+    private const int LongestNameLength = 50;
     private const string TwitchAddressWithoutScheme = "www.twitch.tv/luisquo";
 
     private static readonly string _plainHttpLink = Uri.UriSchemeHttp + Uri.SchemeDelimiter + TwitchAddressWithoutScheme;
@@ -53,6 +55,37 @@ public sealed class TestProfilePolicy
         bool isPredefined = ProfilePolicy.IsPredefinedIcon(IconAfterLast);
 
         Assert.False(isPredefined);
+    }
+
+    [Theory]
+    [InlineData("https://www.twitch.tv/luisquo", "https://www.twitch.tv/luisquo")]
+    [InlineData("HTTPS://www.twitch.tv/luisquo", "HTTPS://www.twitch.tv/luisquo")]
+    [InlineData("  https://www.twitch.tv/luisquo\n", "https://www.twitch.tv/luisquo")]
+    [InlineData("twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("http://twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("HTTP://twitch.tv/luisquo", "https://twitch.tv/luisquo")]
+    [InlineData("@luisquo", "https://@luisquo")]
+    [InlineData("   ", "")]
+    public void CompleteLink_TypedLink_ReturnsTheSecureAddress(string typedLink, string expectedLink)
+    {
+        string link = ProfilePolicy.CompleteLink(typedLink);
+
+        Assert.Equal(expectedLink, link);
+    }
+
+    [Theory]
+    [InlineData("@luisquo")]
+    [InlineData("luisquo")]
+    [InlineData("luis quo")]
+    [InlineData("ftp://twitch.tv/luisquo")]
+    [InlineData("javascript:alert(1)")]
+    public void FindLinkDefect_CompletedTextWithoutNetwork_ReturnsNotWebAddress(string typedLink)
+    {
+        string link = ProfilePolicy.CompleteLink(typedLink);
+
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
+
+        Assert.Equal(LinkDefect.NotWebAddress, foundDefect.GetValue());
     }
 
     [Fact]
@@ -125,6 +158,18 @@ public sealed class TestProfilePolicy
         Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(LookAlikeLink);
 
         Assert.Equal(LinkDefect.UnlistedNetwork, foundDefect.GetValue());
+    }
+
+    [Theory]
+    [InlineData(LongestNameLength, false)]
+    [InlineData(LongestNameLength + 1, true)]
+    public void FindLinkDefect_NameOfAnyLength_ComparesWithTheLongest(int nameLength, bool isExpectedDefect)
+    {
+        string link = TwitchStart + new string(LinkFiller, nameLength);
+
+        Lookup<LinkDefect> foundDefect = ProfilePolicy.FindLinkDefect(link);
+
+        Assert.Equal(isExpectedDefect, foundDefect.IsFound);
     }
 
     [Fact]

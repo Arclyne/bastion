@@ -33,7 +33,7 @@ public sealed class OwnAvatarViewModel : ViewModel
         _session = session;
         _profiles = profiles;
         _photos = photos;
-        profileEdit.ProfileSaved += HandleProfileSaved;
+        profileEdit.ProfileChanged += HandleProfileChanged;
         IconId = ProfilePolicy.FirstIconId;
         PhotoBytes = [];
     }
@@ -92,7 +92,7 @@ public sealed class OwnAvatarViewModel : ViewModel
         _logger.Warn("The avatar of the logged-in player could not be read; the first icon is shown.", cause);
     }
 
-    private async void HandleProfileSaved(object? sender, EventArgs e)
+    private async void HandleProfileChanged(object? sender, EventArgs e)
     {
         try
         {

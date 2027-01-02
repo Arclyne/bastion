@@ -71,6 +71,12 @@ public static class AvatarTextures
             throw new InvalidOperationException("The avatar textures were not initialized.");
         }
 
+        if (!ProfilePhotoPolicy.IsValidPhoto(png))
+        {
+            _logger.Warn($"A profile photo is not a whole photo; the icon is shown instead. ByteCount={png.Length}");
+            return Lookup.Missing<Texture2D>("The photo is not a whole photo.");
+        }
+
         try
         {
             using var pngStream = new MemoryStream(png);

@@ -49,7 +49,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         PasswordChange.OutcomeLost += HandlePasswordOutcomeLost;
         PasswordChange.SessionEnded += HandleSessionEnded;
         PasswordChange.AccountLocked += HandleAccountLocked;
-        ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer);
+        ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer, timeProvider);
         ProfileEdit.ProfileSaved += HandleProfileSaved;
         ProfileEdit.SessionEnded += HandleSessionEnded;
         Language = new LanguageSettingsViewModel(session, accountSettings, languages);
@@ -290,6 +290,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         Language.SessionEnded -= HandleSessionEnded;
         TwoFactor.SessionEnded -= HandleSessionEnded;
         TwoFactor.AccountLocked -= HandleAccountLocked;
+        ProfileEdit.Dispose();
         TwoFactor.Dispose();
     }
 

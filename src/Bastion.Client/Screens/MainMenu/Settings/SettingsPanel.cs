@@ -188,6 +188,7 @@ public sealed class SettingsPanel : Panel
         contentStackPanel.AddChild(hintLabel);
         contentStackPanel.AddChild(languageRowPanel);
         contentStackPanel.AddChild(saveFailureNoticeBox);
+        contentStackPanel.AddChild(CreateLanguageRetryButton());
         return contentStackPanel;
     }
 
@@ -235,6 +236,32 @@ public sealed class SettingsPanel : Panel
         noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(LanguageSettingsViewModel.SaveFailureMessage));
         noticeBox.SetBinding(nameof(IsVisible), nameof(LanguageSettingsViewModel.HasSaveFailed));
         return noticeBox;
+    }
+
+    private Button CreateLanguageRetryButton()
+    {
+        Button retryButton = ViewFactory.CreateButton(
+            nameof(Strings.CommonRetryButton),
+            RowButtonWidth,
+            RowButtonHeight);
+        ButtonSkin.CreateAndAttach(retryButton, ButtonLookCatalog.Pill);
+        retryButton.BindingContext = _viewModel.Language;
+        retryButton.SetBinding(nameof(IsVisible), nameof(LanguageSettingsViewModel.HasSaveFailed));
+        retryButton.SetBinding(nameof(IsEnabled), nameof(LanguageSettingsViewModel.CanRetry));
+        retryButton.Click += HandleLanguageRetryClick;
+        return retryButton;
+    }
+
+    private async void HandleLanguageRetryClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Language.SaveInAccount();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The language could not be saved because the connection is closed.", ex);
+        }
     }
 
     private Panel CreateHeader(string titleKey)

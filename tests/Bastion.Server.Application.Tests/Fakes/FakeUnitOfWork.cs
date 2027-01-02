@@ -78,6 +78,10 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public Exception? TransactionFailure { get; set; }
 
+    public Exception? ConfirmationFailure { get; set; }
+
+    public Action? WhenConfirmed { get; set; }
+
     public ConcurrentChangeException? SaveFailure { get; set; }
 
     public Action? WhenSaving { get; set; }
@@ -149,6 +153,12 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         }
 
         TResult result = transactionalWork();
+        if (ConfirmationFailure is not null)
+        {
+            throw ConfirmationFailure;
+        }
+
+        WhenConfirmed?.Invoke();
         CompletedTransactionCount++;
         CommittedRecordCount = SavedRecordCount;
         return result;

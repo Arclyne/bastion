@@ -19,26 +19,22 @@ public sealed class ProfilePhotoViewModel : ViewModel
 
     private readonly LoggedInSession _session;
     private readonly IProfileClient _profiles;
-    private readonly IPhotoDropSource _photoDrops;
     private readonly IPhotoPreparer _photoPreparer;
     private byte[] _savedPhoto = [];
     private byte[] _pendingPhoto = [];
-    private bool _isListening;
+    private int _readNumber;
 
     public ProfilePhotoViewModel(
         LoggedInSession session,
         IProfileClient profiles,
-        IPhotoDropSource photoDrops,
         IPhotoPreparer photoPreparer)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(profiles);
-        ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
 
         _session = session;
         _profiles = profiles;
-        _photoDrops = photoDrops;
         _photoPreparer = photoPreparer;
         PhotoBytes = [];
         ErrorText = string.Empty;
@@ -62,6 +58,17 @@ public sealed class ProfilePhotoViewModel : ViewModel
     [DependsOn(nameof(ErrorText))]
     public bool HasError => ErrorText.Length > 0;
 
+    private bool HasSavedPhoto
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(PhotoBytes))]
+    [DependsOn(nameof(HasSavedPhoto))]
+    [DependsOn(nameof(PendingChange))]
+    public bool CanRemove => HasPhoto || (HasSavedPhoto && PendingChange != PhotoChange.Removal);
+
     public PhotoChange PendingChange
     {
         get => Get<PhotoChange>();
@@ -75,10 +82,13 @@ public sealed class ProfilePhotoViewModel : ViewModel
     {
         ArgumentNullException.ThrowIfNull(photoId);
 
+        _readNumber++;
+        int readNumber = _readNumber;
         ForgetChanges();
         _savedPhoto = [];
         PhotoBytes = [];
-        if (string.IsNullOrEmpty(photoId))
+        HasSavedPhoto = photoId.Length > 0;
+        if (!HasSavedPhoto)
         {
             return;
         }
@@ -88,42 +98,35 @@ public sealed class ProfilePhotoViewModel : ViewModel
             string sessionToken = _session.Token;
             string nickname = _session.Nickname;
             byte[] savedPhoto = await Task.Run(() => _profiles.GetPhoto(sessionToken, nickname));
-            _savedPhoto = savedPhoto;
-            PhotoBytes = savedPhoto;
+            ShowReadPhoto(savedPhoto, readNumber);
         }
         catch (ProfileRejectedException ex)
         {
-            _logger.Warn($"The saved photo could not be read; the icon is shown. Rejection={ex.Rejection}", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ServerUnreachableException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ConnectionLostException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
         catch (ServerErrorException ex)
         {
-            _logger.Warn("The saved photo could not be read; the icon is shown.", ex);
+            ReportUnreadablePhoto(ex, readNumber);
         }
     }
 
-    public void StartListening()
+    private void ShowReadPhoto(byte[] savedPhoto, int readNumber)
     {
-        if (_isListening)
+        if (readNumber != _readNumber)
         {
             return;
         }
 
-        _photoDrops.PhotoDropped += HandlePhotoDropped;
-        _isListening = true;
-    }
-
-    public void StopListening()
-    {
-        _photoDrops.PhotoDropped -= HandlePhotoDropped;
-        _isListening = false;
+        _savedPhoto = savedPhoto;
+        PhotoBytes = savedPhoto;
     }
 
     public void UsePhotoFile(string filePath)
@@ -147,7 +150,7 @@ public sealed class ProfilePhotoViewModel : ViewModel
     {
         _pendingPhoto = [];
         ErrorText = string.Empty;
-        PendingChange = _savedPhoto.Length > NoPhotoBytes ? PhotoChange.Removal : PhotoChange.None;
+        PendingChange = HasSavedPhoto ? PhotoChange.Removal : PhotoChange.None;
         PhotoBytes = [];
     }
 
@@ -160,18 +163,33 @@ public sealed class ProfilePhotoViewModel : ViewModel
                 return;
             case PhotoChange.NewPhoto:
                 byte[] photo = _pendingPhoto;
-                await Task.Run(() => _profiles.ChangePhoto(sessionToken, photo));
+                await SendPhoto(sessionToken, photo);
                 _savedPhoto = photo;
+                HasSavedPhoto = true;
                 break;
             case PhotoChange.Removal:
                 await Task.Run(() => _profiles.RemovePhoto(sessionToken));
                 _savedPhoto = [];
+                HasSavedPhoto = false;
                 break;
             default:
                 throw new InvalidOperationException($"Unsupported photo change. Change={PendingChange}");
         }
 
         ForgetChanges();
+    }
+
+    private async Task SendPhoto(string sessionToken, byte[] photo)
+    {
+        try
+        {
+            await Task.Run(() => _profiles.ChangePhoto(sessionToken, photo));
+        }
+        catch (ConnectionLostException)
+        {
+            HasSavedPhoto = true;
+            throw;
+        }
     }
 
     public void DiscardChanges()
@@ -192,6 +210,8 @@ public sealed class ProfilePhotoViewModel : ViewModel
                     CultureInfo.CurrentCulture,
                     Strings.ProfileEditPhotoTooLargeFormat,
                     MaximumMegabytes);
+            case PhotoDefect.TooManyPixels:
+                return Strings.ProfileEditPhotoTooManyPixels;
             case PhotoDefect.Unreadable:
                 return Strings.ProfileEditPhotoUnreadable;
             case PhotoDefect.None:
@@ -200,15 +220,19 @@ public sealed class ProfilePhotoViewModel : ViewModel
         }
     }
 
+    private void ReportUnreadablePhoto(Exception cause, int readNumber)
+    {
+        _logger.Warn("The saved photo could not be read; the icon is shown.", cause);
+        if (readNumber == _readNumber)
+        {
+            ErrorText = Strings.ProfileEditPhotoNotShown;
+        }
+    }
+
     private void ForgetChanges()
     {
         _pendingPhoto = [];
         PendingChange = PhotoChange.None;
         ErrorText = string.Empty;
-    }
-
-    private void HandlePhotoDropped(object? sender, PhotoDroppedEventArgs e)
-    {
-        UsePhotoFile(e.FilePath);
     }
 }

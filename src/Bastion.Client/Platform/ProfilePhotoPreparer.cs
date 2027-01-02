@@ -55,8 +55,7 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
             }
 
             byte[] fileBytes = File.ReadAllBytes(filePath);
-            bool isJpeg = !extension.Equals(ProfilePhotoPolicy.FileExtension, StringComparison.OrdinalIgnoreCase);
-            return PrepareBytes(fileBytes, isJpeg);
+            return PrepareCheckedBytes(fileBytes);
         }
         catch (IOException ex)
         {
@@ -78,6 +77,11 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         {
             return RejectUnreadable(ex);
         }
+        catch (OutOfMemoryException ex)
+        {
+            _logger.Warn("There was not enough memory to open the chosen photo.", ex);
+            return PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
+        }
     }
 
     private static PreparedPhoto RejectUnreadable(Exception cause)
@@ -86,9 +90,21 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         return PreparedPhoto.Rejected(PhotoDefect.Unreadable);
     }
 
-    private PreparedPhoto PrepareBytes(byte[] fileBytes, bool isJpeg)
+    private PreparedPhoto PrepareCheckedBytes(byte[] fileBytes)
     {
-        SourcePixels source = Decode(fileBytes, isJpeg);
+        PhotoDefect defect = ImageFileCheck.FindDefect(fileBytes);
+        if (defect != PhotoDefect.None)
+        {
+            _logger.Warn($"The chosen photo was not opened. Defect={defect}; ByteCount={fileBytes.Length}");
+            return PreparedPhoto.Rejected(defect);
+        }
+
+        return PrepareBytes(fileBytes);
+    }
+
+    private PreparedPhoto PrepareBytes(byte[] fileBytes)
+    {
+        SourcePixels source = Decode(fileBytes);
         byte[] squareRgba = PhotoSquareSampler.SampleRoundSquare(source, ProfilePhotoPolicy.SidePixels);
         byte[] png = EncodePng(squareRgba);
         if (png.Length > ProfilePhotoPolicy.MaximumByteCount)
@@ -99,15 +115,13 @@ public sealed class ProfilePhotoPreparer : IPhotoPreparer
         return PreparedPhoto.Ready(png);
     }
 
-    private SourcePixels Decode(byte[] fileBytes, bool isJpeg)
+    private SourcePixels Decode(byte[] fileBytes)
     {
         using var fileStream = new MemoryStream(fileBytes);
         using var texture = Texture2D.FromStream(_graphicsDevice, fileStream);
         byte[] rgba = new byte[texture.Width * texture.Height * PhotoSquareSampler.ChannelCount];
         texture.GetData(rgba);
-        int orientation = isJpeg
-            ? JpegOrientationReader.ReadOrientation(fileBytes)
-            : JpegOrientationReader.UprightOrientation;
+        int orientation = JpegOrientationReader.ReadOrientation(fileBytes);
         return new SourcePixels
         {
             Rgba = rgba,

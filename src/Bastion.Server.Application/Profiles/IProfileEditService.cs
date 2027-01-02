@@ -23,7 +23,7 @@ public interface IProfileEditService
 
     /// <summary>
     /// Checks the icon and the links again, as the client did, and saves them in one transaction: the links replace
-    /// the ones the player had, in the order received.
+    /// the ones the player had, in the order received. When two devices save at the same time, the last one stays.
     /// </summary>
     /// <param name="attempt">
     /// The session token of the player, the connection it came from and the time of the request.
@@ -36,8 +36,8 @@ public interface IProfileEditService
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
     /// <exception cref="GuestAccountException">The account is a guest, which has no profile to edit.</exception>
     /// <exception cref="ProfileRejectedException">
-    /// The icon is not one of the predefined ones, there are more links than allowed, or a link is not a full web
-    /// address or uses a link shortener; the exception says which links.
+    /// The icon is not one of the predefined ones, there are more links than allowed, or a link is not the address of
+    /// a profile in one of the accepted social networks; the exception says which links.
     /// </exception>
     EditableProfile SaveProfile(SessionAttempt attempt, EditableProfile profile);
 }

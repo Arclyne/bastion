@@ -30,7 +30,8 @@ public interface IProfileService
 
     /// <summary>
     /// Checks the icon and the links again and saves them: the links replace the ones the player had, in the order
-    /// received. Nothing is saved if any of them is rejected.
+    /// received. Nothing is saved if any of them is rejected. When two devices save at the same time, the last one
+    /// stays.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="profile">The icon and the links the player chose.</param>
@@ -40,8 +41,8 @@ public interface IProfileService
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="ProfileRejectedFault"/>: the account is a guest, the icon is not a predefined one, there are
-    /// more than four links, or a link is not a full web address or uses a link shortener; the detail says which
-    /// links.
+    /// more than four links, or a link is not the address of a profile in one of the accepted social networks; the
+    /// detail says which links.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -72,7 +73,7 @@ public interface IProfileService
 
     /// <summary>
     /// Checks the photo again and keeps it in place of the icon, which stays saved. The photo the player had before is
-    /// deleted.
+    /// deleted. When two devices change it at the same time, the last one stays.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="photo">A square PNG of the size the server expects, already cut and scaled by the client.</param>
@@ -81,8 +82,8 @@ public interface IProfileService
     /// With <see cref="InvalidSessionFault"/>: the session is not open.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, or the photo is not a PNG of the expected size
-    /// or is larger than allowed.
+    /// With <see cref="ProfileRejectedFault"/>: the account is a guest, or the photo is not a whole PNG of the expected
+    /// size or is larger than allowed.
     /// </exception>
     /// <exception cref="FaultException">The server could not save the photo or write the database.</exception>
     [OperationContract]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Gum.Forms.Controls;
 using Gum.Forms.Input;
 
@@ -48,8 +49,20 @@ public sealed class InputChain
 
     private void FocusNext(TextBoxBase input)
     {
-        int nextIndex = (_inputs.IndexOf(input) + 1) % _inputs.Count;
-        _inputs[nextIndex].IsFocused = true;
+        int nextPosition = _inputs.IndexOf(input) + 1;
+        TextBoxBase? nextInput = _inputs
+            .Skip(nextPosition)
+            .Concat(_inputs.Take(nextPosition))
+            .FirstOrDefault(IsOnScreen);
+        if (nextInput is not null)
+        {
+            nextInput.IsFocused = true;
+        }
+    }
+
+    private static bool IsOnScreen(TextBoxBase input)
+    {
+        return input.Visual.AbsoluteVisible;
     }
 
     private void HandleEditCommitted(object? sender, EventArgs e)

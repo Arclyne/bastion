@@ -1,3 +1,4 @@
+using System;
 using Gum.Mvvm;
 
 namespace Bastion.Client.Screens.MainMenu.Settings;
@@ -14,6 +15,12 @@ public sealed class LinkSlotViewModel : ViewModel
     public int Position { get; }
 
     public bool IsShown
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    public bool IsEditable
     {
         get => Get<bool>();
         set => Set(value);
@@ -41,4 +48,19 @@ public sealed class LinkSlotViewModel : ViewModel
 
     [DependsOn(nameof(ErrorText))]
     public bool HasError => ErrorText.Length > 0;
+
+    public void TakeLinkFrom(LinkSlotViewModel nextSlot)
+    {
+        ArgumentNullException.ThrowIfNull(nextSlot);
+
+        Text = nextSlot.Text;
+        ErrorText = nextSlot.ErrorText;
+    }
+
+    public void Empty()
+    {
+        IsShown = false;
+        Text = string.Empty;
+        ErrorText = string.Empty;
+    }
 }

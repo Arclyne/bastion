@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Contracts.Friends;
 using Bastion.Contracts.Profiles;
 using Bastion.Domain.Matches.HeadToHead;
@@ -37,8 +38,13 @@ public static class ProfileTranslator
             throw ToFault(missingProfile);
         }
 
-        string[] links = profile.Links ?? [];
-        return new EditableProfile(profile.IconId, links);
+        IEnumerable<string> links = (profile.Links ?? []).Select(ReadLink);
+        return new EditableProfile(profile.IconId, [.. links]);
+    }
+
+    private static string ReadLink(string? link)
+    {
+        return link ?? string.Empty;
     }
 
     public static ProfileContent ToProfileContent(EditableProfile profile)

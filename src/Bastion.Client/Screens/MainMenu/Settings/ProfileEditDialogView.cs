@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using Bastion.Client.Controls;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
+using Bastion.Domain.Profiles;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.GueDeriving;
@@ -23,11 +25,11 @@ public sealed class ProfileEditDialogView : DialogCard
     private const float PreviewSpacing = 14;
     private const float PreviewHintWidth = IconColumnWidth - PreviewSize - PreviewSpacing;
     private const float IconTileSize = 44;
-    private const float IconTileSpacing = 9;
+    private const float IconTileSpacing = 6;
     private const float IconImageInset = 6;
     private const float IconImageSize = IconTileSize - IconImageInset;
     private const float NoRing = 0;
-    private const float DropZoneHeight = 64;
+    private const float DropZoneHeight = 52;
     private const float DropZonePaddingX = 14;
     private const float DropZoneRadius = 14;
     private const float DropZoneBorderWidth = 2;
@@ -38,8 +40,8 @@ public sealed class ProfileEditDialogView : DialogCard
     private const float RemoveButtonWidth = 84;
     private const float LinkFieldSpacing = 8;
     private const float LinkFieldWidth = LinkColumnWidth - RemoveButtonWidth - LinkFieldSpacing;
-    private const float LinkButtonHeight = 44;
-    private const float ColumnSpacingY = 10;
+    private const float LinkRowHeight = 44;
+    private const float ColumnSpacingY = 8;
 
     private const float FooterNoteWidth = ContentWidth - (DialogMetrics.ButtonWidth * ButtonsInFooter)
         - (DialogMetrics.ButtonSpacing * ButtonsInFooter);
@@ -52,6 +54,8 @@ public sealed class ProfileEditDialogView : DialogCard
 
     private readonly ProfileEditViewModel _viewModel;
     private readonly AvatarView _previewAvatar;
+    private readonly List<TextField> _linkTextFields;
+    private readonly InputChain _inputChain;
 
     public ProfileEditDialogView(ProfileEditViewModel viewModel)
     {
@@ -64,6 +68,9 @@ public sealed class ProfileEditDialogView : DialogCard
             nameof(AvatarView.Photo),
             profileEdit => profileEdit.Photo.PhotoBytes);
         BindingContext = viewModel;
+        _linkTextFields = [.. viewModel.LinkSlots.Select(CreateLinkField)];
+        _inputChain = new InputChain([.. _linkTextFields]);
+        _inputChain.Committed += HandleSaveRequested;
         Width = CardWidth;
         Anchor(Gum.Wireframe.Anchor.Center);
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.ProfileEditTitle), TextStyleCatalog.DialogTitle);
@@ -74,6 +81,23 @@ public sealed class ProfileEditDialogView : DialogCard
         Content.AddChild(noticeBox);
         Content.AddChild(columnsStackPanel);
         Content.AddChild(footerStackPanel);
+        _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+    }
+
+    private static TextField CreateLinkField(LinkSlotViewModel slot)
+    {
+        var linkTextField = new TextField
+        {
+            Placeholder = nameof(Strings.ProfileEditLinkPlaceholder),
+            Width = LinkFieldWidth,
+            Height = LinkRowHeight,
+            BindingContext = slot,
+        };
+        linkTextField.SetBinding(nameof(TextField.Text), nameof(LinkSlotViewModel.Text));
+        linkTextField.SetBinding(nameof(TextField.HasError), nameof(LinkSlotViewModel.HasError));
+        linkTextField.SetBinding(nameof(IsEnabled), nameof(LinkSlotViewModel.IsEditable));
+        SingleLineInput.Attach(linkTextField);
+        return linkTextField;
     }
 
     private static NoticeBox CreateNotice()
@@ -94,6 +118,7 @@ public sealed class ProfileEditDialogView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = ColumnSpacing,
         };
+        columnsStackPanel.SetBinding(nameof(IsVisible), nameof(ProfileEditViewModel.IsFormShown));
         columnsStackPanel.AddChild(iconStackPanel);
         columnsStackPanel.AddChild(linkStackPanel);
         return columnsStackPanel;
@@ -129,7 +154,7 @@ public sealed class ProfileEditDialogView : DialogCard
             RemovePhotoButtonHeight);
         ButtonSkin.CreateAndAttach(removePhotoButton, ButtonLookCatalog.Secondary);
         removePhotoButton.BindingContext = _viewModel.Photo;
-        removePhotoButton.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.HasPhoto));
+        removePhotoButton.SetBinding(nameof(IsVisible), nameof(ProfilePhotoViewModel.CanRemove));
         removePhotoButton.Click += HandleRemovePhotoClick;
         var textStackPanel = new StackPanel
         {
@@ -185,7 +210,6 @@ public sealed class ProfileEditDialogView : DialogCard
     {
         _viewModel.RemovePhoto();
     }
-
 
     private StackPanel CreateIconGrid()
     {
@@ -278,9 +302,10 @@ public sealed class ProfileEditDialogView : DialogCard
         Button addButton = ViewFactory.CreateButton(
             nameof(Strings.ProfileEditAddLinkButton),
             LinkColumnWidth,
-            LinkButtonHeight);
+            LinkRowHeight);
         ButtonSkin.CreateAndAttach(addButton, ButtonLookCatalog.Secondary);
         addButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.CanAddLink));
+        addButton.SetBinding(nameof(IsVisible), nameof(ProfileEditViewModel.IsBelowLinkLimit));
         addButton.Click += HandleAddLinkClick;
         Label limitLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.ProfileEditLinkLimit),
@@ -313,20 +338,14 @@ public sealed class ProfileEditDialogView : DialogCard
 
     private StackPanel CreateLinkSlot(LinkSlotViewModel slot)
     {
-        var linkTextField = new TextField
-        {
-            Placeholder = Strings.ProfileEditLinkPlaceholder,
-            Width = LinkFieldWidth,
-            Height = ScreenMetrics.FieldHeight,
-        };
-        linkTextField.SetBinding(nameof(TextField.Text), nameof(LinkSlotViewModel.Text));
-        linkTextField.SetBinding(nameof(TextField.HasError), nameof(LinkSlotViewModel.HasError));
-        EventHandler removeLink = (_, _) => _viewModel.RemoveLink(slot.Position);
+        TextField linkTextField = _linkTextFields[slot.Position - ProfilePolicy.FirstLinkPosition];
+        EventHandler removeLink = (_, _) => RemoveLink(slot.Position);
         Button removeButton = ViewFactory.CreateButton(
             nameof(Strings.ProfileEditRemoveLinkButton),
             RemoveButtonWidth,
-            ScreenMetrics.FieldHeight);
+            LinkRowHeight);
         ButtonSkin.CreateAndAttach(removeButton, ButtonLookCatalog.Secondary);
+        removeButton.SetBinding(nameof(IsEnabled), nameof(LinkSlotViewModel.IsEditable));
         removeButton.Click += removeLink;
         var fieldStackPanel = new StackPanel
         {
@@ -351,9 +370,41 @@ public sealed class ProfileEditDialogView : DialogCard
         return slotStackPanel;
     }
 
+    private void RemoveLink(int position)
+    {
+        _viewModel.RemoveLink(position);
+        FocusLink(position);
+    }
+
     private void HandleAddLinkClick(object? sender, EventArgs e)
     {
         _viewModel.AddLink();
+        FocusLink(_viewModel.LinkCount);
+    }
+
+    private void FocusLink(int position)
+    {
+        int shownPosition = Math.Min(position, _viewModel.LinkCount);
+        if (shownPosition < ProfilePolicy.FirstLinkPosition)
+        {
+            return;
+        }
+
+        TextField linkTextField = _linkTextFields[shownPosition - ProfilePolicy.FirstLinkPosition];
+        linkTextField.IsFocused = true;
+        linkTextField.CaretIndex = linkTextField.Text.Length;
+    }
+
+    private void FocusLinkToFix()
+    {
+        if (!_viewModel.IsOpen)
+        {
+            return;
+        }
+
+        LinkSlotViewModel? slotToFix = _viewModel.LinkSlots.FirstOrDefault(slot => slot.HasError);
+        int position = slotToFix?.Position ?? ProfilePolicy.FirstLinkPosition;
+        FocusLink(position);
     }
 
     private StackPanel CreateFooter()
@@ -364,15 +415,15 @@ public sealed class ProfileEditDialogView : DialogCard
             FooterNoteWidth);
         ViewFactory.CenterVertically(noteLabel);
         Button cancelButton = CreateDialogButton(nameof(Strings.CommonCancelButton), ButtonLookCatalog.Secondary);
-        cancelButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.IsIdle));
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.CanCancel));
         cancelButton.Click += HandleCancelClick;
         Button saveButton = ViewFactory.CreateBoundButton(
-            nameof(ProfileEditViewModel.SaveButtonTextKey),
+            nameof(ProfileEditViewModel.ConfirmButtonTextKey),
             DialogMetrics.ButtonWidth,
             DialogMetrics.ButtonHeight);
         ButtonSkin.CreateAndAttach(saveButton, ButtonLookCatalog.Primary);
-        saveButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.IsIdle));
-        saveButton.Click += HandleSaveClick;
+        saveButton.SetBinding(nameof(IsEnabled), nameof(ProfileEditViewModel.CanConfirm));
+        saveButton.Click += HandleSaveRequested;
         var footerStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -389,15 +440,45 @@ public sealed class ProfileEditDialogView : DialogCard
         _viewModel.Cancel();
     }
 
-    private async void HandleSaveClick(object? sender, EventArgs e)
+    private async void HandleSaveRequested(object? sender, EventArgs e)
     {
         try
         {
-            await _viewModel.Save();
+            await _viewModel.Confirm();
+            FocusLinkToFix();
         }
         catch (ObjectDisposedException ex)
         {
             _logger.Warn("The profile could not be sent because the connection is closed.", ex);
         }
+    }
+
+    private void HandleViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ProfileEditViewModel.IsOpen) && !_viewModel.IsOpen)
+        {
+            _inputChain.ReleaseFocus();
+        }
+
+        if (e.PropertyName == nameof(ProfileEditViewModel.IsEditing) && _viewModel.IsEditing)
+        {
+            FocusLinkToFix();
+        }
+
+        if (e.PropertyName == nameof(ProfileEditViewModel.IsDiscardDialogOpen))
+        {
+            MoveFocusWithDiscardDialog();
+        }
+    }
+
+    private void MoveFocusWithDiscardDialog()
+    {
+        if (_viewModel.IsDiscardDialogOpen)
+        {
+            _inputChain.ReleaseFocus();
+            return;
+        }
+
+        FocusLinkToFix();
     }
 }

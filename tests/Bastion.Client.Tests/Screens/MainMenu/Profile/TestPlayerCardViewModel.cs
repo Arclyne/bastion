@@ -20,7 +20,7 @@ using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Profile;
 
-public sealed class TestPlayerCardViewModel
+public sealed class TestPlayerCardViewModel : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string Nickname = "luis_quo";
@@ -56,19 +56,26 @@ public sealed class TestPlayerCardViewModel
 
     private readonly FakeProfileClient _profiles = new();
     private readonly IWebBrowser _webBrowser = Substitute.For<IWebBrowser>();
+    private readonly ProfileEditViewModel _profileEdit;
     private readonly PlayerCardViewModel _viewModel;
 
     public TestPlayerCardViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        var profileEdit = new ProfileEditViewModel(
+        _profileEdit = new ProfileEditViewModel(
             session,
             _profiles,
             new FakePhotoDropSource(),
-            new FakePhotoPreparer());
+            new FakePhotoPreparer(),
+            TimeProvider.System);
         var actions = new PlayerCardActionsViewModel(session, Substitute.For<IFriendClient>());
         var linkDialog = new OpenLinkDialogViewModel(_webBrowser);
-        _viewModel = new PlayerCardViewModel(session, _profiles, profileEdit, actions, linkDialog);
+        _viewModel = new PlayerCardViewModel(session, _profiles, _profileEdit, actions, linkDialog);
+    }
+
+    public void Dispose()
+    {
+        _profileEdit.Dispose();
     }
 
     [Fact]

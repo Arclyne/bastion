@@ -21,16 +21,16 @@ public sealed class TestProfilePhotoViewModel
     private const int OneCall = 1;
 
     private static readonly byte[] _savedPhoto = [0x89, 0x50, 0x4E, 0x47, 0x01];
+    private static readonly byte[] _latestPhoto = [0x89, 0x50, 0x4E, 0x47, 0x03];
 
     private readonly FakeProfileClient _profiles = new();
-    private readonly FakePhotoDropSource _photoDrops = new();
     private readonly FakePhotoPreparer _photoPreparer = new();
     private readonly ProfilePhotoViewModel _photo;
 
     public TestProfilePhotoViewModel()
     {
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _photo = new ProfilePhotoViewModel(session, _profiles, _photoDrops, _photoPreparer);
+        _photo = new ProfilePhotoViewModel(session, _profiles, _photoPreparer);
     }
 
     [Fact]
@@ -72,6 +72,40 @@ public sealed class TestProfilePhotoViewModel
     }
 
     [Fact]
+    public void UsePhotoFile_TooManyPixels_AsksForASmallerOne()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.TooManyPixels);
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Equal(Strings.ProfileEditPhotoTooManyPixels, _photo.ErrorText);
+    }
+
+    [Fact]
+    public void UsePhotoFile_ReadyAfterARejectedOne_ClearsTheError()
+    {
+        PreparedPhoto readyPhoto = _photoPreparer.NextPhoto;
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+        _photo.UsePhotoFile(PhotoFilePath);
+        _photoPreparer.NextPhoto = readyPhoto;
+
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        Assert.Empty(_photo.ErrorText);
+    }
+
+    [Fact]
+    public void UseIcon_AfterARejectedFile_ClearsTheError()
+    {
+        _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.UnsupportedFile);
+        _photo.UsePhotoFile(PhotoFilePath);
+
+        _photo.UseIcon();
+
+        Assert.Empty(_photo.ErrorText);
+    }
+
+    [Fact]
     public void UsePhotoFile_Unreadable_KeepsTheShownAvatar()
     {
         _photoPreparer.NextPhoto = PreparedPhoto.Rejected(PhotoDefect.Unreadable);
@@ -92,6 +126,34 @@ public sealed class TestProfilePhotoViewModel
     }
 
     [Fact]
+    public async Task ShowSavedPhoto_EarlierReadEndsLast_KeepsTheLatestPhoto()
+    {
+        Task earlierRead = await StartHeldRead();
+        _profiles.IsPhotoHeld = false;
+        _profiles.StoredPhoto = _latestPhoto;
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        _profiles.HeldCallRelease.Release();
+        await earlierRead;
+
+        Assert.Equal(_latestPhoto, _photo.PhotoBytes);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_EarlierReadFailsLast_ShowsNoError()
+    {
+        Task earlierRead = await StartHeldRead();
+        _profiles.IsPhotoHeld = false;
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        _profiles.HeldCallRelease.Release();
+        await earlierRead;
+
+        Assert.False(_photo.HasError);
+    }
+
+    [Fact]
     public async Task ShowSavedPhoto_ServerUnreachable_ShowsTheIcon()
     {
         _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
@@ -99,6 +161,89 @@ public sealed class TestProfilePhotoViewModel
         await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
 
         Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_SecondReadFails_DoesNotShowTheEarlierOne()
+    {
+        await ShowSavedPhoto();
+        _profiles.PhotoFailure = new ServerErrorException();
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.False(_photo.HasPhoto);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_ServerUnreachable_SaysThePhotoIsNotShown()
+    {
+        _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.Equal(Strings.ProfileEditPhotoNotShown, _photo.ErrorText);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_ServerUnreachable_LetsThePlayerRemoveIt()
+    {
+        _profiles.PhotoFailure = new ServerUnreachableException(new InvalidOperationException());
+
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        Assert.True(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task ShowSavedPhoto_NoPhotoId_HasNothingToRemove()
+    {
+        await _photo.ShowSavedPhoto(string.Empty);
+
+        Assert.False(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task UseIcon_UnreadablePhoto_WaitsToRemoveIt()
+    {
+        _profiles.PhotoFailure = new ServerErrorException();
+        await _photo.ShowSavedPhoto(FakeProfileClient.DefaultPhotoId);
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
+    }
+
+    [Fact]
+    public async Task UseIcon_SavedPhoto_HasNothingElseToRemove()
+    {
+        await ShowSavedPhoto();
+
+        _photo.UseIcon();
+
+        Assert.False(_photo.CanRemove);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterSavingAPhoto_WaitsToRemoveIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+        await _photo.SaveChanges();
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterRemovingThePhoto_HasNoChanges()
+    {
+        await ShowSavedPhoto();
+        _photo.UseIcon();
+        await _photo.SaveChanges();
+
+        _photo.UseIcon();
+
+        Assert.False(_photo.HasChanges);
     }
 
     [Fact]
@@ -119,6 +264,18 @@ public sealed class TestProfilePhotoViewModel
         _photo.UseIcon();
 
         Assert.False(_photo.HasChanges);
+    }
+
+    [Fact]
+    public async Task UseIcon_AfterAnUnconfirmedPhoto_WaitsToRemoveIt()
+    {
+        _photo.UsePhotoFile(PhotoFilePath);
+        _profiles.PhotoFailure = new ConnectionLostException();
+        _ = await Record.ExceptionAsync(_photo.SaveChanges);
+
+        _photo.UseIcon();
+
+        Assert.Equal(PhotoChange.Removal, _photo.PendingChange);
     }
 
     [Fact]
@@ -153,25 +310,12 @@ public sealed class TestProfilePhotoViewModel
         Assert.Equal(_savedPhoto, _photo.PhotoBytes);
     }
 
-    [Fact]
-    public void StartListening_PhotoDropped_PreparesTheDroppedFile()
+    private async Task<Task> StartHeldRead()
     {
-        _photo.StartListening();
-
-        _photoDrops.DropPhoto(PhotoFilePath);
-
-        Assert.Equal(PhotoFilePath, _photoPreparer.PreparedFilePath);
-    }
-
-    [Fact]
-    public void StopListening_PhotoDropped_IgnoresIt()
-    {
-        _photo.StartListening();
-        _photo.StopListening();
-
-        _photoDrops.DropPhoto(PhotoFilePath);
-
-        Assert.False(_photo.HasPhoto);
+        _profiles.IsPhotoHeld = true;
+        Task reading = ShowSavedPhoto();
+        await _profiles.HeldCallStarted.WaitAsync(TestContext.Current.CancellationToken);
+        return reading;
     }
 
     private Task ShowSavedPhoto()

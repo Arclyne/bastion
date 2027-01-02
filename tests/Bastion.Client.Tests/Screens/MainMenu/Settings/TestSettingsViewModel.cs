@@ -35,6 +35,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
     private readonly ManualTimeProvider _timeProvider = new(DateTimeOffset.UnixEpoch);
+    private readonly FakePhotoDropSource _photoDrops = new();
     private readonly SettingsViewModel _viewModel;
     private int _logoutsAskedAtStart = UnknownCount;
 
@@ -46,7 +47,7 @@ public sealed class TestSettingsViewModel : IDisposable
             _accountSettings,
             _twoFactor,
             _profiles,
-            new FakePhotoDropSource(),
+            _photoDrops,
             new FakePhotoPreparer(),
             new FakeLanguageService(),
             _timeProvider);
@@ -63,6 +64,16 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Dispose();
 
         Assert.False(_timeProvider.HasUndisposedTimers());
+    }
+
+    [Fact]
+    public async Task Dispose_ProfileEditOpen_StopsListeningForPhotos()
+    {
+        await _viewModel.OpenProfileEdit();
+
+        _viewModel.Dispose();
+
+        Assert.False(_photoDrops.HasListeners);
     }
 
     [Fact]

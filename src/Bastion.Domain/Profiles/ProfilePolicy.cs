@@ -12,11 +12,31 @@ public static class ProfilePolicy
     public const int MaximumLinkLength = 500;
     public const int RecentSharedMatchCount = 5;
 
+    private const string PlainAddressStart = "http://";
     private const char HostLabelSeparator = '.';
 
     public static bool IsPredefinedIcon(int iconId)
     {
         return iconId >= FirstIconId && iconId <= LastIconId;
+    }
+
+    public static string CompleteLink(string typedLink)
+    {
+        ArgumentNullException.ThrowIfNull(typedLink);
+
+        string link = typedLink.Trim();
+        bool isSecureAddress = link.StartsWith(
+            SocialNetworkCatalog.ProfileAddressStart,
+            StringComparison.OrdinalIgnoreCase);
+        if (link.Length == 0 || isSecureAddress)
+        {
+            return link;
+        }
+
+        bool isPlainAddress = link.StartsWith(PlainAddressStart, StringComparison.OrdinalIgnoreCase);
+        string address = isPlainAddress ? link[PlainAddressStart.Length..] : link;
+        string completedLink = SocialNetworkCatalog.ProfileAddressStart + address;
+        return completedLink;
     }
 
     public static Lookup<LinkDefect> FindLinkDefect(string link)

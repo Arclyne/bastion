@@ -1663,7 +1663,7 @@
     <value>{0} de 4</value>
   </data>
   <data name="ProfileEditLinkPlaceholder" xml:space="preserve">
-    <value>https://</value>
+    <value>instagram.com/tunombre</value>
   </data>
   <data name="ProfileEditAddLinkButton" xml:space="preserve">
     <value>Añadir enlace</value>
@@ -1675,7 +1675,7 @@
     <value>Puedes tener hasta 4 enlaces.</value>
   </data>
   <data name="ProfileEditLinkNotWebAddress" xml:space="preserve">
-    <value>Escribe la dirección completa, empezando por https://.</value>
+    <value>Escribe el enlace así: instagram.com/tunombre.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
     <value>La dirección es demasiado larga.</value>
@@ -1698,23 +1698,26 @@
   <data name="ProfileEditSaveButtonBusy" xml:space="preserve">
     <value>Guardando...</value>
   </data>
+  <data name="ProfileEditSaveButtonLoading" xml:space="preserve">
+    <value>Cargando...</value>
+  </data>
   <data name="ProfileEditGuestAccount" xml:space="preserve">
     <value>Las cuentas de invitado no tienen perfil para editar.</value>
   </data>
   <data name="ProfileEditLoadFailure" xml:space="preserve">
-    <value>No pudimos cargar tu perfil. Inténtalo de nuevo.</value>
+    <value>No pudimos cargar tu perfil. Elige «Reintentar».</value>
   </data>
   <data name="ProfileEditServerFailure" xml:space="preserve">
-    <value>No pudimos guardar tu perfil. No se aplicó ningún cambio.</value>
+    <value>No pudimos guardar tu perfil. Elige «Guardar» para intentarlo otra vez.</value>
   </data>
   <data name="ProfileEditOutcomeUnknown" xml:space="preserve">
-    <value>Abre tu perfil otra vez para ver si se guardaron tus cambios.</value>
+    <value>No pudimos confirmar si se guardó. Elige «Guardar» para intentarlo otra vez.</value>
   </data>
   <data name="ProfileEditDiscardTitle" xml:space="preserve">
     <value>¿Descartar los cambios?</value>
   </data>
   <data name="ProfileEditDiscardMessage" xml:space="preserve">
-    <value>Si sales ahora, no se guardan.</value>
+    <value>Si sales ahora, pierdes lo que no se haya guardado.</value>
   </data>
   <data name="ProfileEditKeepEditingButton" xml:space="preserve">
     <value>Seguir editando</value>
@@ -1723,7 +1726,7 @@
     <value>Descartar</value>
   </data>
   <data name="ProfileEditSaved" xml:space="preserve">
-    <value>Perfil guardado. Los demás ya ven tu icono y tus enlaces.</value>
+    <value>Perfil guardado. Los demás ya ven tus cambios.</value>
   </data>
   <data name="PlayerCardModeClassic" xml:space="preserve">
     <value>Clásico 9×9</value>
@@ -1935,11 +1938,20 @@
   <data name="ProfileEditPhotoTooLargeFormat" xml:space="preserve">
     <value>La foto es muy grande. Usa una de menos de {0} MB.</value>
   </data>
+  <data name="ProfileEditPhotoTooManyPixels" xml:space="preserve">
+    <value>La foto tiene demasiada resolución. Prueba con una más pequeña.</value>
+  </data>
   <data name="ProfileEditPhotoUnreadable" xml:space="preserve">
     <value>No se pudo abrir la foto. Prueba con otro archivo.</value>
   </data>
   <data name="ProfileEditServerRejectedPhoto" xml:space="preserve">
-    <value>Esa foto no se puede usar. Prueba con otra.</value>
+    <value>Guardamos tu icono y tus enlaces. Esa foto no se puede usar; arrastra otra.</value>
+  </data>
+  <data name="ProfileEditPhotoNotSaved" xml:space="preserve">
+    <value>Guardamos tu icono y tus enlaces, pero no pudimos confirmar la foto. Elige «Guardar» para intentarlo otra vez.</value>
+  </data>
+  <data name="ProfileEditPhotoNotShown" xml:space="preserve">
+    <value>No pudimos mostrar tu foto. Puedes quitarla o arrastrar otra.</value>
   </data>
   <data name="ReportPlayer" xml:space="preserve">
     <value>Reportar</value>
@@ -2119,7 +2131,7 @@
     <value>No se pudo abrir el navegador.</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
-    <value>Pega el enlace de tu perfil o canal, por ejemplo https://www.youtube.com/@tucanal.</value>
+    <value>Usa el enlace que lleva tu nombre de usuario, como instagram.com/tunombre o youtube.com/@tunombre.</value>
   </data>
   <data name="HowToPlayTitle" xml:space="preserve">
     <value>Cómo jugar</value>
@@ -2323,6 +2335,6 @@
     <value>Textos, fechas y avisos.</value>
   </data>
   <data name="SettingsLanguageSaveFailed" xml:space="preserve">
-    <value>No pudimos guardarlo en tu cuenta. Este equipo lo usa de todos modos.</value>
+    <value>No pudimos guardar el idioma en tu cuenta. Si no lo intentas de nuevo, podrías ver el anterior la próxima vez que inicies sesión.</value>
   </data>
 </root>
