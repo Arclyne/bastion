@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Matchmaking;
@@ -125,8 +126,9 @@ public sealed class RoomKeeper : IRoomKeeper
 
     public int StartMatch(int hostAccountId, DateTime now)
     {
-        Func<RoomSnapshot, CreatedMatch> createMatch = room => _matchCreator.CreateMatch(room, now);
-        CreatedMatch createdMatch = _roomRegistry.StartMatch(hostAccountId, createMatch);
+        RoomSnapshot room = _roomRegistry.BeginStart(hostAccountId);
+        CreatedMatch createdMatch = CreateMatchOrReopenRoom(room, now);
+        _roomRegistry.CompleteStart(room.Identity.Code);
         _matchmakingNotifier.NotifyMatchFound(createdMatch);
         return createdMatch.MatchId;
     }
@@ -204,6 +206,49 @@ public sealed class RoomKeeper : IRoomKeeper
     {
         IReadOnlyList<EndedInvitation> endedInvitations = _roomRegistry.RemoveInvitationsTo(inviteeAccountId);
         AnnounceEndedInvitations(endedInvitations);
+    }
+
+    private CreatedMatch CreateMatchOrReopenRoom(RoomSnapshot room, DateTime now)
+    {
+        bool isCreated = false;
+        try
+        {
+            VerifyEveryoneIsConnected(room);
+            CreatedMatch createdMatch = _matchCreator.CreateMatch(room, now);
+            isCreated = true;
+            return createdMatch;
+        }
+        finally
+        {
+            if (!isCreated)
+            {
+                ReopenRoom(room.Identity, now);
+            }
+        }
+    }
+
+    private void VerifyEveryoneIsConnected(RoomSnapshot room)
+    {
+        if (!room.Members.All(member => _matchmakingNotifier.HasNotificationChannel(member.AccountId)))
+        {
+            throw new RoomRejectedException(RoomRejection.NotReadyToStart);
+        }
+    }
+
+    private void ReopenRoom(RoomIdentity identity, DateTime now)
+    {
+        IReadOnlyList<int> leavingAccountIds = _roomRegistry.CancelStart(identity.Code);
+        try
+        {
+            foreach (int accountId in leavingAccountIds)
+            {
+                Leave(accountId, now);
+            }
+        }
+        catch (RoomRepositoryException ex)
+        {
+            _logger.Error($"The room emptied during a failed start could not be closed. RoomId={identity.RoomId}", ex);
+        }
     }
 
     private void AnnounceEndedInvitations(IReadOnlyList<EndedInvitation> endedInvitations)

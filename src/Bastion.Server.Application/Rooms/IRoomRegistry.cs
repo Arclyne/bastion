@@ -32,7 +32,11 @@ public interface IRoomRegistry
 
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
-    TResult StartMatch<TResult>(int hostAccountId, Func<RoomSnapshot, TResult> matchStarter);
+    RoomSnapshot BeginStart(int hostAccountId);
+
+    void CompleteStart(string code);
+
+    IReadOnlyList<int> CancelStart(string code);
 
     RoomSnapshot Invite(int hostAccountId, RoomInvitation invitation, DateTime now);
 

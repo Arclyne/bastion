@@ -13,6 +13,7 @@ public sealed class WaitingRoom
     private readonly List<RoomMember> _members = [];
     private readonly HashSet<int> _kickedAccountIds = [];
     private readonly Dictionary<string, int> _departedAccountIdsByNickname = [];
+    private readonly HashSet<int> _accountIdsLeavingDuringStart = [];
     private readonly List<RoomInvitation> _invitations = [];
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
@@ -36,6 +37,8 @@ public sealed class WaitingRoom
     public int HostAccountId { get; private set; }
 
     public int Version { get; private set; }
+
+    public bool IsStarting { get; private set; }
 
     public IReadOnlyList<RoomMember> Members => _members;
 
@@ -67,6 +70,29 @@ public sealed class WaitingRoom
     public bool IsReadyToStart()
     {
         return _members.Count == GetSeatCount() && _members.All(member => member.IsReady);
+    }
+
+    public void BeginStart()
+    {
+        if (!IsReadyToStart() || IsStarting)
+        {
+            throw new InvalidOperationException("The match of this room cannot start now.");
+        }
+
+        IsStarting = true;
+    }
+
+    public void LeaveDuringStart(int accountId)
+    {
+        _accountIdsLeavingDuringStart.Add(accountId);
+    }
+
+    public IReadOnlyList<int> CancelStart()
+    {
+        List<int> leavingAccountIds = [.. _accountIdsLeavingDuringStart];
+        _accountIdsLeavingDuringStart.Clear();
+        IsStarting = false;
+        return leavingAccountIds;
     }
 
     public bool CanSeatAllMembers(RoomSettings settings)

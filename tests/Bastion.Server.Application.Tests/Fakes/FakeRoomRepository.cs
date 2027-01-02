@@ -38,6 +38,12 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public RoomRepositoryException? MatchSaveFailure { get; set; }
 
+    public RoomRepositoryException? CloseFailure { get; set; }
+
+    public Action<Match>? MatchArrived { get; set; }
+
+    public int MatchSaveCount { get; private set; }
+
     public RoomRepositoryException? InMatchCheckFailure { get; set; }
 
     public bool IsCodeTaken(string code)
@@ -57,6 +63,8 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public int SaveRoomMatch(int roomId, Match match)
     {
+        MatchSaveCount++;
+        MatchArrived?.Invoke(match);
         if (MatchSaveFailure is not null)
         {
             throw MatchSaveFailure;
@@ -83,6 +91,11 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public void CloseRoom(int roomId, DateTime closedAt)
     {
+        if (CloseFailure is not null)
+        {
+            throw CloseFailure;
+        }
+
         ClosedRoomIds.Add(roomId);
     }
 

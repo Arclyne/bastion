@@ -174,6 +174,12 @@ public sealed class RoomRegistry : IRoomRegistry
                 return Lookup.Missing<RoomDeparture>($"AccountId={accountId}");
             }
 
+            if (room.IsStarting)
+            {
+                room.LeaveDuringStart(accountId);
+                return Lookup.Missing<RoomDeparture>($"StartingRoomId={room.Identity.RoomId}");
+            }
+
             if (room.IsHost(accountId) && room.Members.Count > 1)
             {
                 var roomBeforeHandOver = RoomSnapshot.Capture(room);
@@ -221,10 +227,8 @@ public sealed class RoomRegistry : IRoomRegistry
         }
     }
 
-    public TResult StartMatch<TResult>(int hostAccountId, Func<RoomSnapshot, TResult> matchStarter)
+    public RoomSnapshot BeginStart(int hostAccountId)
     {
-        ArgumentNullException.ThrowIfNull(matchStarter);
-
         lock (_roomsLock)
         {
             WaitingRoom room = GetHostedRoom(hostAccountId);
@@ -233,10 +237,28 @@ public sealed class RoomRegistry : IRoomRegistry
                 throw new RoomRejectedException(RoomRejection.NotReadyToStart);
             }
 
-            var capturedRoom = RoomSnapshot.Capture(room);
-            TResult result = matchStarter(capturedRoom);
-            RemoveRoom(room);
-            return result;
+            room.BeginStart();
+            return RoomSnapshot.Capture(room);
+        }
+    }
+
+    public void CompleteStart(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+
+        lock (_roomsLock)
+        {
+            RemoveRoom(_roomsByCode[code]);
+        }
+    }
+
+    public IReadOnlyList<int> CancelStart(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+
+        lock (_roomsLock)
+        {
+            return _roomsByCode[code].CancelStart();
         }
     }
 
@@ -453,7 +475,14 @@ public sealed class RoomRegistry : IRoomRegistry
 
     private WaitingRoom GetRoomOf(int accountId)
     {
-        return _roomsByAccountId.GetValueOrDefault(accountId) ?? throw new RoomRejectedException(RoomRejection.NotInRoom);
+        WaitingRoom room = _roomsByAccountId.GetValueOrDefault(accountId)
+            ?? throw new RoomRejectedException(RoomRejection.NotInRoom);
+        if (room.IsStarting)
+        {
+            throw new RoomRejectedException(RoomRejection.MatchStarted);
+        }
+
+        return room;
     }
 
     private void RemoveRoom(WaitingRoom room)
