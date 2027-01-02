@@ -78,11 +78,18 @@ public sealed class PrivateRoomBench : IDisposable
         await step;
     }
 
-    public async Task WaitUntilRetrying(Task step)
+    public Task WaitUntilRetrying(Task step)
     {
         ArgumentNullException.ThrowIfNull(step);
 
-        for (int wait = 0; wait < MaximumWaitSteps && !step.IsCompleted && !IsRetryScheduled(); wait++)
+        return WaitUntil(() => step.IsCompleted || IsRetryScheduled());
+    }
+
+    public static async Task WaitUntil(Func<bool> isDone)
+    {
+        ArgumentNullException.ThrowIfNull(isDone);
+
+        for (int wait = 0; wait < MaximumWaitSteps && !isDone(); wait++)
         {
             await Task.Delay(WaitStepMilliseconds, TestContext.Current.CancellationToken);
         }

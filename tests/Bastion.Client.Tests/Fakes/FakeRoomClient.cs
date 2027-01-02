@@ -25,6 +25,10 @@ public sealed class FakeRoomClient : IRoomClient
 
     public Exception? Failure { get; set; }
 
+    public Queue<Exception> RequestFailures { get; } = new();
+
+    public int LookupCount { get; private set; }
+
     public Action? RequestArrived { get; set; }
 
     public OwnRoom OwnRoom { get; set; }
@@ -73,7 +77,7 @@ public sealed class FakeRoomClient : IRoomClient
 
     public void StartMatch(string sessionToken)
     {
-        ThrowFailure();
+        ThrowRequestFailure();
         StartCount++;
     }
 
@@ -95,6 +99,7 @@ public sealed class FakeRoomClient : IRoomClient
 
     public OwnRoom FindOwnRoom(string sessionToken)
     {
+        LookupCount++;
         ThrowFailure();
         return OwnRoom;
     }
@@ -124,8 +129,18 @@ public sealed class FakeRoomClient : IRoomClient
     private PrivateRoom AnswerRoom()
     {
         RequestArrived?.Invoke();
-        ThrowFailure();
+        ThrowRequestFailure();
         return NextRoom ?? throw new InvalidOperationException("The fake has no room to answer with.");
+    }
+
+    private void ThrowRequestFailure()
+    {
+        if (RequestFailures.TryDequeue(out Exception? failure))
+        {
+            throw failure;
+        }
+
+        ThrowFailure();
     }
 
     private void ThrowFailure()

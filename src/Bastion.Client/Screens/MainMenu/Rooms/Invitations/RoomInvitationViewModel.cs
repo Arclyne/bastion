@@ -104,6 +104,8 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public event EventHandler<InvitationAcceptedEventArgs>? InvitationAccepted;
 
+    public event EventHandler? AnswerLost;
+
     public event EventHandler? SessionEnded;
 
     public async Task Accept()
@@ -119,8 +121,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         try
         {
             PrivateRoom room = await Task.Run(() => _invitations.AcceptInvitation(_session.Token, hostNickname));
-            _pendingInvitations.Clear();
-            Hide();
+            Dismiss();
             var acceptance = new InvitationAcceptedEventArgs(room);
             InvitationAccepted?.Invoke(this, acceptance);
         }
@@ -145,11 +146,11 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (ConnectionLostException ex)
         {
-            ReportFailure(ex);
+            ReportLostAnswer(ex);
         }
         catch (ServerErrorException ex)
         {
-            ReportFailure(ex);
+            ReportLostAnswer(ex);
         }
         finally
         {
@@ -199,6 +200,12 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
     }
 
+    public void Dismiss()
+    {
+        _pendingInvitations.Clear();
+        Hide();
+    }
+
     public void Dispose()
     {
         _tickTimer.Dispose();
@@ -221,6 +228,12 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     {
         _logger.Error("The challenge could not be answered.", cause);
         ErrorText = Strings.RoomInvitationFailed;
+    }
+
+    private void ReportLostAnswer(Exception cause)
+    {
+        ReportFailure(cause);
+        AnswerLost?.Invoke(this, EventArgs.Empty);
     }
 
     private bool IsShowing(string hostNickname)

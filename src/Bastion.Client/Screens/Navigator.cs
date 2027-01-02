@@ -333,6 +333,10 @@ public sealed class Navigator : INavigator, IDisposable
         matchSearchViewModel.SessionEnded += endSession;
         EventHandler restoreSearch = (_, _) => RestoreSearch(matchSearchViewModel);
         mainMenuViewModel.Reconnected += restoreSearch;
+        EventHandler restoreOwnRoom = (_, _) => RestoreRoomAfterReconnection(privateRoomViewModel);
+        mainMenuViewModel.Reconnected += restoreOwnRoom;
+        EventHandler watchAfterRoomGone = (_, _) => WatchOngoingMatch(mainMenuViewModel);
+        privateRoomViewModel.RoomGone += watchAfterRoomGone;
         EventHandler clearConnectionStatus = (_, _) => matchSearchViewModel.ClearConnectionStatus();
         mainMenuViewModel.OngoingMatchFound += clearConnectionStatus;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
@@ -593,6 +597,11 @@ public sealed class Navigator : INavigator, IDisposable
     private static void RestoreOwnRoom(PrivateRoomViewModel privateRoomViewModel)
     {
         _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
+    }
+
+    private static void RestoreRoomAfterReconnection(PrivateRoomViewModel privateRoomViewModel)
+    {
+        _ = RunSafely(privateRoomViewModel.RestoreAfterReconnection());
     }
 
     private static void ChallengeFriend(PrivateRoomViewModel privateRoom, PlayerTag friend)
