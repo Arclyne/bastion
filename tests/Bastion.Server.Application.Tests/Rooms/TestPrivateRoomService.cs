@@ -80,7 +80,13 @@ public sealed class TestPrivateRoomService
             _roomRegistry,
             _playingDevice);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, _turnOrderShuffler);
-        var roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
+        var roomKeeper = new RoomKeeper(
+            _roomRegistry,
+            _roomRepository,
+            _roomNotifier,
+            matchCreator,
+            _matchmakingNotifier,
+            _matchmakingPool);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
         _privateRoomService = new PrivateRoomService(
             _sessionVerifier, playerVerifier, settingsValidator, roomKeeper, _playingDevice);

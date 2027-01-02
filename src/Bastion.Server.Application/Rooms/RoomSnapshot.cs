@@ -48,14 +48,6 @@ public sealed record RoomSnapshot
         return Settings.GameMode.PlayerCount;
     }
 
-    public bool CanSeatAllMembers(RoomSettings settings)
-    {
-        ArgumentNullException.ThrowIfNull(settings);
-
-        int takenSeatCount = Members.Count + Invitations.Count;
-        return takenSeatCount <= settings.GameMode.PlayerCount;
-    }
-
     public RoomMemberSnapshot GetHost()
     {
         return Members.First(member => member.IsHost);

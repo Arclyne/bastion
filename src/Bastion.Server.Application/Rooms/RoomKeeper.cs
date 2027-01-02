@@ -5,6 +5,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.Rooms;
 using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Matchmaking.Creation;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
 using log4net;
@@ -22,25 +23,29 @@ public sealed class RoomKeeper : IRoomKeeper
     private readonly IRoomNotifier _roomNotifier;
     private readonly IPrivateMatchCreator _matchCreator;
     private readonly IMatchmakingNotifier _matchmakingNotifier;
+    private readonly IMatchmakingPool _matchmakingPool;
 
     public RoomKeeper(
         IRoomRegistry roomRegistry,
         IRoomRepository roomRepository,
         IRoomNotifier roomNotifier,
         IPrivateMatchCreator matchCreator,
-        IMatchmakingNotifier matchmakingNotifier)
+        IMatchmakingNotifier matchmakingNotifier,
+        IMatchmakingPool matchmakingPool)
     {
         ArgumentNullException.ThrowIfNull(roomRegistry);
         ArgumentNullException.ThrowIfNull(roomRepository);
         ArgumentNullException.ThrowIfNull(roomNotifier);
         ArgumentNullException.ThrowIfNull(matchCreator);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
+        ArgumentNullException.ThrowIfNull(matchmakingPool);
 
         _roomRegistry = roomRegistry;
         _roomRepository = roomRepository;
         _roomNotifier = roomNotifier;
         _matchCreator = matchCreator;
         _matchmakingNotifier = matchmakingNotifier;
+        _matchmakingPool = matchmakingPool;
     }
 
     public RoomSnapshot Open(ConnectedPlayer host, RoomSettings settings, DateTime now)
@@ -65,6 +70,7 @@ public sealed class RoomKeeper : IRoomKeeper
             throw new RoomRejectedException(RoomRejection.InRoom);
         }
 
+        LeaveUnlessFree(host.AccountId, now);
         EndInvitationsTo(host.AccountId);
         return openedRoom;
     }
@@ -79,6 +85,7 @@ public sealed class RoomKeeper : IRoomKeeper
             Avatar = player.Avatar,
         };
         RoomSnapshot room = AdmitToOpenRoom(member, code, now);
+        LeaveUnlessFree(player.AccountId, now);
         _roomNotifier.NotifyRoomUpdated(room, player.AccountId);
         EndInvitationsTo(player.AccountId);
         return room;
@@ -95,14 +102,9 @@ public sealed class RoomKeeper : IRoomKeeper
     {
         ArgumentNullException.ThrowIfNull(settings);
 
-        RoomSnapshot hostedRoom = _roomRegistry.FindHostedRoom(accountId);
-        if (!hostedRoom.CanSeatAllMembers(settings))
-        {
-            throw new RoomRejectedException(RoomRejection.TooManyPlayers);
-        }
-
-        _roomRepository.ChangeRoomSettings(hostedRoom.Identity.RoomId, settings, now);
+        RoomSettings previousSettings = _roomRegistry.FindHostedRoom(accountId).Settings;
         RoomSnapshot room = _roomRegistry.ChangeSettings(accountId, settings);
+        SaveSettingsOrRestore(room, previousSettings, now);
         _roomNotifier.NotifyRoomUpdated(room, accountId);
         return room;
     }
@@ -183,6 +185,7 @@ public sealed class RoomKeeper : IRoomKeeper
         EndedInvitation acceptedInvitation = _roomRegistry.AdmitInvitee(hostNickname, inviteeAccountId, now);
         _roomNotifier.NotifyInvitationEnded(acceptedInvitation);
         _roomNotifier.NotifyRoomUpdated(acceptedInvitation.Room, inviteeAccountId);
+        LeaveUnlessFree(inviteeAccountId, now);
         EndInvitationsTo(inviteeAccountId);
         return acceptedInvitation.Room;
     }
@@ -206,6 +209,55 @@ public sealed class RoomKeeper : IRoomKeeper
     {
         IReadOnlyList<EndedInvitation> endedInvitations = _roomRegistry.RemoveInvitationsTo(inviteeAccountId);
         AnnounceEndedInvitations(endedInvitations);
+    }
+
+    private void SaveSettingsOrRestore(RoomSnapshot room, RoomSettings previousSettings, DateTime now)
+    {
+        try
+        {
+            _roomRepository.ChangeRoomSettings(room.Identity.RoomId, room.Settings, now);
+        }
+        catch (RoomRepositoryException)
+        {
+            bool isRestored = RestoreSettings(room, previousSettings);
+            if (isRestored)
+            {
+                throw;
+            }
+
+            _roomRepository.ChangeRoomSettings(room.Identity.RoomId, room.Settings, now);
+        }
+    }
+
+    private bool RestoreSettings(RoomSnapshot room, RoomSettings previousSettings)
+    {
+        int hostAccountId = room.GetHost().AccountId;
+        try
+        {
+            RoomSnapshot restoredRoom = _roomRegistry.ChangeSettings(hostAccountId, previousSettings);
+            _roomNotifier.NotifyRoomUpdated(restoredRoom, hostAccountId);
+            return true;
+        }
+        catch (RoomRejectedException ex)
+        {
+            _logger.Warn($"The settings of a room could not be restored. RoomId={room.Identity.RoomId}", ex);
+            return false;
+        }
+    }
+
+    private void LeaveUnlessFree(int accountId, DateTime now)
+    {
+        if (!_matchmakingNotifier.HasNotificationChannel(accountId))
+        {
+            Leave(accountId, now);
+            throw new RoomRejectedException(RoomRejection.NotificationsUnavailable);
+        }
+
+        if (_matchmakingPool.IsSearching(accountId))
+        {
+            Leave(accountId, now);
+            throw new RoomRejectedException(RoomRejection.SearchingMatch);
+        }
     }
 
     private CreatedMatch CreateMatchOrReopenRoom(RoomSnapshot room, DateTime now)

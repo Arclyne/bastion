@@ -34,7 +34,7 @@ public sealed class PrivateRoomServiceBench
             Registry,
             PlayingDevice);
         var matchCreator = new PrivateMatchCreator(Matches, Rooms, new FakeTurnOrderShuffler());
-        Keeper = new RoomKeeper(Registry, Rooms, RoomNotifier, matchCreator, MatchmakingNotifier);
+        Keeper = new RoomKeeper(Registry, Rooms, RoomNotifier, matchCreator, MatchmakingNotifier, Pool);
         var settingsValidator = new RoomSettingsValidator(Matches);
         Service = new PrivateRoomService(Sessions, playerVerifier, settingsValidator, Keeper, PlayingDevice);
     }
@@ -87,6 +87,14 @@ public sealed class PrivateRoomServiceBench
         AddPlayer(GuestToken, GuestAccountId, GuestNickname);
     }
 
+    public void AddPlayer(string sessionToken, int accountId, string nickname)
+    {
+        var player = new ConnectedPlayer(accountId, nickname);
+        Sessions.Add(sessionToken, player);
+        MatchmakingNotifier.SubscribedAccountIds.Add(accountId);
+        PlayingDevice.Connect(accountId);
+    }
+
     public RoomSnapshot JoinGuest()
     {
         return Service.JoinRoom(GuestToken, Code, Now);
@@ -96,13 +104,5 @@ public sealed class PrivateRoomServiceBench
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
         return new RequestedRoomSettings(GameModeCode.Classic, classicMode.WallsPerPlayer, FiveMinuteClock);
-    }
-
-    private void AddPlayer(string sessionToken, int accountId, string nickname)
-    {
-        var player = new ConnectedPlayer(accountId, nickname);
-        Sessions.Add(sessionToken, player);
-        MatchmakingNotifier.SubscribedAccountIds.Add(accountId);
-        PlayingDevice.Connect(accountId);
     }
 }

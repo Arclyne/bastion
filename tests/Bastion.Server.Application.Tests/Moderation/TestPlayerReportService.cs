@@ -7,6 +7,7 @@ using Bastion.Domain.Moderation;
 using Bastion.Domain.Rooms;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Matchmaking.Pool;
 using Bastion.Server.Application.Moderation;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
@@ -57,7 +58,8 @@ public sealed class TestPlayerReportService
             roomRepository,
             new FakeRoomNotifier(),
             matchCreator,
-            new FakeMatchmakingNotifier());
+            new FakeMatchmakingNotifier(),
+            new MatchmakingPool());
         _reportService = new PlayerReportService(_unitOfWork, _sessionVerifier, roomKeeper);
         _reported = AccountSampleFactory.CreatePending(ReportedNickname, ReportedEmail);
         _reported.Activate();

@@ -40,6 +40,10 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public RoomRepositoryException? CloseFailure { get; set; }
 
+    public RoomRepositoryException? SettingsSaveFailure { get; set; }
+
+    public Action? SettingsArrived { get; set; }
+
     public Action<Match>? MatchArrived { get; set; }
 
     public int MatchSaveCount { get; private set; }
@@ -86,6 +90,12 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public void ChangeRoomSettings(int roomId, RoomSettings settings, DateTime changedAt)
     {
+        SettingsArrived?.Invoke();
+        if (SettingsSaveFailure is not null)
+        {
+            throw SettingsSaveFailure;
+        }
+
         ChangedSettingsByRoomId[roomId] = settings;
     }
 
