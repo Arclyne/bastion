@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches.Boards;
 
@@ -7,6 +8,8 @@ namespace Bastion.Domain.Matches.Walls;
 public static class WallPolicy
 {
     private const string NoBlockedPlayerKey = "Reason=WouldBlockPlayer";
+
+    private static readonly WallOrientation[] _orientations = [WallOrientation.Horizontal, WallOrientation.Vertical];
 
     public static Lookup<WallRejection> FindRejection(Board board, Wall wall)
     {
@@ -30,12 +33,39 @@ public static class WallPolicy
         return foundBlocking;
     }
 
+    public static bool HasRoomForWall(Board board)
+    {
+        ArgumentNullException.ThrowIfNull(board);
+
+        int groovesPerLine = BoardLayout.GetLastIndex(board.Size);
+        for (int columnIndex = 0; columnIndex < groovesPerLine; columnIndex++)
+        {
+            for (int rowIndex = 0; rowIndex < groovesPerLine; rowIndex++)
+            {
+                var groove = new BoardCoordinates(columnIndex, rowIndex);
+                if (CanHoldWall(board, groove))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public static bool IsGrooveOnBoard(byte boardSize, BoardCoordinates groove)
     {
         ArgumentNullException.ThrowIfNull(groove);
 
         int lastIndex = BoardLayout.GetLastIndex(boardSize);
         return BoardLayout.AreIndexesBelow(groove, lastIndex);
+    }
+
+    private static bool CanHoldWall(Board board, BoardCoordinates groove)
+    {
+        return _orientations
+            .Select(orientation => new Wall(groove, orientation))
+            .Any(wall => !FindRejection(board, wall).IsFound);
     }
 
     private static bool IsGrooveTaken(Board board, Wall wall)

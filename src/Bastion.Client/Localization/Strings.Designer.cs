@@ -1870,6 +1870,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Your pawn can't move. Place a wall..
+        /// </summary>
+        internal static string MatchPawnBlocked {
+            get {
+                return ResourceManager.GetString("MatchPawnBlocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You had no possible moves, so your turn was skipped..
+        /// </summary>
+        internal static string MatchTurnSkipped {
+            get {
+                return ResourceManager.GetString("MatchTurnSkipped", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Match over.
         /// </summary>
         internal static string MatchOverTitle {

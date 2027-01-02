@@ -280,6 +280,51 @@ public sealed class TestWallPolicy
         Assert.Equal(expectedRejection, foundRejection.GetValue());
     }
 
+    [Fact]
+    public void HasRoomForWall_OpenBoard_ReturnsTrue()
+    {
+        Board board = CreateBoard(_firstStart);
+
+        Assert.True(WallPolicy.HasRoomForWall(board));
+    }
+
+    [Fact]
+    public void HasRoomForWall_EveryGrooveTaken_ReturnsFalse()
+    {
+        Wall[] walls = CreateWallsEvery(SecondIndex, WallOrientation.Horizontal);
+        Board board = CreateBoard(_firstStart, walls);
+
+        Assert.False(WallPolicy.HasRoomForWall(board));
+    }
+
+    [Theory]
+    [InlineData(WallOrientation.Horizontal)]
+    [InlineData(WallOrientation.Vertical)]
+    public void HasRoomForWall_OneOrientationFits_ReturnsTrue(WallOrientation takenOrientation)
+    {
+        Wall[] walls = CreateWallsEvery(ThirdIndex, takenOrientation);
+        Board board = CreateBoard(_firstStart, walls);
+
+        Assert.True(WallPolicy.HasRoomForWall(board));
+    }
+
+    private static Wall[] CreateWallsEvery(int grooveStep, WallOrientation orientation)
+    {
+        var walls = new List<Wall>();
+        for (int alongIndex = FirstIndex; alongIndex <= ClassicLastGrooveIndex; alongIndex += grooveStep)
+        {
+            for (int acrossIndex = FirstIndex; acrossIndex <= ClassicLastGrooveIndex; acrossIndex++)
+            {
+                BoardCoordinates groove = orientation == WallOrientation.Horizontal
+                    ? new BoardCoordinates(alongIndex, acrossIndex)
+                    : new BoardCoordinates(acrossIndex, alongIndex);
+                walls.Add(new Wall(groove, orientation));
+            }
+        }
+
+        return [.. walls];
+    }
+
     private static Board CreateBoard(BoardCoordinates firstPawn, params Wall[] walls)
     {
         var pawnsByTurnOrder = new Dictionary<byte, BoardCoordinates>

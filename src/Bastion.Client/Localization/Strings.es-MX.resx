@@ -579,6 +579,12 @@
   <data name="MatchMoveNotAllowed" xml:space="preserve">
     <value>No puedes mover ahí.</value>
   </data>
+  <data name="MatchPawnBlocked" xml:space="preserve">
+    <value>Tu peón no puede moverse. Coloca un muro.</value>
+  </data>
+  <data name="MatchTurnSkipped" xml:space="preserve">
+    <value>No tenías jugadas posibles, así que tu turno pasó.</value>
+  </data>
   <data name="MatchMoveFailed" xml:space="preserve">
     <value>No pudimos enviar tu jugada. Inténtalo de nuevo.</value>
   </data>

@@ -235,7 +235,7 @@ public static class MatchEndSampleFactory
         return CreateFourPlayerDeparture(Match.SecondTurnOrder, Match.ThirdTurnOrder, nextMoveNumber);
     }
 
-    private static ParticipationEndedEventArgs CreateFourPlayerDeparture(
+    public static ParticipationEndedEventArgs CreateFourPlayerDeparture(
         byte departingTurnOrder,
         byte nextTurnOrder,
         short nextMoveNumber)

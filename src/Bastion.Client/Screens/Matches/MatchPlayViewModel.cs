@@ -503,7 +503,9 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void AdvanceTurn(byte turnOrder, short nextMoveNumber)
     {
-        if (turnOrder != CurrentTurnOrder || nextMoveNumber > NextMoveNumber)
+        bool hasTurnPassed = turnOrder != CurrentTurnOrder || nextMoveNumber > NextMoveNumber;
+        bool isOwnTurnSkipped = hasTurnPassed && IsOwnTurnSkipped(turnOrder);
+        if (hasTurnPassed)
         {
             StartTurnClock();
         }
@@ -511,6 +513,23 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         CurrentTurnOrder = turnOrder;
         ReachMoveNumber(nextMoveNumber);
         StopWaitingForMoveNotification();
+        if (isOwnTurnSkipped)
+        {
+            NoticeText = Strings.MatchTurnSkipped;
+        }
+    }
+
+    private bool IsOwnTurnSkipped(byte nextTurnOrder)
+    {
+        return _pawnsByTurnOrder.ContainsKey(_ownTurnOrder)
+            && CountTurnsUntil(_ownTurnOrder) < CountTurnsUntil(nextTurnOrder);
+    }
+
+    private int CountTurnsUntil(byte turnOrder)
+    {
+        int playerCount = _joinedMatch.FoundMatch.Participants.Count;
+        int turnCount = (turnOrder - CurrentTurnOrder + playerCount) % playerCount;
+        return turnCount == 0 ? playerCount : turnCount;
     }
 
     private void StartTurnClock()
@@ -687,7 +706,16 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         IReadOnlyList<BoardCoordinates> reachableSquares = PawnMovePolicy.ListReachableSquares(board, _ownTurnOrder);
         _reachableSquares = [.. reachableSquares];
         SelectedPawn = ownPawn;
+        ShowBlockedPawn();
         OnStateChanged();
+    }
+
+    private void ShowBlockedPawn()
+    {
+        if (_reachableSquares.Count == 0 && IsWallTurn())
+        {
+            NoticeText = Strings.MatchPawnBlocked;
+        }
     }
 
     private bool IsOwnTurn()

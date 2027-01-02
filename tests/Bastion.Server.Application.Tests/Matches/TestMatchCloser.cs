@@ -388,6 +388,19 @@ public sealed class TestMatchCloser
     }
 
     [Fact]
+    public void ExpireClock_NextPlayerHasNothingToPlay_AnnouncesTheFollowingTurn()
+    {
+        Match match = BlockedPawnMatchFactory.CreateBeforeLastPawnMove(BlockedPawnMatchFactory.SingleWall);
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
+        DateTime clockRanOutAt = BlockedPawnMatchFactory.PlayedAt.AddMinutes(ClockMinutes);
+
+        _matchCloser.ExpireClock(match, clockRanOutAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
+    }
+
+    [Fact]
     public void ExpireClock_ClockLeft_ThrowsInvalidOperationException()
     {
         Match match = StartRankedMatch();
@@ -638,9 +651,10 @@ public sealed class TestMatchCloser
         return Match.StartRanked(format, entrants, _startedAt);
     }
 
-    private static Match StartFourPlayerMatch()
+    private Match StartFourPlayerMatch()
     {
         GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        _matchRepository.ActiveGameMode = fourPlayerMode;
         var format = new MatchFormat(fourPlayerMode, ClockMinutes);
         MatchEntrant[] entrants =
         [
