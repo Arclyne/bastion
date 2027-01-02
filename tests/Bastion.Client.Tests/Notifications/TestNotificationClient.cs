@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ServiceModel;
 using System.Threading;
 using Bastion.Client.Networking.Channels;
@@ -21,12 +22,10 @@ namespace Bastion.Client.Tests.Notifications;
 public sealed class TestNotificationClient : IDisposable
 {
     private const string SessionToken = "4f1c9a7e-session";
-    private const int KeepAliveSeconds = 60;
     private const int LaterConnectionWaitSeconds = 10;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 12, 9, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateTime _sentAt = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
     private static readonly TimeSpan _laterConnectionWait = TimeSpan.FromSeconds(LaterConnectionWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback = new();
@@ -36,6 +35,7 @@ public sealed class TestNotificationClient : IDisposable
     private readonly Thread _laterConnection;
     private readonly NotificationClient _notificationClient;
     private EventArgs? _receivedEventArgs;
+    private IReadOnlyList<TimerSchedule> _schedulesDuringKeepAlive = [];
     private int _rememberedConnectionNumber;
     private bool _hasOverlapped;
 
@@ -67,9 +67,9 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
-    public void Connect_Subscribed_SchedulesKeepAliveEveryMinute()
+    public void Connect_Subscribed_SchedulesTheKeepAlive()
     {
-        TimerSchedule[] expectedSchedules = [(_keepAliveInterval, _keepAliveInterval)];
+        TimerSchedule[] expectedSchedules = [(ConnectionSignal.Interval, Timeout.InfiniteTimeSpan)];
 
         _notificationClient.Connect(SessionToken);
 
@@ -81,9 +81,43 @@ public sealed class TestNotificationClient : IDisposable
     {
         _notificationClient.Connect(SessionToken);
 
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
 
         Assert.True(_channelFactory.Channel.HasReceivedKeepAlive);
+    }
+
+    [Fact]
+    public void Connect_KeepAliveAnswered_SchedulesTheNextOne()
+    {
+        TimerSchedule[] expectedSchedules = [(ConnectionSignal.Interval, Timeout.InfiniteTimeSpan)];
+        _notificationClient.Connect(SessionToken);
+
+        _timeProvider.Advance(ConnectionSignal.Interval);
+
+        Assert.Equal(expectedSchedules, _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Connect_KeepAliveUnanswered_SendsNoOtherMeanwhile()
+    {
+        _schedulesDuringKeepAlive = [(ConnectionSignal.Interval, Timeout.InfiniteTimeSpan)];
+        _channelFactory.Channel.DuringKeepAlive = RecordActiveSchedules;
+        _notificationClient.Connect(SessionToken);
+
+        _timeProvider.Advance(ConnectionSignal.Interval);
+
+        Assert.Empty(_schedulesDuringKeepAlive);
+    }
+
+    [Fact]
+    public void Disconnect_DuringTheKeepAlive_SchedulesNoOther()
+    {
+        _channelFactory.Channel.DuringKeepAlive = _notificationClient.Disconnect;
+        _notificationClient.Connect(SessionToken);
+
+        _timeProvider.Advance(ConnectionSignal.Interval);
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
     }
 
     [Fact]
@@ -477,7 +511,7 @@ public sealed class TestNotificationClient : IDisposable
         _channelFactory.Channel.KeepAliveFailure = new CommunicationException();
         _notificationClient.Connect(SessionToken);
 
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
 
         Assert.Same(EventArgs.Empty, _receivedEventArgs);
     }
@@ -489,7 +523,7 @@ public sealed class TestNotificationClient : IDisposable
         _channelFactory.Channel.KeepAliveFailure = new TimeoutException();
         _notificationClient.Connect(SessionToken);
 
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
 
         Assert.Same(EventArgs.Empty, _receivedEventArgs);
     }
@@ -500,7 +534,7 @@ public sealed class TestNotificationClient : IDisposable
         _channelFactory.Channel.KeepAliveFailure = new CommunicationException();
         _notificationClient.Connect(SessionToken);
 
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
 
         Assert.Empty(_timeProvider.ListActiveSchedules());
     }
@@ -512,7 +546,7 @@ public sealed class TestNotificationClient : IDisposable
         _channelFactory.Channel.KeepAliveFailure = new ObjectDisposedException(nameof(FakeSessionChannel));
         _notificationClient.Connect(SessionToken);
 
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
 
         Assert.Null(_receivedEventArgs);
     }
@@ -657,7 +691,7 @@ public sealed class TestNotificationClient : IDisposable
     {
         _channelFactory.Channel.KeepAliveFailure = new CommunicationException();
         _notificationClient.Connect(SessionToken);
-        _timeProvider.Advance(_keepAliveInterval);
+        _timeProvider.Advance(ConnectionSignal.Interval);
         _notificationClient.Disconnected += RecordEvent;
 
         _channelFactory.Channel.RaiseFaulted();
@@ -1289,6 +1323,11 @@ public sealed class TestNotificationClient : IDisposable
     private void RememberConnectionNumber()
     {
         _rememberedConnectionNumber = _notificationClient.ConnectionNumber;
+    }
+
+    private void RecordActiveSchedules()
+    {
+        _schedulesDuringKeepAlive = _timeProvider.ListActiveSchedules();
     }
 
     private void RecordEvent(object? sender, EventArgs e)

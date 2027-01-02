@@ -19,6 +19,8 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
 
     public Action? DuringSubscribe { get; set; }
 
+    public Action? DuringKeepAlive { get; set; }
+
     public string? ReceivedSessionToken { get; private set; }
 
     public bool HasReceivedKeepAlive { get; private set; }
@@ -74,6 +76,7 @@ public sealed class FakeSessionChannel : ISessionService, ICommunicationObject
     public void KeepAlive()
     {
         HasReceivedKeepAlive = true;
+        DuringKeepAlive?.Invoke();
         FakeFailure.ThrowIfSet(KeepAliveFailure);
     }
 
