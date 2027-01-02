@@ -1,5 +1,6 @@
 using System;
 using Bastion.Contracts;
+using Bastion.Contracts.Sessions;
 using CoreWCF;
 
 namespace Bastion.Server.Host;
@@ -8,12 +9,10 @@ public static class ServiceBindings
 {
     private const int ReceiveTimeoutMinutes = 30;
     private const int SendTimeoutMinutes = 1;
-    private const int NotificationReceiveTimeoutMinutes = 3;
     private const int NotificationSendTimeoutSeconds = 10;
 
     private static readonly TimeSpan _receiveTimeout = TimeSpan.FromMinutes(ReceiveTimeoutMinutes);
     private static readonly TimeSpan _sendTimeout = TimeSpan.FromMinutes(SendTimeoutMinutes);
-    private static readonly TimeSpan _notificationReceiveTimeout = TimeSpan.FromMinutes(NotificationReceiveTimeoutMinutes);
     private static readonly TimeSpan _notificationSendTimeout = TimeSpan.FromSeconds(NotificationSendTimeoutSeconds);
 
     public static NetTcpBinding CreateStandardBinding()
@@ -32,7 +31,7 @@ public static class ServiceBindings
 
     public static NetTcpBinding CreateNotificationBinding()
     {
-        return CreateSecureBinding(_notificationReceiveTimeout, _notificationSendTimeout);
+        return CreateSecureBinding(ConnectionSignal.LongestSilence, _notificationSendTimeout);
     }
 
     private static NetTcpBinding CreateSecureBinding(TimeSpan receiveTimeout, TimeSpan sendTimeout)

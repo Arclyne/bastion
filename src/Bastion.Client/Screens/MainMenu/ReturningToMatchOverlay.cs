@@ -25,7 +25,7 @@ public sealed class ReturningToMatchOverlay : Panel
         [
             ViewFactory.CreateLabel(nameof(Strings.ReturningToMatchTitle), TextStyleCatalog.BadgeTitle),
             detailLabel,
-            ViewFactory.CreateLabel(nameof(Strings.LostConnectionClock), TextStyleCatalog.BadgeNote),
+            ViewFactory.CreateLabel(nameof(Strings.LostConnectionMatchOn), TextStyleCatalog.BadgeNote),
         ];
         var badge = new ConnectionBadge(IconCatalog.Rejoin, Palette.RejoinSoft, lines);
         badge.AddFooter(new LeaveSessionFooter(viewModel));

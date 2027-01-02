@@ -8,6 +8,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Networking.Sessions;
@@ -57,6 +58,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         ConsequenceText = string.Empty;
         PreviewText = string.Empty;
         _matches.ParticipationEnded += HandleParticipationEnded;
+        _matchPlay.Rejoined += HandleRejoined;
         _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
@@ -190,8 +192,44 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     {
         _departureNoticeTimer.Dispose();
         _matches.ParticipationEnded -= HandleParticipationEnded;
+        _matchPlay.Rejoined -= HandleRejoined;
         _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
+    }
+
+    private void HandleRejoined(object? sender, MatchRejoinedEventArgs e)
+    {
+        if (e.RejoinedMatch.Ending is not null)
+        {
+            return;
+        }
+
+        foreach (RejoinedPlayer player in e.RejoinedMatch.Players)
+        {
+            RecordMissedDeparture(player);
+        }
+    }
+
+    private void RecordMissedDeparture(RejoinedPlayer player)
+    {
+        if (player.EndReason is null || player.TurnOrder == _joinedMatch.GetOwnTurnOrder())
+        {
+            return;
+        }
+
+        string nickname = FindNickname(player.TurnOrder);
+        bool isKnown = _departures.Exists(departure => departure.Nickname == nickname);
+        if (!isKnown)
+        {
+            RecordDeparture(nickname, player.EndReason.Value);
+        }
+    }
+
+    private void RecordDeparture(string nickname, EndedMatchReason endReason)
+    {
+        var departure = new PlayerLeftEventArgs(nickname, endReason);
+        _departures.Add(departure);
+        OnPlayerLeft(departure);
     }
 
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
@@ -229,13 +267,11 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         }
 
         string nickname = FindNickname(departingTurnOrder);
-        var departure = new PlayerLeftEventArgs(nickname, endReason);
-        _departures.Add(departure);
         string departureFormat = FindDepartureFormat(endReason);
         string playerName = PlayerNameText.Show(nickname);
         PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
         _departureNoticeTimer.Change(_departureNoticeDuration, Timeout.InfiniteTimeSpan);
-        OnPlayerLeft(departure);
+        RecordDeparture(nickname, endReason);
         if (IsConfirming)
         {
             _ = LoadPreview();

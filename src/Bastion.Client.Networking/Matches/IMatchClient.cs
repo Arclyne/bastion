@@ -39,6 +39,8 @@ public interface IMatchClient
 
     RejoinedMatch RejoinMatch(string sessionToken, int matchId);
 
+    RejoinedMatch ResumeMatch(string sessionToken, int matchId);
+
     void OfferDraw(string sessionToken, int matchId);
 
     void RespondToDraw(string sessionToken, int matchId, bool isAccepted);

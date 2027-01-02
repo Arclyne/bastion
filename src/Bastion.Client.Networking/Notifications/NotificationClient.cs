@@ -14,12 +14,10 @@ namespace Bastion.Client.Networking.Notifications;
 
 public sealed class NotificationClient : INotificationClient, IReconnectionRequester, IDisposable
 {
-    private const int KeepAliveSeconds = 60;
     private const int ConnectionTurnWaitSeconds = 3;
     private const int NoConnection = 0;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationClient));
-    private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
     private static readonly TimeSpan _connectionTurnWait = TimeSpan.FromSeconds(ConnectionTurnWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback;
@@ -366,7 +364,7 @@ public sealed class NotificationClient : INotificationClient, IReconnectionReque
 
             _sessionChannel = channel;
             Volatile.Write(ref _isKeepingAlive, true);
-            _keepAliveTimer.Change(_keepAliveInterval, _keepAliveInterval);
+            ScheduleKeepAlive();
             return true;
         }
     }
@@ -417,6 +415,7 @@ public sealed class NotificationClient : INotificationClient, IReconnectionReque
         try
         {
             channel.KeepAlive();
+            ScheduleKeepAliveFor(channel);
         }
         catch (CommunicationException ex)
         {
@@ -432,9 +431,25 @@ public sealed class NotificationClient : INotificationClient, IReconnectionReque
         }
     }
 
+    private void ScheduleKeepAliveFor(ISessionService channel)
+    {
+        lock (_channelLock)
+        {
+            if (IsConnected && ReferenceEquals(channel, _sessionChannel))
+            {
+                ScheduleKeepAlive();
+            }
+        }
+    }
+
+    private void ScheduleKeepAlive()
+    {
+        _keepAliveTimer.Change(ConnectionSignal.Interval, Timeout.InfiniteTimeSpan);
+    }
+
     private void ReportConnectionLost(Exception cause)
     {
-        _logger.Error("The keep-alive could not be sent; the notification channel failed.", cause);
+        _logger.Error("The server did not answer the keep-alive; the notification channel failed.", cause);
         OnDisconnected();
     }
 }

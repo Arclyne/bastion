@@ -41,7 +41,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const int OneDeparture = 1;
     private const int OneSessionEnd = 1;
 
-    private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _checkInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _patience = TimeSpan.FromSeconds(5);
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
@@ -329,6 +329,105 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatch_AsksForThatMatch()
+    {
+        GiveMissedMatch();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Equal(JoinedMatchSampleFactory.MatchId, _matchClient.RejoinedMatchId);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatchUnanswered_AsksOnce()
+    {
+        GiveMissedMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MissedMatch_AnnouncesIt()
+    {
+        GiveMissedMatch();
+        bool isAnnounced = false;
+        _viewModel.MatchMissed += (_, _) => isAnnounced = true;
+
+        await _viewModel.WatchOngoingMatch();
+
+        Assert.True(isAnnounced);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_NothingMissed_AnnouncesNothing()
+    {
+        bool isAnnounced = false;
+        _viewModel.MatchMissed += (_, _) => isAnnounced = true;
+
+        await _viewModel.WatchOngoingMatch();
+
+        Assert.False(isAnnounced);
+    }
+
+    [Fact]
+    public async Task ShowMissedMatch_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+        await _viewModel.WatchOngoingMatch();
+
+        await _viewModel.ShowMissedMatch();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatchUnanswered_TellsThePlayer()
+    {
+        GiveMissedMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Equal(Strings.OngoingMatchEnded, _viewModel.NoticeText);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatch_ShowsNoNotice()
+    {
+        GiveMissedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
     public async Task ReturnToOngoingMatch_FirstLookupFails_LooksAgain()
     {
         GiveOngoingMatch();
@@ -345,15 +444,13 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Theory]
-    [InlineData(1, 2)]
-    [InlineData(2, 5)]
-    [InlineData(3, 10)]
-    [InlineData(4, 10)]
-    [InlineData(7, 10)]
-    [InlineData(8, 20)]
-    [InlineData(9, 30)]
-    [InlineData(10, 30)]
-    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsLongerAfterTheFirstMinute(int failedLookups, int expectedSeconds)
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(3, 4)]
+    [InlineData(4, 5)]
+    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsALittleLongerEachTime(
+        int failedLookups,
+        int expectedSeconds)
     {
         _matchClient.OngoingMatchFailure = new ServerUnreachableException();
         _ = _viewModel.ReturnToOngoingMatch();
@@ -1025,6 +1122,17 @@ public sealed class TestMainMenuViewModel : IDisposable
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)
     {
         _resumedMatch = e.RejoinedMatch;
+    }
+
+    private void RecordResumedMatch()
+    {
+        _viewModel.MatchResumed += (_, e) => _resumedMatch = e.RejoinedMatch;
+    }
+
+    private void GiveMissedMatch()
+    {
+        _matchClient.OngoingMatch = new FoundOngoingMatch { MissedMatchId = JoinedMatchSampleFactory.MatchId };
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateEndedByRivalClaim(_joinedMatch);
     }
 
     private void GiveOngoingMatch()

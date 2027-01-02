@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
@@ -7,6 +9,7 @@ using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Connection;
 using Bastion.Client.Tests.Fakes;
@@ -22,13 +25,18 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     private const int CenterColumnIndex = 4;
     private const int FirstRowIndex = 0;
     private const string HalfMinuteLeftText = "0:30";
+    private const int SettlingMilliseconds = 50;
+    private const float HalfTheBar = 50;
 
     private static readonly BoardCoordinates _ownStart = new(CenterColumnIndex, FirstRowIndex);
     private static readonly BoardCoordinates _squareAhead = new(CenterColumnIndex, FirstRowIndex + 1);
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _halfMinute = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _fiftyFiveSeconds = TimeSpan.FromSeconds(55);
+    private static readonly TimeSpan _fiftySeconds = TimeSpan.FromSeconds(50);
     private static readonly TimeSpan _fiveSeconds = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _toastDuration = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan _rivalTick = TimeSpan.FromSeconds(1);
 
     private readonly FakeMatchClient _matchClient = new();
     private readonly FakeMatchClient _fourPlayerMatchClient = new();
@@ -262,6 +270,139 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
+    public void Constructor_NobodyAway_StartsWithoutTexts()
+    {
+        string[] texts = [_connection.OwnAbsenceText, _connection.RivalTitleText, _connection.CountdownText];
+
+        Assert.All(texts, Assert.Empty);
+    }
+
+    [Fact]
+    public void Constructor_NobodyAway_ShowsNoToast()
+    {
+        Assert.False(_connection.HasSuccessToast || _connection.HasInformationToast);
+    }
+
+    [Fact]
+    public void OpponentReconnected_AwayRival_ShowsNoInformationToast()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.False(_connection.HasInformationToast);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_ServerBack_ShowsNoSuccessToast()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.False(_connection.HasSuccessToast);
+    }
+
+    [Fact]
+    public void OpponentReconnected_ThreeSecondsLater_HidesTheToast()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _timeProvider.Advance(_toastDuration);
+
+        Assert.False(_connection.HasSuccessToast);
+    }
+
+    [Fact]
+    public void OpponentReconnected_NobodyAway_ShowsNoToast()
+    {
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.False(_connection.HasSuccessToast);
+    }
+
+    [Fact]
+    public void OpponentReconnected_OtherMatch_KeepsTheCard()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _matchClient.RaiseOpponentReconnected(CreateConnection(OtherMatchId));
+
+        Assert.True(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void OpponentReconnected_AwayRival_StopsTheCountdown()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.DoesNotContain((_rivalTick, _rivalTick), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void OpponentDisconnected_ToldTwice_CountsFromTheFirstTime()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _timeProvider.Advance(_halfMinute);
+
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.Equal(_halfMinute, _connection.GetTimeAway(Match.SecondTurnOrder));
+    }
+
+    [Fact]
+    public void OpponentDisconnected_OwnTurnOrder_ShowsNoCard()
+    {
+        _matchClient.RaiseOpponentDisconnected(
+            CreateConnection(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void OpponentDisconnected_HalfAMinuteAway_FillsHalfTheBar()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _timeProvider.Advance(_halfMinute);
+
+        Assert.Equal(HalfTheBar, _connection.RivalProgressPercent);
+    }
+
+    [Fact]
+    public void OpponentDisconnected_TenSecondsLeft_MarksTheCountdownEnding()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _timeProvider.Advance(_fiftySeconds);
+
+        Assert.True(_connection.IsCountdownEnding);
+    }
+
+    [Fact]
+    public void GetTimeAway_RivalPresent_ReturnsZero()
+    {
+        TimeSpan timeAway = _connection.GetTimeAway(Match.SecondTurnOrder);
+
+        Assert.Equal(TimeSpan.Zero, timeAway);
+    }
+
+    [Fact]
+    public void GetTimeAway_RivalAway_ReturnsTheTimeSinceTheyLeft()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _timeProvider.Advance(_halfMinute);
+
+        TimeSpan timeAway = _connection.GetTimeAway(Match.SecondTurnOrder);
+
+        Assert.Equal(_halfMinute, timeAway);
+    }
+
+    [Fact]
     public void WasAwayAtEnd_RivalAway_ReturnsTrue()
     {
         _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
@@ -382,6 +523,145 @@ public sealed class TestMatchConnectionViewModel : IDisposable
     }
 
     [Fact]
+    public void ParticipationEnded_OwnDepartureWithARivalAway_HidesTheCard()
+    {
+        MatchConnectionViewModel connection = CreateFourPlayerConnection();
+        _fourPlayerMatchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _fourPlayerMatchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.ThirdTurnOrder,
+            EndedMatchReason.Timeout));
+
+        Assert.False(connection.HasAwayRival);
+    }
+
+    [Fact]
+    public async Task WasAwayAtEnd_BackInTheMatch_ReturnsFalse()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _notificationClient.RaiseDisconnected();
+        await _connection.ReconnectNow();
+
+        bool wasAway = _connection.WasAwayAtEnd(Match.FirstTurnOrder);
+
+        Assert.False(wasAway);
+    }
+
+    [Fact]
+    public void MatchEnded_RivalAway_HidesTheCard()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        EndMatch();
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void MatchEnded_WhileReconnecting_StopsTheAttempts()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        EndMatch();
+
+        Assert.False(IsAttemptScheduled());
+    }
+
+    [Fact]
+    public void Disconnected_MatchOver_LeavesTheResultAlone()
+    {
+        EndMatch();
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public void MatchTakenOver_MatchOver_LeavesTheResultAlone()
+    {
+        EndMatch();
+
+        _matchClient.RaiseMatchTakenOver();
+
+        Assert.False(_connection.IsTakenOver);
+    }
+
+    [Fact]
+    public void MatchTakenOver_WhileReconnecting_WaitsForTheServerToSayIt()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        _matchClient.RaiseMatchTakenOver();
+
+        Assert.False(_connection.IsTakenOver);
+    }
+
+    [Fact]
+    public void Dispose_RivalDisconnectsLater_ShowsNoCard()
+    {
+        _connection.Dispose();
+
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.False(_connection.HasAwayRival);
+    }
+
+    [Fact]
+    public void Dispose_RivalReturnsLater_ShowsNoToast()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _connection.Dispose();
+
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        Assert.False(_connection.HasSuccessToast);
+    }
+
+    [Fact]
+    public void Dispose_WhileReconnecting_StopsTheAttempts()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        _connection.Dispose();
+
+        Assert.False(IsAttemptScheduled());
+    }
+
+    [Fact]
+    public void Dispose_ToastOnScreen_StopsItsTimer()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+        _matchClient.RaiseOpponentReconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _connection.Dispose();
+
+        Assert.DoesNotContain((_toastDuration, Timeout.InfiniteTimeSpan), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Dispose_RivalAway_StopsTheCountdown()
+    {
+        _matchClient.RaiseOpponentDisconnected(CreateConnection(JoinedMatchSampleFactory.MatchId));
+
+        _connection.Dispose();
+
+        Assert.DoesNotContain((_rivalTick, _rivalTick), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task Dispose_BoardAsksForTheMatchLater_AsksTheServerNothing()
+    {
+        _connection.Dispose();
+
+        _matchPlay.RequestState();
+
+        await Task.Delay(SettlingMilliseconds, TestContext.Current.CancellationToken);
+        Assert.Equal(0, _matchClient.RejoinCount);
+    }
+
+    [Fact]
     public void Dispose_Subscribed_RemovesParticipationEndedHandler()
     {
         var connectionMatchClient = new FakeMatchClient();
@@ -494,6 +774,32 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         _connection.GoToMenu();
 
         Assert.True(isMenuRequested);
+    }
+
+    [Fact]
+    public void GoToMenu_TakenOver_ClosesTheNotice()
+    {
+        _matchClient.RaiseMatchTakenOver();
+
+        _connection.GoToMenu();
+
+        Assert.False(_connection.IsTakenOver);
+    }
+
+    [Fact]
+    public void GoToMenu_Reconnecting_StopsRetrying()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        _connection.GoToMenu();
+
+        Assert.False(IsAttemptScheduled());
+    }
+
+    private bool IsAttemptScheduled()
+    {
+        TimeSpan firstDelay = ReconnectionDelays.Find(attemptNumber: 0);
+        return _timeProvider.ListActiveSchedules().Contains((firstDelay, Timeout.InfiniteTimeSpan));
     }
 
     private void EndMatch()

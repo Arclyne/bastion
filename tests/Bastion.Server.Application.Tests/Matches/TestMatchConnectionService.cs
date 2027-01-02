@@ -20,6 +20,8 @@ public sealed class TestMatchConnectionService
     private const int UnknownMatchId = 99;
     private const int FirstAccountId = 12;
     private const int SecondAccountId = 13;
+    private const int ThirdAccountId = 14;
+    private const int FourthAccountId = 15;
     private const int OutsiderAccountId = 5;
     private const string FirstNickname = "marta_muros";
     private const string SecondNickname = "pedro_peon";
@@ -47,14 +49,15 @@ public sealed class TestMatchConnectionService
     private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new();
     private readonly FakePlayingDevice _playingDevice = new();
+    private readonly MatchGate _matchGate;
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
-        var matchGate = new MatchGate(_closureStore);
+        _matchGate = new MatchGate(_closureStore);
         _connectionService = new MatchConnectionService(
-            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate, _playingDevice);
+            _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, _matchGate, _playingDevice);
         _sessionVerifier.Add(FirstToken, _firstPlayer);
         _sessionVerifier.Add(SecondToken, _secondPlayer);
         _sessionVerifier.Add(OutsiderToken, _outsider);
@@ -101,6 +104,38 @@ public sealed class TestMatchConnectionService
         _connectionService.MarkDisconnected(OutsiderAccountId, _disconnectedAt);
 
         Assert.Empty(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void MarkDisconnected_EndWaitingToBeSaved_SavesNothing()
+    {
+        KeepClosure();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void MarkDisconnected_MatchNoLongerStored_NotifiesNothing()
+    {
+        AddMatch();
+        _matchRepository.MatchesById.Clear();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Empty(_connectionNotifier.Disconnections);
+    }
+
+    [Fact]
+    public void MarkDisconnected_AlreadyOutOfAFourPlayerMatch_NotifiesNothing()
+    {
+        Match match = AddFourPlayerMatch();
+        match.Abandon(SecondAccountId, _disconnectedAt);
+
+        _connectionService.MarkDisconnected(SecondAccountId, _halfMinuteLater);
+
+        Assert.Empty(_connectionNotifier.Disconnections);
     }
 
     [Fact]
@@ -174,6 +209,69 @@ public sealed class TestMatchConnectionService
         _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
 
         Assert.Equal(Match.SecondTurnOrder, _connectionNotifier.ReconnectedTurnOrders.Single());
+    }
+
+    [Fact]
+    public void ResumeMatch_NoOtherDeviceChosen_MarksThePlayerConnected()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+
+        _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.True(match.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void ResumeMatch_NoOtherDeviceChosen_IsPlayedHere()
+    {
+        AddMatch();
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.False(snapshot.IsPlayedElsewhere);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosen_SaysTheMatchIsPlayedElsewhere()
+    {
+        AddMatch();
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.True(snapshot.IsPlayedElsewhere);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosen_LeavesTheMatchThere()
+    {
+        AddMatch();
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosenAndMatchOver_ReturnsTheEnd()
+    {
+        Match match = AddMatch();
+        match.Abandon(FirstAccountId, _halfMinuteLater);
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.NotNull(snapshot.Ending);
+    }
+
+    [Fact]
+    public void ResumeMatch_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action resumeMatch = () => _connectionService.ResumeMatch(null!, MatchId, _halfMinuteLater);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", resumeMatch);
     }
 
     [Fact]
@@ -284,6 +382,78 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void RejoinMatch_DecidedWhileAway_CountsTheEndAsSeen()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Match savedMatch = _matchRepository.MatchesSavedWithConnection.Single();
+        Assert.True(savedMatch.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_TakenOutOfAFourPlayerMatchWhileAway_CountsTheDepartureAsSeen()
+    {
+        Match match = AddFourPlayerMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        match.ResolveAbsence(_fullDelayLater, GameModeSampleFactory.CreateFourPlayers().BoardSize);
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Match savedMatch = _matchRepository.MatchesSavedWithConnection.Single();
+        Assert.True(savedMatch.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_EndAlreadySeen_SavesNothingElse()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.Single(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void RejoinMatch_SeenEndNotSaved_StillReturnsTheEnd()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.NotNull(snapshot.Ending);
+    }
+
+    [Fact]
+    public void FindMissedMatchId_MissedMatch_ReturnsIt()
+    {
+        _matchRepository.MissedMatchIdsByAccountId[SecondAccountId] = MatchId;
+
+        Lookup<int> foundMatchId = _connectionService.FindMissedMatchId(SecondToken, _fullDelayLater);
+
+        Assert.Equal(MatchId, foundMatchId.GetValue());
+    }
+
+    [Fact]
+    public void FindMissedMatchId_AnyPlayer_LooksAtTheLastDay()
+    {
+        _connectionService.FindMissedMatchId(SecondToken, _fullDelayLater);
+
+        Assert.Equal(_fullDelayLater.AddDays(-1), _matchRepository.MissedSince);
+    }
+
+    [Fact]
+    public void FindMissedMatchId_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action findMissedMatchId = () => _connectionService.FindMissedMatchId(null!, _fullDelayLater);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", findMissedMatchId);
+    }
+
+    [Fact]
     public void RejoinMatch_DrawAgreedWhileAway_ReturnsTheDrawEnd()
     {
         Match match = AddMatch();
@@ -318,7 +488,7 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Assert.Single(_matchRepository.RecoveredMatches);
     }
@@ -328,7 +498,7 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
         Assert.Equal(_restartedAt, recoveredMatch.TurnStartedAt);
@@ -339,10 +509,46 @@ public sealed class TestMatchConnectionService
     {
         AddMatchInProgress();
 
-        _connectionService.RecoverMatchesAfterRestart(_restartedAt);
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
 
         Match recoveredMatch = _matchRepository.RecoveredMatches.Single();
         Assert.False(recoveredMatch.HasClockRunOut(_restartedAt));
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchStartedWithTheServerUp_LeavesItAlone()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_startedAt, _restartedAt);
+
+        Assert.Empty(_matchRepository.RecoveredMatches);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchesSaved_LetsTheMatchesGoOn()
+    {
+        AddMatchInProgress();
+
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
+
+        Assert.False(_matchGate.IsClosed);
+    }
+
+    [Fact]
+    public void RecoverMatchesAfterRestart_MatchesNotSaved_HoldsTheMatches()
+    {
+        AddMatchInProgress();
+        _matchRepository.RecoverySaveFailure = new MatchRepositoryException();
+
+        _ = Record.Exception(RecoverMatches);
+
+        Assert.True(_matchGate.IsClosed);
+    }
+
+    private void RecoverMatches()
+    {
+        _connectionService.RecoverMatchesAfterRestart(_restartedAt, _restartedAt);
     }
 
     private void AddMatchDecidedWhileSecondWasAway()
@@ -411,15 +617,37 @@ public sealed class TestMatchConnectionService
         _matchRepository.MatchesById[match.MatchId] = match;
     }
 
+    private void KeepClosure()
+    {
+        PendingMatchClosure pendingClosure = PendingMatchClosureSampleFactory.CreateAbandoned(_fullDelayLater);
+        _matchRepository.UnfinishedMatchIdsByAccountId[SecondAccountId] = pendingClosure.Ending.FinishedMatch.MatchId;
+        _closureStore.Keep(pendingClosure);
+    }
+
+    private Match AddFourPlayerMatch()
+    {
+        GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        _matchRepository.ActiveGameMode = fourPlayerMode;
+        return AddMatch(
+            fourPlayerMode,
+            new MatchEntrant(FirstAccountId, StartingElo),
+            new MatchEntrant(SecondAccountId, StartingElo),
+            new MatchEntrant(ThirdAccountId, StartingElo),
+            new MatchEntrant(FourthAccountId, StartingElo));
+    }
+
     private Match AddMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
-        var format = new MatchFormat(classicMode, ClockMinutes);
-        MatchEntrant[] entrants =
-        [
-            new(FirstAccountId, StartingElo),
-            new(SecondAccountId, StartingElo),
-        ];
+        return AddMatch(
+            classicMode,
+            new MatchEntrant(FirstAccountId, StartingElo),
+            new MatchEntrant(SecondAccountId, StartingElo));
+    }
+
+    private Match AddMatch(GameMode gameMode, params MatchEntrant[] entrants)
+    {
+        var format = new MatchFormat(gameMode, ClockMinutes);
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;
         _matchRepository.UnfinishedMatchIdsByAccountId[FirstAccountId] = MatchId;

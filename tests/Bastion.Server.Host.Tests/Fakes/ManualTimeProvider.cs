@@ -12,16 +12,17 @@ public sealed class ManualTimeProvider : TimeProvider
 
     private readonly TaskCompletionSource<ManualTimer> _createdTimer =
         new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private readonly DateTimeOffset _utcNow;
 
     public ManualTimeProvider(DateTimeOffset utcNow)
     {
-        _utcNow = utcNow;
+        UtcNow = utcNow;
     }
+
+    public DateTimeOffset UtcNow { get; set; }
 
     public override DateTimeOffset GetUtcNow()
     {
-        return _utcNow;
+        return UtcNow;
     }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)

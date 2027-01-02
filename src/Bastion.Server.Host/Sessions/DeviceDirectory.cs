@@ -59,6 +59,17 @@ public sealed class DeviceDirectory
         }
     }
 
+    public bool HasChosenOtherThan(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        lock (_directoryLock)
+        {
+            return _devicesByAccountId.TryGetValue(session.AccountId, out PlayerDevices? playerDevices)
+                && playerDevices.HasChosenOtherThan(session);
+        }
+    }
+
     public Lookup<NotificationSubscription> Find(PlayerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);

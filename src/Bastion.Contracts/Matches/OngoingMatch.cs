@@ -10,4 +10,7 @@ public sealed class OngoingMatch
 
     [DataMember]
     public MatchSnapshot? Snapshot { get; set; }
+
+    [DataMember]
+    public int MissedMatchId { get; set; }
 }

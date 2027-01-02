@@ -165,6 +165,13 @@ public sealed class NotificationChannelRegistry
         return foundPlayingDevice.IsFound;
     }
 
+    public bool HasChosenAnotherDevice(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        return _devices.HasChosenOtherThan(session);
+    }
+
     public void MoveTo(PlayerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);

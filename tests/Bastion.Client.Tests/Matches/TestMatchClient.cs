@@ -62,6 +62,7 @@ public sealed class TestMatchClient
         _service.PreviewAbandonment(default, default).ReturnsForAnyArgs(new AbandonmentPreview());
         _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch());
         _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot());
+        _service.ResumeMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot());
         var channel = new FakeServiceChannel<IMatchService>(_service);
         _matchClient = new MatchClient(channel, _notificationClient);
     }
@@ -423,6 +424,62 @@ public sealed class TestMatchClient
         RejoinedMatch rejoinedMatch = _matchClient.RejoinMatch(SessionToken, MatchId);
 
         Assert.Equal(MatchId, rejoinedMatch.FoundMatch.MatchId);
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(MatchId, true)]
+    public void FindOngoingMatch_NoMatchInProgress_SaysIfOneWasMissed(int missedMatchId, bool isMissed)
+    {
+        _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch { MissedMatchId = missedMatchId });
+
+        FoundOngoingMatch foundMatch = _matchClient.FindOngoingMatch(SessionToken);
+
+        Assert.Equal((missedMatchId, isMissed), (foundMatch.MissedMatchId, foundMatch.HasMissedMatch));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(MatchEndReason.Goal, EndedMatchReason.Goal)]
+    public void RejoinMatch_ServerSnapshot_SaysWhyAPlayerFinished(
+        MatchEndReason? endReason,
+        EndedMatchReason? expectedReason)
+    {
+        SnapshotPlayer[] players = [new SnapshotPlayer { EndReason = endReason }];
+        _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot { Players = players });
+
+        RejoinedMatch rejoinedMatch = _matchClient.RejoinMatch(SessionToken, MatchId);
+
+        Assert.Equal(expectedReason, rejoinedMatch.Players[0].EndReason);
+    }
+
+    [Fact]
+    public void ResumeMatch_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action resumeMatch = () => _matchClient.ResumeMatch(null!, MatchId);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", resumeMatch);
+    }
+
+    [Fact]
+    public void ResumeMatch_AnyMatch_SendsTokenAndMatch()
+    {
+        _matchClient.ResumeMatch(SessionToken, MatchId);
+
+        _service.Received(1).ResumeMatch(SessionToken, MatchId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResumeMatch_ServerSnapshot_SaysWhereTheMatchIsPlayed(bool isPlayedElsewhere)
+    {
+        _service.ResumeMatch(default, default)
+            .ReturnsForAnyArgs(new MatchSnapshot { IsPlayedElsewhere = isPlayedElsewhere });
+
+        RejoinedMatch resumedMatch = _matchClient.ResumeMatch(SessionToken, MatchId);
+
+        Assert.Equal(isPlayedElsewhere, resumedMatch.IsPlayedElsewhere);
     }
 
     [Fact]

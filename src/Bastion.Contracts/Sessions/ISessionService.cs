@@ -20,8 +20,10 @@ public interface ISessionService
     void Subscribe(string? sessionToken);
 
     /// <summary>
-    /// Tells the server that the client is still there, so the duplex channel stays open while the player sends nothing else on it.
+    /// Tells the server that the client is still there. The server answers, so the client also finds out when the
+    /// connection is gone. The client calls it every <see cref="ConnectionSignal.Interval"/>; the server closes the
+    /// channel after <see cref="ConnectionSignal.LongestSilence"/> without hearing from it.
     /// </summary>
-    [OperationContract(IsOneWay = true)]
+    [OperationContract]
     void KeepAlive();
 }

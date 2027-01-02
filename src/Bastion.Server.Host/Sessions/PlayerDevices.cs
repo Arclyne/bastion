@@ -9,6 +9,7 @@ public sealed class PlayerDevices
 {
     private readonly Dictionary<int, NotificationSubscription> _devicesBySessionId = [];
     private int? _playingSessionId;
+    private bool _isPlayChosen;
 
     public bool IsEmpty => _devicesBySessionId.Count == 0;
 
@@ -38,6 +39,7 @@ public sealed class PlayerDevices
         if (_playingSessionId == sessionId)
         {
             _playingSessionId = null;
+            _isPlayChosen = false;
         }
 
         var removal = new DeviceRemoval
@@ -65,10 +67,18 @@ public sealed class PlayerDevices
         return Lookup.Missing<NotificationSubscription>("No device is playing.");
     }
 
+    public bool HasChosenOtherThan(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        return _isPlayChosen && _playingSessionId != session.SessionId;
+    }
+
     public Lookup<NotificationSubscription> MovePlayTo(PlayerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
 
+        _isPlayChosen = true;
         if (_playingSessionId == session.SessionId)
         {
             return Lookup.Missing<NotificationSubscription>($"SessionId={session.SessionId}");

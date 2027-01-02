@@ -114,7 +114,9 @@ public sealed class MatchService : IMatchService
             () => _matchConnectionService.FindOngoingMatch(token, GetUtcNow());
         Lookup<DomainMatchSnapshot> foundSnapshot =
             TranslateFailures(nameof(FindOngoingMatch), NoMatchId, findOngoingMatch);
-        return MatchSnapshotTranslator.ToOngoingMatch(foundSnapshot);
+        return foundSnapshot.IsFound
+            ? MatchSnapshotTranslator.ToOngoingMatch(foundSnapshot.GetValue())
+            : FindMissedMatch(token);
     }
 
     /// <inheritdoc/>
@@ -123,6 +125,15 @@ public sealed class MatchService : IMatchService
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         Func<DomainMatchSnapshot> rejoinMatch = () => _matchConnectionService.RejoinMatch(token, matchId, GetUtcNow());
         DomainMatchSnapshot snapshot = TranslateMatchFailures(nameof(RejoinMatch), matchId, rejoinMatch);
+        return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
+    }
+
+    /// <inheritdoc/>
+    public ContractMatchSnapshot ResumeMatch(string? sessionToken, int matchId)
+    {
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Func<DomainMatchSnapshot> resumeMatch = () => _matchConnectionService.ResumeMatch(token, matchId, GetUtcNow());
+        DomainMatchSnapshot snapshot = TranslateMatchFailures(nameof(ResumeMatch), matchId, resumeMatch);
         return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
     }
 
@@ -202,6 +213,14 @@ public sealed class MatchService : IMatchService
     {
         operation();
         return true;
+    }
+
+    private OngoingMatch FindMissedMatch(string token)
+    {
+        Func<Lookup<int>> findMissedMatchId = () => _matchConnectionService.FindMissedMatchId(token, GetUtcNow());
+        Lookup<int> foundMatchId = TranslateFailures(nameof(FindOngoingMatch), NoMatchId, findMissedMatchId);
+        int missedMatchId = foundMatchId.IsFound ? foundMatchId.GetValue() : NoMatchId;
+        return new OngoingMatch { MissedMatchId = missedMatchId };
     }
 
     private DateTime GetUtcNow()

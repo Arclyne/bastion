@@ -41,7 +41,7 @@ public sealed class TestMatchSnapshotTranslator
 
         FoundOngoingMatch foundMatch = MatchSnapshotTranslator.ToOngoingMatch(ongoingMatch);
 
-        Assert.Same(FoundOngoingMatch.None, foundMatch);
+        Assert.Equal(FoundOngoingMatch.None, foundMatch);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class TestMatchSnapshotTranslator
 
         FoundOngoingMatch foundMatch = MatchSnapshotTranslator.ToOngoingMatch(ongoingMatch);
 
-        Assert.Same(FoundOngoingMatch.None, foundMatch);
+        Assert.Equal(FoundOngoingMatch.None, foundMatch);
     }
 
     [Fact]

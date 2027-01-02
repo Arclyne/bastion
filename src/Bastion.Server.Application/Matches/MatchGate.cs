@@ -8,14 +8,30 @@ namespace Bastion.Server.Application.Matches;
 
 public sealed class MatchGate : IMatchGate
 {
+    private const string NotRecoveredMessage =
+        "The matches in progress have not been picked up after the restart of the server yet.";
+
     private readonly ConcurrentDictionary<int, Lock> _locksByMatchId = new();
     private readonly IMatchClosureStore _closureStore;
+    private volatile bool _isClosed;
 
     public MatchGate(IMatchClosureStore closureStore)
     {
         ArgumentNullException.ThrowIfNull(closureStore);
 
         _closureStore = closureStore;
+    }
+
+    public bool IsClosed => _isClosed;
+
+    public void Close()
+    {
+        _isClosed = true;
+    }
+
+    public void Open()
+    {
+        _isClosed = false;
     }
 
     public TResult Run<TResult>(int matchId, Func<TResult> operation)
@@ -25,6 +41,7 @@ public sealed class MatchGate : IMatchGate
         Lock matchLock = _locksByMatchId.GetOrAdd(matchId, CreateLock);
         lock (matchLock)
         {
+            EnsureOpen();
             EnsureNoPendingClosure(matchId);
             return operation();
         }
@@ -53,6 +70,14 @@ public sealed class MatchGate : IMatchGate
     {
         operation();
         return true;
+    }
+
+    private void EnsureOpen()
+    {
+        if (_isClosed)
+        {
+            throw new MatchRepositoryException(NotRecoveredMessage);
+        }
     }
 
     private void EnsureNoPendingClosure(int matchId)

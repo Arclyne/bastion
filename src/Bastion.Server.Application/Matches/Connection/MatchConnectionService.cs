@@ -88,6 +88,16 @@ public sealed class MatchConnectionService : IMatchConnectionService
     }
 
     /// <inheritdoc/>
+    public Lookup<int> FindMissedMatchId(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        DateTime missedSince = now - MatchConnectionPolicy.MissedEndLifetime;
+        return _matchRepository.FindMissedMatchId(player.AccountId, missedSince);
+    }
+
+    /// <inheritdoc/>
     public MatchSnapshot RejoinMatch(string sessionToken, int matchId, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
@@ -101,6 +111,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
             int decidingAccountId = MatchDecider.FindAccountId(match);
             MatchEndNotice ending = _matchCloser.DescribeEnd(match, decidingAccountId);
             MatchSnapshot endedSnapshot = TakeSnapshot(match, player.AccountId, now) with { Ending = ending };
+            RecordReturnAfterEnd(match, player.AccountId);
             return endedSnapshot;
         }
 
@@ -108,6 +119,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
         {
             ParticipationEndNotice ownDeparture = _matchCloser.DescribeDeparture(match, player.AccountId, now);
             MatchSnapshot departedSnapshot = TakeSnapshot(match, player.AccountId, now) with { OwnDeparture = ownDeparture };
+            RecordReturnAfterEnd(match, player.AccountId);
             return departedSnapshot;
         }
 
@@ -121,15 +133,42 @@ public sealed class MatchConnectionService : IMatchConnectionService
     }
 
     /// <inheritdoc/>
-    public void RecoverMatchesAfterRestart(DateTime restartedAt)
+    public MatchSnapshot ResumeMatch(string sessionToken, int matchId, DateTime now)
     {
-        IReadOnlyList<Match> matches = _matchRepository.FindMatchesInProgress();
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (!_playingDevice.HasChosenAnotherDevice(session))
+        {
+            return RejoinMatch(sessionToken, matchId, now);
+        }
+
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        Match match = FindParticipatedMatch(player, matchId);
+        if (!match.IsPlayedBy(player.AccountId))
+        {
+            return RejoinMatch(sessionToken, matchId, now);
+        }
+
+        _logger.Info(
+            $"A game went on with the match on another device. AccountId={player.AccountId}; MatchId={matchId}");
+        return TakeSnapshot(match, player.AccountId, now) with { IsPlayedElsewhere = true };
+    }
+
+    /// <inheritdoc/>
+    public void RecoverMatchesAfterRestart(DateTime serverStartedAt, DateTime now)
+    {
+        _matchGate.Close();
+        IEnumerable<Match> interruptedMatches = _matchRepository.FindMatchesInProgress()
+            .Where(match => match.StartedAt < serverStartedAt);
+        List<Match> matches = [.. interruptedMatches];
         foreach (Match match in matches)
         {
-            match.RecoverAfterRestart(restartedAt);
+            match.RecoverAfterRestart(now);
         }
 
         _matchRepository.SaveRecoveredMatches(matches);
+        _matchGate.Open();
         _logger.Info($"The matches in progress were picked up after the restart. MatchCount={matches.Count}");
     }
 
@@ -154,6 +193,28 @@ public sealed class MatchConnectionService : IMatchConnectionService
         var disconnection = new OpponentDisconnection(disconnecting.TurnOrder, now);
         List<int> recipientAccountIds = ListOtherAccountIds(match, accountId);
         _connectionNotifier.NotifyOpponentDisconnected(matchId, recipientAccountIds, disconnection);
+    }
+
+    private void RecordReturnAfterEnd(Match match, int accountId)
+    {
+        if (match.GetParticipation(accountId).IsConnected)
+        {
+            return;
+        }
+
+        match.ReturnAfterEnd(accountId);
+        try
+        {
+            _matchRepository.SaveConnection(match);
+            _logger.Info($"A player saw how a missed match ended. AccountId={accountId}; MatchId={match.MatchId}");
+        }
+        catch (MatchRepositoryException ex)
+        {
+            _logger.Warn(
+                "It could not be saved that a player saw how a missed match ended; it will be shown again. "
+                + $"AccountId={accountId}; MatchId={match.MatchId}",
+                ex);
+        }
     }
 
     private void SaveConnection(Match match, Predicate<Match> isSaved)

@@ -825,6 +825,12 @@
   <data name="LostConnectionClock" xml:space="preserve">
     <value>Your clock keeps running.</value>
   </data>
+  <data name="LostConnectionMatchOn" xml:space="preserve">
+    <value>The match is still going.</value>
+  </data>
+  <data name="LostConnectionMaybeOver" xml:space="preserve">
+    <value>The match may have ended without you.</value>
+  </data>
   <data name="ReturningToMatchTitle" xml:space="preserve">
     <value>Back to your match</value>
   </data>

@@ -45,6 +45,8 @@ public interface IMatchRepository
 
     Lookup<int> FindUnfinishedMatchId(int accountId);
 
+    Lookup<int> FindMissedMatchId(int accountId, DateTime missedSince);
+
     IReadOnlyDictionary<int, string> FindNicknames(IReadOnlyCollection<int> accountIds);
 
     void SaveConnection(Match match);

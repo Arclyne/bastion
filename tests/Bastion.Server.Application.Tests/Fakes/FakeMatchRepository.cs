@@ -32,6 +32,7 @@ public sealed class FakeMatchRepository : IMatchRepository
         UnfinishedMatchIdsByAccountId = [];
         NicknamesByAccountId = [];
         MatchesSavedWithConnection = [];
+        MissedMatchIdsByAccountId = [];
         MatchesInProgress = [];
         RecoveredMatches = [];
         MatchesSavedWithDrawOffer = [];
@@ -87,6 +88,10 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public Dictionary<int, int> UnfinishedMatchIdsByAccountId { get; }
 
+    public Dictionary<int, int> MissedMatchIdsByAccountId { get; }
+
+    public DateTime MissedSince { get; private set; }
+
     public Dictionary<int, string> NicknamesByAccountId { get; }
 
     public List<Match> MatchesSavedWithConnection { get; }
@@ -94,6 +99,8 @@ public sealed class FakeMatchRepository : IMatchRepository
     public List<Match> MatchesInProgress { get; }
 
     public List<Match> RecoveredMatches { get; }
+
+    public MatchRepositoryException? RecoverySaveFailure { get; set; }
 
     public List<Match> MatchesSavedWithDrawOffer { get; }
 
@@ -252,6 +259,13 @@ public sealed class FakeMatchRepository : IMatchRepository
         return Lookup.Found(matchId);
     }
 
+    public Lookup<int> FindMissedMatchId(int accountId, DateTime missedSince)
+    {
+        MissedSince = missedSince;
+        bool isMissed = MissedMatchIdsByAccountId.TryGetValue(accountId, out int matchId);
+        return isMissed ? Lookup.Found(matchId) : Lookup.Missing<int>($"AccountId={accountId}");
+    }
+
     public IReadOnlyDictionary<int, string> FindNicknames(IReadOnlyCollection<int> accountIds)
     {
         return NicknamesByAccountId;
@@ -276,8 +290,14 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public void SaveRecoveredMatches(IReadOnlyList<Match> matches)
     {
+        if (RecoverySaveFailure is not null)
+        {
+            throw RecoverySaveFailure;
+        }
+
         RecoveredMatches.AddRange(matches);
     }
+
     private void ThrowChangeSaveFailure()
     {
         if (ChangeSaveFailure is null)

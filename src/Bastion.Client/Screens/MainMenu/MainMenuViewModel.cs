@@ -28,7 +28,6 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private const int OngoingMatchCheckSeconds = 30;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuViewModel));
-    private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 10, 10, 10, 10, 20, 30];
     private static readonly TimeSpan _ongoingMatchCheckInterval = TimeSpan.FromSeconds(OngoingMatchCheckSeconds);
 
     private readonly LoggedInSession _session;
@@ -40,6 +39,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _retryTimer;
     private int _attemptNumber;
+    private FoundOngoingMatch _missedMatch = FoundOngoingMatch.None;
     private bool _isWatchingMatch;
     private bool _isClosed;
 
@@ -132,6 +132,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public event EventHandler? OngoingMatchFound;
 
+    public event EventHandler? MatchMissed;
+
     public event EventHandler? Reconnected;
 
     public event EventHandler? SessionEnded;
@@ -180,6 +182,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
         if (ongoingMatch.Match is null)
         {
+            await OpenMissedMatch(ongoingMatch);
             return;
         }
 
@@ -190,6 +193,11 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     {
         await RefreshOngoingMatch();
         await RefreshWhileInProgress();
+    }
+
+    public Task ShowMissedMatch()
+    {
+        return OpenMissedMatch(_missedMatch);
     }
 
     public async Task ReportUnfinishedMatch()
@@ -274,7 +282,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        TimeSpan delay = GetRetryDelay(_attemptNumber);
+        TimeSpan delay = ReconnectionDelays.Find(_attemptNumber);
         _attemptNumber++;
         _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
@@ -356,6 +364,11 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         {
             OngoingMatchFound?.Invoke(this, EventArgs.Empty);
         }
+        else if (ongoingMatch.HasMissedMatch && !_isClosed)
+        {
+            _missedMatch = ongoingMatch;
+            MatchMissed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task RefreshWhileInProgress()
@@ -388,17 +401,24 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private async Task OpenOngoingMatch()
     {
         FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
-        if (ongoingMatch.Match is null)
-        {
-            ReportMatchOver();
-            return;
-        }
-
-        RejoinOutcome outcome = await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
+        RejoinOutcome outcome = ongoingMatch.Match is null
+            ? await OpenMissedMatch(ongoingMatch)
+            : await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
         if (outcome == RejoinOutcome.MatchOver)
         {
             ReportMatchOver();
         }
+    }
+
+    private async Task<RejoinOutcome> OpenMissedMatch(FoundOngoingMatch ongoingMatch)
+    {
+        if (!ongoingMatch.HasMissedMatch || _isClosed)
+        {
+            return RejoinOutcome.MatchOver;
+        }
+
+        RejoinOutcome outcome = await TryRejoin(ongoingMatch.MissedMatchId);
+        return outcome == RejoinOutcome.Unanswered ? RejoinOutcome.MatchOver : outcome;
     }
 
     private void ReportMatchOver()
@@ -508,14 +528,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     private Task WaitBeforeNextAttempt(int attempt)
     {
-        TimeSpan delay = GetRetryDelay(attempt);
+        TimeSpan delay = ReconnectionDelays.Find(attempt);
         return Task.Delay(delay, _timeProvider);
-    }
-
-    private static TimeSpan GetRetryDelay(int attempt)
-    {
-        int delayIndex = Math.Min(attempt, _retryDelaysInSeconds.Length - 1);
-        return TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
     }
 
     private async Task<RejoinOutcome> TryRejoin(int matchId)

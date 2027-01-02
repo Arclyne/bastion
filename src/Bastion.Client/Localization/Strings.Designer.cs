@@ -3004,6 +3004,24 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The match is still going..
+        /// </summary>
+        internal static string LostConnectionMatchOn {
+            get {
+                return ResourceManager.GetString("LostConnectionMatchOn", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The match may have ended without you..
+        /// </summary>
+        internal static string LostConnectionMaybeOver {
+            get {
+                return ResourceManager.GetString("LostConnectionMaybeOver", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Back to your match.
         /// </summary>
         internal static string ReturningToMatchTitle {

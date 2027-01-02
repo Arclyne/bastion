@@ -42,6 +42,11 @@ public sealed class MatchClockService : IMatchClockService
     /// <inheritdoc/>
     public void ExpireRunOutClocks(DateTime now)
     {
+        if (_matchGate.IsClosed)
+        {
+            return;
+        }
+
         if (_reviewLog.HasFallenBehind(now))
         {
             ForgivePauses(now);
@@ -60,6 +65,11 @@ public sealed class MatchClockService : IMatchClockService
     /// <inheritdoc/>
     public void ResolveAbsences(DateTime now)
     {
+        if (_matchGate.IsClosed)
+        {
+            return;
+        }
+
         IReadOnlyList<int> matchIds = _matchRepository.FindMatchIdsWithAbsentPlayer(now);
         foreach (int matchId in matchIds)
         {

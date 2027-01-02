@@ -27,6 +27,9 @@ public sealed class SnapshotPlayer
     public bool HasEnded { get; set; }
 
     [DataMember]
+    public MatchEndReason? EndReason { get; set; }
+
+    [DataMember]
     public bool IsConnected { get; set; }
 
     [DataMember]

@@ -31,12 +31,13 @@ public sealed class TestMatchClockService
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
     private readonly MatchReviewLog _reviewLog = new();
+    private readonly MatchGate _matchGate;
     private readonly MatchClockService _matchClockService;
 
     public TestMatchClockService()
     {
-        var matchGate = new MatchGate(_closureStore);
-        _matchClockService = CreateClockService(matchGate);
+        _matchGate = new MatchGate(_closureStore);
+        _matchClockService = CreateClockService(_matchGate);
     }
 
     [Fact]
@@ -343,6 +344,29 @@ public sealed class TestMatchClockService
         _matchClockService.ResolveAbsences(_afterClockRanOut);
 
         Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_MatchesNotRecoveredYet_IsNotAReview()
+    {
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        _matchGate.Close();
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.True(_reviewLog.HasFallenBehind(_nextReviewAt));
+    }
+
+    [Fact]
+    public void ResolveAbsences_MatchesNotRecoveredYet_IsNotAReview()
+    {
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(MatchId);
+        _matchGate.Close();
+
+        _matchClockService.ResolveAbsences(_afterClockRanOut);
+
+        Assert.True(_reviewLog.HasFallenBehind(_nextReviewAt));
     }
 
     private MatchClockService CreateClockService(IMatchGate matchGate)

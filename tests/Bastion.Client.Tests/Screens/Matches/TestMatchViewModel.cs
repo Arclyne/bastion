@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Abandonment;
@@ -47,6 +48,7 @@ public sealed class TestMatchViewModel : IDisposable
     private static readonly TimeSpan _oneMinuteAfterOpening = MatchClockPolicy.OpeningDelay + TimeSpan.FromMinutes(1);
 
     private readonly FakeMatchClient _matchClient = new();
+    private readonly FakeNotificationClient _notificationClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<IDisposable> _createdViewModels = [];
 
@@ -355,6 +357,43 @@ public sealed class TestMatchViewModel : IDisposable
     }
 
     [Fact]
+    public void MatchTakenOver_MatchInProgress_LeavesOwnPlayToTheOtherDevice()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        MatchConnectionViewModel connection = CreateConnection(parts);
+        viewModel.FollowConnection(connection);
+
+        _matchClient.RaiseMatchTakenOver();
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void Disconnected_MatchInProgress_LeavesNothingToAbandon()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        viewModel.FollowConnection(CreateConnection(parts));
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void FollowConnection_PlayingHere_KeepsOwnPlayInProgress()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        MatchConnectionViewModel connection = CreateConnection(parts);
+
+        viewModel.FollowConnection(connection);
+
+        Assert.True(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
     public void ParticipationEnded_OwnDeparture_EndsOwnPlay()
     {
         MatchViewModel viewModel = CreateFourPlayerViewModel();
@@ -366,6 +405,87 @@ public sealed class TestMatchViewModel : IDisposable
         _matchClient.RaiseParticipationEnded(ownDeparture);
 
         Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Theory]
+    [InlineData(EndedMatchReason.Goal)]
+    [InlineData(EndedMatchReason.Disconnection)]
+    public void Rejoined_RivalFinishedWhileAway_ShowsWhy(EndedMatchReason endReason)
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        string expectedText = DescribeDeparture(endReason);
+
+        parts.MatchPlay.ApplyRejoinedMatch(CreateRejoinedMatch(parts, endReason));
+
+        Assert.Equal((true, expectedText), SummarizeRival(viewModel));
+    }
+
+    [Fact]
+    public void Rejoined_RivalStillPlaying_KeepsTheRival()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        parts.MatchPlay.ApplyRejoinedMatch(RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(parts.JoinedMatch));
+
+        Assert.False(viewModel.Players[SecondPlayerIndex].HasLeft);
+    }
+
+    [Fact]
+    public void Rejoined_RivalDepartureAlreadyKnown_RecordsItOnce()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        RejoinedMatch rejoinedMatch = CreateRejoinedMatch(parts, EndedMatchReason.Goal);
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.Single(parts.Abandonment.Departures);
+    }
+
+    [Fact]
+    public void Rejoined_AbandonmentClosed_RecordsNoDeparture()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        parts.Abandonment.Dispose();
+
+        parts.MatchPlay.ApplyRejoinedMatch(CreateRejoinedMatch(parts, EndedMatchReason.Goal));
+
+        Assert.Empty(parts.Abandonment.Departures);
+    }
+
+    [Fact]
+    public void Rejoined_MatchOver_LeavesTheRivalToTheResult()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchEndedEventArgs ending = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+        RejoinedMatch rejoinedMatch = CreateRejoinedMatch(parts, EndedMatchReason.Abandonment) with { Ending = ending };
+
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.Empty(parts.Abandonment.Departures);
+    }
+
+    private static string DescribeDeparture(EndedMatchReason endReason)
+    {
+        return endReason == EndedMatchReason.Goal ? Strings.MatchPlayerAtGoal : Strings.MatchPlayerLeft;
+    }
+
+    private static (bool HasLeft, string DetailText) SummarizeRival(MatchViewModel viewModel)
+    {
+        MatchPlayerViewModel rival = viewModel.Players[SecondPlayerIndex];
+        return (rival.HasLeft, rival.DetailText);
+    }
+
+    private static RejoinedMatch CreateRejoinedMatch(MatchViewModelParts parts, EndedMatchReason rivalEndReason)
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(parts.JoinedMatch);
+        IEnumerable<RejoinedPlayer> players = rejoinedMatch.Players.Select(
+            player => player.TurnOrder == Match.SecondTurnOrder
+                ? player with { HasEnded = true, EndReason = rivalEndReason }
+                : player);
+        return rejoinedMatch with { Players = [.. players] };
     }
 
     [Fact]
@@ -502,7 +622,7 @@ public sealed class TestMatchViewModel : IDisposable
         Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
             parts.JoinedMatch,
             parts.MatchPlay,
-            new FakeNotificationClient(),
+            _notificationClient,
             _matchClient,
             _timeProvider);
         MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);
