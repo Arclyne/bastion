@@ -83,7 +83,7 @@ public sealed class MatchViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    public bool IsOwnPlayInProgress => !MatchPlay.IsMatchOver && !IsPlayedElsewhere();
+    public bool IsOwnPlayInProgress => !MatchPlay.IsMatchOver && !IsPlayedElsewhere() && !IsReconnecting();
 
     public void FollowConnection(MatchConnectionViewModel connection)
     {
@@ -249,6 +249,11 @@ public sealed class MatchViewModel : ViewModel, IDisposable
     private bool IsPlayedElsewhere()
     {
         return _connection?.IsTakenOver == true;
+    }
+
+    private bool IsReconnecting()
+    {
+        return _connection?.IsReconnecting == true;
     }
 
     private void HandlePlayerLeft(object? sender, PlayerLeftEventArgs e)

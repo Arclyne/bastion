@@ -47,6 +47,7 @@ public sealed class TestMatchViewModel : IDisposable
     private static readonly TimeSpan _oneMinuteAfterOpening = MatchClockPolicy.OpeningDelay + TimeSpan.FromMinutes(1);
 
     private readonly FakeMatchClient _matchClient = new();
+    private readonly FakeNotificationClient _notificationClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
     private readonly List<IDisposable> _createdViewModels = [];
 
@@ -368,6 +369,18 @@ public sealed class TestMatchViewModel : IDisposable
     }
 
     [Fact]
+    public void Disconnected_MatchInProgress_LeavesNothingToAbandon()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        viewModel.FollowConnection(CreateConnection(parts));
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
     public void FollowConnection_PlayingHere_KeepsOwnPlayInProgress()
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
@@ -527,7 +540,7 @@ public sealed class TestMatchViewModel : IDisposable
         Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
             parts.JoinedMatch,
             parts.MatchPlay,
-            new FakeNotificationClient(),
+            _notificationClient,
             _matchClient,
             _timeProvider);
         MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);

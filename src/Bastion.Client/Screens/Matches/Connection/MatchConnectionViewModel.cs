@@ -45,6 +45,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly ITimer _rivalTimer;
     private readonly ITimer _toastTimer;
     private DateTimeOffset _outcomeCheckedAt;
+    private DateTimeOffset _ownAwaySince;
     private int _attemptNumber;
     private int _questionNumber;
     private int _unansweredQuestionCount;
@@ -74,6 +75,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
+        OwnAbsenceText = string.Empty;
         RivalTitleText = string.Empty;
         CountdownText = string.Empty;
         ToastText = string.Empty;
@@ -90,6 +92,18 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     }
 
     public bool IsReconnecting
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public string OwnAbsenceText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public bool CanLeaveForMenu
     {
         get => Get<bool>();
         private set => Set(value);
@@ -501,9 +515,28 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
             return;
         }
 
+        ShowOwnAbsence();
         TimeSpan delay = ReconnectionDelays.Find(_attemptNumber);
         _attemptNumber++;
         _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
+    }
+
+    private void ShowOwnAbsence()
+    {
+        TimeSpan timeAway = _timeProvider.GetUtcNow() - _ownAwaySince;
+        CanLeaveForMenu = timeAway >= MatchConnectionPolicy.ReturnDelay;
+        OwnAbsenceText = DescribeOwnAbsence();
+    }
+
+    private string DescribeOwnAbsence()
+    {
+        if (CanLeaveForMenu)
+        {
+            return Strings.LostConnectionMaybeOver;
+        }
+
+        bool isOwnClockRunning = _matchPlay.CurrentTurnOrder == _ownTurnOrder;
+        return isOwnClockRunning ? Strings.LostConnectionClock : Strings.LostConnectionMatchOn;
     }
 
     private void HandleRetryTimer(object? state)
@@ -530,6 +563,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
         _logger.Warn($"The connection dropped during the match. MatchId={_joinedMatch.FoundMatch.MatchId}");
         _wasOwnAway = true;
+        _ownAwaySince = _timeProvider.GetUtcNow();
         _attemptNumber = 0;
         IsReconnecting = true;
         _matchPlay.GoOffline();

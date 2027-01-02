@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Notifications.Matches;
@@ -69,6 +70,59 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
         _notificationClient.RaiseDisconnected();
 
         Assert.Contains((_firstRetryDelay, Timeout.InfiniteTimeSpan), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Disconnected_OwnTurn_SaysTheClockKeepsRunning()
+    {
+        _notificationClient.RaiseDisconnected();
+
+        Assert.Equal(Strings.LostConnectionClock, _connection.OwnAbsenceText);
+    }
+
+    [Fact]
+    public async Task Disconnected_RivalTurn_SaysTheMatchGoesOn()
+    {
+        RejoinedMatch answer = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.Rejoined = answer with { CurrentTurnOrder = Match.SecondTurnOrder };
+        await _connection.RefreshMatch();
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.Equal(Strings.LostConnectionMatchOn, _connection.OwnAbsenceText);
+    }
+
+    [Theory]
+    [InlineData(59, false)]
+    [InlineData(60, true)]
+    public async Task ReconnectNow_FailsAfterSeconds_OffersTheMenuOnceTheMinuteIsOver(
+        int secondsAway,
+        bool isMenuExpected)
+    {
+        await FailAfterAsync(TimeSpan.FromSeconds(secondsAway));
+
+        Assert.Equal(isMenuExpected, _connection.CanLeaveForMenu);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_FailsAfterAMinute_SaysTheMatchMayBeOver()
+    {
+        await FailAfterAsync(MatchConnectionPolicy.ReturnDelay);
+
+        Assert.Equal(Strings.LostConnectionMaybeOver, _connection.OwnAbsenceText);
+    }
+
+    [Fact]
+    public async Task Disconnected_AgainAfterALongAbsence_StartsOver()
+    {
+        await FailAfterAsync(MatchConnectionPolicy.ReturnDelay);
+        _notificationClient.ConnectFailure = null;
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        await _connection.ReconnectNow();
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.False(_connection.CanLeaveForMenu);
     }
 
     [Fact]
@@ -298,6 +352,14 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
             MatchId = JoinedMatchSampleFactory.MatchId,
             TurnOrder = Match.SecondTurnOrder,
         };
+    }
+
+    private async Task FailAfterAsync(TimeSpan timeAway)
+    {
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        _notificationClient.RaiseDisconnected();
+        _timeProvider.Advance(timeAway);
+        await _connection.ReconnectNow();
     }
 
     private void AnswerPlayedElsewhere()
