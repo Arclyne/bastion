@@ -371,10 +371,14 @@ public sealed class TestMatchEndViewModel : IDisposable
     [Fact]
     public void MatchEnded_AnyEnd_ShowsSummary()
     {
+        string movesText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndMovesFormat,
+            MatchEndSampleFactory.MoveCount);
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchEndSummaryFormat,
-            MatchEndSampleFactory.MoveCount,
+            movesText,
             PlayedTimeText,
             MatchEndSampleFactory.OwnRemainingWalls);
         MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);

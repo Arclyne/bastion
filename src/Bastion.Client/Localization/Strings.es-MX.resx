@@ -703,10 +703,16 @@
     <value>Partida privada: no cambia el elo ni las estadísticas de nadie.</value>
   </data>
   <data name="MatchEndSummaryFormat" xml:space="preserve">
-    <value>{0} jugadas · {1} de partida · te sobraron {2} muros</value>
+    <value>{0} · {1} de partida · te sobraron {2} muros</value>
   </data>
   <data name="MatchEndSummaryOneWallFormat" xml:space="preserve">
-    <value>{0} jugadas · {1} de partida · te sobró 1 muro</value>
+    <value>{0} · {1} de partida · te sobró 1 muro</value>
+  </data>
+  <data name="MatchEndOneMove" xml:space="preserve">
+    <value>1 jugada</value>
+  </data>
+  <data name="MatchEndMovesFormat" xml:space="preserve">
+    <value>{0} jugadas</value>
   </data>
   <data name="MatchEndSearchAgainButton" xml:space="preserve">
     <value>Buscar otra</value>
@@ -749,6 +755,9 @@
   </data>
   <data name="MatchAbandonEloUnknown" xml:space="preserve">
     <value>Vas a perder elo.</value>
+  </data>
+  <data name="MatchAbandonPreviewFailed" xml:space="preserve">
+    <value>Lo sentimos, hubo un error inesperado que no nos permitió recalcular tu elo.</value>
   </data>
   <data name="MatchAbandonBackButton" xml:space="preserve">
     <value>Volver a la partida</value>

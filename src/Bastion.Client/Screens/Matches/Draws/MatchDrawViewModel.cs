@@ -147,10 +147,10 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
 
         IsSending = true;
+        MarkOwnOffer();
         try
         {
             await Task.Run(OfferDrawInJoinedMatch);
-            SetOwnOfferPending(isPending: true);
         }
         catch (DrawOfferRejectedException ex)
         {
@@ -158,22 +158,27 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
         catch (MatchNotJoinedException ex)
         {
+            WithdrawOwnOffer();
             AskForResult(ex);
         }
         catch (InvalidSessionException ex)
         {
+            WithdrawOwnOffer();
             EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
+            WithdrawOwnOffer();
             ReportFailure(ex, Strings.DrawOfferFailed);
         }
         catch (ConnectionLostException ex)
         {
+            WithdrawOwnOffer();
             FindOutWhatHappened(ex, DrawRequest.Offer);
         }
         catch (ServerErrorException ex)
         {
+            WithdrawOwnOffer();
             FindOutWhatHappened(ex, DrawRequest.Offer);
         }
         finally
@@ -221,6 +226,18 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         return buttonText;
     }
 
+    private void MarkOwnOffer()
+    {
+        MovesLeft = MatchDrawPolicy.OwnMovesBetweenOffers;
+        SetOwnOfferPending(isPending: true);
+    }
+
+    private void WithdrawOwnOffer()
+    {
+        MovesLeft = NoMovesLeft;
+        SetOwnOfferPending(isPending: false);
+    }
+
     private void OfferDrawInJoinedMatch()
     {
         _matches.OfferDraw(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
@@ -238,12 +255,13 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         switch (refusal.Refusal)
         {
             case DrawOfferRefusal.TooSoon:
+                WithdrawOwnOffer();
                 MovesLeft = refusal.MovesLeft;
                 break;
             case DrawOfferRefusal.AlreadyOffered:
-                SetOwnOfferPending(isPending: true);
                 break;
             case DrawOfferRefusal.NotTwoPlayers:
+                WithdrawOwnOffer();
                 IsAvailable = false;
                 break;
             default:
@@ -394,15 +412,9 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void CloseRejectedOffer()
     {
-        CloseOwnOffer();
+        SetOwnOfferPending(isPending: false);
         string rivalName = PlayerNameText.Show(FindRivalNickname());
         ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawRejectedFormat, rivalName));
-    }
-
-    private void CloseOwnOffer()
-    {
-        SetOwnOfferPending(isPending: false);
-        MovesLeft = MatchDrawPolicy.OwnMovesBetweenOffers;
     }
 
     private string FindRivalNickname()
@@ -431,7 +443,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             return;
         }
 
-        CloseOwnOffer();
+        SetOwnOfferPending(isPending: false);
         string rivalName = PlayerNameText.Show(FindRivalNickname());
         ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawExpiredFormat, rivalName));
     }

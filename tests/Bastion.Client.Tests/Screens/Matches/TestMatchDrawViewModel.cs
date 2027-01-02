@@ -22,6 +22,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
     private const int ThreeMovesLeft = 3;
+    private const string SecondRowSquare = "e2";
     private const int OneRequest = 1;
     private const int NoRequests = 0;
 
@@ -57,6 +58,15 @@ public sealed class TestMatchDrawViewModel : IDisposable
 
     public static TheoryData<Exception> UnclearAnswers { get; } =
     [
+        new ConnectionLostException(),
+        new ServerErrorException(),
+    ];
+
+    public static TheoryData<Exception> FailedOffers { get; } =
+    [
+        new MatchNotJoinedException(),
+        new InvalidSessionException(),
+        new ServerUnreachableException(),
         new ConnectionLostException(),
         new ServerErrorException(),
     ];
@@ -233,14 +243,107 @@ public sealed class TestMatchDrawViewModel : IDisposable
     {
         await _draw.OfferDraw();
         _matchClient.RaiseDrawRejected(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
-        PawnMovedEventArgs ownMove = PawnMovedSampleFactory.CreateFirstMove(
-            JoinedMatchSampleFactory.MatchId,
-            JoinedMatchSampleFactory.OwnNickname,
-            "e2");
 
-        _matchClient.RaisePawnMoved(ownMove);
+        RaiseOwnMove();
 
         Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers - 1, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task DrawRejected_AfterAnOwnMove_KeepsTheCountOfTheServer()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnMove();
+
+        _matchClient.RaiseDrawRejected(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers - 1, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task DrawOfferExpired_AfterAnOwnMove_KeepsTheCountOfTheServer()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnMove();
+
+        _matchClient.RaiseDrawOfferExpired(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers - 1, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task OfferDraw_RejectedBeforeTheAnswer_LeavesNoOfferPending()
+    {
+        _matchClient.DrawOfferStarted = RaiseOwnOfferRejected;
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task OfferDraw_RejectedBeforeTheAnswer_WaitsFiveMoves()
+    {
+        _matchClient.DrawOfferStarted = RaiseOwnOfferRejected;
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    [Theory]
+    [MemberData(nameof(FailedOffers))]
+    public async Task OfferDraw_NotSent_LeavesNoOfferPending(Exception failure)
+    {
+        _matchClient.DrawOfferFailure = failure;
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.IsOwnOfferPending);
+    }
+
+    [Theory]
+    [MemberData(nameof(FailedOffers))]
+    public async Task OfferDraw_NotSent_CanBeSentAgain(Exception failure)
+    {
+        _matchClient.DrawOfferFailure = failure;
+
+        await _draw.OfferDraw();
+
+        Assert.True(_draw.CanOfferDraw);
+    }
+
+    [Fact]
+    public async Task OfferDraw_TooSoon_LeavesNoOfferPending()
+    {
+        var cause = new InvalidOperationException();
+        _matchClient.DrawOfferFailure = new DrawOfferRejectedException(DrawOfferRefusal.TooSoon, ThreeMovesLeft, cause);
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task OfferDraw_AlreadyOffered_KeepsTheOfferPending()
+    {
+        var cause = new InvalidOperationException();
+        _matchClient.DrawOfferFailure = new DrawOfferRejectedException(DrawOfferRefusal.AlreadyOffered, 0, cause);
+
+        await _draw.OfferDraw();
+
+        Assert.True(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task OfferDraw_NotTwoPlayers_LeavesNoOfferPending()
+    {
+        var cause = new InvalidOperationException();
+        _matchClient.DrawOfferFailure = new DrawOfferRejectedException(DrawOfferRefusal.NotTwoPlayers, 0, cause);
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.IsOwnOfferPending);
     }
 
     [Fact]
@@ -466,6 +569,20 @@ public sealed class TestMatchDrawViewModel : IDisposable
         {
             PendingDrawOffererTurnOrder = offererTurnOrder,
         };
+    }
+
+    private void RaiseOwnMove()
+    {
+        PawnMovedEventArgs ownMove = PawnMovedSampleFactory.CreateFirstMove(
+            JoinedMatchSampleFactory.MatchId,
+            JoinedMatchSampleFactory.OwnNickname,
+            SecondRowSquare);
+        _matchClient.RaisePawnMoved(ownMove);
+    }
+
+    private void RaiseOwnOfferRejected()
+    {
+        _matchClient.RaiseDrawRejected(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
     }
 
     private void RaiseAnswerableRivalOffer()

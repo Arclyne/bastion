@@ -355,7 +355,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
             return;
         }
 
-        ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
+        ShowPreviewNotice(Strings.MatchAbandonPreviewFailed, AbandonmentPreviewTone.Information);
     }
 
     private async Task LeaveJoinedMatch()

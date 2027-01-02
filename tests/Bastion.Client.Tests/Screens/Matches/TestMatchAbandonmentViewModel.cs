@@ -276,13 +276,23 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public async Task OpenConfirmation_PreviewFails_ShowsUnknownLoss()
+    public async Task OpenConfirmation_PreviewFails_SaysTheCostIsUnknown()
     {
         _matchClient.PreviewFailure = new ServerUnreachableException();
 
         await _viewModel.OpenConfirmation();
 
-        Assert.Equal(Strings.MatchAbandonEloUnknown, _viewModel.PreviewText);
+        Assert.Equal(Strings.MatchAbandonPreviewFailed, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_PreviewFails_DoesNotAnnounceALoss()
+    {
+        _matchClient.PreviewFailure = new ServerUnreachableException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsPreviewLoss);
     }
 
     [Fact]
