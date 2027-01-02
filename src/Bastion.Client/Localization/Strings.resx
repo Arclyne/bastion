@@ -1098,6 +1098,12 @@
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>You entered several wrong codes. Try again.</value>
   </data>
+  <data name="TwoFactorAppAttemptsExhaustedFormat" xml:space="preserve">
+    <value>You entered several wrong codes. Make sure your phone sets its time automatically, then choose "{0}" to start again.</value>
+  </data>
+  <data name="TwoFactorTimeUpFormat" xml:space="preserve">
+    <value>Time ran out to type the code. Choose "{0}" to start again.</value>
+  </data>
   <data name="LoginCodeVerificationEnded" xml:space="preserve">
     <value>Sorry, something went wrong. Log in again.</value>
   </data>
@@ -1116,20 +1122,29 @@
   <data name="TwoFactorServerFailure" xml:space="preserve">
     <value>Something went wrong. Try again.</value>
   </data>
-  <data name="TwoFactorSessionEnded" xml:space="preserve">
-    <value>Your session ended. Log in again.</value>
-  </data>
   <data name="TwoFactorStatusOn" xml:space="preserve">
-    <value>On: when you log in, we also ask for a code from your app.</value>
+    <value>On: when you log in, we also ask for a code.</value>
   </data>
   <data name="TwoFactorStatusOff" xml:space="preserve">
     <value>Off: you log in with your password only.</value>
+  </data>
+  <data name="TwoFactorStatusLoading" xml:space="preserve">
+    <value>Checking...</value>
+  </data>
+  <data name="TwoFactorStatusUnknown" xml:space="preserve">
+    <value>We couldn't check whether it's on.</value>
   </data>
   <data name="TwoFactorEnableButton" xml:space="preserve">
     <value>Turn on</value>
   </data>
   <data name="TwoFactorDisableButton" xml:space="preserve">
     <value>Turn off</value>
+  </data>
+  <data name="TwoFactorEnableExplanation" xml:space="preserve">
+    <value>When you log in, we'll also ask for a code from Google Authenticator. Have your phone handy. If that app already lists this Bastion account, delete it first.</value>
+  </data>
+  <data name="TwoFactorDisableExplanation" xml:space="preserve">
+    <value>Your account will be protected by your password only.</value>
   </data>
   <data name="TwoFactorPasswordLabel" xml:space="preserve">
     <value>Current password</value>
@@ -1153,10 +1168,10 @@
     <value>Type the code your app shows to turn it off.</value>
   </data>
   <data name="TwoFactorEnabledNotice" xml:space="preserve">
-    <value>Two-step verification is on.</value>
+    <value>Two-step verification is on. We'll ask for the code the next time you log in.</value>
   </data>
   <data name="TwoFactorDisabledNotice" xml:space="preserve">
-    <value>Two-step verification is off.</value>
+    <value>Two-step verification is off. You can delete Bastion from your app now.</value>
   </data>
   <data name="TwoFactorAlreadyChanged" xml:space="preserve">
     <value>It was already changed from another device.</value>
@@ -1169,6 +1184,9 @@
   </data>
   <data name="TwoFactorEmailCodeSending" xml:space="preserve">
     <value>Sending...</value>
+  </data>
+  <data name="TwoFactorEmailCodeNotResent" xml:space="preserve">
+    <value>We couldn't send another code. The earlier one still works.</value>
   </data>
   <data name="TwoFactorEmailCodeSentHint" xml:space="preserve">
     <value>We sent a code to your account's email. Type it here.</value>

@@ -256,7 +256,8 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.Profiles,
             _photoDrops,
             _photoPreparer,
-            _languages);
+            _languages,
+            _timeProvider);
         settingsViewModel.LogoutStarted += stopNotifications;
         settingsViewModel.LoggedOut += leaveSession;
         settingsViewModel.SessionEnded += endSession;

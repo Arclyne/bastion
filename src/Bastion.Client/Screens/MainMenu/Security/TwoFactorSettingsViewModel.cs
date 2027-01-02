@@ -18,24 +18,32 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private readonly LoggedInSession _session;
     private readonly ITwoFactorClient _twoFactor;
+    private readonly TwoFactorCountdown _countdown;
     private PendingVerification? _pendingVerification;
     private bool _canHaveEmailCode;
+    private bool _hasEmailCode;
 
-    public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor)
+    public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(twoFactor);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _twoFactor = twoFactor;
+        _countdown = new TwoFactorCountdown(timeProvider);
+        _countdown.Ticked += HandleCountdownTick;
         Password = string.Empty;
         Code = string.Empty;
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
+        TimeLeftText = string.Empty;
         NoticeMessage = string.Empty;
     }
 
     public event EventHandler? AccountLocked;
+
+    public event EventHandler? SessionEnded;
 
     public bool IsOpen
     {
@@ -63,6 +71,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     public bool IsDialogOpen => IsOpen && !IsOverviewStep;
 
     public bool IsTwoFactorEnabled
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public bool IsStatusKnown
     {
         get => Get<bool>();
         private set => Set(value);
@@ -129,24 +143,75 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
     }
 
+    [DependsOn(nameof(IsStatusKnown))]
+    [DependsOn(nameof(IsBusy))]
     [DependsOn(nameof(IsTwoFactorEnabled))]
     public string StatusTextKey
     {
         get
         {
+            if (!IsStatusKnown)
+            {
+                string unknownTextKey = IsBusy
+                    ? nameof(Strings.TwoFactorStatusLoading)
+                    : nameof(Strings.TwoFactorStatusUnknown);
+                return unknownTextKey;
+            }
+
             string textKey = IsTwoFactorEnabled ? nameof(Strings.TwoFactorStatusOn) : nameof(Strings.TwoFactorStatusOff);
             return textKey;
         }
     }
 
+    [DependsOn(nameof(IsStatusKnown))]
+    [DependsOn(nameof(IsBusy))]
+    public bool ShowsChangeButton => IsStatusKnown || !IsBusy;
+
+    [DependsOn(nameof(IsStatusKnown))]
     [DependsOn(nameof(IsTwoFactorEnabled))]
     public string ChangeButtonTextKey
     {
         get
         {
+            if (!IsStatusKnown)
+            {
+                return nameof(Strings.CommonRetryButton);
+            }
+
             string textKey = IsTwoFactorEnabled
                 ? nameof(Strings.TwoFactorDisableButton)
                 : nameof(Strings.TwoFactorEnableButton);
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(IsEnabling))]
+    public string ExplanationTextKey
+    {
+        get
+        {
+            string textKey = IsEnabling
+                ? nameof(Strings.TwoFactorEnableExplanation)
+                : nameof(Strings.TwoFactorDisableExplanation);
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(IsBusy))]
+    [DependsOn(nameof(IsSendingEmailCode))]
+    [DependsOn(nameof(IsEnabling))]
+    public string ConfirmCodeButtonTextKey
+    {
+        get
+        {
+            if (IsBusy && !IsSendingEmailCode)
+            {
+                return nameof(Strings.TwoFactorVerifyButtonBusy);
+            }
+
+            string textKey = IsEnabling
+                ? nameof(Strings.TwoFactorEnableButton)
+                : nameof(Strings.TwoFactorDisableButton);
             return textKey;
         }
     }
@@ -183,6 +248,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             }
 
             IsPasswordMissing = false;
+            ClearNotice();
         }
     }
 
@@ -204,6 +270,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
             IsCodeMissing = false;
             IsCodeMalformed = false;
+            ClearNotice();
         }
     }
 
@@ -230,6 +297,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     }
 
     public string ManualEntryKeyText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    public string TimeLeftText
     {
         get => Get<string>();
         private set => Set(value);
@@ -281,13 +354,27 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         ReturnToOverview();
         IsOpen = true;
-        Func<Task> loadStatus = LoadStatus;
-        await RunStep(loadStatus);
+        if (IsBusy)
+        {
+            return;
+        }
+
+        await RunStep(LoadStatus);
+    }
+
+    public async Task RetryStatus()
+    {
+        if (IsBusy || IsStatusKnown)
+        {
+            return;
+        }
+
+        await RunStep(LoadStatus);
     }
 
     public void BeginChange()
     {
-        if (IsBusy || Step != TwoFactorSettingsStep.Overview)
+        if (IsBusy || !IsStatusKnown || Step != TwoFactorSettingsStep.Overview)
         {
             return;
         }
@@ -307,6 +394,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         IsPasswordMissing = Password.Length == 0;
         if (IsPasswordMissing)
         {
+            ClearNotice();
             return;
         }
 
@@ -329,11 +417,13 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)
         {
+            ClearNotice();
             return;
         }
 
         Func<Task> submitCode = () => SubmitCode(pendingVerification, code);
-        await RunStep(submitCode);
+        Func<Task> checkCode = () => RunCodeStep(submitCode);
+        await RunStep(checkCode);
     }
 
     public async Task SendEmailCode()
@@ -345,10 +435,11 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         PendingVerification pendingVerification = _pendingVerification;
         Func<Task> requestEmailCode = () => RequestEmailCode(pendingVerification);
+        Func<Task> sendEmailCode = () => RunCodeStep(requestEmailCode);
         IsSendingEmailCode = true;
         try
         {
-            await RunStep(requestEmailCode);
+            await RunStep(sendEmailCode);
         }
         finally
         {
@@ -364,7 +455,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         CodeSource = TwoFactorCodeSource.Authenticator;
-        Code = string.Empty;
+        ResetCode();
         ClearNotice();
     }
 
@@ -381,7 +472,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     public void Close()
     {
-        if (IsBusy)
+        if (IsBusy && !IsOverviewStep)
         {
             return;
         }
@@ -392,6 +483,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         CloseDialog();
+        _countdown.Dispose();
     }
 
     private void CloseDialog()
@@ -404,12 +496,27 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ReturnToOverview()
     {
         _pendingVerification = null;
-        Password = string.Empty;
-        Code = string.Empty;
+        ClearNotice();
+        _countdown.Stop();
+        ResetPassword();
+        ResetCode();
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
         CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Overview;
+    }
+
+    private void ResetPassword()
+    {
+        Password = string.Empty;
+        IsPasswordMissing = false;
+    }
+
+    private void ResetCode()
+    {
+        Code = string.Empty;
+        IsCodeMissing = false;
+        IsCodeMalformed = false;
     }
 
     private async Task RunStep(Func<Task> step)
@@ -430,11 +537,6 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             _logger.Warn($"The server did not send the email code. Reason={ex.Reason}", ex);
             ShowEmailCodeNotSent(ex);
         }
-        catch (InvalidVerificationException ex)
-        {
-            _logger.Warn("The verification of the second-factor change is no longer valid.", ex);
-            EndChange(Strings.TwoFactorChangeFailed);
-        }
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The account was locked during the second-factor change. Restriction={ex.Restriction}", ex);
@@ -443,7 +545,8 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The session ended during the second-factor change.", ex);
-            EndChange(Strings.TwoFactorSessionEnded);
+            CloseDialog();
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
@@ -463,10 +566,24 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         finally
         {
             IsBusy = false;
+            _countdown.Refresh();
         }
     }
 
-    private void ClearNotice()
+    private async Task RunCodeStep(Func<Task> step)
+    {
+        try
+        {
+            await step();
+        }
+        catch (InvalidVerificationException ex)
+        {
+            _logger.Warn("The verification of the second-factor change is no longer valid.", ex);
+            await ConfirmEndedStep();
+        }
+    }
+
+    public void ClearNotice()
     {
         ShowNotice(NoticeTone.None, string.Empty);
     }
@@ -498,7 +615,15 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private async Task LoadStatus()
     {
         string sessionToken = _session.Token;
-        IsTwoFactorEnabled = await Task.Run(() => _twoFactor.IsTwoFactorEnabled(sessionToken));
+        IsStatusKnown = false;
+        bool isTwoFactorEnabled = await Task.Run(() => _twoFactor.IsTwoFactorEnabled(sessionToken));
+        ShowStatus(isTwoFactorEnabled);
+    }
+
+    private void ShowStatus(bool isTwoFactorEnabled)
+    {
+        IsTwoFactorEnabled = isTwoFactorEnabled;
+        IsStatusKnown = true;
     }
 
     private async Task SubmitPassword(string password)
@@ -526,9 +651,18 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ShowCodeStep(PendingVerification pendingVerification)
     {
         _pendingVerification = pendingVerification;
+        if (!IsOpen)
+        {
+            CloseDialog();
+            return;
+        }
+
         _canHaveEmailCode = false;
-        Code = string.Empty;
+        _hasEmailCode = false;
+        ResetCode();
         CodeSource = TwoFactorCodeSource.Authenticator;
+        _countdown.Start();
+        TimeLeftText = _countdown.DescribeTimeLeft();
         Step = TwoFactorSettingsStep.Code;
     }
 
@@ -545,13 +679,61 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             await ConfirmLostChange();
             return;
         }
+        catch (ServerErrorException ex)
+        {
+            _logger.Error("The server failed while it was changing the second factor.", ex);
+            await ConfirmFailedChange();
+            return;
+        }
 
         FinishChange();
     }
 
     private async Task ConfirmLostChange()
     {
+        await EndWithStatus(FinishChange);
+    }
+
+    private async Task ConfirmEndedStep()
+    {
+        bool hasUnconfirmedChange = !IsStatusKnown;
+        Action showChange = hasUnconfirmedChange ? FinishChange : ShowChangedElsewhere;
+        await EndWithStatus(showChange);
+    }
+
+    private async Task EndWithStatus(Action showChange)
+    {
+        string failureMessage = DescribeEndedStep();
         ReturnToOverview();
+        await LoadStatus();
+        if (IsTwoFactorEnabled == IsEnabling)
+        {
+            showChange();
+            return;
+        }
+
+        EndChange(failureMessage);
+    }
+
+    private string DescribeEndedStep()
+    {
+        bool isTimeUp = _countdown.MeasureTimeLeft() <= TwoFactorCountdown.Tick;
+        return isTimeUp ? DescribeRestart(Strings.TwoFactorTimeUpFormat) : Strings.TwoFactorChangeFailed;
+    }
+
+    private string DescribeRestart(string format)
+    {
+        string buttonText = IsEnabling ? Strings.TwoFactorEnableButton : Strings.TwoFactorDisableButton;
+        return FormatWithCurrentCulture(format, buttonText);
+    }
+
+    private void ShowChangedElsewhere()
+    {
+        ShowAlreadyChanged(IsEnabling);
+    }
+
+    private async Task ConfirmFailedChange()
+    {
         await LoadStatus();
         if (IsTwoFactorEnabled == IsEnabling)
         {
@@ -559,7 +741,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
             return;
         }
 
-        EndChange(Strings.TwoFactorChangeFailed);
+        ShowNotice(NoticeTone.Error, Strings.TwoFactorServerFailure);
     }
 
     private Action CreateCompletion(PendingVerification pendingVerification, string code)
@@ -594,6 +776,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         catch (ConnectionLostException)
         {
             _canHaveEmailCode = true;
+            _hasEmailCode = false;
             throw;
         }
 
@@ -602,30 +785,31 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void ShowEmailCodeSent()
     {
-        if (CodeSource == TwoFactorCodeSource.Email)
+        bool isAnotherCode = CodeSource == TwoFactorCodeSource.Email;
+        _canHaveEmailCode = true;
+        _hasEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        ResetCode();
+        if (isAnotherCode)
         {
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
-
-        _canHaveEmailCode = true;
-        CodeSource = TwoFactorCodeSource.Email;
-        Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode))
         {
             CodeSource = TwoFactorCodeSource.Email;
-            Code = string.Empty;
+            ResetCode();
         }
 
-        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent, _hasEmailCode));
     }
 
     private void FinishChange()
     {
-        IsTwoFactorEnabled = IsEnabling;
+        ShowStatus(IsEnabling);
         string message = IsEnabling ? Strings.TwoFactorEnabledNotice : Strings.TwoFactorDisabledNotice;
         ReturnToOverview();
         ShowNotice(NoticeTone.Success, message);
@@ -651,7 +835,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case TwoFactorRejection.AttemptsExhausted:
-                EndChange(Strings.TwoFactorAttemptsExhausted);
+                EndChange(ChooseExhaustedMessage());
                 break;
             case TwoFactorRejection.GuestAccount:
                 EndChange(Strings.RegisteredAccountsOnly);
@@ -661,16 +845,24 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
     }
 
+    private string ChooseExhaustedMessage()
+    {
+        bool canNameButton = IsStatusKnown && CodeSource == TwoFactorCodeSource.Authenticator;
+        return canNameButton
+            ? DescribeRestart(Strings.TwoFactorAppAttemptsExhaustedFormat)
+            : Strings.TwoFactorAttemptsExhausted;
+    }
+
     private void ShowAlreadyChanged(bool isTwoFactorEnabled)
     {
-        IsTwoFactorEnabled = isTwoFactorEnabled;
+        ShowStatus(isTwoFactorEnabled);
         ReturnToOverview();
         ShowNotice(NoticeTone.Warning, Strings.TwoFactorAlreadyChanged);
     }
 
     private void ShowRejectedCode(string message)
     {
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Warning, message);
     }
 
@@ -678,6 +870,26 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         ReturnToOverview();
         ShowNotice(NoticeTone.Error, message);
+    }
+
+    private void HandleCountdownTick(object? sender, EventArgs e)
+    {
+        TimeLeftText = _countdown.DescribeTimeLeft();
+        bool isTimeUp = _countdown.MeasureTimeLeft() == TimeSpan.Zero;
+        if (isTimeUp && IsIdle)
+        {
+            EndByTime();
+        }
+    }
+
+    private void EndByTime()
+    {
+        _logger.Info("The time to finish the second-factor change ran out.");
+        AbandonPendingChange();
+        string message = IsStatusKnown
+            ? DescribeRestart(Strings.TwoFactorTimeUpFormat)
+            : Strings.TwoFactorServerFailure;
+        EndChange(message);
     }
 
     private void AbandonPendingChange()

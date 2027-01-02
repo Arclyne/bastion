@@ -23,6 +23,10 @@ public sealed class FakeAccountRepository : IAccountRepository
 
     public int LockedAccountId { get; private set; }
 
+    public int LockCount { get; private set; }
+
+    public Action? WhenLocking { get; set; }
+
     public Action<Account>? ChangeWhileWaiting { get; set; }
 
     public void AddAccount(Account account)
@@ -117,6 +121,8 @@ public sealed class FakeAccountRepository : IAccountRepository
     public void LockForUpdate(int accountId)
     {
         LockedAccountId = accountId;
+        LockCount++;
+        WhenLocking?.Invoke();
     }
 
     public void LockAndReload(Account account)

@@ -141,7 +141,7 @@ public sealed class TestTwoFactorCodeEntry
             Strings.VerificationResendWaitFormat,
             RoundedUpWaitSeconds);
 
-        string message = TwoFactorCodeEntry.DescribeNotSent(notSent);
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: true);
 
         Assert.Equal(expectedMessage, message);
     }
@@ -151,9 +151,19 @@ public sealed class TestTwoFactorCodeEntry
     {
         EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
 
-        string message = TwoFactorCodeEntry.DescribeNotSent(notSent);
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: false);
 
         Assert.Equal(Strings.VerificationResendFailed, message);
+    }
+
+    [Fact]
+    public void DescribeNotSent_DeliveryFailedWithAnEarlierCode_SaysItStillWorks()
+    {
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        string message = TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: true);
+
+        Assert.Equal(Strings.TwoFactorEmailCodeNotResent, message);
     }
 
     [Fact]
@@ -161,7 +171,7 @@ public sealed class TestTwoFactorCodeEntry
     {
         EmailCodeNotSentException notSent = CreateNotSent(UnknownReason);
 
-        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(notSent);
+        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(notSent, hasEmailCode: false);
 
         Assert.Throws<ArgumentOutOfRangeException>("notSent", describeNotSent);
     }
@@ -169,17 +179,15 @@ public sealed class TestTwoFactorCodeEntry
     [Fact]
     public void DescribeNotSent_NullFailure_ThrowsArgumentNullException()
     {
-        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(null!);
+        Action describeNotSent = () => TwoFactorCodeEntry.DescribeNotSent(null!, hasEmailCode: false);
 
         Assert.Throws<ArgumentNullException>("notSent", describeNotSent);
     }
 
     [Fact]
-    public void CanReturnToEmail_TooSoonAfterAnEarlierCode_ReturnsTrue()
+    public void CanReturnToEmail_EarlierCodeWithTheApp_ReturnsTrue()
     {
-        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.TooSoon);
-
-        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: true, notSent);
+        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: true);
 
         Assert.True(canReturnToEmail);
     }
@@ -187,19 +195,7 @@ public sealed class TestTwoFactorCodeEntry
     [Fact]
     public void CanReturnToEmail_NoEarlierCode_ReturnsFalse()
     {
-        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.TooSoon);
-
-        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: false, notSent);
-
-        Assert.False(canReturnToEmail);
-    }
-
-    [Fact]
-    public void CanReturnToEmail_DeliveryFailed_ReturnsFalse()
-    {
-        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
-
-        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: true, notSent);
+        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: false);
 
         Assert.False(canReturnToEmail);
     }
@@ -207,19 +203,9 @@ public sealed class TestTwoFactorCodeEntry
     [Fact]
     public void CanReturnToEmail_AlreadyOnTheEmail_ReturnsFalse()
     {
-        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.TooSoon);
-
-        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Email, canHaveEmailCode: true, notSent);
+        bool canReturnToEmail = TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Email, canHaveEmailCode: true);
 
         Assert.False(canReturnToEmail);
-    }
-
-    [Fact]
-    public void CanReturnToEmail_NullFailure_ThrowsArgumentNullException()
-    {
-        Action checkReturn = () => TwoFactorCodeEntry.CanReturnToEmail(TwoFactorCodeSource.Authenticator, canHaveEmailCode: true, null!);
-
-        Assert.Throws<ArgumentNullException>("notSent", checkReturn);
     }
 
     private static EmailCodeNotSentException CreateNotSent(EmailCodeNotSentReason reason)

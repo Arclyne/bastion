@@ -37,7 +37,8 @@ public interface ILoginService
     /// log records the rejection without an account.
     /// </exception>
     /// <exception cref="ConcurrentChangeException">
-    /// Another request changed the password or a pending code first. No session was opened.
+    /// Another request changed the password, the second factor, the lock or the status of the account, or a pending
+    /// code, first. No session was opened.
     /// </exception>
     LoggedInPlayer LogIn(AccessAttempt attempt, string password);
 
@@ -63,12 +64,17 @@ public interface ILoginService
     /// <exception cref="AccountRestrictedException">The account was locked, suspended or banned while the player was typing the code.</exception>
     /// <exception cref="InvalidCredentialsException">The account was deleted; no operation deletes accounts yet.</exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password, the second factor, the lock or the status of the account, or the code,
+    /// first. No session was opened.
+    /// </exception>
     LoggedInPlayer CompleteLogIn(VerificationAnswer answer, ClientConnection connection, DateTime now);
 
     /// <summary>
     /// Sends a code of six digits to the email of the account, for a player who cannot use the authenticator app while
-    /// a login waits for its code. A new code replaces the one sent before, and one code can be asked for each minute.
-    /// The code works until the verification token expires and shares its three attempts with the codes of the app.
+    /// a login waits for its code. A new code replaces the one sent before only when its email is sent, and one code
+    /// can be asked for each minute. The code works until the verification token expires and shares its three attempts
+    /// with the codes of the app.
     /// </summary>
     /// <param name="verificationToken">The verification token that <see cref="LogIn"/> handed out.</param>
     /// <param name="connection">The address, device and client version the player logs in from.</param>
@@ -82,6 +88,9 @@ public interface ILoginService
     /// <exception cref="EmailCodeNotSentException">
     /// A code was sent less than a minute ago, or the email could not be delivered; the exception says which and how
     /// many seconds are left before another code can be asked for.
+    /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Other requests changed the pending codes twice while the sent code was being saved. That code does not work.
     /// </exception>
     void SendEmailCode(string verificationToken, ClientConnection connection, DateTime now);
 
@@ -104,6 +113,10 @@ public interface ILoginService
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked, suspended or banned while the player was typing the code.</exception>
     /// <exception cref="InvalidCredentialsException">The account was deleted; no operation deletes accounts yet.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the password, the second factor, the lock or the status of the account, or the code,
+    /// first. No session was opened.
+    /// </exception>
     LoggedInPlayer CompleteLogInWithEmailCode(VerificationAnswer answer, ClientConnection connection, DateTime now);
 
     /// <summary>
@@ -115,5 +128,9 @@ public interface ILoginService
     /// <param name="connection">The address, device and client version the player logs in from.</param>
     /// <param name="now">The time of the attempt, in UTC.</param>
     /// <exception cref="ArgumentNullException"><paramref name="verificationToken"/> or <paramref name="connection"/> is null.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the verification or a pending code first. The verification stays as that request
+    /// left it.
+    /// </exception>
     void AbandonLogIn(string verificationToken, ClientConnection connection, DateTime now);
 }

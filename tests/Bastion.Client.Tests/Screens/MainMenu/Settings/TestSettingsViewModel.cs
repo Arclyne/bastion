@@ -8,6 +8,7 @@ using Bastion.Client.Networking.Accounts.Settings;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
+using Bastion.Client.Screens.MainMenu.Security;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
@@ -24,6 +25,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string PreferredLanguage = "es-MX";
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
+    private const string AuthenticatorCode = "123456";
     private const int TwoClosedSessions = 2;
     private const int LockMinutes = 5;
     private const int UnknownCount = -1;
@@ -32,6 +34,7 @@ public sealed class TestSettingsViewModel : IDisposable
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
+    private readonly ManualTimeProvider _timeProvider = new(DateTimeOffset.UnixEpoch);
     private readonly SettingsViewModel _viewModel;
     private int _logoutsAskedAtStart = UnknownCount;
 
@@ -45,12 +48,21 @@ public sealed class TestSettingsViewModel : IDisposable
             _profiles,
             new FakePhotoDropSource(),
             new FakePhotoPreparer(),
-            new FakeLanguageService());
+            new FakeLanguageService(),
+            _timeProvider);
     }
 
     public void Dispose()
     {
         _viewModel.Dispose();
+    }
+
+    [Fact]
+    public void Dispose_NoOpenDialog_ReleasesTheTimer()
+    {
+        _viewModel.Dispose();
+
+        Assert.False(_timeProvider.HasUndisposedTimers());
     }
 
     [Fact]
@@ -129,6 +141,40 @@ public sealed class TestSettingsViewModel : IDisposable
         await _viewModel.TwoFactor.ConfirmPassword();
 
         Assert.True(isAccountLocked);
+    }
+
+    [Fact]
+    public async Task Open_SessionEndedForTheSecondFactor_RaisesSessionEnded()
+    {
+        _twoFactor.StatusFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _viewModel.SessionEnded += (_, _) => hasSessionEnded = true;
+
+        await _viewModel.Open();
+
+        Assert.True(hasSessionEnded);
+    }
+
+    [Fact]
+    public async Task BeginTwoFactorChange_StatusKnown_AsksForThePassword()
+    {
+        await _viewModel.Open();
+
+        await _viewModel.BeginTwoFactorChange();
+
+        Assert.True(_viewModel.TwoFactor.IsPasswordStep);
+    }
+
+    [Fact]
+    public async Task BeginTwoFactorChange_StatusNotRead_ReadsItAgain()
+    {
+        _twoFactor.StatusFailure = new ServerUnreachableException();
+        await _viewModel.Open();
+        _twoFactor.StatusFailure = null;
+
+        await _viewModel.BeginTwoFactorChange();
+
+        Assert.True(_viewModel.TwoFactor.IsStatusKnown);
     }
 
     [Fact]
@@ -234,6 +280,27 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Close();
 
         Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+
+    [Fact]
+    public async Task OpenPasswordChange_TwoFactorNoticeShown_ClearsTheNotice()
+    {
+        await TurnOnTwoFactor();
+
+        _viewModel.OpenPasswordChange();
+
+        Assert.False(_viewModel.TwoFactor.HasOverviewNotice);
+    }
+
+    private async Task TurnOnTwoFactor()
+    {
+        await _viewModel.Open();
+        await _viewModel.BeginTwoFactorChange();
+        TwoFactorSettingsViewModel twoFactor = _viewModel.TwoFactor;
+        twoFactor.Password = CurrentPassword;
+        await twoFactor.ConfirmPassword();
+        twoFactor.Code = AuthenticatorCode;
+        await twoFactor.ConfirmCode();
     }
 
     private async Task SavePasswordChange()

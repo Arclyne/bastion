@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
@@ -34,6 +35,7 @@ public sealed class TestLoginService
     private const byte NoFailures = 0;
     private const int CountAndSuspensionSaves = 2;
     private const int CheckAndSessionLocks = 2;
+    private const int CheckCodeAndSessionTransactions = 3;
     private const int OneSave = 1;
     private const string WrongCode = "000000";
     private const int SuspendingStrike = 2;
@@ -49,6 +51,7 @@ public sealed class TestLoginService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakePasswordHasher _passwordHasher = new();
     private readonly LoginService _loginService;
+    private readonly List<int> _lockCountsWhenSaving = [];
     private int _lockCount;
     private int _saveCountWhenLocking;
 
@@ -63,7 +66,8 @@ public sealed class TestLoginService
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
-            emailSender);
+            emailSender,
+            new ConcurrentChangeRetry(_unitOfWork));
         ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher, sessionChannelCloser);
         _loginService = new LoginService(
@@ -501,6 +505,71 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_SecondFactorTurnedOnAfterTheCheck_AsksForAnotherCheck()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOnTwoFactorAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<ConcurrentChangeException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_SecondFactorTurnedOnAfterTheCheck_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOnTwoFactorAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void LogIn_SecondFactorTurnedOnAfterTheCheck_AsksForTheCodeOnTheRetry()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOnTwoFactorAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        var changeRetry = new ConcurrentChangeRetry(_unitOfWork);
+        Func<LoggedInPlayer> logIn = () => _loginService.LogIn(attempt, Password);
+
+        Action logInWithRetry = () => changeRetry.Run(logIn);
+
+        Assert.Throws<TwoFactorRequiredException>(logInWithRetry);
+    }
+
+    [Fact]
+    public void LogIn_LockedAfterTheCheck_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccountAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void LogIn_SuspendedAfterTheCheck_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SuspendAccountAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
     public void LogIn_ValidCredentials_RecordsLoginSucceeded()
     {
         AddActiveAccount(Nickname);
@@ -910,6 +979,118 @@ public sealed class TestLoginService
         Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
 
+    [Fact]
+    public void LogIn_BannedWhileTheSuspensionIsLifted_OpensNoSession()
+    {
+        AddSuspendedAccount(_now.AddDays(-1));
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = RecordBanAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void LogIn_SecondFactorTurnedOffAfterTheCheck_AsksForAnotherCheck()
+    {
+        AddTwoFactorAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOffTwoFactorAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<ConcurrentChangeException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorAccountWithANewPassword_StartsNoVerification()
+    {
+        AddTwoFactorAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+
+        StartVerification();
+
+        Assert.Empty(_unitOfWork.VerificationCodeRepository.VerificationCodes);
+    }
+
+    [Fact]
+    public void LogIn_TwoFactorAccount_SavesTheVerificationInATransaction()
+    {
+        AddTwoFactorAccount();
+
+        StartVerification();
+
+        Assert.Equal(CheckAndSessionLocks, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ValidCode_OpensTheSessionInATransaction()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _loginService.CompleteLogIn(answer, _connection, _now);
+
+        Assert.Equal(CheckCodeAndSessionTransactions, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void CompleteLogIn_SuspendedWhileOpeningTheSession_AsksForAnotherCheck()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SuspendAccount;
+
+        Action completeLogIn = CreateCompleteLogIn(FakeTwoFactorProvider.ValidCode);
+
+        Assert.Throws<ConcurrentChangeException>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogIn_SuspendedWhileOpeningTheSession_OpensNoSession()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SuspendAccount;
+        Action completeLogIn = CreateCompleteLogIn(FakeTwoFactorProvider.ValidCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_SuspendedWhileOpeningTheSession_OpensNoSession()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SuspendAccount;
+        Action completeLogIn = CreateCompleteLogInWithEmailCode(EmailCode);
+
+        _ = Record.Exception(completeLogIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_RightCode_LocksTheAccountBeforeSaving()
+    {
+        AddTwoFactorAccount();
+        StartVerification();
+        _loginService.SendEmailCode(FakeSessionTokenGenerator.Token, _connection, _now);
+        int earlierLocks = _unitOfWork.AccountRepository.LockCount;
+        _unitOfWork.WhenSaving = RecordLocksWhenSaving;
+        VerificationAnswer answer = CreateAnswer(EmailCode);
+
+        _loginService.CompleteLogInWithEmailCode(answer, _connection, _now);
+
+        Assert.NotEqual(earlierLocks, _lockCountsWhenSaving[0]);
+    }
+
     private Sanction AddSanction(Account account, int strikeNumber)
     {
         var sanction = Sanction.ForStrike(account.AccountId, strikeNumber, _now);
@@ -925,6 +1106,63 @@ public sealed class TestLoginService
             byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
             account.ChangePassword(passwordHash, _salt);
         }
+    }
+
+    private void RecordBanAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            AddSanction(account, BanningStrike);
+        }
+    }
+
+    private void TurnOffTwoFactorAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            account.DisableTwoFactor();
+        }
+    }
+
+    private void TurnOnTwoFactorAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
+            account.EnableTwoFactor();
+        }
+    }
+
+    private void LockAccountAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            LockAccount(account);
+        }
+    }
+
+    private void SuspendAccountAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            SuspendAccount(account);
+        }
+    }
+
+    private static void SuspendAccount(Account account)
+    {
+        var sanction = new Sanction(account.AccountId, SanctionScope.Account, _now.AddDays(1));
+        account.ApplySanction(sanction);
+    }
+
+    private void RecordLocksWhenSaving()
+    {
+        _lockCountsWhenSaving.Add(_unitOfWork.AccountRepository.LockCount);
     }
 
     private void CountSavesWhenLocking(Account account)

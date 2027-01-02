@@ -6,6 +6,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
@@ -31,6 +32,9 @@ public sealed class TestTwoFactorSettingsService
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
     private const int OtherAccountId = 99;
     private const int VerificationMinutes = 5;
+    private const int CheckAndStepLocks = 2;
+    private const string UnknownVerificationToken = "token-of-an-earlier-step";
+    private const string OtherPassword = "Other#2026";
 
     private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -39,6 +43,7 @@ public sealed class TestTwoFactorSettingsService
     private static readonly SessionAttempt _guestAttempt = new(GuestToken, _connection, _now);
     private static readonly byte[] _salt = [9];
     private static readonly byte[] _sessionTokenHash = [4, 5, 6];
+    private static readonly byte[] _keyOfAnotherDevice = [7, 8, 9];
     private static readonly byte[] _verificationTokenHash = new FakeSessionTokenGenerator().Generate().TokenHash;
 
     private readonly FakeUnitOfWork _unitOfWork = new();
@@ -46,6 +51,7 @@ public sealed class TestTwoFactorSettingsService
     private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly TwoFactorSettingsService _twoFactorSettingsService;
     private int _savesBeforeNotice;
+    private int _lockCount;
 
     public TestTwoFactorSettingsService()
     {
@@ -58,7 +64,8 @@ public sealed class TestTwoFactorSettingsService
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
-            _emailSender);
+            _emailSender,
+            new ConcurrentChangeRetry(_unitOfWork));
         ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, sessionChannelCloser);
         var noticeSender = new AccountNoticeSender(_emailSender);
@@ -188,6 +195,131 @@ public sealed class TestTwoFactorSettingsService
         _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
 
         Assert.Null(account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_TurnedOnElsewhereAfterTheCheck_ThrowsAlreadyEnabled()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOnElsewhereAfterTheCheck;
+        Action startEnabling = () => _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Exception? exception = Record.Exception(startEnabling);
+
+        var rejection = exception as TwoFactorRejectedException;
+        Assert.Equal(TwoFactorRejection.AlreadyEnabled, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_TurnedOnElsewhereAfterTheCheck_KeepsTheKeyOfThatDevice()
+    {
+        Account account = AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOnElsewhereAfterTheCheck;
+        Action startEnabling = () => _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        _ = Record.Exception(startEnabling);
+
+        Assert.Equal(_keyOfAnotherDevice, account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_PasswordChangedAfterTheCheck_AsksForAnotherCheck()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action startEnabling = () => _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Throws<ConcurrentChangeException>(startEnabling);
+    }
+
+    [Fact]
+    public void StartEnablingTwoFactor_RightPassword_SavesTheKeyInATransaction()
+    {
+        AddActiveAccount();
+
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Equal(CheckAndStepLocks, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_RightPassword_SavesTheStepInATransaction()
+    {
+        AddTwoFactorAccount();
+
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Equal(CheckAndStepLocks, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_TurnedOffElsewhereAfterTheCheck_ThrowsAlreadyDisabled()
+    {
+        AddTwoFactorAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = TurnOffElsewhereAfterTheCheck;
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Exception? exception = Record.Exception(startDisabling);
+
+        var rejection = exception as TwoFactorRejectedException;
+        Assert.Equal(TwoFactorRejection.AlreadyDisabled, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void StartDisablingTwoFactor_PasswordChangedAfterTheCheck_AsksForAnotherCheck()
+    {
+        AddTwoFactorAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+
+        Assert.Throws<ConcurrentChangeException>(startDisabling);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_PendingSetup_ClosesTheStep()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationCode setupStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.Equal(VerificationStatus.Invalidated, setupStep.Status);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_PendingSetup_SavesTheChange()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        int savesBefore = _unitOfWork.SaveCount;
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.NotEqual(savesBefore, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_EarlierStep_KeepsTheKeyOfTheNewOne()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, UnknownVerificationToken);
+
+        Assert.NotNull(account.TwoFactorSecret);
+    }
+
+    [Fact]
+    public void AbandonEnablingTwoFactor_StepOfAnotherAccount_LeavesItPending()
+    {
+        AddActiveAccount();
+        AddStepOfAnotherAccount();
+
+        _twoFactorSettingsService.AbandonEnablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        VerificationCode otherStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        Assert.Equal(VerificationStatus.Pending, otherStep.Status);
     }
 
     [Fact]
@@ -598,15 +730,55 @@ public sealed class TestTwoFactorSettingsService
     }
 
     [Fact]
-    public void CompleteEnablingTwoFactor_ValidCode_SendsNoNotice()
+    public void CompleteEnablingTwoFactor_ValidCode_SendsTheEnabledNotice()
     {
         AddActiveAccount();
-        AuthenticatorSetup setup = _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
-        var answer = new VerificationAnswer(setup.PendingVerification.VerificationToken, FakeTwoFactorProvider.ValidCode);
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
 
         _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
 
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Kind == VerificationEmailKind.TwoFactorEnabledNotice && email.Recipient == Email));
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_WrongCode_SendsNoNotice()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        _ = Record.Exception(completeEnabling);
+
         _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ValidCode_SendsTheNoticeAfterSaving()
+    {
+        AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(RecordSavesBeforeNotice);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.Equal(_unitOfWork.SaveCount, _savesBeforeNotice);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_NoticeNotDelivered_KeepsTheSecondFactorOn()
+    {
+        Account account = AddActiveAccount();
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+
+        Assert.True(account.IsTwoFactorEnabled);
     }
 
     [Fact]
@@ -632,6 +804,30 @@ public sealed class TestTwoFactorSettingsService
 
         VerificationCode verification = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
         Assert.Equal(VerificationStatus.Invalidated, verification.Status);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_PendingStep_SavesTheChange()
+    {
+        AddTwoFactorAccount();
+        _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        int savesBefore = _unitOfWork.SaveCount;
+
+        _twoFactorSettingsService.AbandonDisablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        Assert.NotEqual(savesBefore, _unitOfWork.SaveCount);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_StepOfAnotherAccount_LeavesItPending()
+    {
+        AddTwoFactorAccount();
+        AddStepOfAnotherAccount();
+
+        _twoFactorSettingsService.AbandonDisablingTwoFactor(_sessionAttempt, FakeSessionTokenGenerator.Token);
+
+        VerificationCode otherStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        Assert.Equal(VerificationStatus.Pending, otherStep.Status);
     }
 
     [Fact]
@@ -664,6 +860,35 @@ public sealed class TestTwoFactorSettingsService
         var player = new ConnectedPlayer(account.AccountId, Nickname);
         _sessionVerifier.Add(SessionToken, player);
         return account;
+    }
+
+    private void TurnOnElsewhereAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndStepLocks)
+        {
+            account.StartTwoFactorSetup(_keyOfAnotherDevice);
+            account.EnableTwoFactor();
+        }
+    }
+
+    private void TurnOffElsewhereAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndStepLocks)
+        {
+            account.DisableTwoFactor();
+        }
+    }
+
+    private void ReplacePasswordAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndStepLocks)
+        {
+            byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
+            account.ChangePassword(passwordHash, _salt);
+        }
     }
 
     private void AddStepOfAnotherAccount()

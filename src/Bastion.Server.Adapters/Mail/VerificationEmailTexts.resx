@@ -60,6 +60,16 @@ If you did not do it, change your password and turn it on again in Settings.</va
 
 The password of your Bastion account was changed. If you were logged in on other devices, we logged you out there.
 
-If you did not do it, someone else knows your old password. If you use it on other sites, change it there too.</value>
+If you did not do it, we suggest that you change your old password on the other sites where you use it.</value>
+  </data>
+  <data name="EnabledNoticeSubject" xml:space="preserve">
+    <value>Two-step verification was turned on</value>
+  </data>
+  <data name="EnabledNoticeBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+Two-step verification was turned on for your Bastion account. From now on, when you log in we will also ask you for a code.
+
+If you did not do it, we suggest that you log in and ask for the code by email. Then change your password and, finally, turn the verification off in Settings.</value>
   </data>
 </root>

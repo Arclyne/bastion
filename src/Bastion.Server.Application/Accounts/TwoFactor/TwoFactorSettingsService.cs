@@ -66,7 +66,8 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
         AccessAttempt accessAttempt = ToAccessAttempt(player.Nickname, attempt);
         RequirePassword(account, accessAttempt, password);
-        return _twoFactorVerifier.StartSetup(account, attempt.OccurredAt);
+        Func<AuthenticatorSetup> startSetup = () => StartSetup(account, attempt.OccurredAt);
+        return _unitOfWork.RunInTransaction(startSetup);
     }
 
     /// <inheritdoc/>
@@ -79,6 +80,7 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         account.EnableTwoFactor();
         AccessAttempt accessAttempt = ToAccessAttempt(account.Nickname, attempt);
         RecordAccessLog(AccessLogResult.TwoFactorEnabled, accessAttempt, account.AccountId);
+        _noticeSender.Send(account, VerificationEmailKind.TwoFactorEnabledNotice);
     }
 
     /// <inheritdoc/>
@@ -88,7 +90,13 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(verificationToken);
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
-        InvalidateOwnVerification(player, verificationToken);
+        Lookup<VerificationCode> foundStep = FindOwnStep(player, verificationToken);
+        if (!foundStep.IsFound)
+        {
+            return;
+        }
+
+        _twoFactorVerifier.Cancel(foundStep.GetValue());
         Account account = FindAccount(player.AccountId);
         account.CancelTwoFactorSetup();
         _unitOfWork.SaveChanges();
@@ -109,7 +117,8 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
         AccessAttempt accessAttempt = ToAccessAttempt(player.Nickname, attempt);
         RequirePassword(account, accessAttempt, password);
-        return _twoFactorVerifier.Start(account, attempt.OccurredAt);
+        Func<PendingVerification> startRemoval = () => StartRemoval(account, attempt.OccurredAt);
+        return _unitOfWork.RunInTransaction(startRemoval);
     }
 
     /// <inheritdoc/>
@@ -152,7 +161,13 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         ArgumentNullException.ThrowIfNull(verificationToken);
 
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
-        InvalidateOwnVerification(player, verificationToken);
+        Lookup<VerificationCode> foundStep = FindOwnStep(player, verificationToken);
+        if (!foundStep.IsFound)
+        {
+            return;
+        }
+
+        _twoFactorVerifier.Cancel(foundStep.GetValue());
         _unitOfWork.SaveChanges();
     }
 
@@ -176,6 +191,28 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         }
     }
 
+    private AuthenticatorSetup StartSetup(Account account, DateTime now)
+    {
+        PasswordLock.Acquire(account, _unitOfWork);
+        if (account.IsTwoFactorEnabled)
+        {
+            throw new TwoFactorRejectedException(TwoFactorRejection.AlreadyEnabled);
+        }
+
+        return _twoFactorVerifier.StartSetup(account, now);
+    }
+
+    private PendingVerification StartRemoval(Account account, DateTime now)
+    {
+        PasswordLock.Acquire(account, _unitOfWork);
+        if (!account.IsTwoFactorEnabled)
+        {
+            throw new TwoFactorRejectedException(TwoFactorRejection.AlreadyDisabled);
+        }
+
+        return _twoFactorVerifier.Start(account, now);
+    }
+
     private Account VerifyOwnCode(SessionAttempt attempt, VerificationAnswer answer)
     {
         RequireOwnStep(attempt, answer.VerificationToken);
@@ -185,7 +222,11 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
     private void RequireOwnStep(SessionAttempt attempt, string verificationToken)
     {
         ConnectedPlayer player = _sessionVerifier.VerifyRegistered(attempt.SessionToken, attempt.OccurredAt);
-        RequireOwnVerification(player, verificationToken);
+        Lookup<VerificationCode> foundStep = FindOwnStep(player, verificationToken);
+        if (!foundStep.IsFound)
+        {
+            throw new InvalidVerificationException();
+        }
     }
 
     private void TurnOffTwoFactor(Account account, SessionAttempt attempt, AccessLogResult result)
@@ -196,36 +237,15 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
         _noticeSender.Send(account, VerificationEmailKind.TwoFactorRemovedNotice);
     }
 
-    private void RequireOwnVerification(ConnectedPlayer player, string verificationToken)
+    private Lookup<VerificationCode> FindOwnStep(ConnectedPlayer player, string verificationToken)
     {
-        Lookup<VerificationCode> foundVerification = _twoFactorVerifier.FindPending(verificationToken);
-        if (!foundVerification.IsFound)
+        Lookup<VerificationCode> foundStep = _twoFactorVerifier.FindPending(verificationToken);
+        if (foundStep.IsFound && foundStep.GetValue().AccountId != player.AccountId)
         {
-            throw new InvalidVerificationException();
+            return Lookup.Missing<VerificationCode>($"AccountId={player.AccountId}");
         }
 
-        VerificationCode verificationCode = foundVerification.GetValue();
-        if (verificationCode.AccountId != player.AccountId)
-        {
-            throw new InvalidVerificationException();
-        }
-    }
-
-    private void InvalidateOwnVerification(ConnectedPlayer player, string verificationToken)
-    {
-        Lookup<VerificationCode> foundVerification = _twoFactorVerifier.FindPending(verificationToken);
-        if (!foundVerification.IsFound)
-        {
-            return;
-        }
-
-        VerificationCode verificationCode = foundVerification.GetValue();
-        if (verificationCode.AccountId != player.AccountId)
-        {
-            return;
-        }
-
-        _twoFactorVerifier.Cancel(verificationCode);
+        return foundStep;
     }
 
     private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)

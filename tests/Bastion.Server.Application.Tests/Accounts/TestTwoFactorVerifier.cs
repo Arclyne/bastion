@@ -24,6 +24,8 @@ public sealed class TestTwoFactorVerifier
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
     private const int OneSave = 1;
+    private const int OneDiscard = 1;
+    private const int OneTransaction = 1;
     private const int VerificationMinutes = 5;
     private const int MinutesAfterExpiry = 6;
     private const int TwoAttemptsLeft = 2;
@@ -35,6 +37,7 @@ public sealed class TestTwoFactorVerifier
     private const int SecondsBeforeTheMinuteEnds = 59;
     private const int SecondsInTheMinute = 60;
     private const int NoWaitSeconds = 0;
+    private const int NoPendingCodes = 0;
     private const int MinutesBetweenSteps = 2;
     private const EmailCodeUse UnknownUse = (EmailCodeUse)99;
 
@@ -58,13 +61,21 @@ public sealed class TestTwoFactorVerifier
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly TwoFactorVerifier _verifier;
+    private readonly List<int> _pendingCountsWhenSaving = [];
+    private VerificationStatus _codeStatusWhenLocking = VerificationStatus.Used;
 
     public TestTwoFactorVerifier()
     {
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
         var codeGenerator = new FakeVerificationCodeGenerator();
-        _verifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider, codeGenerator, _emailSender);
+        _verifier = new TwoFactorVerifier(
+            _unitOfWork,
+            tokenGenerator,
+            twoFactorProvider,
+            codeGenerator,
+            _emailSender,
+            new ConcurrentChangeRetry(_unitOfWork));
     }
 
     [Fact]
@@ -565,7 +576,7 @@ public sealed class TestTwoFactorVerifier
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
-        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
         Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
         (EmailCodeNotSentReason?, int?) expectedRejection = (EmailCodeNotSentReason.TooSoon, SecondsInTheMinute);
 
@@ -591,7 +602,22 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
-    public void SendEmailCode_MailFails_InvalidatesTheEmailCode()
+    public void SendEmailCode_MailFails_KeepsTheEarlierCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        VerificationCode earlierCode = FindEmailCode();
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _minuteLater);
+
+        _ = Record.Exception(sendEmailCode);
+
+        Assert.Equal(VerificationStatus.Pending, earlierCode.Status);
+    }
+
+    [Fact]
+    public void SendEmailCode_FirstMailFails_StoresNoCode()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
@@ -600,7 +626,9 @@ public sealed class TestTwoFactorVerifier
 
         _ = Record.Exception(sendEmailCode);
 
-        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+        IReadOnlyList<VerificationCode> pendingCodes =
+            _unitOfWork.VerificationCodes.ListPending(account.AccountId, VerificationPurpose.EmailCode);
+        Assert.Empty(pendingCodes);
     }
 
     [Fact]
@@ -650,17 +678,113 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
-    public void SendEmailCode_MailFailsAfterAnotherRequestClosedTheCode_ThrowsDeliveryFailed()
+    public void SendEmailCode_AnotherRequestSentFirst_DoesNotEmail()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
-        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(CloseTheCodeAndFailTheMail);
+        _unitOfWork.SaveFailure = new ConcurrentChangeException();
         Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
 
-        Exception? exception = Record.Exception(sendEmailCode);
+        _ = Record.Exception(sendEmailCode);
 
-        var notSent = exception as EmailCodeNotSentException;
-        Assert.Equal(EmailCodeNotSentReason.DeliveryFailed, notSent?.Reason);
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void SendEmailCode_SentEmail_ReadsTheAccountAgainBeforeSavingTheCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Equal(OneDiscard, _unitOfWork.DiscardCount);
+    }
+
+    [Fact]
+    public void SendEmailCode_SentEmail_SavesTheCodeInATransaction()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Equal(OneTransaction, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void SendEmailCode_StepClosedWhileSending_ThrowsInvalidVerificationException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(AbandonTheStep);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_StepClosedWhileSending_StoresNoCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(AbandonTheStep);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        IReadOnlyList<VerificationCode> pendingCodes =
+            _unitOfWork.VerificationCodes.ListPending(account.AccountId, VerificationPurpose.EmailCode);
+        Assert.Empty(pendingCodes);
+    }
+
+    [Fact]
+    public void SendEmailCode_StepClosedWhileWaitingForTheAccount_ThrowsInvalidVerificationException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _unitOfWork.AccountRepository.WhenLocking = CancelTheStep;
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_EarlierCode_LocksTheAccountBeforeClosingIt()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        _unitOfWork.AccountRepository.WhenLocking = RecordEmailCodeStatus;
+
+        SendEmailCode(EmailCodeUse.LogIn, _minuteLater);
+
+        Assert.Equal(VerificationStatus.Pending, _codeStatusWhenLocking);
+    }
+
+    [Fact]
+    public void SendEmailCode_EarlierCode_SavesItClosedBeforeAddingTheNewOne()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        _unitOfWork.WhenSaving = CountPendingEmailCodes;
+
+        SendEmailCode(EmailCodeUse.LogIn, _minuteLater);
+
+        Assert.Contains(NoPendingCodes, _pendingCountsWhenSaving);
+    }
+
+    [Fact]
+    public void SendEmailCode_AnotherChangeWhileSavingTheCode_SavesItOnTheSecondTry()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(FailTheNextSave);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Equal(VerificationStatus.Pending, FindEmailCode().Status);
     }
 
     [Fact]
@@ -1171,10 +1295,38 @@ public sealed class TestTwoFactorVerifier
         return _unitOfWork.VerificationCodeRepository.VerificationCodes.Last(code => code.Purpose == VerificationPurpose.EmailCode);
     }
 
-    private void CloseTheCodeAndFailTheMail(CallInfo call)
+    private void AbandonTheStep(CallInfo call)
     {
-        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
-        throw new VerificationEmailException();
+        CancelTheStep();
+    }
+
+    private void CancelTheStep()
+    {
+        VerificationCode twoFactorStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        _verifier.Cancel(twoFactorStep);
+    }
+
+    private void CountPendingEmailCodes()
+    {
+        int pendingCount = _unitOfWork.VerificationCodeRepository.VerificationCodes.Count(
+            code => code.Purpose == VerificationPurpose.EmailCode && code.Status == VerificationStatus.Pending);
+        _pendingCountsWhenSaving.Add(pendingCount);
+    }
+
+    private void RecordEmailCodeStatus()
+    {
+        _codeStatusWhenLocking = FindEmailCode().Status;
+    }
+
+    private void FailTheNextSave(CallInfo call)
+    {
+        _unitOfWork.WhenSaving = FailTheSaveOnce;
+    }
+
+    private void FailTheSaveOnce()
+    {
+        _unitOfWork.WhenSaving = null;
+        throw new ConcurrentChangeException();
     }
 
     private static void RecordFailedLogins(Account account, int failureCount)

@@ -50,29 +50,23 @@ public static class TwoFactorCodeEntry
         };
     }
 
-    public static string DescribeNotSent(EmailCodeNotSentException notSent)
+    public static string DescribeNotSent(EmailCodeNotSentException notSent, bool hasEmailCode)
     {
         ArgumentNullException.ThrowIfNull(notSent);
 
         return notSent.Reason switch
         {
             EmailCodeNotSentReason.TooSoon => FormatWait(notSent.RetryDelay),
+            EmailCodeNotSentReason.DeliveryFailed when hasEmailCode => Strings.TwoFactorEmailCodeNotResent,
             EmailCodeNotSentReason.DeliveryFailed => Strings.VerificationResendFailed,
             _ => throw new ArgumentOutOfRangeException(nameof(notSent), notSent.Reason, "Unsupported email code failure."),
         };
     }
 
-    public static bool CanReturnToEmail(
-        TwoFactorCodeSource source,
-        bool canHaveEmailCode,
-        EmailCodeNotSentException notSent)
+    public static bool CanReturnToEmail(TwoFactorCodeSource source, bool canHaveEmailCode)
     {
-        ArgumentNullException.ThrowIfNull(notSent);
-
         bool isUsingTheApp = source == TwoFactorCodeSource.Authenticator;
-        bool isEarlierCodeStillPending = canHaveEmailCode && notSent.Reason == EmailCodeNotSentReason.TooSoon;
-        bool canReturnToEmail = isUsingTheApp && isEarlierCodeStillPending;
-        return canReturnToEmail;
+        return isUsingTheApp && canHaveEmailCode;
     }
 
     private static string FormatWait(TimeSpan retryDelay)

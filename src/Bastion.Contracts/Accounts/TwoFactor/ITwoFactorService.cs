@@ -57,7 +57,8 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Turns on the second factor once the first code of the authenticator app is accepted. Three wrong codes end the
-    /// change, and every three wrong codes of an account count as one failed attempt toward its lock.
+    /// change, and every three wrong codes of an account count as one failed attempt toward its lock. The owner is
+    /// told by email before the answer, and the second factor stays on even if that email cannot be sent.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="answer">The verification token of the change and the six digits the app shows.</param>
@@ -120,7 +121,8 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Turns off the second factor once the code of the authenticator app is accepted. Three wrong codes end the change,
-    /// and every three wrong codes of an account count as one failed attempt toward its lock.
+    /// and every three wrong codes of an account count as one failed attempt toward its lock. The owner is told by
+    /// email before the answer, and the change stays even if that email cannot be sent.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="answer">The verification token of the change and the six digits the app shows.</param>
@@ -150,8 +152,9 @@ public interface ITwoFactorService
 
     /// <summary>
     /// Sends a code to the email of the account, for a player who cannot use the authenticator app and wants to turn
-    /// off the second factor. A new code replaces the one sent before, and one code can be asked for each minute. The
-    /// code works until the verification token expires and shares its three attempts with the codes of the app.
+    /// off the second factor. A new code replaces the one sent before only when its email is sent, and one code can be
+    /// asked for each minute. The code works until the verification token expires and shares its three attempts with the
+    /// codes of the app.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>
@@ -184,7 +187,8 @@ public interface ITwoFactorService
     /// <summary>
     /// Turns off the second factor once the code sent to the email of the account is accepted. A code that was never
     /// asked for counts as a wrong code, and wrong codes count toward the same three attempts and the same lock of the
-    /// account as the codes of the app.
+    /// account as the codes of the app. The owner is told by email before the answer, and the change stays even if
+    /// that email cannot be sent.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="answer">The verification token of the change and the code the email holds.</param>

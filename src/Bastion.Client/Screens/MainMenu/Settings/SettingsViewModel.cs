@@ -27,7 +27,8 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         IProfileClient profiles,
         IPhotoDropSource photoDrops,
         IPhotoPreparer photoPreparer,
-        ILanguageService languages)
+        ILanguageService languages,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(accountSettings);
@@ -36,10 +37,12 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ArgumentNullException.ThrowIfNull(photoDrops);
         ArgumentNullException.ThrowIfNull(photoPreparer);
         ArgumentNullException.ThrowIfNull(languages);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _accountSettings = accountSettings;
-        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor);
+        TwoFactor = new TwoFactorSettingsViewModel(session, twoFactor, timeProvider);
+        TwoFactor.SessionEnded += HandleSessionEnded;
         TwoFactor.AccountLocked += HandleAccountLocked;
         PasswordChange = new PasswordChangeViewModel(session, accountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
@@ -160,9 +163,15 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         await ProfileEdit.Open();
     }
 
-    public void BeginTwoFactorChange()
+    public async Task BeginTwoFactorChange()
     {
         ClearNotice();
+        if (!TwoFactor.IsStatusKnown)
+        {
+            await TwoFactor.RetryStatus();
+            return;
+        }
+
         TwoFactor.BeginChange();
     }
 
@@ -279,6 +288,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         ProfileEdit.ProfileSaved -= HandleProfileSaved;
         ProfileEdit.SessionEnded -= HandleSessionEnded;
         Language.SessionEnded -= HandleSessionEnded;
+        TwoFactor.SessionEnded -= HandleSessionEnded;
         TwoFactor.AccountLocked -= HandleAccountLocked;
         TwoFactor.Dispose();
     }
@@ -326,6 +336,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     private void ClearNotice()
     {
+        TwoFactor.ClearNotice();
         NoticeMessage = string.Empty;
         NoticeTone = NoticeTone.None;
     }

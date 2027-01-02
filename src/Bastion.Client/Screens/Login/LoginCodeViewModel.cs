@@ -1,6 +1,4 @@
 using System;
-using System.Globalization;
-using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -14,10 +12,6 @@ namespace Bastion.Client.Screens.Login;
 
 public sealed class LoginCodeViewModel : ViewModel, IDisposable
 {
-    private const int CountdownTickSeconds = 1;
-    private const string TimeLeftFormat = @"m\:ss";
-
-    private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
@@ -26,11 +20,9 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
     private readonly TimeProvider _timeProvider;
-    private readonly SynchronizationContext? _uiContext;
-    private readonly ITimer _countdownTimer;
-    private readonly long _startedAt;
-    private bool _isCountingDown = true;
+    private readonly TwoFactorCountdown _countdown;
     private bool _canHaveEmailCode;
+    private bool _hasEmailCode;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
@@ -53,13 +45,13 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         _accounts = accounts;
         _navigator = navigator;
         _timeProvider = timeProvider;
-        _uiContext = SynchronizationContext.Current;
+        _countdown = new TwoFactorCountdown(timeProvider);
+        _countdown.Ticked += HandleCountdownTick;
         Code = string.Empty;
         NoticeTitle = string.Empty;
         NoticeMessage = string.Empty;
-        _startedAt = timeProvider.GetTimestamp();
-        TimeLeftText = DescribeTimeLeft(VerificationCodePolicy.TwoFactorValidity);
-        _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
+        _countdown.Start();
+        TimeLeftText = _countdown.DescribeTimeLeft();
     }
 
     public string TimeLeftText
@@ -80,6 +72,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
             IsCodeMissing = false;
             IsCodeMalformed = false;
+            ClearNotice();
         }
     }
 
@@ -227,6 +220,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             return;
         }
 
+        ClearNotice();
         string code = AuthenticatorCodePolicy.RemoveSpaces(Code);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
@@ -235,7 +229,6 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
             return;
         }
 
-        ClearNotice();
         IsBusy = true;
         Func<Task> submitCode = () => SubmitCode(code);
         try
@@ -245,7 +238,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         finally
         {
             IsBusy = false;
-            UpdateTimeLeft();
+            _countdown.Refresh();
         }
     }
 
@@ -265,7 +258,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         finally
         {
             IsSendingEmailCode = false;
-            UpdateTimeLeft();
+            _countdown.Refresh();
         }
     }
 
@@ -277,7 +270,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         }
 
         CodeSource = TwoFactorCodeSource.Authenticator;
-        Code = string.Empty;
+        ResetCode();
         ClearNotice();
     }
 
@@ -293,49 +286,17 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     public void Dispose()
     {
-        StopCountdown();
-        _countdownTimer.Dispose();
+        _countdown.Dispose();
     }
 
-    private static string DescribeTimeLeft(TimeSpan timeLeft)
+    private void HandleCountdownTick(object? sender, EventArgs e)
     {
-        double roundedUpSeconds = Math.Ceiling(timeLeft.TotalSeconds);
-        var shownTime = TimeSpan.FromSeconds(roundedUpSeconds);
-        string timeText = shownTime.ToString(TimeLeftFormat, CultureInfo.InvariantCulture);
-        return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeText);
-    }
-
-    private void HandleCountdownTick(object? state)
-    {
-        UiThread.Run(_uiContext, UpdateTimeLeft);
-    }
-
-    private void UpdateTimeLeft()
-    {
-        if (!_isCountingDown)
-        {
-            return;
-        }
-
-        TimeSpan timeLeft = MeasureTimeLeft();
-        if (timeLeft > TimeSpan.Zero)
-        {
-            TimeLeftText = DescribeTimeLeft(timeLeft);
-            return;
-        }
-
-        TimeLeftText = DescribeTimeLeft(TimeSpan.Zero);
-        if (IsIdle)
+        TimeLeftText = _countdown.DescribeTimeLeft();
+        bool isTimeUp = _countdown.MeasureTimeLeft() == TimeSpan.Zero;
+        if (isTimeUp && IsIdle)
         {
             EndByTime();
         }
-    }
-
-    private TimeSpan MeasureTimeLeft()
-    {
-        TimeSpan elapsedTime = _timeProvider.GetElapsedTime(_startedAt);
-        TimeSpan timeLeft = VerificationCodePolicy.TwoFactorValidity - elapsedTime;
-        return timeLeft;
     }
 
     private void EndByTime()
@@ -345,10 +306,11 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         _ = Task.Run(AbandonLogIn);
     }
 
-    private void StopCountdown()
+    private void ResetCode()
     {
-        _isCountingDown = false;
-        _countdownTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        Code = string.Empty;
+        IsCodeMissing = false;
+        IsCodeMalformed = false;
     }
 
     private void ClearNotice()
@@ -432,6 +394,7 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
         catch (ConnectionLostException)
         {
             _canHaveEmailCode = true;
+            _hasEmailCode = false;
             throw;
         }
 
@@ -445,30 +408,31 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void ShowEmailCodeSent()
     {
-        if (IsEmailCode)
+        bool isAnotherCode = IsEmailCode;
+        _canHaveEmailCode = true;
+        _hasEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        ResetCode();
+        if (isAnotherCode)
         {
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
-
-        _canHaveEmailCode = true;
-        CodeSource = TwoFactorCodeSource.Email;
-        Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode))
         {
             CodeSource = TwoFactorCodeSource.Email;
-            Code = string.Empty;
+            ResetCode();
         }
 
-        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent, _hasEmailCode));
     }
 
     private void EnterMainMenu(LoggedInSession session)
     {
-        StopCountdown();
+        _countdown.Stop();
         _languages.ShowAccountLanguage(session.PreferredLanguage);
         _navigator.ShowMainMenu(session);
     }
@@ -493,14 +457,14 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void ShowRejectedCode(string message)
     {
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Warning, message);
     }
 
     private void EndInvalidVerification()
     {
-        TimeSpan timeLeft = MeasureTimeLeft();
-        string message = timeLeft > _countdownTick
+        TimeSpan timeLeft = _countdown.MeasureTimeLeft();
+        string message = timeLeft > TwoFactorCountdown.Tick
             ? Strings.LoginCodeVerificationEnded
             : Strings.LoginCodeTimeUp;
         EndVerification(message);
@@ -544,9 +508,9 @@ public sealed class LoginCodeViewModel : ViewModel, IDisposable
 
     private void EndVerification(string message)
     {
-        StopCountdown();
+        _countdown.Stop();
         HasEnded = true;
-        Code = string.Empty;
+        ResetCode();
         ShowNotice(NoticeTone.Error, message);
     }
 

@@ -35,6 +35,11 @@ public sealed class TestVerificationEmailComposer
         "Se desactivó la verificación en dos pasos de tu cuenta")]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, English, "Your account password was changed")]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, Spanish, "Se cambió la contraseña de tu cuenta")]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice, English, "Two-step verification was turned on")]
+    [InlineData(
+        VerificationEmailKind.TwoFactorEnabledNotice,
+        Spanish,
+        "Se activó la verificación en dos pasos de tu cuenta")]
     public void Compose_EachKindAndLanguage_UsesItsSubject(
         VerificationEmailKind kind,
         string language,
@@ -81,6 +86,8 @@ public sealed class TestVerificationEmailComposer
     [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, Spanish, "Hola, marta_muros:")]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, English, "Hi marta_muros,")]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, Spanish, "Hola, marta_muros:")]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice, English, "Hi marta_muros,")]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice, Spanish, "Hola, marta_muros:")]
     public void Compose_KindForAnActiveAccount_GreetsThePlayerByNickname(
         VerificationEmailKind kind,
         string language,
@@ -99,6 +106,7 @@ public sealed class TestVerificationEmailComposer
     [InlineData(VerificationEmailKind.TwoFactorRemoval)]
     [InlineData(VerificationEmailKind.TwoFactorRemovedNotice)]
     [InlineData(VerificationEmailKind.PasswordChangedNotice)]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice)]
     public void Compose_EachKind_SendsToTheRecipient(VerificationEmailKind kind)
     {
         VerificationEmail verificationEmail = CreateEmail(kind, English);
@@ -133,10 +141,40 @@ public sealed class TestVerificationEmailComposer
     }
 
     [Theory]
+    [InlineData(English, "change your old password on the other sites where you use it.")]
+    [InlineData(Spanish, "cambies tu contraseña anterior en los otros sitios donde la uses.")]
+    public void Compose_PasswordChangedNotice_SuggestsChangingItElsewhere(string language, string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.PasswordChangedNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
+    [InlineData(
+        English,
+        "log in and ask for the code by email. Then change your password and, finally, turn the verification off")]
+    [InlineData(
+        Spanish,
+        "inicies sesión y pidas el código por correo. Después cambia tu contraseña y, por último, desactiva")]
+    public void Compose_EnabledNotice_SaysWhatToDoWhenItWasSomeoneElse(string language, string expectedSentence)
+    {
+        VerificationEmail verificationEmail = CreateEmail(VerificationEmailKind.TwoFactorEnabledNotice, language);
+
+        MimeMessage message = _composer.Compose(verificationEmail);
+
+        Assert.Contains(expectedSentence, message.TextBody);
+    }
+
+    [Theory]
     [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, English)]
     [InlineData(VerificationEmailKind.TwoFactorRemovedNotice, Spanish)]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, English)]
     [InlineData(VerificationEmailKind.PasswordChangedNotice, Spanish)]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice, English)]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice, Spanish)]
     public void Compose_Notice_LeavesTheCodeOut(VerificationEmailKind notice, string language)
     {
         VerificationEmail verificationEmail = CreateEmail(notice, language);

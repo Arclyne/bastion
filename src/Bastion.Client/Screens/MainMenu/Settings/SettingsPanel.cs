@@ -381,13 +381,21 @@ public sealed class SettingsPanel : Panel
         ButtonSkin.CreateAndAttach(changeButton, ButtonLookCatalog.Secondary);
         changeButton.BindingContext = twoFactor;
         changeButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        changeButton.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.ShowsChangeButton));
         changeButton.Click += HandleTwoFactorChangeClick;
         return CreateSettingRow(titleLabel, statusLabel, changeButton);
     }
 
-    private void HandleTwoFactorChangeClick(object? sender, EventArgs e)
+    private async void HandleTwoFactorChangeClick(object? sender, EventArgs e)
     {
-        _viewModel.BeginTwoFactorChange();
+        try
+        {
+            await _viewModel.BeginTwoFactorChange();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The second factor could not be read because the connection is closed.", ex);
+        }
     }
 
     private static NoticeBox CreateSettingsNotice()

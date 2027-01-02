@@ -1098,6 +1098,12 @@
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>Escribiste varios códigos equivocados. Vuelve a intentarlo.</value>
   </data>
+  <data name="TwoFactorAppAttemptsExhaustedFormat" xml:space="preserve">
+    <value>Escribiste varios códigos equivocados. Revisa que tu teléfono tenga la hora automática y elige «{0}» para empezar otra vez.</value>
+  </data>
+  <data name="TwoFactorTimeUpFormat" xml:space="preserve">
+    <value>Se acabó el tiempo para escribir el código. Elige «{0}» para empezar otra vez.</value>
+  </data>
   <data name="LoginCodeVerificationEnded" xml:space="preserve">
     <value>Lo sentimos, algo salió mal. Vuelve a iniciar sesión.</value>
   </data>
@@ -1116,20 +1122,29 @@
   <data name="TwoFactorServerFailure" xml:space="preserve">
     <value>Algo salió mal. Vuelve a intentarlo.</value>
   </data>
-  <data name="TwoFactorSessionEnded" xml:space="preserve">
-    <value>Tu sesión terminó. Inicia sesión de nuevo.</value>
-  </data>
   <data name="TwoFactorStatusOn" xml:space="preserve">
-    <value>Activada: al iniciar sesión también te pedimos un código de tu aplicación.</value>
+    <value>Activada: al iniciar sesión también te pedimos un código.</value>
   </data>
   <data name="TwoFactorStatusOff" xml:space="preserve">
     <value>Desactivada: inicias sesión solo con tu contraseña.</value>
+  </data>
+  <data name="TwoFactorStatusLoading" xml:space="preserve">
+    <value>Consultando...</value>
+  </data>
+  <data name="TwoFactorStatusUnknown" xml:space="preserve">
+    <value>No pudimos ver si está activada.</value>
   </data>
   <data name="TwoFactorEnableButton" xml:space="preserve">
     <value>Activar</value>
   </data>
   <data name="TwoFactorDisableButton" xml:space="preserve">
     <value>Desactivar</value>
+  </data>
+  <data name="TwoFactorEnableExplanation" xml:space="preserve">
+    <value>Al iniciar sesión te pediremos también un código de Google Authenticator. Ten tu teléfono a la mano. Si esa aplicación ya tiene tu cuenta de Bastion, bórrala antes.</value>
+  </data>
+  <data name="TwoFactorDisableExplanation" xml:space="preserve">
+    <value>Tu cuenta quedará protegida solo con tu contraseña.</value>
   </data>
   <data name="TwoFactorPasswordLabel" xml:space="preserve">
     <value>Contraseña actual</value>
@@ -1153,10 +1168,10 @@
     <value>Escribe el código que muestra tu aplicación para desactivarla.</value>
   </data>
   <data name="TwoFactorEnabledNotice" xml:space="preserve">
-    <value>La verificación en dos pasos quedó activada.</value>
+    <value>La verificación en dos pasos quedó activada. Te pediremos el código la próxima vez que inicies sesión.</value>
   </data>
   <data name="TwoFactorDisabledNotice" xml:space="preserve">
-    <value>La verificación en dos pasos quedó desactivada.</value>
+    <value>La verificación en dos pasos quedó desactivada. Ya puedes borrar Bastion de tu aplicación.</value>
   </data>
   <data name="TwoFactorAlreadyChanged" xml:space="preserve">
     <value>Ya se había cambiado desde otro dispositivo.</value>
@@ -1169,6 +1184,9 @@
   </data>
   <data name="TwoFactorEmailCodeSending" xml:space="preserve">
     <value>Enviando...</value>
+  </data>
+  <data name="TwoFactorEmailCodeNotResent" xml:space="preserve">
+    <value>No pudimos enviar otro código. El anterior todavía sirve.</value>
   </data>
   <data name="TwoFactorEmailCodeSentHint" xml:space="preserve">
     <value>Te enviamos un código al correo de tu cuenta. Escríbelo aquí.</value>

@@ -2095,6 +2095,60 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You entered several wrong codes. Make sure your phone sets its time automatically, then choose "{0}" to start again..
+        /// </summary>
+        internal static string TwoFactorAppAttemptsExhaustedFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorAppAttemptsExhaustedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account will be protected by your password only..
+        /// </summary>
+        internal static string TwoFactorDisableExplanation {
+            get {
+                return ResourceManager.GetString("TwoFactorDisableExplanation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to When you log in, we'll also ask for a code from Google Authenticator. Have your phone handy. If that app already lists this Bastion account, delete it first..
+        /// </summary>
+        internal static string TwoFactorEnableExplanation {
+            get {
+                return ResourceManager.GetString("TwoFactorEnableExplanation", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking....
+        /// </summary>
+        internal static string TwoFactorStatusLoading {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We couldn't check whether it's on..
+        /// </summary>
+        internal static string TwoFactorStatusUnknown {
+            get {
+                return ResourceManager.GetString("TwoFactorStatusUnknown", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time ran out to type the code. Choose "{0}" to start again..
+        /// </summary>
+        internal static string TwoFactorTimeUpFormat {
+            get {
+                return ResourceManager.GetString("TwoFactorTimeUpFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to VS.
         /// </summary>
         internal static string VersusLabel {
@@ -3706,16 +3760,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your session ended. Log in again..
-        /// </summary>
-        internal static string TwoFactorSessionEnded {
-            get {
-                return ResourceManager.GetString("TwoFactorSessionEnded", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to On: when you log in, we also ask for a code from your app..
+        ///   Looks up a localized string similar to On: when you log in, we also ask for a code..
         /// </summary>
         internal static string TwoFactorStatusOn {
             get {
@@ -3814,7 +3859,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Two-step verification is on..
+        ///   Looks up a localized string similar to Two-step verification is on. We'll ask for the code the next time you log in..
         /// </summary>
         internal static string TwoFactorEnabledNotice {
             get {
@@ -3823,7 +3868,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Two-step verification is off..
+        ///   Looks up a localized string similar to Two-step verification is off. You can delete Bastion from your app now..
         /// </summary>
         internal static string TwoFactorDisabledNotice {
             get {
@@ -3861,6 +3906,12 @@ namespace Bastion.Client.Localization {
             }
         }
     
+        internal static string TwoFactorEmailCodeNotResent {
+            get {
+                return ResourceManager.GetString("TwoFactorEmailCodeNotResent", resourceCulture);
+            }
+        }
+        
         internal static string TwoFactorEmailCodeSentHint {
             get {
                 return ResourceManager.GetString("TwoFactorEmailCodeSentHint", resourceCulture);

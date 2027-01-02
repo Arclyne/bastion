@@ -23,6 +23,7 @@ public sealed class TestAccountNoticeSender
     [Theory]
     [InlineData(VerificationEmailKind.TwoFactorRemovedNotice)]
     [InlineData(VerificationEmailKind.PasswordChangedNotice)]
+    [InlineData(VerificationEmailKind.TwoFactorEnabledNotice)]
     public void Send_Notice_CarriesNoCode(VerificationEmailKind notice)
     {
         Account account = AccountSampleFactory.CreatePending(Nickname, Email);

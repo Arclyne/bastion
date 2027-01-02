@@ -18,6 +18,10 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
     private static readonly ILog _logger = LogManager.GetLogger(typeof(TwoFactorSettingsDialogView));
 
     private readonly TwoFactorSettingsViewModel _viewModel;
+    private readonly PasswordField _passwordField;
+    private readonly TextField _codeTextField;
+    private readonly InputChain _passwordInputChain;
+    private readonly InputChain _codeInputChain;
     private readonly SpriteRuntime _qrCodeSprite;
     private Texture2D? _qrCodeTexture;
 
@@ -27,6 +31,12 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _passwordField = CreatePasswordInput();
+        _codeTextField = CreateCodeInput();
+        _passwordInputChain = new InputChain(_passwordField);
+        _passwordInputChain.Committed += HandleContinueRequested;
+        _codeInputChain = new InputChain(_codeTextField);
+        _codeInputChain.Committed += HandleVerifyRequested;
         Anchor(Gum.Wireframe.Anchor.Center);
         _qrCodeSprite = new SpriteRuntime
         {
@@ -35,6 +45,7 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         };
         Label titleLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorTitle), TextStyleCatalog.DialogTitle);
         Panel passwordPanel = CreatePasswordStep();
+        passwordPanel.Visual.VisibleChanged += HandlePasswordPanelVisibleChanged;
         Panel codePanel = CreateCodeStep();
         NoticeBox noticeBox = CreateNotice();
         Content.AddChild(titleLabel);
@@ -42,6 +53,35 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         Content.AddChild(codePanel);
         Content.AddChild(noticeBox);
         _viewModel.PropertyChanged += HandleViewModelPropertyChanged;
+    }
+
+    private static PasswordField CreatePasswordInput()
+    {
+        var passwordField = new PasswordField
+        {
+            Placeholder = string.Empty,
+            Width = DialogMetrics.ContentWidth,
+            Height = ScreenMetrics.FieldHeight,
+        };
+        passwordField.SetBinding(nameof(PasswordField.Password), nameof(TwoFactorSettingsViewModel.Password));
+        passwordField.SetBinding(nameof(PasswordField.HasError), nameof(TwoFactorSettingsViewModel.IsPasswordMissing));
+        passwordField.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        return passwordField;
+    }
+
+    private static TextField CreateCodeInput()
+    {
+        var codeTextField = new TextField
+        {
+            Placeholder = string.Empty,
+            Width = DialogMetrics.ContentWidth,
+            Height = ScreenMetrics.FieldHeight,
+        };
+        codeTextField.SetBinding(nameof(TextField.Text), nameof(TwoFactorSettingsViewModel.Code));
+        codeTextField.SetBinding(nameof(TextField.HasError), nameof(TwoFactorSettingsViewModel.HasCodeError));
+        codeTextField.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        SingleLineInput.Attach(codeTextField);
+        return codeTextField;
     }
 
     private static StackPanel CreateSection(params FrameworkElement[] elements)
@@ -60,22 +100,20 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
 
     private Panel CreatePasswordStep()
     {
-        var passwordField = new PasswordField
-        {
-            Placeholder = string.Empty,
-            Width = DialogMetrics.ContentWidth,
-            Height = ScreenMetrics.FieldHeight,
-        };
-        passwordField.SetBinding(nameof(PasswordField.Password), nameof(TwoFactorSettingsViewModel.Password));
-        passwordField.SetBinding(nameof(PasswordField.HasError), nameof(TwoFactorSettingsViewModel.IsPasswordMissing));
-        passwordField.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
+        Label explanationLabel = ViewFactory.CreateBoundLabel(
+            nameof(TwoFactorSettingsViewModel.ExplanationTextKey),
+            TextStyleCatalog.DialogMessage,
+            DialogMetrics.ContentWidth);
         Label warningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.TwoFactorPasswordRequired),
             nameof(TwoFactorSettingsViewModel.IsPasswordMissing),
             TextStyleCatalog.FieldError);
-        StackPanel fieldStackPanel = CreateField(nameof(Strings.TwoFactorPasswordLabel), passwordField, warningLabel);
-        StackPanel buttonsStackPanel = CreateStepButtons(nameof(Strings.TwoFactorContinueButton), HandleContinueClick);
-        StackPanel passwordStackPanel = CreateSection(fieldStackPanel, buttonsStackPanel);
+        StackPanel fieldStackPanel = CreateField(nameof(Strings.TwoFactorPasswordLabel), _passwordField, warningLabel);
+        Button continueButton = CreateDialogButton(
+            nameof(Strings.TwoFactorContinueButton),
+            ButtonLookCatalog.Primary);
+        StackPanel buttonsStackPanel = CreateStepButtons(continueButton, HandleContinueRequested);
+        StackPanel passwordStackPanel = CreateSection(explanationLabel, fieldStackPanel, buttonsStackPanel);
         return ViewFactory.CreateToggledContainer(passwordStackPanel, nameof(TwoFactorSettingsViewModel.IsPasswordStep));
     }
 
@@ -96,13 +134,12 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         return fieldStackPanel;
     }
 
-    private StackPanel CreateStepButtons(string confirmTextKey, EventHandler handleConfirmClick)
+    private StackPanel CreateStepButtons(Button confirmButton, EventHandler handleConfirmClick)
     {
         Button cancelButton = CreateDialogButton(nameof(Strings.CommonCancelButton), ButtonLookCatalog.Secondary);
         cancelButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         cancelButton.Click += HandleCancelClick;
 
-        Button confirmButton = CreateDialogButton(confirmTextKey, ButtonLookCatalog.Primary);
         confirmButton.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         confirmButton.Click += handleConfirmClick;
 
@@ -121,15 +158,35 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         _viewModel.Cancel();
     }
 
-    private async void HandleContinueClick(object? sender, EventArgs e)
+    private async void HandleContinueRequested(object? sender, EventArgs e)
     {
         try
         {
             await _viewModel.ConfirmPassword();
+            FocusCurrentField();
         }
         catch (ObjectDisposedException ex)
         {
             _logger.Warn("The password could not be sent because the connection is closed.", ex);
+        }
+    }
+
+    private void HandlePasswordPanelVisibleChanged(object? sender, EventArgs e)
+    {
+        FocusCurrentField();
+    }
+
+    private void FocusCurrentField()
+    {
+        if (_viewModel.IsPasswordStep)
+        {
+            _passwordInputChain.FocusFirst();
+            return;
+        }
+
+        if (_viewModel.IsCodeStep)
+        {
+            _codeInputChain.FocusFirst();
         }
     }
 
@@ -145,15 +202,6 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             TextStyleCatalog.Hint,
             DialogMetrics.ContentWidth);
         manualKeyLabel.SetBinding(nameof(IsVisible), nameof(TwoFactorSettingsViewModel.ShowsQrCode));
-        var codeTextField = new TextField
-        {
-            Placeholder = string.Empty,
-            Width = DialogMetrics.ContentWidth,
-            Height = ScreenMetrics.FieldHeight,
-        };
-        codeTextField.SetBinding(nameof(TextField.Text), nameof(TwoFactorSettingsViewModel.Code));
-        codeTextField.SetBinding(nameof(TextField.HasError), nameof(TwoFactorSettingsViewModel.HasCodeError));
-        codeTextField.SetBinding(nameof(IsEnabled), nameof(TwoFactorSettingsViewModel.IsIdle));
         Label warningLabel = ViewFactory.CreateBoundLabel(
             nameof(TwoFactorSettingsViewModel.MissingCodeTextKey),
             TextStyleCatalog.FieldError);
@@ -164,17 +212,27 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
             TextStyleCatalog.FieldError);
         StackPanel fieldStackPanel = CreateField(
             nameof(Strings.TwoFactorCodeLabel),
-            codeTextField,
+            _codeTextField,
             warningLabel,
             malformedWarningLabel);
+        Label timeLeftLabel = ViewFactory.CreateBoundUntranslatedLabel(
+            nameof(TwoFactorSettingsViewModel.TimeLeftText),
+            TextStyleCatalog.Hint,
+            DialogMetrics.ContentWidth);
         Panel emailCodePanel = CreateEmailCodeButton();
         Panel useAppPanel = CreateUseAppButton();
-        StackPanel buttonsStackPanel = CreateStepButtons(nameof(Strings.TwoFactorVerifyButton), HandleVerifyClick);
+        Button confirmButton = ViewFactory.CreateBoundButton(
+            nameof(TwoFactorSettingsViewModel.ConfirmCodeButtonTextKey),
+            DialogMetrics.ButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(confirmButton, ButtonLookCatalog.Primary);
+        StackPanel buttonsStackPanel = CreateStepButtons(confirmButton, HandleVerifyRequested);
         StackPanel codeStackPanel = CreateSection(
             hintLabel,
             qrCodePanel,
             manualKeyLabel,
             fieldStackPanel,
+            timeLeftLabel,
             emailCodePanel,
             useAppPanel,
             buttonsStackPanel);
@@ -199,6 +257,7 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         try
         {
             await _viewModel.SendEmailCode();
+            FocusCurrentField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -224,6 +283,7 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
     private void HandleUseAppClick(object? sender, EventArgs e)
     {
         _viewModel.UseAuthenticator();
+        FocusCurrentField();
     }
 
     private Panel CreateQrCode()
@@ -239,11 +299,12 @@ public sealed class TwoFactorSettingsDialogView : DialogCard
         return qrCodePanel;
     }
 
-    private async void HandleVerifyClick(object? sender, EventArgs e)
+    private async void HandleVerifyRequested(object? sender, EventArgs e)
     {
         try
         {
             await _viewModel.ConfirmCode();
+            FocusCurrentField();
         }
         catch (ObjectDisposedException ex)
         {

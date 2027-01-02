@@ -51,7 +51,8 @@ public interface ITwoFactorSettingsService
     /// <summary>
     /// Turns on the second factor of the logged-in player's account once the first code of the authenticator app is
     /// accepted, which proves that the app holds the key. Three wrong codes end the change, and every three wrong
-    /// codes of an account count as one failed attempt toward its lock.
+    /// codes of an account count as one failed attempt toward its lock. The owner is then told by email; the second
+    /// factor stays on even if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -68,6 +69,10 @@ public interface ITwoFactorSettingsService
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the account or the verification first. This request did not turn the
+    /// second factor on.
+    /// </exception>
     void CompleteEnablingTwoFactor(SessionAttempt attempt, VerificationAnswer answer);
 
     /// <summary>
@@ -79,6 +84,10 @@ public interface ITwoFactorSettingsService
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="verificationToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
     /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the account or the verification first. The verification stays as that request
+    /// left it.
+    /// </exception>
     void AbandonEnablingTwoFactor(SessionAttempt attempt, string verificationToken);
 
     /// <summary>
@@ -105,7 +114,7 @@ public interface ITwoFactorSettingsService
     /// <summary>
     /// Turns off the second factor of the logged-in player's account once the code of the authenticator app is accepted.
     /// Three wrong codes end the change, and every three wrong codes of an account count as one failed attempt
-    /// toward its lock.
+    /// toward its lock. The owner is then told by email; the change stays even if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -123,13 +132,17 @@ public interface ITwoFactorSettingsService
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
     /// <exception cref="CryptographicException">The key of the authenticator app cannot be decrypted, for example because the server key changed.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the account or the verification first. This request did not turn the
+    /// second factor off.
+    /// </exception>
     void CompleteDisablingTwoFactor(SessionAttempt attempt, VerificationAnswer answer);
 
     /// <summary>
     /// Sends a code of six digits to the email of the logged-in player's account, for a player who lost the
-    /// authenticator app and wants to turn off the second factor. A new code replaces the one sent before, and one code
-    /// can be asked for each minute. The code works until the verification token expires and shares its three attempts
-    /// with the codes of the app.
+    /// authenticator app and wants to turn off the second factor. A new code replaces the one sent before only when its
+    /// email is sent, and one code can be asked for each minute. The code works until the verification token expires and
+    /// shares its three attempts with the codes of the app.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>
@@ -145,12 +158,16 @@ public interface ITwoFactorSettingsService
     /// A code was sent less than a minute ago, or the email could not be delivered; the exception says which and how
     /// many seconds are left before another code can be asked for.
     /// </exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Other requests changed the pending codes twice while the sent code was being saved. That code does not work.
+    /// </exception>
     void SendRemovalEmailCode(SessionAttempt attempt, string verificationToken);
 
     /// <summary>
     /// Turns off the second factor of the logged-in player's account once the code sent to its email is accepted. A
     /// code that was never asked for counts as a wrong code, and wrong codes count toward the same three attempts and
-    /// the same lock of the account as the codes of the app.
+    /// the same lock of the account as the codes of the app. The owner is then told by email; the change stays even
+    /// if that email cannot be sent.
     /// </summary>
     /// <param name="attempt">The session token of the player, the connection it came from and the time of the request.</param>
     /// <param name="answer">
@@ -166,6 +183,10 @@ public interface ITwoFactorSettingsService
     /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
     /// </exception>
     /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the account or the verification first. This request did not turn the
+    /// second factor off.
+    /// </exception>
     void CompleteDisablingWithEmailCode(SessionAttempt attempt, VerificationAnswer answer);
 
     /// <summary>
@@ -177,5 +198,9 @@ public interface ITwoFactorSettingsService
     /// <exception cref="ArgumentNullException"><paramref name="attempt"/> or <paramref name="verificationToken"/> is null.</exception>
     /// <exception cref="InvalidSessionException">The session token does not match an open session.</exception>
     /// <exception cref="GuestAccountException">The session belongs to a guest account.</exception>
+    /// <exception cref="ConcurrentChangeException">
+    /// Another request changed the verification or a pending code first. The verification stays as that request
+    /// left it.
+    /// </exception>
     void AbandonDisablingTwoFactor(SessionAttempt attempt, string verificationToken);
 }

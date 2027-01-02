@@ -286,6 +286,19 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Verify_EmptyAfterAWrongCode_ClearsTheNotice()
+    {
+        _accounts.CompleteLogIn(default!, default!)
+            .ThrowsForAnyArgs(CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft));
+        _viewModel.Code = ValidCode;
+        await _viewModel.Verify();
+
+        await _viewModel.Verify();
+
+        Assert.Empty(_viewModel.NoticeMessage);
+    }
+
+    [Fact]
     public async Task Verify_MalformedCode_MarksCodeMalformed()
     {
         _viewModel.Code = MalformedCode;
@@ -718,7 +731,7 @@ public sealed class TestLoginCodeViewModel : IDisposable
     }
 
     [Fact]
-    public async Task SendEmailCode_DeliveryFailedAfterUsingTheApp_StaysWithTheApp()
+    public async Task SendEmailCode_DeliveryFailedAfterUsingTheApp_ReturnsToTheEmail()
     {
         await _viewModel.SendEmailCode();
         _viewModel.UseAuthenticator();
@@ -726,7 +739,47 @@ public sealed class TestLoginCodeViewModel : IDisposable
 
         await _viewModel.SendEmailCode();
 
-        Assert.False(_viewModel.IsEmailCode);
+        Assert.True(_viewModel.IsEmailCode);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterASentCode_SaysTheEarlierCodeWorks()
+    {
+        await _viewModel.SendEmailCode();
+        ThrowNotSent(EmailCodeNotSentReason.DeliveryFailed);
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.TwoFactorEmailCodeNotResent, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostAnswer_AsksToTryAgain()
+    {
+        var lostAnswer = new ConnectionLostException(new InvalidOperationException());
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(lostAnswer).ThenThrow(notSent));
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_DeliveryFailedAfterALostResend_AsksToTryAgain()
+    {
+        var lostAnswer = new ConnectionLostException(new InvalidOperationException());
+        EmailCodeNotSentException notSent = CreateNotSent(EmailCodeNotSentReason.DeliveryFailed);
+        await _viewModel.SendEmailCode();
+        _accounts.When(accounts => accounts.SendLoginEmailCode(Arg.Any<PendingVerification>()))
+            .Do(Callback.FirstThrow(lostAnswer).ThenThrow(notSent));
+        await _viewModel.SendEmailCode();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.Equal(Strings.VerificationResendFailed, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -887,6 +940,50 @@ public sealed class TestLoginCodeViewModel : IDisposable
         _viewModel.UseAuthenticator();
 
         Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task Code_TypedAfterAWrongOne_ClearsTheNotice()
+    {
+        LoginCodeRejectedException rejection = CreateRejection(LoginCodeRejection.WrongCode, TwoAttemptsLeft);
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(rejection);
+        _viewModel.Code = ValidCode;
+        await _viewModel.Verify();
+
+        _viewModel.Code = ValidCode;
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task SendEmailCode_CodeMarkedAsMissing_RemovesTheMark()
+    {
+        await _viewModel.Verify();
+
+        await _viewModel.SendEmailCode();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task UseAuthenticator_EmailCodeMarkedAsMissing_RemovesTheMark()
+    {
+        await _viewModel.SendEmailCode();
+        await _viewModel.Verify();
+
+        _viewModel.UseAuthenticator();
+
+        Assert.False(_viewModel.HasCodeError);
+    }
+
+    [Fact]
+    public async Task HasCodeError_TimeUpWithTheCodeMissing_TurnsFalse()
+    {
+        await _viewModel.Verify();
+
+        RunOutOfTime();
+
+        Assert.False(_viewModel.HasCodeError);
     }
 
     [Fact]
