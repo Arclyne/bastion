@@ -112,6 +112,10 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public IReadOnlyList<BoardCoordinates> ReachableSquares => _reachableSquares;
 
+    public BoardCoordinates? VacatedSquare { get; private set; }
+
+    public Wall? NewestWall { get; private set; }
+
     public IReadOnlyDictionary<byte, BoardCoordinates> Pawns => _pawnsByTurnOrder;
 
     public IReadOnlyList<Wall> Walls => _walls;
@@ -340,6 +344,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             AddRejoinedWall(wallMove);
         }
 
+        VacatedSquare = null;
+        NewestWall = rejoinedMatch.Moves.LastOrDefault() is { IsWall: true } ? _walls.LastOrDefault() : null;
         CurrentTurnOrder = rejoinedMatch.CurrentTurnOrder;
         _turnStartedAt = _timeProvider.GetUtcNow() - rejoinedMatch.TurnElapsed;
         SelectedPawn = null;
@@ -475,6 +481,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
+        VacatedSquare = _pawnsByTurnOrder.GetValueOrDefault(moverTurnOrder);
+        NewestWall = null;
         _pawnsByTurnOrder[moverTurnOrder] = destination;
         AdvanceTurn(pawnMove.NextTurnOrder, pawnMove.NextMoveNumber);
         SettleClock(moverTurnOrder, pawnMove.RemainingClockMilliseconds);
@@ -621,6 +629,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         var orientation = MatchWallTranslator.ToWallOrientation(wallPlacement.Orientation);
         var wall = new Wall(groove, orientation);
         _walls.Add(wall);
+        VacatedSquare = null;
+        NewestWall = wall;
         _remainingWallsByTurnOrder[placerTurnOrder] = wallPlacement.RemainingWalls;
         AdvanceTurn(wallPlacement.NextTurnOrder, wallPlacement.NextMoveNumber);
         SettleClock(placerTurnOrder, wallPlacement.RemainingClockMilliseconds);

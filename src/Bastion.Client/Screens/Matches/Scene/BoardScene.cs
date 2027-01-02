@@ -27,7 +27,8 @@ public sealed class BoardScene : IDisposable
     private const float OpaqueAlpha = 1f;
     private const float GhostAlpha = 0.55f;
 
-    private static readonly VertexPositionColor[] _highlightVertices = CreateHighlightQuad();
+    private static readonly VertexPositionColor[] _reachableVertices = CreateHighlightQuad(Palette.ReachableSquare);
+    private static readonly VertexPositionColor[] _vacatedVertices = CreateHighlightQuad(Palette.VacatedSquare);
 
     private readonly GraphicsDevice _graphicsDevice;
     private readonly SceneModel _classicBoardModel;
@@ -36,10 +37,11 @@ public sealed class BoardScene : IDisposable
     private readonly BasicEffect _highlightEffect;
     private readonly BasicEffect _wallEffect;
     private readonly Dictionary<string, Color> _goalColorsByMeshName = [];
+    private readonly PawnGlide _pawnGlide;
     private MatchViewModel? _preparedMatch;
     private int _preparedPawnCount;
 
-    public BoardScene(GraphicsDevice graphicsDevice, SceneModelCatalog models)
+    public BoardScene(GraphicsDevice graphicsDevice, SceneModelCatalog models, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(graphicsDevice);
         ArgumentNullException.ThrowIfNull(models);
@@ -48,6 +50,7 @@ public sealed class BoardScene : IDisposable
         _classicBoardModel = models.ClassicBoard;
         _quickBoardModel = models.QuickBoard;
         _pawnModel = models.Pawn;
+        _pawnGlide = new PawnGlide(timeProvider);
         _highlightEffect = new BasicEffect(graphicsDevice)
         {
             VertexColorEnabled = true,
@@ -63,11 +66,12 @@ public sealed class BoardScene : IDisposable
     {
         ArgumentNullException.ThrowIfNull(match);
 
+        ForgetPreviousMatch(match);
         PrepareGoalColors(match);
         SceneCamera camera = CreateCamera(match.OwnTurnOrder);
         ApplyDeviceStates();
         DrawBoard(GetBoardModel(match.BoardSize), camera);
-        DrawReachableSquares(match, camera);
+        DrawHighlights(match, camera);
         DrawWalls(match, camera);
         foreach (BoardPawn pawn in match.Pawns)
         {
@@ -105,19 +109,26 @@ public sealed class BoardScene : IDisposable
         _wallEffect.Dispose();
     }
 
-    private static VertexPositionColor[] CreateHighlightQuad()
+    private static VertexPositionColor[] CreateHighlightQuad(Color color)
     {
         var nearLeftCorner = new Vector3(-HighlightHalfSize, HighlightHeight, HighlightHalfSize);
         var nearRightCorner = new Vector3(HighlightHalfSize, HighlightHeight, HighlightHalfSize);
         var farLeftCorner = new Vector3(-HighlightHalfSize, HighlightHeight, -HighlightHalfSize);
         var farRightCorner = new Vector3(HighlightHalfSize, HighlightHeight, -HighlightHalfSize);
-        Color color = Palette.ReachableSquare;
         var nearLeft = new VertexPositionColor(nearLeftCorner, color);
         var nearRight = new VertexPositionColor(nearRightCorner, color);
         var farLeft = new VertexPositionColor(farLeftCorner, color);
         var farRight = new VertexPositionColor(farRightCorner, color);
         VertexPositionColor[] quadVertices = [nearLeft, farLeft, farRight, nearLeft, farRight, nearRight];
         return quadVertices;
+    }
+
+    private void ForgetPreviousMatch(MatchViewModel match)
+    {
+        if (!ReferenceEquals(_preparedMatch, match))
+        {
+            _pawnGlide.Reset();
+        }
     }
 
     private void PrepareGoalColors(MatchViewModel match)
@@ -196,27 +207,26 @@ public sealed class BoardScene : IDisposable
         }
     }
 
-    private void DrawReachableSquares(MatchViewModel match, SceneCamera camera)
+    private void DrawHighlights(MatchViewModel match, SceneCamera camera)
     {
-        IReadOnlyList<BoardCoordinates> reachableSquares = match.MatchPlay.ReachableSquares;
-        if (reachableSquares.Count == 0)
-        {
-            return;
-        }
-
         _graphicsDevice.BlendState = BlendState.NonPremultiplied;
         _graphicsDevice.DepthStencilState = DepthStencilState.None;
         _highlightEffect.View = camera.View;
         _highlightEffect.Projection = camera.Projection;
-        foreach (BoardCoordinates square in reachableSquares)
+        if (match.MatchPlay.VacatedSquare is not null)
         {
-            DrawSquareHighlight(match.BoardSize, square);
+            DrawSquareHighlight(match.BoardSize, match.MatchPlay.VacatedSquare, _vacatedVertices);
+        }
+
+        foreach (BoardCoordinates square in match.MatchPlay.ReachableSquares)
+        {
+            DrawSquareHighlight(match.BoardSize, square, _reachableVertices);
         }
 
         ApplyDeviceStates();
     }
 
-    private void DrawSquareHighlight(byte boardSize, BoardCoordinates square)
+    private void DrawSquareHighlight(byte boardSize, BoardCoordinates square, VertexPositionColor[] vertices)
     {
         Vector3 center = BoardSceneLayout.GetCellCenter(boardSize, square);
         _highlightEffect.World = Matrix.CreateTranslation(center);
@@ -225,7 +235,7 @@ public sealed class BoardScene : IDisposable
             pass.Apply();
             _graphicsDevice.DrawUserPrimitives(
                 PrimitiveType.TriangleList,
-                _highlightVertices,
+                vertices,
                 FirstVertex,
                 QuadTriangleCount);
         }
@@ -238,7 +248,8 @@ public sealed class BoardScene : IDisposable
         _wallEffect.Alpha = OpaqueAlpha;
         foreach (Wall wall in match.MatchPlay.Walls)
         {
-            DrawWall(match.BoardSize, wall, Palette.Wall);
+            Color wallColor = wall == match.MatchPlay.NewestWall ? Palette.NewestWall : Palette.Wall;
+            DrawWall(match.BoardSize, wall, wallColor);
         }
 
         WallPlacementViewModel wallPlacement = match.WallPlacement;
@@ -274,7 +285,8 @@ public sealed class BoardScene : IDisposable
     private void DrawPawn(MatchViewModel match, BoardPawn pawn, SceneCamera camera)
     {
         Vector3 pawnCenter = BoardSceneLayout.GetCellCenter(match.BoardSize, pawn.Coordinates);
-        var world = Matrix.CreateTranslation(pawnCenter);
+        Vector3 pawnPosition = _pawnGlide.Locate(pawn.Symbol, pawnCenter);
+        var world = Matrix.CreateTranslation(pawnPosition);
         Color pawnColor = GetPawnColor(match.MatchPlay, pawn);
         foreach (ModelMesh mesh in _pawnModel.Model.Meshes)
         {

@@ -83,7 +83,7 @@ public sealed class BastionGame : Game
     protected override void LoadContent()
     {
         var sceneModels = new SceneModelCatalog(Content);
-        _boardScene = new BoardScene(GraphicsDevice, sceneModels);
+        _boardScene = new BoardScene(GraphicsDevice, sceneModels, TimeProvider.System);
         _entranceScene = new EntranceScene(GraphicsDevice, sceneModels);
         base.LoadContent();
     }

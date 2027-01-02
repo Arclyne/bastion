@@ -9,6 +9,7 @@ public static class Palette
     private const byte FocusHaloAlpha = 0x29;
     private const byte ErrorHaloAlpha = 0x1A;
     private const byte ReachableSquareAlpha = 0xC8;
+    private const byte VacatedSquareAlpha = 0x58;
     private const byte HeroIconFillAlpha = 0x29;
     private const byte HeroUnavailableIconFillAlpha = 0x80;
     private const byte EntranceVeilStrongAlpha = 0xEB;
@@ -93,6 +94,10 @@ public static class Palette
     public static Color IdentityAccent { get; } = new(0xD8, 0x5A, 0x30);
 
     public static Color ReachableSquare { get; } = new(AccentSoft, ReachableSquareAlpha);
+
+    public static Color VacatedSquare { get; } = new(White, VacatedSquareAlpha);
+
+    public static Color NewestWall { get; } = AccentSoft;
 
     public static Color Wall { get; } = new(0x8B, 0x5A, 0x3C);
 
