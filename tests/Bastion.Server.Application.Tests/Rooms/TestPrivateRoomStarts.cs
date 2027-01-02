@@ -74,6 +74,18 @@ public sealed class TestPrivateRoomStarts
     }
 
     [Fact]
+    public void LeaveRoom_MatchBeingSaved_DoesNotAnnounceTheDeparture()
+    {
+        _bench.OpenReadyRoom();
+        int updateCount = _bench.RoomNotifier.UpdatedRooms.Count;
+        _bench.Rooms.MatchArrived = _ => LeaveAsGuest();
+
+        StartMatch();
+
+        Assert.Equal(updateCount, _bench.RoomNotifier.UpdatedRooms.Count);
+    }
+
+    [Fact]
     public void LeaveRoom_MatchCouldNotBeSaved_FreesTheGuest()
     {
         _bench.OpenReadyRoom();

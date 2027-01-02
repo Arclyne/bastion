@@ -91,6 +91,32 @@ public sealed class TestPrivateRoomDeparture : IDisposable
     }
 
     [Fact]
+    public async Task Leave_FirstAnswerLost_WaitsBeforeTryingAgain()
+    {
+        PrivateRoomViewModel guest = await _bench.JoinRoomAsGuest(_roomWithGuest);
+        FailLeaves(1);
+        Task leaving = guest.Leave();
+
+        await _bench.WaitUntilRetrying(leaving);
+
+        Assert.Equal(1, _bench.Rooms.LeaveCount);
+    }
+
+    [Fact]
+    public async Task Leave_AfterAFailedLeave_HidesTheOldError()
+    {
+        PrivateRoomViewModel guest = await _bench.JoinRoomAsGuest(_roomWithGuest);
+        FailLeaves(AttemptCount);
+        await LeaveThroughRetries(guest);
+        string errorWhileLeaving = Strings.RoomLeaveFailed;
+        _bench.Rooms.LeaveArrived = () => errorWhileLeaving = guest.ErrorText;
+
+        await guest.Leave();
+
+        Assert.Empty(errorWhileLeaving);
+    }
+
+    [Fact]
     public async Task Leave_NeverAnswered_StaysInTheRoomAndSaysSo()
     {
         PrivateRoomViewModel guest = await _bench.JoinRoomAsGuest(_roomWithGuest);

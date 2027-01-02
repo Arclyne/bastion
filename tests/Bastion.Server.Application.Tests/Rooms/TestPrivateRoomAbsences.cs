@@ -100,6 +100,17 @@ public sealed class TestPrivateRoomAbsences
     }
 
     [Fact]
+    public void RemoveLostMembers_GraceEnded_ShowsTheFreeSeatToTheHost()
+    {
+        _bench.OpenRoomWithGuest();
+        LoseGuest();
+
+        _bench.Keeper.RemoveLostMembers(_graceEnd);
+
+        Assert.Single(_bench.RoomNotifier.UpdatedRooms[^1].Room.Members);
+    }
+
+    [Fact]
     public void RemoveLostMembers_GuestBackInTime_KeepsTheSeat()
     {
         _bench.OpenRoomWithGuest();
@@ -170,6 +181,17 @@ public sealed class TestPrivateRoomAbsences
         _bench.Keeper.LeaveAfterLogout(PrivateRoomServiceBench.GuestAccountId, _now);
 
         Assert.False(IsGuestInRoom());
+    }
+
+    [Fact]
+    public void LeaveAfterLogout_GuestAway_ShowsTheFreeSeatToTheHost()
+    {
+        _bench.OpenRoomWithGuest();
+        LoseGuest();
+
+        _bench.Keeper.LeaveAfterLogout(PrivateRoomServiceBench.GuestAccountId, _now);
+
+        Assert.Single(_bench.RoomNotifier.UpdatedRooms[^1].Room.Members);
     }
 
     [Fact]

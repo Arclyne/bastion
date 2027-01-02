@@ -69,6 +69,11 @@ public sealed class PrivateRoomServiceBench
         return Service.CreateRoom(HostToken, settings, Now);
     }
 
+    public void OfferCode(string code)
+    {
+        _codeGenerator.Codes.Enqueue(code);
+    }
+
     public RoomSnapshot OpenRoomWithGuest()
     {
         OpenHostRoom();

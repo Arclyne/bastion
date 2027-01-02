@@ -85,6 +85,16 @@ public sealed class TestRoomCleanupService
     }
 
     [Fact]
+    public async Task PlayerDisconnected_SessionClosed_DoesNotKeepTheSeat()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaiseSessionClosed(DisconnectedAccountId);
+
+        _roomKeeper.DidNotReceiveWithAnyArgs().MarkDisconnected(default, default);
+    }
+
+    [Fact]
     public async Task PlayerDisconnected_SessionClosed_LeavesRoomAtClockTime()
     {
         await StartAsync();

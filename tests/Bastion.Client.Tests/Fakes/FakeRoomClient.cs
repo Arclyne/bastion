@@ -77,6 +77,7 @@ public sealed class FakeRoomClient : IRoomClient
 
     public void StartMatch(string sessionToken)
     {
+        RequestArrived?.Invoke();
         ThrowRequestFailure();
         StartCount++;
     }

@@ -70,6 +70,16 @@ public sealed class TestPrivateRoomAbsences : IDisposable
     }
 
     [Fact]
+    public async Task RoomUpdated_AwayGuestReplacedByAnInvitee_ClearsTheAbsence()
+    {
+        PrivateRoomViewModel host = await OpenRoomWithGuestAway();
+
+        _bench.Rooms.RaiseRoomUpdated(PrivateRoomSampleFactory.CreateHostWithInvitee());
+
+        Assert.False(host.Seats[GuestSeat].IsAway);
+    }
+
+    [Fact]
     public async Task RoomClosed_Idle_ExplainsWhy()
     {
         PrivateRoomViewModel host = await OpenRoomWithGuestAway();

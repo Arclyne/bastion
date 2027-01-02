@@ -44,6 +44,8 @@ public sealed class FakeRoomRepository : IRoomRepository
 
     public Action? SettingsArrived { get; set; }
 
+    public Action? RoomArrived { get; set; }
+
     public Action<Match>? MatchArrived { get; set; }
 
     public int MatchSaveCount { get; private set; }
@@ -85,6 +87,7 @@ public sealed class FakeRoomRepository : IRoomRepository
         AddedRooms.Add(room);
         int roomId = _nextRoomId;
         _nextRoomId++;
+        RoomArrived?.Invoke();
         return roomId;
     }
 

@@ -10,6 +10,7 @@ namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
 public sealed class TestRoomSettingsSheetViewModel
 {
     private const byte QuickWalls = 6;
+    private const int OneMember = 1;
     private const int ThreeMembers = 3;
     private const int ClassicPosition = 0;
     private const int FourPlayersPosition = 1;
@@ -97,6 +98,54 @@ public sealed class TestRoomSettingsSheetViewModel
         bool hasNotice = _sheet.HasMembersNotice;
 
         Assert.True(hasNotice);
+    }
+
+    [Fact]
+    public void HasMembersNotice_EditingAlone_IsFalse()
+    {
+        _sheet.OpenToEdit(PrivateRoomSampleFactory.ClassicOptions, OneMember);
+
+        Assert.False(_sheet.HasMembersNotice);
+    }
+
+    [Fact]
+    public void HasMembersNotice_CreatingAfterEditingWithGuests_IsFalse()
+    {
+        _sheet.OpenToEdit(PrivateRoomSampleFactory.ClassicOptions, ThreeMembers);
+
+        _sheet.OpenToCreate();
+
+        Assert.False(_sheet.HasMembersNotice);
+    }
+
+    [Fact]
+    public void HasError_JustOpened_IsFalse()
+    {
+        _sheet.OpenToCreate();
+
+        Assert.False(_sheet.HasError);
+    }
+
+    [Fact]
+    public void DecreaseWalls_AboveTheMinimum_TakesOneAway()
+    {
+        _sheet.OpenToCreate();
+        int previousWalls = _sheet.Walls;
+
+        _sheet.DecreaseWalls();
+
+        Assert.Equal(previousWalls - 1, _sheet.Walls);
+    }
+
+    [Fact]
+    public void SelectClock_AnyClock_MarksOnlyThatOne()
+    {
+        _sheet.OpenToCreate();
+
+        _sheet.SelectClock(PrivateRoomSampleFactory.ThreeMinutes);
+
+        RoomClockOptionViewModel selectedClock = Assert.Single(_sheet.Clocks, clock => clock.IsSelected);
+        Assert.Equal(PrivateRoomSampleFactory.ThreeMinutes, selectedClock.Minutes);
     }
 
     [Fact]

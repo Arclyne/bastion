@@ -62,6 +62,18 @@ public sealed class TestWaitingRoom
     }
 
     [Fact]
+    public void Admit_PlayerAlreadySeated_ThrowsInvalidOperationException()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateFourPlayerRoom();
+        AdmitGuest(room);
+        RoomMember repeatedGuest = CreateGuest();
+
+        Action admitAgain = () => room.Admit(repeatedGuest);
+
+        Assert.Throws<InvalidOperationException>(admitAgain);
+    }
+
+    [Fact]
     public void Admit_AfterMemberLeft_TakesFreedSeat()
     {
         WaitingRoom room = CreateFourPlayerRoomWithThreeMembers();
@@ -250,6 +262,28 @@ public sealed class TestWaitingRoom
         room.Kick(GuestAccountId);
 
         Assert.False(room.IsFull());
+    }
+
+    [Fact]
+    public void Kick_Guest_KeepsTheHost()
+    {
+        WaitingRoom room = CreateTwoPlayerRoomWithReadyGuest();
+
+        room.Kick(GuestAccountId);
+
+        Assert.Equal(SeatedHostAccountId, Assert.Single(room.Members).AccountId);
+    }
+
+    [Fact]
+    public void Admit_FreedSeatInTheMiddle_KeepsTheMembersInSeatOrder()
+    {
+        WaitingRoom room = CreateFourPlayerRoomWithThreeMembers();
+        room.Remove(GuestAccountId);
+
+        room.Admit(new RoomMember(FourthAccountId, FourthNickname));
+
+        int[] expectedAccountIds = [SeatedHostAccountId, FourthAccountId, ThirdAccountId];
+        Assert.Equal(expectedAccountIds, room.Members.Select(member => member.AccountId));
     }
 
     [Fact]

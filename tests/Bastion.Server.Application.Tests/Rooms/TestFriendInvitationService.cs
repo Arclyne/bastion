@@ -198,6 +198,24 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void InviteFriend_RoomWithMember_ShowsTheReservedSeatToTheMember()
+    {
+        InviteFriendIntoRoomWithMember();
+
+        Assert.Single(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
+    }
+
+    [Fact]
+    public void CreateRoom_PendingChallenge_EndsTheChallenge()
+    {
+        InviteFriend();
+
+        _privateRoomService.CreateRoom(FriendToken, CreateClassicSettings(), _now);
+
+        Assert.Empty(FindHostRoom().Invitations);
+    }
+
+    [Fact]
     public void InviteFriend_HyphenatedLowercaseCode_InvitesFriend()
     {
         AddOnlinePlayer(HostToken, _host);
@@ -355,6 +373,16 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void AcceptInvitation_PendingInvitation_KeepsFriendInTheRoom()
+    {
+        InviteFriend();
+
+        _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
+
+        Assert.Equal(RoomCode, FindRoomOf(FriendAccountId).Identity.Code);
+    }
+
+    [Fact]
     public void AcceptInvitation_PendingInvitation_RemovesInvitation()
     {
         InviteFriend();
@@ -413,6 +441,20 @@ public sealed class TestFriendInvitationService
 
         var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, HostAccountId);
         Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void InviteFriend_HostOfOpenRoom_PlaysFromTheDeviceOfTheChallenge()
+    {
+        AddOnlinePlayer(HostToken, _host);
+        AddOnlineFriend(FriendToken, _friend);
+        _privateRoomService.CreateRoom(HostToken, CreateClassicSettings(), _now);
+        _playingDevice.TakenBySessions.Clear();
+        PlayerSession session = _sessionVerifier.VerifySession(HostToken, _now);
+
+        _invitationService.InviteFriend(HostToken, CreateInvitation(FriendCode), _now);
+
+        Assert.Equal(session, Assert.Single(_playingDevice.TakenBySessions));
     }
 
     [Fact]
@@ -514,6 +556,16 @@ public sealed class TestFriendInvitationService
     }
 
     [Fact]
+    public void DeclineInvitation_PendingInvitation_ShowsTheFreeSeat()
+    {
+        InviteFriend();
+
+        _invitationService.DeclineInvitation(FriendToken, HostNickname, _now);
+
+        Assert.Empty(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
+    }
+
+    [Fact]
     public void DeclineInvitation_PendingInvitation_NotifiesDeclined()
     {
         InviteFriend();
@@ -544,6 +596,16 @@ public sealed class TestFriendInvitationService
         _roomKeeper.ExpireInvitations(_afterLifetime);
 
         Assert.Equal(RoomInvitationEndReason.Expired, Assert.Single(_roomNotifier.EndedInvitations).Reason);
+    }
+
+    [Fact]
+    public void ExpireInvitations_AfterLifetime_ShowsTheFreeSeat()
+    {
+        InviteFriend();
+
+        _roomKeeper.ExpireInvitations(_afterLifetime);
+
+        Assert.Empty(_roomNotifier.UpdatedRooms[^1].Room.Invitations);
     }
 
     [Fact]

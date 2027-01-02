@@ -132,6 +132,16 @@ public sealed class TestPrivateRoomKicks
         Assert.False(hasUsedUpAttempts);
     }
 
+    [Fact]
+    public void LeaveRoom_Guest_IsNotToldAboutTheirOwnDeparture()
+    {
+        _bench.OpenRoomWithGuest();
+
+        LeaveAsGuest();
+
+        Assert.Equal(PrivateRoomServiceBench.GuestAccountId, _bench.RoomNotifier.UpdatedRooms[^1].OriginAccountId);
+    }
+
     private void LeaveAsGuest()
     {
         _bench.Service.LeaveRoom(PrivateRoomServiceBench.GuestToken, PrivateRoomServiceBench.Now);

@@ -57,6 +57,17 @@ public sealed class TestPrivateRoomSettings
     }
 
     [Fact]
+    public void ChangeSettings_CannotBeSaved_AsksTheGuestToBeReadyAgain()
+    {
+        _bench.OpenReadyRoom();
+        _bench.Rooms.SettingsSaveFailure = new RoomRepositoryException();
+
+        RecordChange();
+
+        Assert.False(_bench.RoomNotifier.UpdatedRooms[^1].Room.Members[^1].IsReady);
+    }
+
+    [Fact]
     public void ChangeSettings_HostLeftWhileSaving_ReportsTheFailedSave()
     {
         _bench.OpenRoomWithGuest();

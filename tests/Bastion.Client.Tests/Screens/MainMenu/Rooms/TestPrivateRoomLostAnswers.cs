@@ -168,6 +168,32 @@ public sealed class TestPrivateRoomLostAnswers : IDisposable
     }
 
     [Fact]
+    public async Task JoinWithCode_ServerFailedAfterJoining_ShowsTheRoom()
+    {
+        PrivateRoomViewModel guest = _bench.CreateGuest();
+        PrivateRoomBench.TypeCode(guest);
+        _bench.Rooms.RequestFailures.Enqueue(new ServerErrorException());
+        _bench.Rooms.OwnRoom = OwnRoom.CreateInRoom(_roomWithGuest);
+
+        await guest.JoinWithCode();
+
+        Assert.True(guest.IsInRoom);
+    }
+
+    [Fact]
+    public async Task JoinWithCode_NotJoinedAndAnswerLost_DoesNotLookForAMatch()
+    {
+        PrivateRoomViewModel guest = _bench.CreateGuest();
+        guest.RoomGone += CountRoomGone;
+        PrivateRoomBench.TypeCode(guest);
+        LoseNextAnswerOutsideRoom();
+
+        await guest.JoinWithCode();
+
+        Assert.Equal(0, _roomGoneCount);
+    }
+
+    [Fact]
     public async Task JoinWithCode_NotJoinedAndAnswerLost_KeepsTheDialogWithTheError()
     {
         PrivateRoomViewModel guest = _bench.CreateGuest();
@@ -248,6 +274,42 @@ public sealed class TestPrivateRoomLostAnswers : IDisposable
     }
 
     [Fact]
+    public async Task ConfirmKick_NotKickedAndAnswerLost_ShowsTheActualRoom()
+    {
+        PrivateRoomViewModel host = await _bench.OpenRoomAsHost(_roomWithGuest);
+        host.AskToKick(PrivateRoomSampleFactory.GuestNickname);
+        LoseNextAnswer(_readyRoom);
+
+        await host.ConfirmKick();
+
+        Assert.True(host.CanStart);
+    }
+
+    [Fact]
+    public async Task StartMatch_ServerUnreachable_ShowsTheErrorWithoutAsking()
+    {
+        PrivateRoomViewModel host = await _bench.OpenRoomAsHost(_readyRoom);
+        var cause = new InvalidOperationException();
+        _bench.Rooms.RequestFailures.Enqueue(new ServerUnreachableException(cause));
+
+        await host.StartMatch();
+
+        Assert.Equal((Strings.RoomRequestFailed, 0), (host.ErrorText, _bench.Rooms.LookupCount));
+    }
+
+    [Fact]
+    public async Task StartMatch_ServerFailedAndNotStarted_ShowsTheError()
+    {
+        PrivateRoomViewModel host = await _bench.OpenRoomAsHost(_readyRoom);
+        _bench.Rooms.RequestFailures.Enqueue(new ServerErrorException());
+        _bench.Rooms.OwnRoom = OwnRoom.CreateInRoom(_readyRoom);
+
+        await host.StartMatch();
+
+        Assert.Equal(Strings.RoomRequestFailed, host.ErrorText);
+    }
+
+    [Fact]
     public async Task StartMatch_StartedButAnswerLost_LooksForTheMatch()
     {
         PrivateRoomViewModel host = await _bench.OpenRoomAsHost(_readyRoom);
@@ -306,6 +368,19 @@ public sealed class TestPrivateRoomLostAnswers : IDisposable
         await guest.JoinWithCode();
 
         Assert.Equal((true, false), (guest.IsInRoom, guest.JoinDialog.IsOpen));
+    }
+
+    [Fact]
+    public async Task ToggleReady_RejectedOutsideTheRoom_LeavesNoErrorBehind()
+    {
+        PrivateRoomViewModel guest = await JoinAndWait();
+        var cause = new InvalidOperationException();
+        var rejection = new RoomRejectedException(RoomRejection.NotInRoom, TimeSpan.Zero, cause);
+        _bench.Rooms.RequestFailures.Enqueue(rejection);
+
+        await guest.ToggleReady();
+
+        Assert.Empty(guest.ErrorText);
     }
 
     [Fact]
@@ -466,6 +541,19 @@ public sealed class TestPrivateRoomLostAnswers : IDisposable
 
         await PrivateRoomBench.WaitUntil(() => !guest.Invitation.IsToastVisible);
         Assert.Equal((true, false), (guest.IsInRoom, guest.Invitation.IsToastVisible));
+    }
+
+    [Fact]
+    public async Task AcceptInvitation_ServerFailedAfterSeating_ShowsTheRoom()
+    {
+        PrivateRoomViewModel guest = CreateInvitedGuest();
+        _bench.Invitations.Failure = new ServerErrorException();
+        _bench.Rooms.OwnRoom = OwnRoom.CreateInRoom(_roomWithGuest);
+
+        await guest.Invitation.Accept();
+
+        await PrivateRoomBench.WaitUntil(() => guest.IsInRoom);
+        Assert.True(guest.IsInRoom);
     }
 
     [Fact]
