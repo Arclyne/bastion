@@ -81,6 +81,8 @@ public sealed class FakeMatchClient : IMatchClient
 
     public Action? DrawOfferStarted { get; set; }
 
+    public Action? DrawAnswerStarted { get; set; }
+
     public Action? PreviewStarted { get; set; }
 
     public int PreviewCount { get; private set; }
@@ -166,6 +168,7 @@ public sealed class FakeMatchClient : IMatchClient
 
     public void RespondToDraw(string sessionToken, int matchId, bool isAccepted)
     {
+        DrawAnswerStarted?.Invoke();
         if (DrawAnswerFailure is not null)
         {
             throw DrawAnswerFailure;

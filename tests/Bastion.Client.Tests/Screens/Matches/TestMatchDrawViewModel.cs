@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
@@ -23,6 +24,9 @@ public sealed class TestMatchDrawViewModel : IDisposable
     private const int OtherMatchId = 40;
     private const int ThreeMovesLeft = 3;
     private const string SecondRowSquare = "e2";
+    private const string CenterGroove = "e4";
+    private const int NoMoves = 0;
+    private const int MovesLeftAfterOneMove = 4;
     private const int OneRequest = 1;
     private const int NoRequests = 0;
 
@@ -561,6 +565,339 @@ public sealed class TestMatchDrawViewModel : IDisposable
         _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
 
         Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public void Constructor_NothingOffered_ShowsTheOfferText()
+    {
+        Assert.Equal(Strings.DrawOfferButton, _draw.OfferButtonText);
+    }
+
+    [Fact]
+    public void Constructor_FourPlayers_CannotOffer()
+    {
+        MatchDrawViewModel fourPlayerDraw = CreateFourPlayerDraw();
+
+        Assert.False(fourPlayerDraw.CanOfferDraw);
+    }
+
+    [Fact]
+    public async Task OfferDraw_ServerUp_SaysItWasOffered()
+    {
+        await _draw.OfferDraw();
+
+        Assert.Equal(Strings.DrawOfferedButton, _draw.OfferButtonText);
+    }
+
+    [Fact]
+    public async Task OfferDraw_ServerUp_TellsThatTheOwnOfferChanged()
+    {
+        int changeCount = 0;
+        _draw.OwnOfferChanged += (_, _) => changeCount++;
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(OneRequest, changeCount);
+    }
+
+    [Fact]
+    public async Task OfferDraw_WaitingForTheServer_IsSending()
+    {
+        bool isSendingMeanwhile = false;
+        _matchClient.DrawOfferStarted = () => isSendingMeanwhile = _draw.IsSending;
+
+        await _draw.OfferDraw();
+
+        Assert.True(isSendingMeanwhile);
+    }
+
+    [Fact]
+    public async Task OfferDraw_WaitingForMoves_SendsNothing()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnOfferRejected();
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(OneRequest, _matchClient.DrawOfferCount);
+    }
+
+    [Fact]
+    public async Task OfferDraw_NotTwoPlayers_HidesTheButton()
+    {
+        var cause = new InvalidOperationException();
+        _matchClient.DrawOfferFailure = new DrawOfferRejectedException(DrawOfferRefusal.NotTwoPlayers, NoMoves, cause);
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.IsOfferButtonShown);
+    }
+
+    [Fact]
+    public void DrawOffered_ByTheRival_NamesTheRival()
+    {
+        RaiseRivalOffer();
+
+        string expectedTitle = FormatWithRival(Strings.DrawOfferTitleFormat);
+        Assert.Equal(expectedTitle, _draw.RivalOfferTitleText);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_NoOffer_SendsNothing()
+    {
+        await _draw.AcceptDraw();
+
+        Assert.Null(_matchClient.LastDrawAnswer);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_WaitingForTheServer_IsSending()
+    {
+        bool isSendingMeanwhile = false;
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerStarted = () => isSendingMeanwhile = _draw.IsSending;
+
+        await _draw.AcceptDraw();
+
+        Assert.True(isSendingMeanwhile);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_ServerUnreachable_ShowsTheFailure()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new ServerUnreachableException();
+
+        await _draw.AcceptDraw();
+
+        Assert.Equal(Strings.DrawAnswerFailed, _draw.ToastText);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_ServerUnreachable_CanBeAnsweredAgain()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new ServerUnreachableException();
+        await _draw.AcceptDraw();
+        _matchClient.DrawAnswerFailure = null;
+
+        await _draw.AcceptDraw();
+
+        Assert.True(_matchClient.LastDrawAnswer);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_MatchAlreadyOver_HidesTheOffer()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new MatchNotJoinedException();
+
+        await _draw.AcceptDraw();
+
+        Assert.False(_draw.HasRivalOffer);
+    }
+
+    [Fact]
+    public async Task DrawRejected_OtherMatch_KeepsTheOfferPending()
+    {
+        await _draw.OfferDraw();
+
+        _matchClient.RaiseDrawRejected(CreateDraw(OtherMatchId, Match.FirstTurnOrder));
+
+        Assert.True(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task DrawOfferExpired_OtherMatch_KeepsTheOfferPending()
+    {
+        await _draw.OfferDraw();
+
+        _matchClient.RaiseDrawOfferExpired(CreateDraw(OtherMatchId, Match.FirstTurnOrder));
+
+        Assert.True(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task DrawOfferExpired_OwnOffer_LeavesNoOfferPending()
+    {
+        await _draw.OfferDraw();
+
+        _matchClient.RaiseDrawOfferExpired(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        Assert.False(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task DrawOfferExpired_OwnOffer_SaysItExpired()
+    {
+        await _draw.OfferDraw();
+
+        _matchClient.RaiseDrawOfferExpired(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.FirstTurnOrder));
+
+        string expectedNotice = FormatWithRival(Strings.DrawExpiredFormat);
+        Assert.Equal(expectedNotice, _draw.ToastText);
+    }
+
+    [Fact]
+    public void DrawOfferExpired_RivalOffer_SaysNothing()
+    {
+        RaiseRivalOffer();
+
+        _matchClient.RaiseDrawOfferExpired(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task PawnMoved_RivalMoveWhileWaiting_KeepsTheMovesLeft()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnOfferRejected();
+
+        RaiseMove(JoinedMatchSampleFactory.MatchId, JoinedMatchSampleFactory.RivalNickname);
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task PawnMoved_OtherMatch_KeepsTheMovesLeft()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnOfferRejected();
+
+        RaiseMove(OtherMatchId, JoinedMatchSampleFactory.OwnNickname);
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public void PawnMoved_OwnMoveNothingOffered_CanStillOffer()
+    {
+        RaiseOwnMove();
+
+        Assert.True(_draw.CanOfferDraw);
+    }
+
+    [Fact]
+    public async Task WallPlaced_OwnWallWhileWaiting_CountsDownTheMovesLeft()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnOfferRejected();
+
+        _matchClient.RaiseWallPlaced(
+            WallPlacedSampleFactory.CreateFirstWall(JoinedMatchSampleFactory.OwnNickname, CenterGroove));
+
+        Assert.Equal(MovesLeftAfterOneMove, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task WallPlaced_OtherMatch_KeepsTheMovesLeft()
+    {
+        await _draw.OfferDraw();
+        RaiseOwnOfferRejected();
+
+        _matchClient.RaiseWallPlaced(
+            WallPlacedSampleFactory.CreateFirstWall(OtherMatchId, JoinedMatchSampleFactory.OwnNickname, CenterGroove));
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public void MatchEnded_NothingOffered_HidesTheButton()
+    {
+        RaiseMatchEnd();
+
+        Assert.False(_draw.IsOfferButtonShown);
+    }
+
+    [Fact]
+    public async Task MatchEnded_OwnOfferPending_LeavesNoOfferPending()
+    {
+        await _draw.OfferDraw();
+
+        RaiseMatchEnd();
+
+        Assert.False(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public void Dispose_Subscribed_IgnoresTheRivalOffers()
+    {
+        _draw.Dispose();
+
+        RaiseRivalOffer();
+
+        Assert.False(_draw.HasRivalOffer);
+    }
+
+    [Fact]
+    public async Task Dispose_OwnOfferPending_IgnoresTheRejections()
+    {
+        await _draw.OfferDraw();
+        _draw.Dispose();
+
+        RaiseOwnOfferRejected();
+
+        Assert.True(_draw.IsOwnOfferPending);
+    }
+
+    [Fact]
+    public async Task Dispose_WaitingForMoves_IgnoresThePawnMoves()
+    {
+        await _draw.OfferDraw();
+        _draw.Dispose();
+
+        RaiseOwnMove();
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    [Fact]
+    public async Task Dispose_WaitingForMoves_IgnoresTheWalls()
+    {
+        await _draw.OfferDraw();
+        _draw.Dispose();
+
+        _matchClient.RaiseWallPlaced(
+            WallPlacedSampleFactory.CreateFirstWall(JoinedMatchSampleFactory.OwnNickname, CenterGroove));
+
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, _draw.MovesLeft);
+    }
+
+    private MatchDrawViewModel CreateFourPlayerDraw()
+    {
+        JoinedMatch fourPlayerMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        Func<MatchPlayViewModel> createMatchPlay = () => new MatchPlayViewModel(
+            fourPlayerMatch,
+            _matchClient,
+            _timeProvider);
+        MatchPlayViewModel matchPlay = InlineUiContext.CreateViewModel(createMatchPlay);
+        _viewModels.Add(matchPlay);
+        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(
+            fourPlayerMatch,
+            matchPlay,
+            _matchClient,
+            _timeProvider);
+        MatchDrawViewModel fourPlayerDraw = InlineUiContext.CreateViewModel(createDraw);
+        _viewModels.Add(fourPlayerDraw);
+        return fourPlayerDraw;
+    }
+
+    private void RaiseMove(int matchId, string moverNickname)
+    {
+        PawnMovedEventArgs move = PawnMovedSampleFactory.CreateFirstMove(matchId, moverNickname, SecondRowSquare);
+        _matchClient.RaisePawnMoved(move);
+    }
+
+    private void RaiseMatchEnd()
+    {
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+        _matchClient.RaiseMatchEnded(matchEnd);
+    }
+
+    private static string FormatWithRival(string format)
+    {
+        return string.Format(CultureInfo.CurrentCulture, format, JoinedMatchSampleFactory.RivalNickname);
     }
 
     private RejoinedMatch CreateRejoinedMatchWithOffer(byte offererTurnOrder)

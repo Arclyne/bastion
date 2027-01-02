@@ -209,6 +209,50 @@ public sealed class TestMatchDraw
         Assert.Equal(DrawOfferStatus.Expired, match.DrawOffers.Single().Status);
     }
 
+    [Fact]
+    public void CountMovesBeforeNextDrawOffer_OfferedAfterTwoOwnMoves_CountsOnlyLaterMoves()
+    {
+        Match match = StartTwoPlayerMatch();
+        PlayTwoMovesEach(match);
+
+        match.OfferDraw(FirstAccountId, _offeredAt);
+
+        int movesLeft = match.CountMovesBeforeNextDrawOffer(FirstAccountId);
+        Assert.Equal(MatchDrawPolicy.OwnMovesBetweenOffers, movesLeft);
+    }
+
+    [Fact]
+    public void OfferDraw_TwoPlayers_RecordsWhenItWasOffered()
+    {
+        Match match = StartTwoPlayerMatch();
+
+        match.OfferDraw(FirstAccountId, _offeredAt);
+
+        Assert.Equal(_offeredAt, match.DrawOffers.Single().OfferedAt);
+    }
+
+    [Fact]
+    public void AcceptDraw_PendingOffer_MarksTheOfferAccepted()
+    {
+        Match match = StartTwoPlayerMatch();
+        match.OfferDraw(FirstAccountId, _offeredAt);
+
+        match.AcceptDraw(SecondAccountId, _answeredAt);
+
+        Assert.Equal(DrawOfferStatus.Accepted, match.DrawOffers.Single().Status);
+    }
+
+    [Fact]
+    public void AcceptDraw_PendingOffer_RecordsWhenItWasAnswered()
+    {
+        Match match = StartTwoPlayerMatch();
+        match.OfferDraw(FirstAccountId, _offeredAt);
+
+        match.AcceptDraw(SecondAccountId, _answeredAt);
+
+        Assert.Equal(_answeredAt, match.DrawOffers.Single().RespondedAt);
+    }
+
     private static void PlayTwoMovesEach(Match match)
     {
         int[] accountIdsInTurnOrder = [FirstAccountId, SecondAccountId];

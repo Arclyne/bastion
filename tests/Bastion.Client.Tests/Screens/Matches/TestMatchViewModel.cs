@@ -8,6 +8,8 @@ using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Abandonment;
+using Bastion.Client.Screens.Matches.Connection;
+using Bastion.Client.Screens.Matches.Draws;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Boards;
@@ -396,6 +398,138 @@ public sealed class TestMatchViewModel : IDisposable
         await viewModel.OpenExitConfirmation();
 
         Assert.True(parts.Abandonment.IsClosingGame);
+    }
+
+    [Fact]
+    public void Constructor_JoinedMatch_KeepsTheMatchId()
+    {
+        MatchViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        Assert.Equal(JoinedMatchSampleFactory.MatchId, viewModel.MatchId);
+    }
+
+    [Fact]
+    public void Constructor_ClassicFormat_TakesTheBoardSize()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        Assert.Equal(parts.JoinedMatch.GetBoardSize(), viewModel.BoardSize);
+    }
+
+    [Fact]
+    public void Constructor_PlayerLeftDuringVersus_MarksLeftPlayerRow()
+    {
+        MatchViewModelParts parts = CreateFourPlayerParts();
+        RaiseFourthPlayerDeparture(EndedMatchReason.Abandonment);
+
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        Assert.True(viewModel.Players[FourthPlayerIndex].HasLeft);
+    }
+
+    [Fact]
+    public void FollowConnection_RivalAlreadyAway_MarksTheRivalAway()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchConnectionViewModel connection = CreateConnection(parts);
+        RaiseRivalDisconnection();
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        viewModel.FollowConnection(connection);
+
+        Assert.True(viewModel.Players[SecondPlayerIndex].IsAway);
+    }
+
+    [Fact]
+    public void OpponentDisconnected_ConnectionFollowed_MarksTheRivalAway()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        viewModel.FollowConnection(CreateConnection(parts));
+
+        RaiseRivalDisconnection();
+
+        Assert.True(viewModel.Players[SecondPlayerIndex].IsAway);
+    }
+
+    [Fact]
+    public void MatchEnded_RivalTakenOutWhileAway_SaysTheRivalLostTheConnection()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        viewModel.FollowConnection(CreateConnection(parts));
+        RaiseRivalDisconnection();
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        string expectedReason = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndRivalLostConnectionFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+        Assert.Equal(expectedReason, viewModel.MatchEnd.ReasonText);
+    }
+
+    [Fact]
+    public async Task FollowDraw_OwnOfferAlreadyPending_ShowsItInTheOwnRow()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchDrawViewModel draw = CreateDraw(parts);
+        await draw.OfferDraw();
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        viewModel.FollowDraw(draw);
+
+        Assert.True(viewModel.Players[FirstPlayerIndex].HasOfferedDraw);
+    }
+
+    [Fact]
+    public async Task OfferDraw_DrawFollowed_ShowsItInTheOwnRow()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchDrawViewModel draw = CreateDraw(parts);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        viewModel.FollowDraw(draw);
+
+        await draw.OfferDraw();
+
+        Assert.True(viewModel.Players[FirstPlayerIndex].HasOfferedDraw);
+    }
+
+    private MatchConnectionViewModel CreateConnection(MatchViewModelParts parts)
+    {
+        Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
+            parts.JoinedMatch,
+            parts.MatchPlay,
+            new FakeNotificationClient(),
+            _matchClient,
+            _timeProvider);
+        MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);
+        _createdViewModels.Add(connection);
+        return connection;
+    }
+
+    private MatchDrawViewModel CreateDraw(MatchViewModelParts parts)
+    {
+        Func<MatchDrawViewModel> createDraw = () => new MatchDrawViewModel(
+            parts.JoinedMatch,
+            parts.MatchPlay,
+            _matchClient,
+            _timeProvider);
+        MatchDrawViewModel draw = InlineUiContext.CreateViewModel(createDraw);
+        _createdViewModels.Add(draw);
+        return draw;
+    }
+
+    private void RaiseRivalDisconnection()
+    {
+        var disconnection = new OpponentConnectionEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            TurnOrder = Match.SecondTurnOrder,
+        };
+        _matchClient.RaiseOpponentDisconnected(disconnection);
     }
 
     private MatchViewModel CreateViewModel(byte ownTurnOrder)

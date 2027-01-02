@@ -602,6 +602,26 @@ public sealed class TestMatchCloser
         Assert.Throws<InvalidOperationException>(resolveAbsence);
     }
 
+    [Fact]
+    public void ExpireClock_TwoPlayers_SavesNoDepartureApart()
+    {
+        Match match = StartRankedMatch();
+
+        _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void ResolveAbsence_TwoPlayers_SavesNoDepartureApart()
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, ClassicCloserOneStepAhead);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
+    }
+
     private Participation SaveAndFindParticipation(int accountId)
     {
         MatchClosure closure = _matchRepository.ClosuresSavedWithoutMove.Single();

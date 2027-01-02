@@ -37,6 +37,8 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const int OneGameExitRequest = 1;
     private const int NoGameExitRequests = 0;
     private const int NoPreviews = 0;
+    private const int OnePreview = 1;
+    private const int OneAbandonment = 1;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _departureNoticeDuration = TimeSpan.FromSeconds(6);
@@ -743,6 +745,118 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
 
         bool hasSubscribers = _matchClient.HasParticipationEndedSubscribers();
         Assert.False(hasSubscribers);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_SaysItIsWorkingItOut()
+    {
+        string textMeanwhile = string.Empty;
+        _matchClient.PreviewStarted = () => textMeanwhile = _viewModel.PreviewText;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonEloCalculating, textMeanwhile);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_ShowsWaitingTone()
+    {
+        bool isWaitingMeanwhile = false;
+        _matchClient.PreviewStarted = () => isWaitingMeanwhile = _viewModel.IsPreviewWaiting;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(isWaitingMeanwhile);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_NamesRivalInConsequence()
+    {
+        string consequenceMeanwhile = string.Empty;
+        _matchClient.PreviewStarted = () => consequenceMeanwhile = _viewModel.ConsequenceText;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Contains(JoinedMatchSampleFactory.RivalNickname, consequenceMeanwhile, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_AlreadyOpen_WorksOutTheCostOnce()
+    {
+        await _viewModel.OpenConfirmation();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(OnePreview, _matchClient.PreviewCount);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_PrivatePreview_ShowsInformationTone()
+    {
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(_viewModel.IsPreviewInformation);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithoutChange_ShowsInformationTone()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = OwnInitialElo };
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(_viewModel.IsPreviewInformation);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithoutElo_SaysTheEloIsUnknown()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = null };
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonEloUnknown, _viewModel.PreviewText);
+    }
+
+    [Theory]
+    [InlineData(typeof(ServerUnreachableException))]
+    [InlineData(typeof(ConnectionLostException))]
+    [InlineData(typeof(ServerErrorException))]
+    public async Task OpenConfirmation_NoAnswer_SaysTheCostIsUnknown(Type failureType)
+    {
+        _matchClient.PreviewFailure = CreateAbandonFailure(failureType);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonPreviewFailed, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_SessionOver_ClosesTheConfirmation()
+    {
+        _matchClient.PreviewFailure = new InvalidSessionException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task AbandonMatch_AlreadyLeaving_AsksOnlyOnce()
+    {
+        int requestCount = 0;
+        Task secondRequest = Task.CompletedTask;
+        _matchClient.AbandonStarted = () =>
+        {
+            requestCount++;
+            _matchClient.AbandonStarted = () => requestCount++;
+            secondRequest = _viewModel.AbandonMatch();
+        };
+
+        await _viewModel.AbandonMatch();
+        await secondRequest;
+
+        Assert.Equal(OneAbandonment, requestCount);
     }
 
     private static PreviewedAbandonment CreateRankedPreview()

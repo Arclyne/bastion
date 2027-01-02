@@ -17,6 +17,7 @@ public sealed class TestMatchAbandonmentService
 {
     private const int MatchId = 16;
     private const int UnknownMatchId = 99;
+    private const string IncidentId = "incident";
     private const int AbandoningAccountId = 12;
     private const int RivalAccountId = 13;
     private const int OutsiderAccountId = 5;
@@ -424,6 +425,77 @@ public sealed class TestMatchAbandonmentService
         Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
 
         Assert.Throws<MatchRepositoryException>(abandon);
+    }
+
+    [Fact]
+    public void AbandonForSanction_ClosurePending_LeavesTheRetryAlone()
+    {
+        AddTwoPlayerMatch();
+        Match match = _matchRepository.MatchesById[MatchId];
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = match.MatchId;
+        KeepPendingClosure(match);
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.False(match.IsFinished());
+    }
+
+    [Fact]
+    public void AbandonForSanction_MatchNoLongerStored_SavesNothing()
+    {
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = MatchId;
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void AbandonForSanction_AlreadyOutOfTheMatch_SavesNothing()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+        _matchRepository.MatchesById[MatchId].Abandon(AbandoningAccountId, _now);
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void AbandonMatch_TwoPlayers_AnnouncesOnlyTheEnd()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        Assert.Empty(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void AbandonMatch_TwoPlayers_SavesNoDepartureApart()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    private void KeepPendingClosure(Match match)
+    {
+        var pendingClosure = new PendingMatchClosure
+        {
+            Ending = new MatchEnding
+            {
+                FinishedMatch = match,
+                ClosureKind = MatchClosureKind.WithoutMove,
+                DecidingAccountId = RivalAccountId,
+            },
+            IncidentId = IncidentId,
+            FailedAttemptCount = MatchClosurePolicy.FirstFailedAttemptCount,
+            NextAttemptAt = _afterClockRanOut,
+        };
+        _closureStore.Keep(pendingClosure);
     }
 
     private void AddFourPlayerMatch()

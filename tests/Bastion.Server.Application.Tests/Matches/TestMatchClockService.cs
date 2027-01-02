@@ -322,6 +322,29 @@ public sealed class TestMatchClockService
         Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
     }
 
+    [Fact]
+    public void ExpireRunOutClocks_AfterAPauseWithAMatchNoLongerStored_SavesNothing()
+    {
+        Match match = AddRankedMatchInProgress();
+        _matchRepository.MatchesById.Clear();
+        _matchRepository.MatchIdsWithRunOutClock.Clear();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.DoesNotContain(match, _matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void ResolveAbsences_MatchNoLongerStored_SavesNothing()
+    {
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(UnknownMatchId);
+
+        _matchClockService.ResolveAbsences(_afterClockRanOut);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
     private MatchClockService CreateClockService(IMatchGate matchGate)
     {
         var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);

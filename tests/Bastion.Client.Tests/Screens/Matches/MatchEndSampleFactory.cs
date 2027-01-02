@@ -65,6 +65,16 @@ public static class MatchEndSampleFactory
         return CreateEnd(EndedMatchReason.Abandonment, ownTurnOrder, standings);
     }
 
+    public static MatchEndedEventArgs CreateAgreedDrawWithTheSameElo()
+    {
+        PlayerStanding[] standings =
+        [
+            CreateStanding(Match.FirstTurnOrder, StandingResult.Draw, (RivalInitialElo, RivalInitialElo)),
+            CreateStanding(Match.SecondTurnOrder, StandingResult.Draw, (RivalInitialElo, RivalInitialElo)),
+        ];
+        return CreateEnd(EndedMatchReason.Draw, Match.FirstTurnOrder, standings);
+    }
+
     public static MatchEndedEventArgs CreatePrivateOwnGoalWin(byte ownTurnOrder)
     {
         PlayerStanding own = CreateStanding(ownTurnOrder, StandingResult.Won, (null, null));

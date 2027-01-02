@@ -238,6 +238,24 @@ public sealed class TestMatchDrawService
         Assert.Throws<MatchRepositoryException>(respondToDraw);
     }
 
+    [Fact]
+    public void OfferDraw_MatchNotStored_ThrowsMatchNotJoinedException()
+    {
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchNotJoinedException>(offerDraw);
+    }
+
+    [Fact]
+    public void OfferDraw_RivalAlreadyOffered_AnnouncesNoOffer()
+    {
+        AddMatchWithOffer();
+
+        _drawService.OfferDraw(SecondToken, MatchId, _answeredAt);
+
+        Assert.Empty(_drawNotifier.OfferRecipients);
+    }
+
     private void AddMatchWithOffer()
     {
         AddMatchUnderItsOwnId();
