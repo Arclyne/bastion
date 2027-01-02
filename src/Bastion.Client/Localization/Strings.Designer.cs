@@ -3913,7 +3913,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You used up the attempts. Try again later..
+        ///   Looks up a localized string similar to You used up the attempts. Log in again..
         /// </summary>
         internal static string LoginCodeAttemptsExhausted {
             get {
