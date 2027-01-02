@@ -12,7 +12,7 @@ namespace Bastion.Client.Screens.MainMenu;
 public sealed class MatchSearchPanel : Panel
 {
     private const float PanelWidth = 360;
-    private const float PanelHeight = PaddingY + IconSize + RowSpacing + CancelButtonHeight + PaddingY;
+    private const float ActionRowHeight = RowSpacing + CancelButtonHeight + PaddingY;
     private const float PanelRadius = 18;
     private const float PanelShadowOffsetY = 18;
     private const float PanelShadowBlur = 44;
@@ -23,6 +23,7 @@ public sealed class MatchSearchPanel : Panel
     private const float IconRadius = 13;
     private const float SpinnerSize = 24;
     private const float TextX = IconSize + RowSpacing;
+    private const float TextWidth = PanelWidth - (PaddingX * HorizontalSideCount) - TextX;
     private const float TextSpacing = 2;
     private const float ElapsedOffsetY = 2;
     private const float CancelButtonWidth = 100;
@@ -41,8 +42,8 @@ public sealed class MatchSearchPanel : Panel
         BindingContext = viewModel;
         Width = PanelWidth;
         WidthUnits = DimensionUnitType.Absolute;
-        Height = PanelHeight;
-        HeightUnits = DimensionUnitType.Absolute;
+        Height = ActionRowHeight;
+        HeightUnits = DimensionUnitType.RelativeToChildren;
         SetBinding(nameof(IsVisible), nameof(MatchSearchViewModel.IsSearching));
         Panel statusRowPanel = CreateStatusRow(viewModel);
         Button cancelButton = CreateCancelButton();
@@ -60,8 +61,8 @@ public sealed class MatchSearchPanel : Panel
             Y = PaddingY,
             Width = -(PaddingX * HorizontalSideCount),
             WidthUnits = DimensionUnitType.RelativeToParent,
-            Height = IconSize,
-            HeightUnits = DimensionUnitType.Absolute,
+            Height = 0,
+            HeightUnits = DimensionUnitType.RelativeToChildren,
         };
         statusRowPanel.Visual.Children.Add(CreateIconBox());
         statusRowPanel.AddChild(CreateTextColumn(viewModel));
@@ -72,9 +73,11 @@ public sealed class MatchSearchPanel : Panel
     private static RectangleRuntime CreateIconBox()
     {
         RectangleRuntime iconBox = ShapeFactory.CreateRounded(Palette.RejoinSoft, IconRadius);
-        iconBox.Dock(Gum.Wireframe.Dock.Left);
+        iconBox.Anchor(Gum.Wireframe.Anchor.TopLeft);
         iconBox.Width = IconSize;
         iconBox.WidthUnits = DimensionUnitType.Absolute;
+        iconBox.Height = IconSize;
+        iconBox.HeightUnits = DimensionUnitType.Absolute;
         var spinner = new LoadingSpinner(SpinnerSize);
         ViewFactory.CenterHorizontally(spinner);
         ViewFactory.CenterVertically(spinner);
@@ -89,7 +92,8 @@ public sealed class MatchSearchPanel : Panel
             TextStyleCatalog.SearchToastTitle);
         Label detailLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(MatchSearchViewModel.SearchDetail),
-            TextStyleCatalog.SearchToastDetail);
+            TextStyleCatalog.SearchToastDetail,
+            TextWidth);
         detailLabel.BindingContext = viewModel;
         var textColumnStackPanel = new StackPanel
         {
@@ -98,7 +102,6 @@ public sealed class MatchSearchPanel : Panel
         };
         textColumnStackPanel.AddChild(titleLabel);
         textColumnStackPanel.AddChild(detailLabel);
-        ViewFactory.CenterVertically(textColumnStackPanel);
         return textColumnStackPanel;
     }
 

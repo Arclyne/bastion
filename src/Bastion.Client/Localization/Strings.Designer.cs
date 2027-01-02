@@ -1309,6 +1309,51 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to We could not cancel the search. Try again..
+        /// </summary>
+        internal static string MatchSearchCancelFailed {
+            get {
+                return ResourceManager.GetString("MatchSearchCancelFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not confirm. Try again..
+        /// </summary>
+        internal static string MatchSearchPresenceFailed {
+            get {
+                return ResourceManager.GetString("MatchSearchPresenceFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to We could not start the search. Check your internet connection..
+        /// </summary>
+        internal static string MatchSearchServerUnreachable {
+            get {
+                return ResourceManager.GetString("MatchSearchServerUnreachable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sorry, it seems to be taking longer to find a match..
+        /// </summary>
+        internal static string MatchSearchSlowNotice {
+            get {
+                return ResourceManager.GetString("MatchSearchSlowNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The connection was lost. Search again..
+        /// </summary>
+        internal static string MatchSearchUnconfirmed {
+            get {
+                return ResourceManager.GetString("MatchSearchUnconfirmed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to 1st place.
         /// </summary>
         internal static string PlacementFirst {
@@ -1816,7 +1861,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The connection was lost..
+        ///   Looks up a localized string similar to The connection was lost and the search was cancelled..
         /// </summary>
         internal static string MatchSearchConnectionLost {
             get {
@@ -1897,16 +1942,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your session ended. Sign in again..
-        /// </summary>
-        internal static string MatchSearchSessionExpired {
-            get {
-                return ResourceManager.GetString("MatchSearchSessionExpired", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   Looks up a localized string similar to The match search is not available right now..
+        ///   Looks up a localized string similar to We could not start the search. Try again..
         /// </summary>
         internal static string MatchSearchUnavailable {
             get {

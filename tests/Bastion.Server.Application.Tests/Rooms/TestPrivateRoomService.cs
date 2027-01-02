@@ -125,7 +125,7 @@ public sealed class TestPrivateRoomService
     {
         AddPlayer(HostToken, _host);
         var matchSearch = new MatchSearch(HostAccountId, HostNickname, ModeStatistic.DefaultEloRating, _classicChoice, _now);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
         RequestedRoomSettings settings = CreateClassicSettings();
         Action create = () => _privateRoomService.CreateRoom(HostToken, settings, _now);
 

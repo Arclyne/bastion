@@ -4,4 +4,5 @@ public enum SearchStatus
 {
     Searching,
     AwaitingPresence,
+    Paired,
 }

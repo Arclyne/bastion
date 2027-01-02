@@ -16,11 +16,14 @@ namespace Bastion.Client.Screens.MainMenu;
 public sealed class MatchSearchViewModel : ViewModel, IDisposable
 {
     private const int ClockTickSeconds = 1;
+    private const int MaximumAttempts = 3;
+    private const int SlowSearchMinutes = 3;
     private const string ElapsedFormat = "{0:00}:{1:00}";
     private const string DetailSeparator = " · ";
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchSearchViewModel));
     private static readonly TimeSpan _clockTick = TimeSpan.FromSeconds(ClockTickSeconds);
+    private static readonly TimeSpan _slowSearchTime = TimeSpan.FromMinutes(SlowSearchMinutes);
 
     private readonly LoggedInSession _session;
     private readonly IMatchmakingClient _matchmakingClient;
@@ -28,9 +31,12 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _clockTimer;
-    private DateTimeOffset _searchStartedAt;
-    private DateTimeOffset _presenceDeadline;
+    private long _searchStartedAt;
+    private long _presenceRequestedAt;
+    private TimeSpan _presenceWindow;
     private RankedSearchChoice _choice;
+    private bool _hasUnconfirmedSearch;
+    private bool _isRestorationPending;
 
     public MatchSearchViewModel(
         LoggedInSession session,
@@ -49,7 +55,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _timeProvider = timeProvider;
         _clockTimer = timeProvider.CreateTimer(HandleClockTick, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _choice = searchChoices.LoadChoice(session.Nickname);
-        Sheet = new SearchChoiceSheetViewModel();
+        Sheet = new SearchChoiceSheetViewModel(timeProvider);
         ChoiceText = RankedModes.Describe(_choice);
         _uiContext = SynchronizationContext.Current;
         Stage = MatchSearchStage.Idle;
@@ -57,6 +63,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         QueueTitle = string.Empty;
         ElapsedText = string.Empty;
         PresenceMessage = string.Empty;
+        PresenceErrorKey = string.Empty;
         StatusKey = string.Empty;
         _matchmakingClient.MatchFound += HandleMatchFound;
         _matchmakingClient.PresenceRequested += HandlePresenceRequested;
@@ -64,6 +71,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         _matchmakingClient.MatchTakenOver += HandleMatchTakenOver;
         _matchmakingClient.Disconnected += HandleDisconnected;
     }
+
+    public static TimeSpan RetryDelay { get; } = TimeSpan.FromSeconds(2);
 
     public SearchChoiceSheetViewModel Sheet { get; }
 
@@ -130,6 +139,25 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public string PresenceErrorKey
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(PresenceErrorKey))]
+    public bool HasPresenceError => PresenceErrorKey.Length > 0;
+
+    private bool IsConfirmingPresence
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    [DependsOn(nameof(IsPresenceDialogOpen))]
+    [DependsOn(nameof(IsConfirmingPresence))]
+    public bool CanConfirmPresence => IsPresenceDialogOpen && !IsConfirmingPresence;
+
     public string StatusKey
     {
         get => Get<string>();
@@ -142,6 +170,10 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
     public event EventHandler<MatchFoundEventArgs>? MatchFound;
 
     public event EventHandler? UnfinishedMatchReported;
+
+    public event EventHandler? OwnRoomReported;
+
+    public event EventHandler? SessionEnded;
 
     public void OpenChoice()
     {
@@ -161,7 +193,7 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     public async Task ConfirmChoice()
     {
-        if (!Sheet.IsOpen)
+        if (!Sheet.IsOpen || Sheet.IsTooSoonToAnswer())
         {
             return;
         }
@@ -180,20 +212,95 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
             return;
         }
 
+        await RequestSearch();
+        await RestorePendingSearch();
+    }
+
+    public async Task CancelSearch()
+    {
+        if (!CanCancelSearch)
+        {
+            return;
+        }
+
+        await RequestCancellation();
+        await RestorePendingSearch();
+    }
+
+    public async Task ConfirmPresence()
+    {
+        if (!CanConfirmPresence)
+        {
+            return;
+        }
+
+        PresenceErrorKey = string.Empty;
+        IsConfirmingPresence = true;
+        try
+        {
+            SearchStepOutcome outcome = await RunUntilAnswered(
+                _matchmakingClient.ConfirmPresence,
+                nameof(ConfirmPresence));
+            ApplyPresenceAnswer(outcome);
+        }
+        finally
+        {
+            IsConfirmingPresence = false;
+        }
+    }
+
+    public async Task RestoreSearch()
+    {
+        _isRestorationPending = true;
+        await RestorePendingSearch();
+    }
+
+    public void ClearInRoomStatus()
+    {
+        if (StatusKey == nameof(Strings.MatchSearchInRoom))
+        {
+            StatusKey = string.Empty;
+        }
+    }
+
+    public void ClearConnectionStatus()
+    {
+        if (StatusKey is nameof(Strings.MatchSearchConnectionLost) or nameof(Strings.MatchSearchUnconfirmed))
+        {
+            StatusKey = string.Empty;
+        }
+    }
+
+    public void Dispose()
+    {
+        _clockTimer.Dispose();
+        _matchmakingClient.MatchFound -= HandleMatchFound;
+        _matchmakingClient.PresenceRequested -= HandlePresenceRequested;
+        _matchmakingClient.SearchEnded -= HandleSearchEnded;
+        _matchmakingClient.MatchTakenOver -= HandleMatchTakenOver;
+        _matchmakingClient.Disconnected -= HandleDisconnected;
+    }
+
+    private async Task RequestSearch()
+    {
         StatusKey = string.Empty;
         IsBusy = true;
         try
         {
             RankedSearchChoice choice = _choice;
             Action<string> startSearch = token => _matchmakingClient.StartSearch(token, choice);
-            string failureKey = await RunSearchStep(startSearch, nameof(StartSearch));
-            if (failureKey.Length > 0)
+            SearchStepOutcome outcome = await RunSearchStep(startSearch, nameof(StartSearch));
+            if (outcome == SearchStepOutcome.Done)
             {
-                StatusKey = failureKey;
+                ShowSearching();
                 return;
             }
 
-            ShowSearching();
+            ReportStartFailure(outcome);
+            if (outcome == SearchStepOutcome.ConnectionLost)
+            {
+                await WithdrawUnconfirmedSearch();
+            }
         }
         catch (SearchRejectedException ex)
         {
@@ -206,9 +313,9 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         }
     }
 
-    public async Task CancelSearch()
+    private async Task RestorePendingSearch()
     {
-        if (!CanCancelSearch)
+        if (IsBusy || !_isRestorationPending)
         {
             return;
         }
@@ -216,8 +323,11 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         IsBusy = true;
         try
         {
-            string failureKey = await RunSearchStep(_matchmakingClient.CancelSearch, nameof(CancelSearch));
-            EndActiveSearch(failureKey);
+            while (_isRestorationPending)
+            {
+                _isRestorationPending = false;
+                await AgreeWithServer();
+            }
         }
         finally
         {
@@ -225,29 +335,33 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         }
     }
 
-    public async Task ConfirmPresence()
+    private async Task AgreeWithServer()
     {
-        if (!IsPresenceDialogOpen)
+        if (IsSearching)
         {
+            await RenewSearch();
             return;
         }
 
-        IsPresenceDialogOpen = false;
-        string failureKey = await RunSearchStep(_matchmakingClient.ConfirmPresence, nameof(ConfirmPresence));
-        if (failureKey.Length > 0)
+        if (_hasUnconfirmedSearch)
         {
-            EndActiveSearch(failureKey);
+            await WithdrawUnconfirmedSearch();
         }
     }
 
-    public void Dispose()
+    private async Task RequestCancellation()
     {
-        _clockTimer.Dispose();
-        _matchmakingClient.MatchFound -= HandleMatchFound;
-        _matchmakingClient.PresenceRequested -= HandlePresenceRequested;
-        _matchmakingClient.SearchEnded -= HandleSearchEnded;
-        _matchmakingClient.MatchTakenOver -= HandleMatchTakenOver;
-        _matchmakingClient.Disconnected -= HandleDisconnected;
+        StatusKey = string.Empty;
+        IsBusy = true;
+        try
+        {
+            SearchStepOutcome outcome = await RunUntilAnswered(_matchmakingClient.CancelSearch, nameof(CancelSearch));
+            ApplyCancelAnswer(outcome);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private void HandleMatchFound(object? sender, MatchFoundEventArgs e)
@@ -292,14 +406,16 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
             return;
         }
 
-        _presenceDeadline = _timeProvider.GetUtcNow() + responseWindow;
+        _presenceRequestedAt = _timeProvider.GetTimestamp();
+        _presenceWindow = responseWindow;
         UpdatePresenceMessage();
+        PresenceErrorKey = string.Empty;
         IsPresenceDialogOpen = true;
     }
 
     private void UpdatePresenceMessage()
     {
-        TimeSpan remaining = _presenceDeadline - _timeProvider.GetUtcNow();
+        TimeSpan remaining = _presenceWindow - _timeProvider.GetElapsedTime(_presenceRequestedAt);
         double roundedUpSeconds = Math.Ceiling(remaining.TotalSeconds);
         int wholeSecondsLeft = (int)roundedUpSeconds;
         int secondsLeft = Math.Max(0, wholeSecondsLeft);
@@ -319,9 +435,6 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
     {
         switch (reason)
         {
-            case SearchEndReason.Cancelled:
-                EndActiveSearch(string.Empty);
-                break;
             case SearchEndReason.PresenceExpired:
                 EndActiveSearch(nameof(Strings.MatchSearchPresenceExpired));
                 break;
@@ -354,42 +467,201 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
 
     private void HandleDisconnected(object? sender, EventArgs e)
     {
-        Action endActiveSearch = () => EndActiveSearch(nameof(Strings.MatchSearchConnectionLost));
-        UiThread.Run(_uiContext, endActiveSearch);
+        UiThread.Run(_uiContext, EndInterruptedSearch);
     }
 
-    private async Task<string> RunSearchStep(Action<string> searchStep, string stepName)
+    private void EndInterruptedSearch()
+    {
+        if (!IsSearching)
+        {
+            return;
+        }
+
+        _hasUnconfirmedSearch = true;
+        EndActiveSearch(nameof(Strings.MatchSearchConnectionLost));
+    }
+
+    private async Task<SearchStepOutcome> RunUntilAnswered(Action<string> searchStep, string stepName)
+    {
+        SearchStepOutcome outcome = await RunSearchStep(searchStep, stepName);
+        for (int attempt = 1; attempt < MaximumAttempts && IsUnanswered(outcome); attempt++)
+        {
+            await Task.Delay(RetryDelay, _timeProvider);
+            outcome = await RunSearchStep(searchStep, stepName);
+        }
+
+        return outcome;
+    }
+
+    private static bool IsUnanswered(SearchStepOutcome outcome)
+    {
+        return outcome is not SearchStepOutcome.Done and not SearchStepOutcome.SessionEnded;
+    }
+
+    private async Task<SearchStepOutcome> RunSearchStep(Action<string> searchStep, string stepName)
     {
         try
         {
             await Task.Run(() => searchStep(_session.Token));
-            return string.Empty;
+            return SearchStepOutcome.Done;
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn($"The server turned down a match search request with an invalid session. Step={stepName}", ex);
-            return nameof(Strings.MatchSearchSessionExpired);
+            return SearchStepOutcome.SessionEnded;
         }
         catch (ServerUnreachableException ex)
         {
             LogSearchFailure(ex, stepName);
-            return nameof(Strings.MatchSearchUnavailable);
+            return SearchStepOutcome.ServerUnreachable;
         }
         catch (ConnectionLostException ex)
         {
             LogSearchFailure(ex, stepName);
-            return nameof(Strings.MatchSearchConnectionLost);
+            return SearchStepOutcome.ConnectionLost;
         }
         catch (ServerErrorException ex)
         {
             LogSearchFailure(ex, stepName);
-            return nameof(Strings.MatchSearchUnavailable);
+            return SearchStepOutcome.ServerFailed;
         }
     }
 
     private static void LogSearchFailure(Exception cause, string stepName)
     {
         _logger.Error($"A match search request failed. Step={stepName}", cause);
+    }
+
+    private void ReportStartFailure(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        StatusKey = ToStartFailureKey(outcome);
+    }
+
+    private void EndSession()
+    {
+        EndActiveSearch(string.Empty);
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
+    private async Task WithdrawUnconfirmedSearch()
+    {
+        if (Stage != MatchSearchStage.Idle)
+        {
+            return;
+        }
+
+        SearchStepOutcome outcome = await RunUntilAnswered(
+            _matchmakingClient.CancelSearch,
+            nameof(WithdrawUnconfirmedSearch));
+        _hasUnconfirmedSearch = IsUnanswered(outcome);
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+        }
+    }
+
+    private async Task RenewSearch()
+    {
+        try
+        {
+            RankedSearchChoice choice = _choice;
+            Action<string> startSearch = token => _matchmakingClient.StartSearch(token, choice);
+            SearchStepOutcome outcome = await RunUntilAnswered(startSearch, nameof(RenewSearch));
+            await ApplyRenewalAnswer(outcome);
+        }
+        catch (SearchRejectedException ex)
+        {
+            _logger.Warn($"The server did not keep the match search. Rejection={ex.Rejection}", ex);
+            ReportLostPlace(ex.Rejection);
+        }
+    }
+
+    private async Task ApplyRenewalAnswer(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        if (IsUnanswered(outcome))
+        {
+            _hasUnconfirmedSearch = true;
+            EndActiveSearch(nameof(Strings.MatchSearchConnectionLost));
+            return;
+        }
+
+        if (!IsSearching)
+        {
+            await WithdrawUnconfirmedSearch();
+        }
+    }
+
+    private void ReportLostPlace(SearchRejection rejection)
+    {
+        if (!IsSearching)
+        {
+            return;
+        }
+
+        EndActiveSearch(string.Empty);
+        ReportRejection(rejection);
+    }
+
+    private void ApplyCancelAnswer(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        if (outcome == SearchStepOutcome.Done)
+        {
+            EndActiveSearch(string.Empty);
+            return;
+        }
+
+        if (IsSearching)
+        {
+            StatusKey = nameof(Strings.MatchSearchCancelFailed);
+        }
+    }
+
+    private void ApplyPresenceAnswer(SearchStepOutcome outcome)
+    {
+        if (outcome == SearchStepOutcome.SessionEnded)
+        {
+            EndSession();
+            return;
+        }
+
+        if (outcome == SearchStepOutcome.Done)
+        {
+            IsPresenceDialogOpen = false;
+            return;
+        }
+
+        PresenceErrorKey = nameof(Strings.MatchSearchPresenceFailed);
+    }
+
+    private static string ToStartFailureKey(SearchStepOutcome outcome)
+    {
+        return outcome switch
+        {
+            SearchStepOutcome.Done => string.Empty,
+            SearchStepOutcome.SessionEnded => string.Empty,
+            SearchStepOutcome.ServerUnreachable => nameof(Strings.MatchSearchServerUnreachable),
+            SearchStepOutcome.ConnectionLost => nameof(Strings.MatchSearchUnconfirmed),
+            SearchStepOutcome.ServerFailed => nameof(Strings.MatchSearchUnavailable),
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Unsupported search step outcome."),
+        };
     }
 
     private void ShowSearching()
@@ -399,7 +671,8 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
             return;
         }
 
-        _searchStartedAt = _timeProvider.GetUtcNow();
+        _hasUnconfirmedSearch = false;
+        _searchStartedAt = _timeProvider.GetTimestamp();
         Stage = MatchSearchStage.Searching;
         UpdateClock();
         _clockTimer.Change(_clockTick, _clockTick);
@@ -412,15 +685,25 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
             return;
         }
 
-        TimeSpan elapsed = _timeProvider.GetUtcNow() - _searchStartedAt;
+        TimeSpan elapsed = _timeProvider.GetElapsedTime(_searchStartedAt);
         string elapsedText = FormatElapsed(elapsed);
         ElapsedText = elapsedText;
-        SearchDetail = string.Concat(ChoiceText, DetailSeparator, Strings.MatchSearchRankedTag);
+        SearchDetail = DescribeSearch(elapsed);
         QueueTitle = string.Format(CultureInfo.CurrentCulture, Strings.MainMenuQueueTitleFormat, elapsedText);
         if (IsPresenceDialogOpen)
         {
             UpdatePresenceMessage();
         }
+    }
+
+    private string DescribeSearch(TimeSpan elapsed)
+    {
+        if (elapsed >= _slowSearchTime)
+        {
+            return Strings.MatchSearchSlowNotice;
+        }
+
+        return string.Concat(ChoiceText, DetailSeparator, Strings.MatchSearchRankedTag);
     }
 
     private static string FormatElapsed(TimeSpan elapsed)
@@ -441,6 +724,11 @@ public sealed class MatchSearchViewModel : ViewModel, IDisposable
         if (rejection == SearchRejection.UnfinishedMatch)
         {
             UnfinishedMatchReported?.Invoke(this, EventArgs.Empty);
+        }
+
+        if (rejection == SearchRejection.InRoom)
+        {
+            OwnRoomReported?.Invoke(this, EventArgs.Empty);
         }
     }
 

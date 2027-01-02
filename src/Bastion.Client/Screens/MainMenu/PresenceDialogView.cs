@@ -25,9 +25,16 @@ public sealed class PresenceDialogView : DialogCard
             nameof(MatchSearchViewModel.PresenceMessage),
             TextStyleCatalog.DialogMessage,
             DialogMetrics.ContentWidth);
+        Label errorLabel = ViewFactory.CreateBoundLabel(
+            nameof(MatchSearchViewModel.PresenceErrorKey),
+            TextStyleCatalog.FieldError,
+            DialogMetrics.ContentWidth);
+        errorLabel.SetBinding(nameof(IsVisible), nameof(MatchSearchViewModel.HasPresenceError));
         Button confirmButton = CreateWideButton(nameof(Strings.MatchSearchPresenceConfirmButton), HandleConfirmClick);
+        confirmButton.SetBinding(nameof(IsEnabled), nameof(MatchSearchViewModel.CanConfirmPresence));
         Content.AddChild(titleLabel);
         Content.AddChild(messageLabel);
+        Content.AddChild(errorLabel);
         Content.AddChild(confirmButton);
     }
 

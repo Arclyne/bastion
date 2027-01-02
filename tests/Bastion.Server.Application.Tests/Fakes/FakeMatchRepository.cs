@@ -75,6 +75,8 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public MatchRepositoryException? MatchReadFailure { get; set; }
 
+    public MatchRepositoryException? UnfinishedParticipationFailure { get; set; }
+
     public Dictionary<int, int> UnfinishedMatchIdsByAccountId { get; }
 
     public Dictionary<int, string> NicknamesByAccountId { get; }
@@ -89,6 +91,11 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public bool HasUnfinishedParticipation(int accountId)
     {
+        if (UnfinishedParticipationFailure is not null)
+        {
+            throw UnfinishedParticipationFailure;
+        }
+
         return AccountIdsWithUnfinishedParticipation.Contains(accountId);
     }
 

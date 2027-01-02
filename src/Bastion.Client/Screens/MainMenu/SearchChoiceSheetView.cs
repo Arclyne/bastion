@@ -72,7 +72,7 @@ public sealed class SearchChoiceSheetView : DialogCard
 
     private void HandleCancelClick(object? sender, EventArgs e)
     {
-        _sheet.Close();
+        _sheet.Cancel();
     }
 
     private async void HandleSearchClick(object? sender, EventArgs e)

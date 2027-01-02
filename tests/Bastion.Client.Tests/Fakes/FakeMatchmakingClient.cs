@@ -19,9 +19,21 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public Exception? StartSearchFailure { get; set; }
 
+    public Action? StartSearchArrived { get; set; }
+
+    public Exception? CancelSearchFailure { get; set; }
+
+    public Action? CancelSearchArrived { get; set; }
+
+    public Exception? ConfirmPresenceFailure { get; set; }
+
+    public Action? ConfirmPresenceArrived { get; set; }
+
     public IReadOnlyList<FoundMatchParticipant>? ParticipantsFoundDuringStart { get; set; }
 
     public RankedSearchChoice? StartedChoice { get; private set; }
+
+    public int StartSearchCount { get; private set; }
 
     public int CancelSearchCount { get; private set; }
 
@@ -39,26 +51,38 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public void StartSearch(string sessionToken, RankedSearchChoice choice)
     {
+        StartSearchCount++;
         StartedChoice = choice;
-        if (StartSearchFailure is not null)
-        {
-            throw StartSearchFailure;
-        }
-
+        StartSearchArrived?.Invoke();
         if (ParticipantsFoundDuringStart is not null)
         {
             RaiseMatchFound(ParticipantsFoundDuringStart);
+        }
+
+        if (StartSearchFailure is not null)
+        {
+            throw StartSearchFailure;
         }
     }
 
     public void CancelSearch(string sessionToken)
     {
         CancelSearchCount++;
+        CancelSearchArrived?.Invoke();
+        if (CancelSearchFailure is not null)
+        {
+            throw CancelSearchFailure;
+        }
     }
 
     public void ConfirmPresence(string sessionToken)
     {
         ConfirmPresenceCount++;
+        ConfirmPresenceArrived?.Invoke();
+        if (ConfirmPresenceFailure is not null)
+        {
+            throw ConfirmPresenceFailure;
+        }
     }
 
     public bool HasSubscribers()

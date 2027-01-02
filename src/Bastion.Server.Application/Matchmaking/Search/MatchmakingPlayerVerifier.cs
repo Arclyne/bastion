@@ -42,21 +42,42 @@ public sealed class MatchmakingPlayerVerifier : IMatchmakingPlayerVerifier
         }
 
         PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        RequireConnection(session);
+        RequireNoUnfinishedMatch(player.AccountId);
+        RequireNoRoom(player.AccountId);
+        return player;
+    }
+
+    public void VerifyPlayerCanKeepSearching(PlayerSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+
+        RequireConnection(session);
+        RequireNoUnfinishedMatch(session.AccountId);
+        RequireNoRoom(session.AccountId);
+    }
+
+    private void RequireConnection(PlayerSession session)
+    {
         if (!_playingDevice.IsConnected(session))
         {
             throw new SearchRejectedException(SearchRejection.NotificationsUnavailable);
         }
+    }
 
-        if (_matchRepository.HasUnfinishedParticipation(player.AccountId))
+    private void RequireNoUnfinishedMatch(int accountId)
+    {
+        if (_matchRepository.HasUnfinishedParticipation(accountId))
         {
             throw new SearchRejectedException(SearchRejection.UnfinishedMatch);
         }
+    }
 
-        if (_roomRegistry.IsInRoom(player.AccountId))
+    private void RequireNoRoom(int accountId)
+    {
+        if (_roomRegistry.IsInRoom(accountId))
         {
             throw new SearchRejectedException(SearchRejection.InRoom);
         }
-
-        return player;
     }
 }

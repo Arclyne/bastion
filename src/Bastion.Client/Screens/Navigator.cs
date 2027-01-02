@@ -195,6 +195,16 @@ public sealed class Navigator : INavigator, IDisposable
         dismissibleScreen.DismissTopmost();
     }
 
+    public void AcceptTopmost()
+    {
+        if (_currentScreen is not IAcceptingScreen acceptingScreen)
+        {
+            return;
+        }
+
+        _ = RunSafely(acceptingScreen.AcceptTopmost());
+    }
+
     public void Dispose()
     {
         _connection.Notifications.SanctionApplied -= HandleSanctionApplied;
@@ -316,6 +326,13 @@ public sealed class Navigator : INavigator, IDisposable
         matchSearchViewModel.MatchFound += HandleMatchFound;
         EventHandler reportUnfinishedMatch = (_, _) => ReportUnfinishedMatch(mainMenuViewModel);
         matchSearchViewModel.UnfinishedMatchReported += reportUnfinishedMatch;
+        EventHandler showReportedRoom = (_, _) => ShowReportedRoom(privateRoomViewModel, matchSearchViewModel);
+        matchSearchViewModel.OwnRoomReported += showReportedRoom;
+        matchSearchViewModel.SessionEnded += endSession;
+        EventHandler restoreSearch = (_, _) => RestoreSearch(matchSearchViewModel);
+        mainMenuViewModel.Reconnected += restoreSearch;
+        EventHandler clearConnectionStatus = (_, _) => matchSearchViewModel.ClearConnectionStatus();
+        mainMenuViewModel.OngoingMatchFound += clearConnectionStatus;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
         settingsViewModel.Language.LanguageChanged += refreshChoiceText;
         var mainMenuView = new MainMenuView(
@@ -339,7 +356,7 @@ public sealed class Navigator : INavigator, IDisposable
         _loggedInSession = session;
         _ = RunSafely(friendsPanel.LoadAll());
         _ = RunSafely(ownAvatarViewModel.Load());
-        _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
+        RestoreOwnRoom(privateRoomViewModel);
         return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel);
     }
 
@@ -546,6 +563,34 @@ public sealed class Navigator : INavigator, IDisposable
     private static void ReportUnfinishedMatch(MainMenuViewModel mainMenu)
     {
         _ = RunSafely(mainMenu.ReportUnfinishedMatch());
+    }
+
+    private static void ShowReportedRoom(
+        PrivateRoomViewModel privateRoomViewModel,
+        MatchSearchViewModel matchSearchViewModel)
+    {
+        _ = RunSafely(RestoreReportedRoom(privateRoomViewModel, matchSearchViewModel));
+    }
+
+    private static async Task RestoreReportedRoom(
+        PrivateRoomViewModel privateRoomViewModel,
+        MatchSearchViewModel matchSearchViewModel)
+    {
+        await privateRoomViewModel.RestoreOwnRoom();
+        if (privateRoomViewModel.IsInRoom)
+        {
+            matchSearchViewModel.ClearInRoomStatus();
+        }
+    }
+
+    private static void RestoreSearch(MatchSearchViewModel matchSearchViewModel)
+    {
+        _ = RunSafely(matchSearchViewModel.RestoreSearch());
+    }
+
+    private static void RestoreOwnRoom(PrivateRoomViewModel privateRoomViewModel)
+    {
+        _ = RunSafely(privateRoomViewModel.RestoreOwnRoom());
     }
 
     private static void ChallengeFriend(PrivateRoomViewModel privateRoom, PlayerTag friend)

@@ -12,13 +12,20 @@ public sealed class MatchmakingPool : IMatchmakingPool
     private readonly Lock _searchesLock = new();
     private readonly Dictionary<int, MatchSearch> _searches = [];
 
-    public bool TryAdd(MatchSearch matchSearch)
+    public void Place(MatchSearch matchSearch)
     {
         ArgumentNullException.ThrowIfNull(matchSearch);
 
         lock (_searchesLock)
         {
-            return _searches.TryAdd(matchSearch.AccountId, matchSearch);
+            MatchSearch? currentSearch = _searches.GetValueOrDefault(matchSearch.AccountId);
+            if (currentSearch is not null && currentSearch.Choice == matchSearch.Choice)
+            {
+                currentSearch.ConfirmPresence(matchSearch.StartedAt);
+                return;
+            }
+
+            _searches[matchSearch.AccountId] = matchSearch;
         }
     }
 
@@ -62,8 +69,7 @@ public sealed class MatchmakingPool : IMatchmakingPool
                 return false;
             }
 
-            bool isAwaitingPresence = !matchSearch.IsSearching();
-            return isAwaitingPresence;
+            return matchSearch.IsAwaitingPresence();
         }
     }
 
@@ -86,10 +92,68 @@ public sealed class MatchmakingPool : IMatchmakingPool
         lock (_searchesLock)
         {
             List<MatchSearch> expiredSearches = RemoveExpiredSearches(now);
-            List<MatchPairing> pairings = TakePairings(now);
+            List<MatchSearch> unpairableSearches = RemoveUnpairableSearches();
+            List<MatchPairing> pairings = PairSearches(now);
             List<PresenceRequest> presenceRequests = StartPresenceChecks(now);
-            return new PoolReview(expiredSearches, pairings, presenceRequests);
+            var review = new PoolReview(pairings, presenceRequests)
+            {
+                ExpiredSearches = expiredSearches,
+                UnpairableSearches = unpairableSearches,
+            };
+            return review;
         }
+    }
+
+    public bool IsStillPaired(MatchPairing pairing)
+    {
+        ArgumentNullException.ThrowIfNull(pairing);
+
+        lock (_searchesLock)
+        {
+            return pairing.Players.All(IsCurrentSearch);
+        }
+    }
+
+    public void Complete(MatchPairing pairing)
+    {
+        ArgumentNullException.ThrowIfNull(pairing);
+
+        lock (_searchesLock)
+        {
+            RemoveAll(pairing.Players);
+        }
+    }
+
+    public void Release(MatchPairing pairing)
+    {
+        ArgumentNullException.ThrowIfNull(pairing);
+
+        lock (_searchesLock)
+        {
+            foreach (MatchSearch matchSearch in pairing.Players)
+            {
+                matchSearch.ReturnToQueue();
+            }
+        }
+    }
+
+    public void UndoPairing(MatchPairing pairing)
+    {
+        ArgumentNullException.ThrowIfNull(pairing);
+
+        lock (_searchesLock)
+        {
+            foreach (MatchSearch matchSearch in pairing.Players)
+            {
+                matchSearch.UndoPairing();
+            }
+        }
+    }
+
+    private bool IsCurrentSearch(MatchSearch matchSearch)
+    {
+        MatchSearch? currentSearch = _searches.GetValueOrDefault(matchSearch.AccountId);
+        return ReferenceEquals(currentSearch, matchSearch);
     }
 
     private List<MatchSearch> RemoveExpiredSearches(DateTime now)
@@ -101,6 +165,15 @@ public sealed class MatchmakingPool : IMatchmakingPool
         return expiredSearches;
     }
 
+    private List<MatchSearch> RemoveUnpairableSearches()
+    {
+        IEnumerable<MatchSearch> usedUpSearches = _searches.Values
+            .Where(matchSearch => matchSearch.HasUsedUpPairings());
+        List<MatchSearch> unpairableSearches = [.. usedUpSearches];
+        RemoveAll(unpairableSearches);
+        return unpairableSearches;
+    }
+
     private void RemoveAll(IEnumerable<MatchSearch> searches)
     {
         foreach (MatchSearch matchSearch in searches)
@@ -109,7 +182,7 @@ public sealed class MatchmakingPool : IMatchmakingPool
         }
     }
 
-    private List<MatchPairing> TakePairings(DateTime now)
+    private List<MatchPairing> PairSearches(DateTime now)
     {
         IEnumerable<IGrouping<SearchChoice, MatchSearch>> searchesByChoice = _searches.Values
             .Where(matchSearch => matchSearch.IsSearching())
@@ -121,9 +194,9 @@ public sealed class MatchmakingPool : IMatchmakingPool
             pairings.AddRange(choicePairings);
         }
 
-        foreach (MatchPairing pairing in pairings)
+        foreach (MatchSearch pairedSearch in pairings.SelectMany(pairing => pairing.Players))
         {
-            RemoveAll(pairing.Players);
+            pairedSearch.Pair();
         }
 
         return pairings;

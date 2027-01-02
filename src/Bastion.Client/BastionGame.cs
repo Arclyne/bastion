@@ -97,6 +97,11 @@ public sealed class BastionGame : Game
             _screenNavigator?.DismissTopmost();
         }
 
+        if (GumService.Default.Keyboard.KeyPushed(Keys.Enter))
+        {
+            _screenNavigator?.AcceptTopmost();
+        }
+
         ApplyBoardInput();
         base.Update(gameTime);
     }

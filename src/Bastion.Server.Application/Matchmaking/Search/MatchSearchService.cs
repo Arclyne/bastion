@@ -14,7 +14,6 @@ public sealed class MatchSearchService : IMatchSearchService
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IMatchmakingPlayerVerifier _playerVerifier;
     private readonly IMatchmakingPool _matchmakingPool;
-    private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IMatchRepository _matchRepository;
     private readonly IPlayingDevice _playingDevice;
 
@@ -22,21 +21,18 @@ public sealed class MatchSearchService : IMatchSearchService
         ISessionVerifier sessionVerifier,
         IMatchmakingPlayerVerifier playerVerifier,
         IMatchmakingPool matchmakingPool,
-        IMatchmakingNotifier matchmakingNotifier,
         IMatchRepository matchRepository,
         IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
-        ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _matchmakingPool = matchmakingPool;
-        _matchmakingNotifier = matchmakingNotifier;
         _matchRepository = matchRepository;
         _playingDevice = playingDevice;
     }
@@ -56,7 +52,8 @@ public sealed class MatchSearchService : IMatchSearchService
         };
         PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
         _playingDevice.MoveTo(session);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
+        WithdrawIfNoLongerPossible(session);
     }
 
     /// <inheritdoc/>
@@ -64,13 +61,11 @@ public sealed class MatchSearchService : IMatchSearchService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        if (!_matchmakingPool.TryRemove(player.AccountId))
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (_playingDevice.IsPlaying(session))
         {
-            return;
+            _matchmakingPool.TryRemove(session.AccountId);
         }
-
-        _matchmakingNotifier.NotifySearchEnded(player.AccountId, SearchEndReason.Cancelled);
     }
 
     /// <inheritdoc/>
@@ -78,7 +73,27 @@ public sealed class MatchSearchService : IMatchSearchService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        _matchmakingPool.ConfirmPresence(player.AccountId, now);
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (_playingDevice.IsPlaying(session))
+        {
+            _matchmakingPool.ConfirmPresence(session.AccountId, now);
+        }
+    }
+
+    private void WithdrawIfNoLongerPossible(PlayerSession session)
+    {
+        bool canKeepSearching = false;
+        try
+        {
+            _playerVerifier.VerifyPlayerCanKeepSearching(session);
+            canKeepSearching = true;
+        }
+        finally
+        {
+            if (!canKeepSearching)
+            {
+                _matchmakingPool.TryRemove(session.AccountId);
+            }
+        }
     }
 }

@@ -171,24 +171,22 @@ public sealed class TestMatchmakingService
     }
 
     [Fact]
-    public void CancelSearch_NullSessionToken_DoesNotAskApplication()
+    public void CancelSearch_NullSessionToken_ThrowsInvalidSessionFault()
     {
-        _matchmakingService.CancelSearch(null);
+        Action cancelSearch = () => _matchmakingService.CancelSearch(null);
 
-        _matchSearchService.DidNotReceiveWithAnyArgs().CancelSearch(default!, default);
+        Assert.Throws<FaultException<InvalidSessionFault>>(cancelSearch);
     }
 
     [Fact]
-    public void CancelSearch_InvalidSession_ThrowsNothing()
+    public void CancelSearch_InvalidSession_ThrowsInvalidSessionFault()
     {
         _matchSearchService
             .WhenForAnyArgs(service => service.CancelSearch(default!, default))
             .Throw(new InvalidSessionException());
         Action cancelSearch = () => _matchmakingService.CancelSearch(SessionToken);
 
-        Exception? exception = Record.Exception(cancelSearch);
-
-        Assert.Null(exception);
+        Assert.Throws<FaultException<InvalidSessionFault>>(cancelSearch);
     }
 
     [Fact]
@@ -200,24 +198,22 @@ public sealed class TestMatchmakingService
     }
 
     [Fact]
-    public void ConfirmPresence_NullSessionToken_DoesNotAskApplication()
+    public void ConfirmPresence_NullSessionToken_ThrowsInvalidSessionFault()
     {
-        _matchmakingService.ConfirmPresence(null);
+        Action confirmPresence = () => _matchmakingService.ConfirmPresence(null);
 
-        _matchSearchService.DidNotReceiveWithAnyArgs().ConfirmPresence(default!, default);
+        Assert.Throws<FaultException<InvalidSessionFault>>(confirmPresence);
     }
 
     [Fact]
-    public void ConfirmPresence_InvalidSession_ThrowsNothing()
+    public void ConfirmPresence_InvalidSession_ThrowsInvalidSessionFault()
     {
         _matchSearchService
             .WhenForAnyArgs(service => service.ConfirmPresence(default!, default))
             .Throw(new InvalidSessionException());
         Action confirmPresence = () => _matchmakingService.ConfirmPresence(SessionToken);
 
-        Exception? exception = Record.Exception(confirmPresence);
-
-        Assert.Null(exception);
+        Assert.Throws<FaultException<InvalidSessionFault>>(confirmPresence);
     }
 
     private static SearchRejectionReason? RecordRejectionReason(Action operation)

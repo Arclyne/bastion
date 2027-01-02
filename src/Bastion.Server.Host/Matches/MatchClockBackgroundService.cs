@@ -1,16 +1,13 @@
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Clock;
 using log4net;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Bastion.Server.Host.Matches;
 
 /// <inheritdoc/>
-public sealed class MatchClockBackgroundService : BackgroundService
+public sealed class MatchClockBackgroundService : PeriodicReviewService
 {
     private const int ReviewIntervalSeconds = 1;
 
@@ -18,31 +15,20 @@ public sealed class MatchClockBackgroundService : BackgroundService
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchClockBackgroundService));
 
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly TimeProvider _timeProvider;
 
     public MatchClockBackgroundService(IServiceScopeFactory scopeFactory, TimeProvider timeProvider)
+        : base(_reviewInterval, timeProvider)
     {
         ArgumentNullException.ThrowIfNull(scopeFactory);
-        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _scopeFactory = scopeFactory;
-        _timeProvider = timeProvider;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        using var timer = new PeriodicTimer(_reviewInterval, _timeProvider);
-        while (await timer.WaitForNextTickAsync(stoppingToken))
-        {
-            ReviewClocks();
-        }
-    }
-
-    private void ReviewClocks()
+    protected override void Review(DateTime now)
     {
         try
         {
-            ExpireRunOutClocksInScope();
+            ExpireRunOutClocksInScope(now);
         }
         catch (MatchRepositoryException ex)
         {
@@ -50,11 +36,10 @@ public sealed class MatchClockBackgroundService : BackgroundService
         }
     }
 
-    private void ExpireRunOutClocksInScope()
+    private void ExpireRunOutClocksInScope(DateTime now)
     {
         using IServiceScope scope = _scopeFactory.CreateScope();
         IMatchClockService clockService = scope.ServiceProvider.GetRequiredService<IMatchClockService>();
-        DateTime now = _timeProvider.GetUtcNow().UtcDateTime;
         clockService.ExpireRunOutClocks(now);
         clockService.ResolveAbsences(now);
     }

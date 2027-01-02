@@ -183,7 +183,6 @@ public sealed class TestNotificationChannelRegistry
 
     public static TheoryData<SearchEndReason, SearchEndedReason> SearchEndReasons => new()
     {
-        { SearchEndReason.Cancelled, SearchEndedReason.Cancelled },
         { SearchEndReason.PresenceExpired, SearchEndedReason.PresenceExpired },
         { SearchEndReason.MatchCreationFailed, SearchEndedReason.MatchCreationFailed },
     };
@@ -316,6 +315,37 @@ public sealed class TestNotificationChannelRegistry
         _registry.RegisterChannel(_playerSession, newCallback);
 
         Assert.Empty(_playerCallback.Notifications);
+    }
+
+    [Fact]
+    public void RegisterChannel_SearchingSessionReconnects_KeepsItsSearch()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_playerSession, _secondDeviceCallback);
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void IsPlaying_SessionThatReconnected_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _secondDeviceCallback);
+
+        bool isPlaying = _registry.IsPlaying(_playerSession);
+
+        Assert.True(isPlaying);
+    }
+
+    [Fact]
+    public void IsPlaying_OtherDeviceOfThePlayer_ReturnsFalse()
+    {
+        RegisterBothDevices();
+
+        bool isPlaying = _registry.IsPlaying(_secondDeviceSession);
+
+        Assert.False(isPlaying);
     }
 
     [Fact]
@@ -1098,6 +1128,41 @@ public sealed class TestNotificationChannelRegistry
         Action notifyMatchFound = () => _registry.NotifyMatchFound(null!);
 
         Assert.Throws<ArgumentNullException>("createdMatch", notifyMatchFound);
+    }
+
+    [Fact]
+    public void NotifyMatchFound_AbsentPlayer_ReportsTheDisconnection()
+    {
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
+    }
+
+    [Fact]
+    public void NotifyMatchFound_AbsentPlayerWithAnotherDevice_ReportsTheOtherDevice()
+    {
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal((_registry, PlayerAccountId, true), _disconnection);
+    }
+
+    [Fact]
+    public void NotifyMatchFound_BothConnected_ReportsNoDisconnection()
+    {
+        RegisterBothPlayers();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.NotifyMatchFound(CreateMatch());
+
+        Assert.Equal(default, _disconnection);
     }
 
     [Fact]
@@ -2115,7 +2180,7 @@ public sealed class TestNotificationChannelRegistry
         _registry.NotifyDrawRejected(MatchId, _bothPlayers);
         _registry.NotifyDrawExpired(MatchId, _bothPlayers);
         _registry.NotifyPresenceRequested(new PresenceRequest(FriendAccountId, _deadline));
-        _registry.NotifySearchEnded(FriendAccountId, SearchEndReason.Cancelled);
+        _registry.NotifySearchEnded(FriendAccountId, SearchEndReason.PresenceExpired);
         _registry.NotifyRoomUpdated(CreateRoom(), PlayerAccountId);
         _registry.NotifyRoomClosed(CreateRoom(), PlayerAccountId);
         _registry.NotifyKicked(CreateRoom(), FriendAccountId);

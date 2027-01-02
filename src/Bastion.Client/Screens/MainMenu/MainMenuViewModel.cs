@@ -130,6 +130,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchResumedEventArgs>? MatchResumed;
 
+    public event EventHandler? OngoingMatchFound;
+
     public event EventHandler? Reconnected;
 
     public event EventHandler? SessionEnded;
@@ -303,12 +305,16 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        if (wasOffline && !_isClosed)
+        if (!wasOffline || _isClosed)
         {
-            Reconnected?.Invoke(this, EventArgs.Empty);
+            await ReloadPanelsUnlessClosed();
+            return;
         }
 
+        Reconnected?.Invoke(this, EventArgs.Empty);
+        Task watching = WatchOngoingMatch();
         await ReloadPanelsUnlessClosed();
+        await watching;
     }
 
     private async Task ReloadPanelsUnlessClosed()
@@ -346,6 +352,10 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     {
         FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
         HasOngoingMatch = ongoingMatch.Match is not null;
+        if (HasOngoingMatch)
+        {
+            OngoingMatchFound?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task RefreshWhileInProgress()

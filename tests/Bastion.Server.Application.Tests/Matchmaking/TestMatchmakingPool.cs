@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matchmaking;
 using Bastion.Domain.Statistics;
@@ -20,6 +22,7 @@ public sealed class TestMatchmakingPool
     private const string FourthNickname = "rui_torre";
     private const byte TenMinutes = 10;
     private const int FourPlayers = 4;
+    private const int DuelPlayers = 2;
     private const short FarEloRating = 1300;
     private const short NearEloRating = 1080;
     private const short StrongEloRating = 1600;
@@ -50,13 +53,42 @@ public sealed class TestMatchmakingPool
     }
 
     [Fact]
-    public void TryAdd_PlayerAlreadySearching_ReturnsFalse()
+    public void Place_SameChoiceAgain_KeepsTheWaitingTime()
     {
-        var repeatedSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
+        PlaceFirstPlayerAgain(_classicChoice, _windowWidenedAt);
 
-        bool isAdded = _matchmakingPool.TryAdd(repeatedSearch);
+        Lookup<DateTime> foundSearchStart = _matchmakingPool.FindSearchStart(FirstAccountId);
+        Assert.Equal(_startedAt, foundSearchStart.GetValue());
+    }
 
-        Assert.False(isAdded);
+    [Fact]
+    public void Place_SameChoiceWhileAwaitingPresence_CountsAsPresent()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        PlaceFirstPlayerAgain(_classicChoice, _presenceCheckAt);
+
+        Assert.False(_matchmakingPool.IsAwaitingPresence(FirstAccountId));
+    }
+
+    [Fact]
+    public void Place_OtherChoice_StartsTheWaitAgain()
+    {
+        PlaceFirstPlayerAgain(_quickChoice, _windowWidenedAt);
+
+        Lookup<DateTime> foundSearchStart = _matchmakingPool.FindSearchStart(FirstAccountId);
+        Assert.Equal(_windowWidenedAt, foundSearchStart.GetValue());
+    }
+
+    [Fact]
+    public void Place_OtherChoice_StopsPairingInTheFirstOne()
+    {
+        PlaceFirstPlayerAgain(_quickChoice, _startedAt);
+        AddSecondSearch(_startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.Pairings);
     }
 
     [Fact]
@@ -207,7 +239,7 @@ public sealed class TestMatchmakingPool
         AddSearch(SecondAccountId, SecondNickname, _fourPlayersChoice);
         AddSearch(ThirdAccountId, ThirdNickname, _fourPlayersChoice);
         var farSearch = new MatchSearch(FourthAccountId, FourthNickname, FarEloRating, _fourPlayersChoice, _startedAt);
-        _matchmakingPool.TryAdd(farSearch);
+        _matchmakingPool.Place(farSearch);
 
         PoolReview review = _matchmakingPool.Review(_startedAt);
 
@@ -254,33 +286,294 @@ public sealed class TestMatchmakingPool
         Assert.Empty(review.ExpiredSearches);
     }
 
+    [Fact]
+    public void Review_PairingInProgress_DoesNotPairThemAgain()
+    {
+        PairBothPlayers();
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_PairingInProgress_AsksForNoPresence()
+    {
+        PairBothPlayers();
+
+        PoolReview review = _matchmakingPool.Review(_presenceCheckAt);
+
+        Assert.Empty(review.PresenceRequests);
+    }
+
+    [Fact]
+    public void IsSearching_PairedPlayer_ReturnsTrue()
+    {
+        PairBothPlayers();
+
+        Assert.True(_matchmakingPool.IsSearching(FirstAccountId));
+    }
+
+    [Fact]
+    public void IsAwaitingPresence_PairedPlayer_ReturnsFalse()
+    {
+        PairBothPlayers();
+
+        Assert.False(_matchmakingPool.IsAwaitingPresence(FirstAccountId));
+    }
+
+    [Fact]
+    public void IsStillPaired_NobodyLeft_ReturnsTrue()
+    {
+        MatchPairing pairing = PairBothPlayers();
+
+        Assert.True(_matchmakingPool.IsStillPaired(pairing));
+    }
+
+    [Fact]
+    public void IsStillPaired_PlayerLeft_ReturnsFalse()
+    {
+        MatchPairing pairing = PairBothPlayers();
+        _matchmakingPool.TryRemove(SecondAccountId);
+
+        Assert.False(_matchmakingPool.IsStillPaired(pairing));
+    }
+
+    [Fact]
+    public void IsStillPaired_PlayerLeftAndCameBack_ReturnsFalse()
+    {
+        MatchPairing pairing = PairBothPlayers();
+        _matchmakingPool.TryRemove(SecondAccountId);
+        AddSecondSearch(_startedAt);
+
+        Assert.False(_matchmakingPool.IsStillPaired(pairing));
+    }
+
+    [Fact]
+    public void IsStillPaired_PlayerChoseAnotherMode_ReturnsFalse()
+    {
+        MatchPairing pairing = PairBothPlayers();
+        PlaceFirstPlayerAgain(_quickChoice, _startedAt);
+
+        Assert.False(_matchmakingPool.IsStillPaired(pairing));
+    }
+
+    [Fact]
+    public void Complete_Pairing_TakesItsPlayersOut()
+    {
+        MatchPairing pairing = PairBothPlayers();
+
+        _matchmakingPool.Complete(pairing);
+
+        Assert.False(_matchmakingPool.IsSearching(FirstAccountId));
+    }
+
+    [Fact]
+    public void Release_Pairing_LetsThemBePairedAgain()
+    {
+        MatchPairing pairing = PairBothPlayers();
+
+        _matchmakingPool.Release(pairing);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void UndoPairing_Pairing_LetsThemBePairedAgain()
+    {
+        MatchPairing pairing = PairBothPlayers();
+
+        _matchmakingPool.UndoPairing(pairing);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void UndoPairing_PlayerAwaitingPresence_KeepsWaitingForTheAnswer()
+    {
+        MatchPairing pairing = PairBothPlayers();
+        _matchmakingPool.Release(pairing);
+        _matchmakingPool.TryRemove(SecondAccountId);
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        _matchmakingPool.UndoPairing(pairing);
+
+        Assert.True(_matchmakingPool.IsAwaitingPresence(FirstAccountId));
+    }
+
+    [Fact]
+    public void Release_PlayerAwaitingPresence_KeepsWaitingForTheAnswer()
+    {
+        MatchPairing pairing = PairBothPlayers();
+        _matchmakingPool.Release(pairing);
+        _matchmakingPool.TryRemove(SecondAccountId);
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        _matchmakingPool.Release(pairing);
+
+        Assert.True(_matchmakingPool.IsAwaitingPresence(FirstAccountId));
+    }
+
+    [Fact]
+    public void Review_LastAllowedPairing_StillPairsThem()
+    {
+        AddSecondSearch(_startedAt);
+        PairAndRelease(MatchmakingPolicy.MaximumPairingCount - 1);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_PresenceJustConfirmed_DoesNotAskAgain()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+        _matchmakingPool.ConfirmPresence(FirstAccountId, _responseDeadline);
+
+        PoolReview review = _matchmakingPool.Review(_responseDeadline);
+
+        Assert.Empty(review.PresenceRequests);
+    }
+
+    [Fact]
+    public void Review_PresenceUnanswered_LeavesNobodyInThePool()
+    {
+        _matchmakingPool.Review(_presenceCheckAt);
+
+        _matchmakingPool.Review(_responseDeadline);
+
+        Assert.False(_matchmakingPool.IsSearching(FirstAccountId));
+    }
+
+    [Fact]
+    public void Review_ThreeWaitingPlayers_PairsNobodyTwice()
+    {
+        AddSecondSearch(_startedAt);
+        AddSearch(ThirdAccountId, ThirdNickname, _classicChoice);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_ClockSetBack_KeepsTheInitialWindow()
+    {
+        short closeEloRating = (short)(ModeStatistic.DefaultEloRating + MatchmakingPolicy.InitialEloWindow);
+        AddSearchWithElo(SecondAccountId, SecondNickname, closeEloRating, _startedAt);
+        DateTime clockSetBackAt = _startedAt - MatchmakingPolicy.PresenceCheckInterval;
+
+        PoolReview review = _matchmakingPool.Review(clockSetBackAt);
+
+        Assert.Single(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_TwoRivalsTooFarFromEachOther_PairsNobody()
+    {
+        short higherEloRating = (short)(ModeStatistic.DefaultEloRating + MatchmakingPolicy.InitialEloWindow);
+        short lowerEloRating = (short)(ModeStatistic.DefaultEloRating - MatchmakingPolicy.InitialEloWindow);
+        AddFourPlayerSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _startedAt);
+        AddFourPlayerSearch(ThirdAccountId, ThirdNickname, ModeStatistic.DefaultEloRating, _startedAt);
+        AddFourPlayerSearch(FourthAccountId, FourthNickname, higherEloRating, _startedAt);
+        AddFourPlayerSearch(FifthAccountId, FifthNickname, lowerEloRating, _startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.Pairings);
+    }
+
+    [Fact]
+    public void Review_LastPairingInProgress_KeepsBothInThePool()
+    {
+        AddSecondSearch(_startedAt);
+        PairAndRelease(MatchmakingPolicy.MaximumPairingCount - 1);
+        _matchmakingPool.Review(_startedAt);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Empty(review.UnpairableSearches);
+    }
+
+    [Fact]
+    public void Review_PairingsUsedUp_EndsBothSearches()
+    {
+        AddSecondSearch(_startedAt);
+        PairAndRelease(MatchmakingPolicy.MaximumPairingCount);
+
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+
+        Assert.Equal(DuelPlayers, review.UnpairableSearches.Count);
+    }
+
+    [Fact]
+    public void Review_PairingsUsedUp_LeavesNobodyInThePool()
+    {
+        AddSecondSearch(_startedAt);
+        PairAndRelease(MatchmakingPolicy.MaximumPairingCount);
+
+        _matchmakingPool.Review(_startedAt);
+
+        Assert.False(_matchmakingPool.IsSearching(FirstAccountId));
+    }
+
+    private MatchPairing PairBothPlayers()
+    {
+        AddSecondSearch(_startedAt);
+        PoolReview review = _matchmakingPool.Review(_startedAt);
+        return review.Pairings.Single();
+    }
+
+    private void PairAndRelease(int pairingCount)
+    {
+        for (int pairedTimes = 0; pairedTimes < pairingCount; pairedTimes++)
+        {
+            PoolReview review = _matchmakingPool.Review(_startedAt);
+            _matchmakingPool.Release(review.Pairings.Single());
+        }
+    }
+
+    private void PlaceFirstPlayerAgain(SearchChoice choice, DateTime startedAt)
+    {
+        var repeatedSearch = new MatchSearch(
+            FirstAccountId,
+            FirstNickname,
+            ModeStatistic.DefaultEloRating,
+            choice,
+            startedAt);
+        _matchmakingPool.Place(repeatedSearch);
+    }
+
     private void AddFirstSearch()
     {
         var firstSearch = new MatchSearch(FirstAccountId, FirstNickname, ModeStatistic.DefaultEloRating, _classicChoice, _startedAt);
-        _matchmakingPool.TryAdd(firstSearch);
+        _matchmakingPool.Place(firstSearch);
     }
 
     private void AddSearch(int accountId, string nickname, SearchChoice choice)
     {
         var matchSearch = new MatchSearch(accountId, nickname, ModeStatistic.DefaultEloRating, choice, _startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddSearchWithElo(int accountId, string nickname, short eloRating, DateTime startedAt)
     {
         var matchSearch = new MatchSearch(accountId, nickname, eloRating, _classicChoice, startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddFourPlayerSearch(int accountId, string nickname, short eloRating, DateTime startedAt)
     {
         var matchSearch = new MatchSearch(accountId, nickname, eloRating, _fourPlayersChoice, startedAt);
-        _matchmakingPool.TryAdd(matchSearch);
+        _matchmakingPool.Place(matchSearch);
     }
 
     private void AddSecondSearch(DateTime startedAt)
     {
         var secondSearch = new MatchSearch(SecondAccountId, SecondNickname, ModeStatistic.DefaultEloRating, _classicChoice, startedAt);
-        _matchmakingPool.TryAdd(secondSearch);
+        _matchmakingPool.Place(secondSearch);
     }
 }

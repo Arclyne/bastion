@@ -6,9 +6,6 @@ namespace Bastion.Contracts.Notifications.Matchmaking;
 public enum SearchEndedReason
 {
     [EnumMember]
-    Cancelled,
-
-    [EnumMember]
     PresenceExpired,
 
     [EnumMember]
