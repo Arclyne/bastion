@@ -1017,6 +1017,15 @@
   <data name="RoomLostConnectionNotice" xml:space="preserve">
     <value>You left the room because the connection was lost.</value>
   </data>
+  <data name="RoomNewHostAloneNotice" xml:space="preserve">
+    <value>You are the host now. Share the code so someone else can join.</value>
+  </data>
+  <data name="RoomNewHostNotice" xml:space="preserve">
+    <value>You are the host now. Start the match when everyone is ready.</value>
+  </data>
+  <data name="RoomNoLongerInNotice" xml:space="preserve">
+    <value>You are no longer in that room.</value>
+  </data>
   <data name="RoomJoinTitle" xml:space="preserve">
     <value>Join with code</value>
   </data>

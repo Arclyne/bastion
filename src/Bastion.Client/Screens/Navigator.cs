@@ -255,6 +255,8 @@ public sealed class Navigator : INavigator, IDisposable
             profilePhotos,
             _timeProvider);
         EventHandler endSession = (_, _) => EndExpiredSession(session);
+        privateRoomViewModel.SessionEnded += endSession;
+        privateRoomViewModel.Invitation.SessionEnded += endSession;
         EventHandler lockAccount = (_, _) => EndLockedSession(session);
         EventHandler leaveSession = (_, _) => LeaveSession(session);
         EventHandler stopNotifications = (_, _) => _connection.Notifications.Abort();

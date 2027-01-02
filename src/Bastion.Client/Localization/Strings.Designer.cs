@@ -1480,6 +1480,33 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You are the host now. Share the code so someone else can join..
+        /// </summary>
+        internal static string RoomNewHostAloneNotice {
+            get {
+                return ResourceManager.GetString("RoomNewHostAloneNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are the host now. Start the match when everyone is ready..
+        /// </summary>
+        internal static string RoomNewHostNotice {
+            get {
+                return ResourceManager.GetString("RoomNewHostNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You are no longer in that room..
+        /// </summary>
+        internal static string RoomNoLongerInNotice {
+            get {
+                return ResourceManager.GetString("RoomNoLongerInNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Your account was suspended.
         /// </summary>
         internal static string SanctionSuspendedTitle {

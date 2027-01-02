@@ -42,6 +42,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private string _pendingKickNickname = string.Empty;
     private PlayerTag? _challengedFriend;
     private long _readyChangedAt;
+    private RoomClosedEventArgs? _unseenClosing;
 
     public PrivateRoomViewModel(
         LoggedInSession session,
@@ -108,6 +109,12 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     }
 
     public bool IsHost
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public bool IsAlone
     {
         get => Get<bool>();
         private set => Set(value);
@@ -249,8 +256,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    [DependsOn(nameof(IsHost))]
-    public string LeaveButtonKey => IsHost ? nameof(Strings.RoomCloseRoom) : nameof(Strings.RoomLeaveRoom);
+    [DependsOn(nameof(IsAlone))]
+    public string LeaveButtonKey => IsAlone ? nameof(Strings.RoomCloseRoom) : nameof(Strings.RoomLeaveRoom);
 
     public bool IsCodeCopied
     {
@@ -306,6 +313,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsInRoom))]
     public bool IsMenuShown => !IsInRoom;
 
+    public event EventHandler? SessionEnded;
+
     public void OpenCreateSheet()
     {
         if (IsInRoom)
@@ -334,6 +343,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
+        bool isEditing = Sheet.IsEditing;
         PrivateRoomOptions options = Sheet.GetOptions();
         Func<PrivateRoom> roomChange = CreateSheetChange(options);
         Sheet.IsSending = true;
@@ -345,6 +355,12 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         Sheet.Close();
+        if (isEditing)
+        {
+            RefreshRoom(changedRoom.GetValue());
+            return;
+        }
+
         ShowRoom(changedRoom.GetValue());
     }
 
@@ -386,7 +402,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsSending = false;
         if (changedRoom.IsFound)
         {
-            ShowRoom(changedRoom.GetValue());
+            RefreshRoom(changedRoom.GetValue());
         }
     }
 
@@ -409,12 +425,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         string code = JoinDialog.CodeText;
+        _unseenClosing = null;
         JoinDialog.IsSending = true;
         try
         {
             PrivateRoom room = await Task.Run(() => _rooms.JoinRoom(_session.Token, code));
             JoinDialog.Close();
-            ShowRoom(room);
+            EnterRoom(room);
         }
         catch (RoomRejectedException ex)
         {
@@ -423,7 +440,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex, JoinDialog.ShowError);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -456,7 +473,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsSending = false;
         if (changedRoom.IsFound)
         {
-            ShowRoom(changedRoom.GetValue());
+            RefreshRoom(changedRoom.GetValue());
         }
     }
 
@@ -469,35 +486,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         ErrorText = string.Empty;
         IsStarting = true;
-        try
-        {
-            await Task.Run(() => _rooms.StartMatch(_session.Token));
-        }
-        catch (RoomRejectedException ex)
-        {
-            _logger.Info($"The server did not start the room match. Rejection={ex.Rejection}");
-            ErrorText = RoomRejectionText.Describe(ex.Rejection);
-        }
-        catch (InvalidSessionException ex)
-        {
-            ReportFailure(ex, ShowError);
-        }
-        catch (ServerUnreachableException ex)
-        {
-            ReportFailure(ex, ShowError);
-        }
-        catch (ConnectionLostException ex)
-        {
-            ReportFailure(ex, ShowError);
-        }
-        catch (ServerErrorException ex)
-        {
-            ReportFailure(ex, ShowError);
-        }
-        finally
-        {
-            IsStarting = false;
-        }
+        bool isStarted = await RequestStart();
+        IsStarting = isStarted && IsInRoom;
     }
 
     public void AskToKick(string nickname)
@@ -543,7 +533,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         CloseKickDialog();
         if (changedRoom.IsFound)
         {
-            ShowRoom(changedRoom.GetValue());
+            RefreshRoom(changedRoom.GetValue());
         }
     }
 
@@ -647,7 +637,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            _logger.Warn("The own room could not be looked up because the session is not valid.", ex);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -676,7 +666,38 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _rooms.Disconnected -= HandleDisconnected;
     }
 
-    private static async Task<Lookup<PrivateRoom>> ChangeRoom(Func<PrivateRoom> roomChange, Action<string> reportError)
+    private async Task<bool> RequestStart()
+    {
+        try
+        {
+            await Task.Run(() => _rooms.StartMatch(_session.Token));
+            return true;
+        }
+        catch (RoomRejectedException ex)
+        {
+            ReportRejection(ex, ShowError);
+        }
+        catch (InvalidSessionException ex)
+        {
+            EndSession(ex);
+        }
+        catch (ServerUnreachableException ex)
+        {
+            ReportFailure(ex, ShowError);
+        }
+        catch (ConnectionLostException ex)
+        {
+            ReportFailure(ex, ShowError);
+        }
+        catch (ServerErrorException ex)
+        {
+            ReportFailure(ex, ShowError);
+        }
+
+        return false;
+    }
+
+    private async Task<Lookup<PrivateRoom>> ChangeRoom(Func<PrivateRoom> roomChange, Action<string> reportError)
     {
         try
         {
@@ -685,8 +706,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
         catch (RoomRejectedException ex)
         {
-            _logger.Info($"The server turned down the room request. Rejection={ex.Rejection}");
-            reportError(RoomRejectionText.Describe(ex.Rejection));
+            ReportRejection(ex, reportError);
         }
         catch (InvitationRejectedException ex)
         {
@@ -695,7 +715,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex, reportError);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -711,6 +731,22 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         return Lookup.Missing<PrivateRoom>("The room request failed.");
+    }
+
+    private void ReportRejection(RoomRejectedException cause, Action<string> reportError)
+    {
+        _logger.Info($"The server turned down the room request. Rejection={cause.Rejection}");
+        reportError(RoomRejectionText.Describe(cause.Rejection));
+        if (cause.Rejection == RoomRejection.NotInRoom)
+        {
+            LeaveRoomView(Strings.RoomNoLongerInNotice);
+        }
+    }
+
+    private void EndSession(InvalidSessionException cause)
+    {
+        _logger.Warn("The server turned down a room request with an invalid session.", cause);
+        SessionEnded?.Invoke(this, EventArgs.Empty);
     }
 
     private static void ReportFailure(Exception cause, Action<string> reportError)
@@ -746,6 +782,38 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsKickDialogOpen = false;
     }
 
+    private void EnterRoom(PrivateRoom room)
+    {
+        if (_unseenClosing?.Code == room.Code)
+        {
+            PrivateRoomMember host = room.Members.First(member => member.IsHost);
+            NoticeText = DescribeClosing(_unseenClosing.Reason, host.Nickname);
+            return;
+        }
+
+        ShowRoom(room);
+    }
+
+    private void RefreshRoom(PrivateRoom room)
+    {
+        if (_room is null || room.Code != _room.Code)
+        {
+            return;
+        }
+
+        bool wasHost = IsHost;
+        bool wasAlone = IsAlone;
+        ShowRoom(room);
+        if (IsHost && !wasHost)
+        {
+            NoticeText = IsAlone ? Strings.RoomNewHostAloneNotice : Strings.RoomNewHostNotice;
+        }
+        else if (wasAlone && !IsAlone)
+        {
+            NoticeText = string.Empty;
+        }
+    }
+
     private void ShowRoom(PrivateRoom room)
     {
         PrivateRoomMember host = room.Members.First(member => member.IsHost);
@@ -760,6 +828,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         Code = room.Code;
         HostNickname = host.Nickname;
         IsHost = own?.IsHost ?? false;
+        IsAlone = room.Members.Count == 1;
         IsOwnReady = isOwnReady;
         SeatCount = room.SeatCount;
         ShowSettings(room.Options);
@@ -767,7 +836,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         ShowFooter(room);
         ErrorText = string.Empty;
         IsInRoom = true;
-        if (IsOwnReady && !IsHost)
+        if (IsOwnReady)
         {
             ForgetChangedSettings();
         }
@@ -907,7 +976,9 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsInRoom = false;
         IsHost = false;
         IsOwnReady = false;
+        IsStarting = false;
         CloseKickDialog();
+        NoticeText = string.Empty;
         ErrorText = string.Empty;
         ForgetChangedSettings();
         Sheet.Close();
@@ -931,7 +1002,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             MarkChangedSettings(_room.Options, room.Options);
         }
 
-        ShowRoom(room);
+        RefreshRoom(room);
     }
 
     private void MarkChangedSettings(PrivateRoomOptions previous, PrivateRoomOptions current)
@@ -956,17 +1027,27 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private void CloseRoom(RoomClosedEventArgs closing)
     {
-        if (_room is null || closing.Code != _room.Code)
+        if (_room is not null && closing.Code == _room.Code)
         {
+            string closingText = DescribeClosing(closing.Reason, HostNickname);
+            ClearRoom();
+            NoticeText = closingText;
             return;
         }
 
-        string hostName = PlayerNameText.Show(HostNickname);
-        ClearRoom();
-        string format = closing.Reason == RoomCloseReason.Kicked
+        if (JoinDialog.IsSending)
+        {
+            _unseenClosing = closing;
+        }
+    }
+
+    private static string DescribeClosing(RoomCloseReason reason, string hostNickname)
+    {
+        string hostName = PlayerNameText.Show(hostNickname);
+        string format = reason == RoomCloseReason.Kicked
             ? Strings.RoomKickedNoticeFormat
             : Strings.RoomClosedNoticeFormat;
-        NoticeText = string.Format(CultureInfo.CurrentCulture, format, hostName);
+        return string.Format(CultureInfo.CurrentCulture, format, hostName);
     }
 
     private void HandleInvitationAccepted(object? sender, InvitationAcceptedEventArgs e)

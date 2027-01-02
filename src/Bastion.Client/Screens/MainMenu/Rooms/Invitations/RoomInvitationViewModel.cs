@@ -104,6 +104,8 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public event EventHandler<InvitationAcceptedEventArgs>? InvitationAccepted;
 
+    public event EventHandler? SessionEnded;
+
     public async Task Accept()
     {
         if (!CanAnswer || _pendingInvitations.Count == 0 || IsTooSoonToAnswer())
@@ -135,7 +137,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -177,7 +179,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -207,6 +209,12 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     private bool IsTooSoonToAnswer()
     {
         return _timeProvider.GetElapsedTime(_shownAt) < PauseBeforeAnswer;
+    }
+
+    private void EndSession(InvalidSessionException cause)
+    {
+        _logger.Warn("The server turned down the answer to a challenge with an invalid session.", cause);
+        SessionEnded?.Invoke(this, EventArgs.Empty);
     }
 
     private void ReportFailure(Exception cause)
