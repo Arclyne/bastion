@@ -26,6 +26,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     public const int CopiedSeconds = 2;
     public const int MaximumSeatCount = 4;
 
+    private const int ReadyPauseMilliseconds = 500;
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PrivateRoomViewModel));
 
     private readonly LoggedInSession _session;
@@ -33,11 +35,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private readonly IRoomInvitationClient _invitations;
     private readonly IClipboard _clipboard;
     private readonly ProfilePhotoCache _photos;
+    private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _copiedTimer;
     private PrivateRoom? _room;
     private string _pendingKickNickname = string.Empty;
     private PlayerTag? _challengedFriend;
+    private long _readyChangedAt;
 
     public PrivateRoomViewModel(
         LoggedInSession session,
@@ -59,6 +63,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _invitations = invitations;
         _clipboard = clipboard;
         _photos = photos;
+        _timeProvider = timeProvider;
         _copiedTimer = timeProvider.CreateTimer(HandleCopiedTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         Sheet = new RoomSettingsSheetViewModel();
@@ -85,6 +90,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _invitations.InvitationEnded += HandleInvitationEnded;
         Invitation.InvitationAccepted += HandleInvitationAccepted;
     }
+
+    public static TimeSpan PauseBeforeReadyChange { get; } = TimeSpan.FromMilliseconds(ReadyPauseMilliseconds);
 
     public RoomSettingsSheetViewModel Sheet { get; }
 
@@ -285,6 +292,17 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool IsKicking
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(IsKicking))]
+    public bool CanCancelKick => !IsKicking;
+
+    public bool HasOpenDialog => IsKickDialogOpen || Sheet.IsOpen || JoinDialog.IsOpen;
+
     [DependsOn(nameof(IsInRoom))]
     public bool IsMenuShown => !IsInRoom;
 
@@ -311,7 +329,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public async Task ConfirmSheet()
     {
-        if (!Sheet.CanConfirm)
+        if (!Sheet.IsOpen || !Sheet.CanConfirm)
         {
             return;
         }
@@ -385,7 +403,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public async Task JoinWithCode()
     {
-        if (!JoinDialog.CanEnter || !JoinDialog.AcceptCode())
+        if (!JoinDialog.IsOpen || !JoinDialog.CanEnter || !JoinDialog.AcceptCode())
         {
             return;
         }
@@ -427,7 +445,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public async Task ToggleReady()
     {
-        if (!IsInRoom || IsHost || IsSending)
+        if (!IsInRoom || IsHost || IsSending || IsTooSoonToChangeReady())
         {
             return;
         }
@@ -499,8 +517,12 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public void CancelKick()
     {
-        _pendingKickNickname = string.Empty;
-        IsKickDialogOpen = false;
+        if (!CanCancelKick)
+        {
+            return;
+        }
+
+        CloseKickDialog();
     }
 
     public async Task ConfirmKick()
@@ -512,11 +534,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         string nickname = _pendingKickNickname;
         IsSending = true;
+        IsKicking = true;
         Lookup<PrivateRoom> changedRoom = await ChangeRoom(
             () => _rooms.KickPlayer(_session.Token, nickname),
             ShowError);
         IsSending = false;
-        CancelKick();
+        IsKicking = false;
+        CloseKickDialog();
         if (changedRoom.IsFound)
         {
             ShowRoom(changedRoom.GetValue());
@@ -573,6 +597,21 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         SettingsNoticeText = string.Empty;
     }
 
+    public Task AcceptOpenDialog()
+    {
+        if (IsKickDialogOpen)
+        {
+            return ConfirmKick();
+        }
+
+        if (Sheet.IsOpen)
+        {
+            return ConfirmSheet();
+        }
+
+        return JoinWithCode();
+    }
+
     public bool CloseOpenDialog()
     {
         if (IsKickDialogOpen)
@@ -583,13 +622,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
         if (Sheet.IsOpen)
         {
-            Sheet.Close();
+            Sheet.Cancel();
             return true;
         }
 
         if (JoinDialog.IsOpen)
         {
-            JoinDialog.Close();
+            JoinDialog.Cancel();
             return true;
         }
 
@@ -696,15 +735,32 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
     }
 
+    private bool IsTooSoonToChangeReady()
+    {
+        return _timeProvider.GetElapsedTime(_readyChangedAt) < PauseBeforeReadyChange;
+    }
+
+    private void CloseKickDialog()
+    {
+        _pendingKickNickname = string.Empty;
+        IsKickDialogOpen = false;
+    }
+
     private void ShowRoom(PrivateRoom room)
     {
         PrivateRoomMember host = room.Members.First(member => member.IsHost);
         PrivateRoomMember? own = room.Members.FirstOrDefault(member => member.Nickname == _session.Nickname);
+        bool isOwnReady = own?.IsReady ?? false;
+        if (!IsInRoom || isOwnReady != IsOwnReady)
+        {
+            _readyChangedAt = _timeProvider.GetTimestamp();
+        }
+
         _room = room;
         Code = room.Code;
         HostNickname = host.Nickname;
         IsHost = own?.IsHost ?? false;
-        IsOwnReady = own?.IsReady ?? false;
+        IsOwnReady = isOwnReady;
         SeatCount = room.SeatCount;
         ShowSettings(room.Options);
         ShowSeats(room);
@@ -851,8 +907,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         IsInRoom = false;
         IsHost = false;
         IsOwnReady = false;
-        IsKickDialogOpen = false;
-        _pendingKickNickname = string.Empty;
+        CloseKickDialog();
         ErrorText = string.Empty;
         ForgetChangedSettings();
         Sheet.Close();

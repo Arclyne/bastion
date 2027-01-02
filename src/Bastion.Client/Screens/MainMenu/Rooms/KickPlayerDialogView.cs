@@ -33,6 +33,7 @@ public sealed class KickPlayerDialogView : DialogCard
     private StackPanel CreateButtons()
     {
         Button cancelButton = CreateDialogButton(nameof(Strings.RoomCancel), ButtonLookCatalog.Secondary);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(PrivateRoomViewModel.CanCancelKick));
         cancelButton.Click += HandleCancelClick;
         Button kickButton = CreateDialogButton(nameof(Strings.RoomKick), ButtonLookCatalog.Primary);
         kickButton.SetBinding(nameof(IsEnabled), nameof(PrivateRoomViewModel.CanSend));

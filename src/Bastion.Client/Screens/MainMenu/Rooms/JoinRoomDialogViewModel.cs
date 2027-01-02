@@ -13,6 +13,8 @@ namespace Bastion.Client.Screens.MainMenu.Rooms;
 public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
 {
     private static readonly TimeSpan _tick = TimeSpan.FromSeconds(1);
+    private static readonly char[] _wordSeparators = [' ', ':', '\t', '\r', '\n'];
+    private static readonly char[] _punctuationMarks = ['-', ',', '.', ';', '/', '_'];
 
     private readonly TimeProvider _timeProvider;
     private readonly SynchronizationContext? _uiContext;
@@ -39,7 +41,7 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
     public string CodeText
     {
         get => Get<string>();
-        set => Set(NormalizeCode(value));
+        set => ShowTypedCode(NormalizeCode(value));
     }
 
     public string ErrorText
@@ -69,6 +71,9 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsSending))]
     public string EnterKey => IsSending ? nameof(Strings.RoomJoinEntering) : nameof(Strings.RoomJoinEnter);
 
+    [DependsOn(nameof(IsSending))]
+    public bool CanCancel => !IsSending;
+
     [DependsOn(nameof(CodeText))]
     [DependsOn(nameof(IsSending))]
     [DependsOn(nameof(IsWaitingRetry))]
@@ -84,6 +89,16 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
 
         IsSending = false;
         IsOpen = true;
+    }
+
+    public void Cancel()
+    {
+        if (!CanCancel)
+        {
+            return;
+        }
+
+        Close();
     }
 
     public void Close()
@@ -126,18 +141,57 @@ public sealed class JoinRoomDialogViewModel : ViewModel, IDisposable
         _retryTimer.Dispose();
     }
 
-    private static string NormalizeCode(string? code)
+    private static string NormalizeCode(string? typedText)
     {
-        if (code is null)
-        {
-            return string.Empty;
-        }
+        string text = typedText ?? string.Empty;
+        string letters = KeepLetters(text);
+        return letters.Length > RoomPolicy.CodeLength ? FindCode(text, letters) : letters;
+    }
 
-        IEnumerable<char> keptCharacters = code.Where(char.IsLetterOrDigit);
-        char[] letterCharacters = [.. keptCharacters];
-        string letters = new(letterCharacters);
-        string upperLetters = letters.ToUpper(CultureInfo.InvariantCulture);
-        return upperLetters.Length > RoomPolicy.CodeLength ? upperLetters[..RoomPolicy.CodeLength] : upperLetters;
+    private static string FindCode(string text, string letters)
+    {
+        List<string> codeWords = ListCodeWords(text);
+        string foundWord = codeWords.LastOrDefault(IsWrittenLikeCode)
+            ?? codeWords.LastOrDefault()
+            ?? letters[..RoomPolicy.CodeLength];
+        string foundCode = KeepLetters(foundWord);
+        return foundCode;
+    }
+
+    private static List<string> ListCodeWords(string text)
+    {
+        string[] words = text.Split(_wordSeparators);
+        IEnumerable<string> pieces = words.SelectMany(word => word.Split(_punctuationMarks));
+        IEnumerable<string> candidates = pieces.Concat(words);
+        return [.. candidates.Where(IsCodeWord)];
+    }
+
+    private static bool IsCodeWord(string word)
+    {
+        string letters = KeepLetters(word);
+        return RoomPolicy.IsValidCode(letters);
+    }
+
+    private static bool IsWrittenLikeCode(string word)
+    {
+        return word.Any(char.IsAsciiDigit) || !word.Any(char.IsAsciiLetterLower);
+    }
+
+    private static string KeepLetters(string text)
+    {
+        IEnumerable<char> keptCharacters = text.Where(char.IsAsciiLetterOrDigit);
+        string letters = string.Concat(keptCharacters);
+        return letters.ToUpper(CultureInfo.InvariantCulture);
+    }
+
+    private void ShowTypedCode(string code)
+    {
+        bool isCodeChanged = code != CodeText;
+        Set(code, nameof(CodeText));
+        if (isCodeChanged && !IsWaitingRetry)
+        {
+            ErrorText = string.Empty;
+        }
     }
 
     private void StartRetryWait(TimeSpan retryDelay)

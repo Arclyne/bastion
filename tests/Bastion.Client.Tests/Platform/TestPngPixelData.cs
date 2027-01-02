@@ -1,4 +1,3 @@
-using System;
 using Bastion.Client.Platform;
 using Bastion.Domain.Tests.Profiles;
 using Xunit;

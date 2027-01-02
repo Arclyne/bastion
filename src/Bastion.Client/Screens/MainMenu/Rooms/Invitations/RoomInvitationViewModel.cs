@@ -18,6 +18,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 {
     public const int GoneNoticeSeconds = 3;
     private const int TickSeconds = 1;
+    private const int AnswerPauseMilliseconds = 500;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(RoomInvitationViewModel));
     private static readonly TimeSpan _tickInterval = TimeSpan.FromSeconds(TickSeconds);
@@ -30,6 +31,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
     private readonly List<ReceivedInvitation> _pendingInvitations = [];
     private readonly ITimer _tickTimer;
     private DateTimeOffset _goneNoticeEndsAt;
+    private long _shownAt;
 
     public RoomInvitationViewModel(
         LoggedInSession session,
@@ -51,6 +53,8 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _invitations.InvitationStarted += HandleInvitationStarted;
         _invitations.InvitationEnded += HandleInvitationEnded;
     }
+
+    public static TimeSpan PauseBeforeAnswer { get; } = TimeSpan.FromMilliseconds(AnswerPauseMilliseconds);
 
     public bool IsToastVisible
     {
@@ -102,7 +106,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public async Task Accept()
     {
-        if (!CanAnswer || _pendingInvitations.Count == 0)
+        if (!CanAnswer || _pendingInvitations.Count == 0 || IsTooSoonToAnswer())
         {
             return;
         }
@@ -153,7 +157,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
     public async Task Decline()
     {
-        if (!CanAnswer || _pendingInvitations.Count == 0)
+        if (!CanAnswer || _pendingInvitations.Count == 0 || IsTooSoonToAnswer())
         {
             return;
         }
@@ -200,6 +204,11 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         _invitations.InvitationEnded -= HandleInvitationEnded;
     }
 
+    private bool IsTooSoonToAnswer()
+    {
+        return _timeProvider.GetElapsedTime(_shownAt) < PauseBeforeAnswer;
+    }
+
     private void ReportFailure(Exception cause)
     {
         _logger.Error("The challenge could not be answered.", cause);
@@ -237,6 +246,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
         ErrorText = string.Empty;
         IsGone = false;
         IsToastVisible = true;
+        _shownAt = _timeProvider.GetTimestamp();
         StartTicking();
     }
 

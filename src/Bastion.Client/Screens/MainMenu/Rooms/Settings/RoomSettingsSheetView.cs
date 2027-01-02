@@ -185,6 +185,7 @@ public sealed class RoomSettingsSheetView : DialogCard
     private StackPanel CreateButtons()
     {
         Button cancelButton = CreateDialogButton(nameof(Strings.RoomCancel), ButtonLookCatalog.Secondary);
+        cancelButton.SetBinding(nameof(IsEnabled), nameof(RoomSettingsSheetViewModel.CanConfirm));
         cancelButton.Click += HandleCancelClick;
         Button confirmButton = ViewFactory.CreateBoundButton(
             nameof(RoomSettingsSheetViewModel.ConfirmKey),
@@ -205,7 +206,7 @@ public sealed class RoomSettingsSheetView : DialogCard
 
     private void HandleCancelClick(object? sender, EventArgs e)
     {
-        _sheet.Close();
+        _sheet.Cancel();
     }
 
     private async void HandleConfirmClick(object? sender, EventArgs e)

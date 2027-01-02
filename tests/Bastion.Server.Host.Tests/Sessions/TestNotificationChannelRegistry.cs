@@ -2145,9 +2145,9 @@ public sealed class TestNotificationChannelRegistry
         _registry.RegisterChannel(_friendIdleSession, _secondDeviceCallback);
     }
 
-    private static IEnumerable<Type> ListReceivedTypes(FakeNotificationCallback callback)
+    private static IEnumerable<Type?> ListReceivedTypes(FakeNotificationCallback callback)
     {
-        return callback.Notifications.Select(notification => notification.GetType());
+        return callback.Notifications.Select(notification => notification?.GetType());
     }
 
     private void SendPersonalNotifications()

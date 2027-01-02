@@ -11,6 +11,7 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
 {
     private const string LowercaseCode = "k7mtq3";
     private const string CodeWithDash = "K7M-TQ3";
+    private const string CodeWithAccent = "K7\u00C9MTQ3";
     private const string LongCode = "K7MTQ3XY";
     private const string CodeWithConfusingLetter = "K7MTQO";
     private const string ShortCode = "K7M";
@@ -55,6 +56,60 @@ public sealed class TestJoinRoomDialogViewModel : IDisposable
         _dialog.CodeText = LongCode;
 
         Assert.Equal(PrivateRoomSampleFactory.Code, _dialog.CodeText);
+    }
+
+    [Theory]
+    [InlineData("Sala: k7mtq3")]
+    [InlineData("Sala:k7mtq3")]
+    [InlineData("k7mtq3 es la sala")]
+    [InlineData("Entra a la sala K7MTQ3 cuando puedas")]
+    [InlineData("codigo-K7MTQ3")]
+    [InlineData("Sala: K7M-TQ3")]
+    public void CodeText_PastedWithOtherWords_FindsTheCode(string pastedText)
+    {
+        _dialog.CodeText = pastedText;
+
+        Assert.Equal(PrivateRoomSampleFactory.Code, _dialog.CodeText);
+    }
+
+    [Fact]
+    public void CodeText_LetterWithAccent_DropsTheLetter()
+    {
+        _dialog.CodeText = CodeWithAccent;
+
+        Assert.Equal(PrivateRoomSampleFactory.Code, _dialog.CodeText);
+    }
+
+    [Fact]
+    public void CodeText_AnotherCode_ClearsTheError()
+    {
+        _dialog.CodeText = PrivateRoomSampleFactory.Code;
+        _dialog.ShowRejection(RoomRejection.RoomNotFound, TimeSpan.Zero);
+
+        _dialog.CodeText = ShortCode;
+
+        Assert.False(_dialog.HasError);
+    }
+
+    [Fact]
+    public void CodeText_SameCode_KeepsTheError()
+    {
+        _dialog.CodeText = PrivateRoomSampleFactory.Code;
+        _dialog.ShowRejection(RoomRejection.RoomNotFound, TimeSpan.Zero);
+
+        _dialog.CodeText = PrivateRoomSampleFactory.Code;
+
+        Assert.True(_dialog.HasError);
+    }
+
+    [Fact]
+    public void CodeText_AnotherCodeDuringTheWait_KeepsTheMessage()
+    {
+        _dialog.ShowRejection(RoomRejection.TooManyAttempts, _retryDelay);
+
+        _dialog.CodeText = ShortCode;
+
+        Assert.Equal(Strings.RoomJoinTooMany, _dialog.ErrorText);
     }
 
     [Fact]

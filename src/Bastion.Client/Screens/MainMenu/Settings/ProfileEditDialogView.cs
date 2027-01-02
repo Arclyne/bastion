@@ -392,7 +392,7 @@ public sealed class ProfileEditDialogView : DialogCard
 
         TextField linkTextField = _linkTextFields[shownPosition - ProfilePolicy.FirstLinkPosition];
         linkTextField.IsFocused = true;
-        linkTextField.CaretIndex = linkTextField.Text.Length;
+        linkTextField.CaretIndex = linkTextField.Text?.Length ?? 0;
     }
 
     private void FocusLinkToFix()

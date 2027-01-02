@@ -11,6 +11,7 @@ using Bastion.Client.Networking.Rooms;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
+using Bastion.Client.Screens.MainMenu.Rooms.Invitations;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
 using Xunit;
@@ -588,6 +589,7 @@ public sealed class TestPrivateRoomViewModel : IDisposable
             PrivateRoomSampleFactory.HostNickname,
             PrivateRoomSampleFactory.ClassicOptions,
             _invitationTime);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await guest.Invitation.Accept();
 

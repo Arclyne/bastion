@@ -123,6 +123,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         _invitationClient.InviteeEndedDuringAnswer = PrivateRoomSampleFactory.GuestNickname;
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Decline();
 
@@ -136,6 +137,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
         _invitationClient.InviteeEndedDuringAnswer = PrivateRoomSampleFactory.GuestNickname;
         _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
         _invitation.PropertyChanged += RecordTitle;
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Accept();
 
@@ -160,6 +162,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Accept();
 
@@ -171,6 +174,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Accept();
 
@@ -185,6 +189,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
             InvitationRejection.NoLongerValid,
             TimeSpan.Zero,
             new InvalidOperationException());
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Accept();
 
@@ -196,6 +201,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         _invitationClient.Failure = new ServerUnreachableException(new InvalidOperationException());
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Accept();
 
@@ -207,6 +213,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
         InviteByHost(OtherHostNickname);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Decline();
 
@@ -217,6 +224,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     public async Task Decline_OnlyInvitation_HidesTheToast()
     {
         InviteByHost(PrivateRoomSampleFactory.HostNickname);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
 
         await _invitation.Decline();
 
@@ -231,6 +239,29 @@ public sealed class TestRoomInvitationViewModel : IDisposable
         _invitation.Dispose();
 
         Assert.Equal(0, _timeProvider.CountActiveTimers());
+    }
+
+    [Fact]
+    public async Task Accept_RightAfterTheChallengeAppears_SendsNothing()
+    {
+        InviteByHost(PrivateRoomSampleFactory.HostNickname);
+
+        await _invitation.Accept();
+
+        Assert.Empty(_invitationClient.AcceptedHostNicknames);
+    }
+
+    [Fact]
+    public async Task Decline_DoubleClickWithAnotherChallenge_KeepsTheNextOne()
+    {
+        InviteByHost(PrivateRoomSampleFactory.HostNickname);
+        InviteByHost(OtherHostNickname);
+        _timeProvider.Advance(RoomInvitationViewModel.PauseBeforeAnswer);
+        await _invitation.Decline();
+
+        await _invitation.Decline();
+
+        Assert.Contains(OtherHostNickname, _invitation.TitleText, StringComparison.Ordinal);
     }
 
     private void InviteByHost(string hostNickname)
