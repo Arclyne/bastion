@@ -91,8 +91,9 @@ public sealed class RoomService : IRoomService
     /// <inheritdoc/>
     public void LeaveRoom(string? sessionToken)
     {
-        Action<string> leaveRoom = token => _privateRoomService.LeaveRoom(token, GetUtcNow());
-        LogOneWayFailures(nameof(LeaveRoom), sessionToken, leaveRoom);
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Action leaveRoom = () => _privateRoomService.LeaveRoom(token, GetUtcNow());
+        TranslateRoomFailures(nameof(LeaveRoom), leaveRoom);
     }
 
     /// <inheritdoc/>
@@ -114,26 +115,6 @@ public sealed class RoomService : IRoomService
         }
 
         return RoomTranslator.ToRequestedSettings(options);
-    }
-
-    private static void LogOneWayFailures(string operationName, string? sessionToken, Action<string> operation)
-    {
-        if (sessionToken is null)
-        {
-            _logger.Warn($"A one-way room request arrived without a session. Operation={operationName}");
-            return;
-        }
-
-        try
-        {
-            operation(sessionToken);
-        }
-        catch (InvalidSessionException ex)
-        {
-            _logger.Warn(
-                $"A one-way room request was ignored because the session is not valid. Operation={operationName}",
-                ex);
-        }
     }
 
     private static TResult TranslateRoomFailures<TResult>(string operationName, Func<TResult> operation)

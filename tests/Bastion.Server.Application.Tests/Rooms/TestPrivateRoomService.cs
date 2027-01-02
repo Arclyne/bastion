@@ -459,6 +459,17 @@ public sealed class TestPrivateRoomService
     }
 
     [Fact]
+    public void JoinRoom_Guest_ReturnsANewerVersionOfTheRoom()
+    {
+        RoomSnapshot openedRoom = OpenHostRoom();
+        AddPlayer(GuestToken, _guest);
+
+        RoomSnapshot joinedRoom = _privateRoomService.JoinRoom(GuestToken, FirstCode, _now);
+
+        Assert.True(joinedRoom.Version > openedRoom.Version);
+    }
+
+    [Fact]
     public void LeaveRoom_Member_NotifiesRemainingMembers()
     {
         OpenHostRoomWithGuest();

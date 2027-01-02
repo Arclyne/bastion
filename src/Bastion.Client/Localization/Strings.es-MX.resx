@@ -996,6 +996,9 @@
   <data name="RoomLeaveRoom" xml:space="preserve">
     <value>Salir de la sala</value>
   </data>
+  <data name="RoomLeaveFailed" xml:space="preserve">
+    <value>No pudimos sacarte de la sala. Inténtalo de nuevo.</value>
+  </data>
   <data name="RoomChangedNoticeFormat" xml:space="preserve">
     <value>{0} cambió los ajustes. Revísalos y vuelve a decir que estás listo.</value>
   </data>

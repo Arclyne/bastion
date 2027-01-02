@@ -1480,6 +1480,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to We couldn't take you out of the room. Try again..
+        /// </summary>
+        internal static string RoomLeaveFailed {
+            get {
+                return ResourceManager.GetString("RoomLeaveFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to You are the host now. Share the code so someone else can join..
         /// </summary>
         internal static string RoomNewHostAloneNotice {

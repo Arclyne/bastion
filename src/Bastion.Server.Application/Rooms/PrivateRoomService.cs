@@ -97,6 +97,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
         return _roomKeeper.StartMatch(host.AccountId, now);
     }
 
+    /// <inheritdoc/>
     public void LeaveRoom(string sessionToken, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

@@ -39,6 +39,10 @@ public sealed class FakeRoomClient : IRoomClient
 
     public int LeaveCount { get; private set; }
 
+    public Queue<Exception> LeaveFailures { get; } = new();
+
+    public Action? LeaveArrived { get; set; }
+
     public bool? SentReady { get; private set; }
 
     public int JoinCount { get; private set; }
@@ -82,6 +86,11 @@ public sealed class FakeRoomClient : IRoomClient
     public void LeaveRoom(string sessionToken)
     {
         LeaveCount++;
+        LeaveArrived?.Invoke();
+        if (LeaveFailures.TryDequeue(out Exception? failure))
+        {
+            throw failure;
+        }
     }
 
     public OwnRoom FindOwnRoom(string sessionToken)

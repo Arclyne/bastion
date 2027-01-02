@@ -103,8 +103,8 @@ public interface IPrivateRoomService
     int StartMatch(string sessionToken, DateTime now);
 
     /// <summary>
-    /// Takes the player of the session out of their room. When the host leaves, the room closes.
-    /// Does nothing if the player is not in a room.
+    /// Takes the player of the session out of their room. When the host leaves, the next member becomes the host; the
+    /// room closes when nobody remains. Does nothing if the player is not in a room.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="now">The current UTC time, used as the closing time of the room.</param>

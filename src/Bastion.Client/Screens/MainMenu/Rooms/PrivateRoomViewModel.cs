@@ -27,6 +27,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     public const int MaximumSeatCount = 4;
 
     private const int ReadyPauseMilliseconds = 500;
+    private const int MaximumAttempts = 3;
+    private const int RetrySeconds = 2;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PrivateRoomViewModel));
 
@@ -43,6 +45,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private PlayerTag? _challengedFriend;
     private long _readyChangedAt;
     private RoomClosedEventArgs? _unseenClosing;
+    private PrivateRoom? _unseenUpdate;
 
     public PrivateRoomViewModel(
         LoggedInSession session,
@@ -93,6 +96,8 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     }
 
     public static TimeSpan PauseBeforeReadyChange { get; } = TimeSpan.FromMilliseconds(ReadyPauseMilliseconds);
+
+    public static TimeSpan RetryDelay { get; } = TimeSpan.FromSeconds(RetrySeconds);
 
     public RoomSettingsSheetViewModel Sheet { get; }
 
@@ -256,6 +261,15 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool IsLeaving
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(IsLeaving))]
+    public bool CanLeave => !IsLeaving;
+
     [DependsOn(nameof(IsAlone))]
     public string LeaveButtonKey => IsAlone ? nameof(Strings.RoomCloseRoom) : nameof(Strings.RoomLeaveRoom);
 
@@ -361,7 +375,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
-        ShowRoom(changedRoom.GetValue());
+        ShowEnteredRoom(changedRoom.GetValue());
     }
 
     public async Task ChallengeFriend(PlayerTag friend)
@@ -539,28 +553,28 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     public async Task Leave()
     {
-        if (!IsInRoom)
+        if (!IsInRoom || IsLeaving)
         {
             return;
         }
 
-        ClearRoom();
-        try
+        string code = Code;
+        ErrorText = string.Empty;
+        IsLeaving = true;
+        bool isOutOfRoom = await LeaveUntilAnswered(code);
+        IsLeaving = false;
+        if (!IsRoomShown(code))
         {
-            await Task.Run(() => _rooms.LeaveRoom(_session.Token));
+            return;
         }
-        catch (ServerUnreachableException ex)
+
+        if (isOutOfRoom)
         {
-            _logger.Warn("The server did not hear that the player left the room.", ex);
+            ClearRoom();
+            return;
         }
-        catch (ConnectionLostException ex)
-        {
-            _logger.Warn("The server did not hear that the player left the room.", ex);
-        }
-        catch (ServerErrorException ex)
-        {
-            _logger.Warn("The server did not hear that the player left the room.", ex);
-        }
+
+        ErrorText = Strings.RoomLeaveFailed;
     }
 
     public void CopyCode()
@@ -632,7 +646,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             OwnRoom ownRoom = await Task.Run(() => _rooms.FindOwnRoom(_session.Token));
             if (ownRoom.IsInRoom)
             {
-                ShowRoom(ownRoom.GetRoom());
+                ShowEnteredRoom(ownRoom.GetRoom());
             }
         }
         catch (InvalidSessionException ex)
@@ -664,6 +678,51 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         _rooms.RoomClosed -= HandleRoomClosed;
         _rooms.MatchTakenOver -= HandleMatchTakenOver;
         _rooms.Disconnected -= HandleDisconnected;
+    }
+
+    private async Task<bool> LeaveUntilAnswered(string code)
+    {
+        bool isOutOfRoom = await RequestLeave();
+        for (int attempt = 1; attempt < MaximumAttempts && !isOutOfRoom && IsRoomShown(code); attempt++)
+        {
+            await Task.Delay(RetryDelay, _timeProvider);
+            isOutOfRoom = !IsRoomShown(code) || await RequestLeave();
+        }
+
+        return isOutOfRoom;
+    }
+
+    private async Task<bool> RequestLeave()
+    {
+        try
+        {
+            await Task.Run(() => _rooms.LeaveRoom(_session.Token));
+            return true;
+        }
+        catch (InvalidSessionException ex)
+        {
+            EndSession(ex);
+            return true;
+        }
+        catch (ServerUnreachableException ex)
+        {
+            LogFailedLeave(ex);
+        }
+        catch (ConnectionLostException ex)
+        {
+            LogFailedLeave(ex);
+        }
+        catch (ServerErrorException ex)
+        {
+            LogFailedLeave(ex);
+        }
+
+        return false;
+    }
+
+    private static void LogFailedLeave(Exception cause)
+    {
+        _logger.Warn("The server did not confirm that the player left the room.", cause);
     }
 
     private async Task<bool> RequestStart()
@@ -791,12 +850,28 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
             return;
         }
 
+        ShowEnteredRoom(room);
+    }
+
+    private void ShowEnteredRoom(PrivateRoom room)
+    {
         ShowRoom(room);
+        if (_unseenUpdate is not null)
+        {
+            PrivateRoom update = _unseenUpdate;
+            _unseenUpdate = null;
+            ApplyUpdate(update);
+        }
+    }
+
+    private bool IsRoomShown(string code)
+    {
+        return IsInRoom && Code == code;
     }
 
     private void RefreshRoom(PrivateRoom room)
     {
-        if (_room is null || room.Code != _room.Code)
+        if (!IsNewsOfShownRoom(room))
         {
             return;
         }
@@ -812,6 +887,11 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         {
             NoticeText = string.Empty;
         }
+    }
+
+    private bool IsNewsOfShownRoom(PrivateRoom room)
+    {
+        return _room is not null && room.Code == _room.Code && room.Version >= _room.Version;
     }
 
     private void ShowRoom(PrivateRoom room)
@@ -992,7 +1072,13 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private void ApplyUpdate(PrivateRoom room)
     {
-        if (_room is null || room.Code != _room.Code)
+        if (_room is null)
+        {
+            _unseenUpdate = room;
+            return;
+        }
+
+        if (!IsNewsOfShownRoom(room))
         {
             return;
         }
@@ -1055,7 +1141,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         NoticeText = string.Empty;
         Sheet.Close();
         JoinDialog.Close();
-        ShowRoom(e.Room);
+        ShowEnteredRoom(e.Room);
     }
 
     private void HandleInvitationEnded(object? sender, RoomInvitationEndedEventArgs e)

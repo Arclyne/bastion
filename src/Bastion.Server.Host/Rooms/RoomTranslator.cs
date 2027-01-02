@@ -110,6 +110,7 @@ public static class RoomTranslator
             SeatCount = seatCount,
             Members = members,
             Invitees = invitees,
+            Version = room.Version,
         };
     }
 

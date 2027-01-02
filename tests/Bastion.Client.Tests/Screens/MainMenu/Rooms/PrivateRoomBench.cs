@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Rooms;
@@ -7,6 +8,7 @@ using Bastion.Client.Screens.MainMenu.Profile;
 using Bastion.Client.Screens.MainMenu.Rooms;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
+using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Rooms;
 
@@ -14,6 +16,8 @@ public sealed class PrivateRoomBench : IDisposable
 {
     private const string SessionToken = "session-token";
     private const string PreferredLanguage = "es-MX";
+    private const int MaximumWaitSteps = 200;
+    private const int WaitStepMilliseconds = 10;
 
     private static readonly DateTimeOffset _now = new(2027, 1, 1, 18, 0, 0, TimeSpan.Zero);
 
@@ -61,9 +65,37 @@ public sealed class PrivateRoomBench : IDisposable
         guest.JoinDialog.CodeText = PrivateRoomSampleFactory.Code;
     }
 
+    public async Task FinishThroughRetries(Task step)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+
+        while (!step.IsCompleted)
+        {
+            await WaitUntilRetrying(step);
+            Time.Advance(PrivateRoomViewModel.RetryDelay);
+        }
+
+        await step;
+    }
+
+    public async Task WaitUntilRetrying(Task step)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+
+        for (int wait = 0; wait < MaximumWaitSteps && !step.IsCompleted && !IsRetryScheduled(); wait++)
+        {
+            await Task.Delay(WaitStepMilliseconds, TestContext.Current.CancellationToken);
+        }
+    }
+
     public void Dispose()
     {
         _viewModel?.Dispose();
+    }
+
+    private bool IsRetryScheduled()
+    {
+        return Time.ListActiveSchedules().Any(schedule => schedule.DueTime == PrivateRoomViewModel.RetryDelay);
     }
 
     private PrivateRoomViewModel CreateViewModel(string nickname)

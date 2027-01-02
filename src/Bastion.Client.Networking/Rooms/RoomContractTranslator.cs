@@ -81,6 +81,7 @@ public static class RoomContractTranslator
             SeatCount = state.SeatCount,
             Members = members,
             Invitees = [.. invitees],
+            Version = state.Version,
         };
     }
 

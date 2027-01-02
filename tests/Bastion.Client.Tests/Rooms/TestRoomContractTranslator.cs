@@ -10,10 +10,21 @@ namespace Bastion.Client.Tests.Rooms;
 
 public sealed class TestRoomContractTranslator
 {
+    private const int RoomVersion = 7;
     private const RoomClosedReason UnknownClosedReason = (RoomClosedReason)99;
     private const byte MemberIconId = 7;
     private const string MemberPhotoId = "member-photo";
     private const byte InviteeIconId = 12;
+
+    [Fact]
+    public void ToPrivateRoom_Version_KeepsTheVersion()
+    {
+        var state = new RoomState { Version = RoomVersion };
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(RoomVersion, room.Version);
+    }
 
     [Fact]
     public void ToPrivateRoom_MemberWithPhoto_GivesMemberSameAvatar()

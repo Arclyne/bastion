@@ -34,6 +34,8 @@ public sealed class WaitingRoom
 
     public int HostAccountId { get; private set; }
 
+    public int Version { get; private set; }
+
     public IReadOnlyList<RoomMember> Members => _members;
 
     public IReadOnlyList<RoomInvitation> Invitations => _invitations;
@@ -94,6 +96,7 @@ public sealed class WaitingRoom
         }
 
         _invitations.Add(invitation);
+        Version++;
     }
 
     public void AdmitInvitee(int accountId)
@@ -106,18 +109,21 @@ public sealed class WaitingRoom
         invitee.SetReady(isReady: false);
         _members.Add(invitee);
         _members.Sort(CompareSeats);
+        Version++;
     }
 
     public void WithdrawInvitation(int accountId)
     {
         RoomInvitation invitation = GetInvitation(accountId);
         _invitations.Remove(invitation);
+        Version++;
     }
 
     public IReadOnlyList<RoomInvitation> RemoveExpiredInvitations(DateTime now)
     {
         List<RoomInvitation> expiredInvitations = _invitations.FindAll(invitation => invitation.IsExpiredAt(now));
         _invitations.RemoveAll(invitation => invitation.IsExpiredAt(now));
+        Version += expiredInvitations.Count;
         return expiredInvitations;
     }
 
@@ -133,6 +139,7 @@ public sealed class WaitingRoom
         member.SetReady(isReady: false);
         _members.Add(member);
         _members.Sort(CompareSeats);
+        Version++;
     }
 
     public void SetReady(int accountId, bool isReady)
@@ -144,6 +151,7 @@ public sealed class WaitingRoom
 
         RoomMember member = GetMember(accountId);
         member.SetReady(isReady);
+        Version++;
     }
 
     public void ChangeSettings(RoomSettings settings)
@@ -155,6 +163,7 @@ public sealed class WaitingRoom
         }
 
         Settings = settings;
+        Version++;
         for (int memberIndex = 0; memberIndex < _members.Count; memberIndex++)
         {
             RoomMember member = _members[memberIndex];
@@ -184,6 +193,7 @@ public sealed class WaitingRoom
         }
 
         _kickedAccountIds.Add(accountId);
+        Version++;
         RoomMember? member = _members.FirstOrDefault(candidate => candidate.AccountId == accountId);
         if (member is not null)
         {
@@ -203,6 +213,7 @@ public sealed class WaitingRoom
         HostAccountId = nextHost.AccountId;
         nextHost.SetReady(isReady: true);
         _invitations.Clear();
+        Version++;
     }
 
     public void Remove(int accountId)
@@ -213,6 +224,7 @@ public sealed class WaitingRoom
         }
 
         _members.Remove(GetMember(accountId));
+        Version++;
     }
 
     private int GetSeatCount()

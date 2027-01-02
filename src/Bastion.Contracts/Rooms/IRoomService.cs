@@ -123,10 +123,18 @@ public interface IRoomService
     RoomState KickPlayer(string? sessionToken, string? nickname);
 
     /// <summary>
-    /// Takes the player of the session out of their room. When the host leaves, the room closes for everyone.
+    /// Takes the player of the session out of their room. When the host leaves, the next member becomes the host; the
+    /// room closes when nobody remains. Does nothing if the player is not in a room, so it can be repeated.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
-    [OperationContract(IsOneWay = true)]
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database; the player is out of the room if the session could be read.
+    /// </exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
     void LeaveRoom(string? sessionToken);
 
     /// <summary>

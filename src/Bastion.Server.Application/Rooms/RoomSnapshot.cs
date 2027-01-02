@@ -27,6 +27,8 @@ public sealed record RoomSnapshot
 
     public IReadOnlyList<InvitationSnapshot> Invitations { get; private init; } = [];
 
+    public int Version { get; private init; }
+
     public static RoomSnapshot Capture(WaitingRoom room)
     {
         ArgumentNullException.ThrowIfNull(room);
@@ -37,6 +39,7 @@ public sealed record RoomSnapshot
         return new RoomSnapshot(room.Identity, room.Settings, members)
         {
             Invitations = [.. capturedInvitations],
+            Version = room.Version,
         };
     }
 
