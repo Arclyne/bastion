@@ -52,4 +52,14 @@ Two-step verification was turned off for your Bastion account. From now on you l
 
 If you did not do it, change your password and turn it on again in Settings.</value>
   </data>
+  <data name="PasswordChangedNoticeSubject" xml:space="preserve">
+    <value>Your account password was changed</value>
+  </data>
+  <data name="PasswordChangedNoticeBodyFormat" xml:space="preserve">
+    <value>Hi {0},
+
+The password of your Bastion account was changed. If you were logged in on other devices, we logged you out there.
+
+If you did not do it, someone else knows your old password. If you use it on other sites, change it there too.</value>
+  </data>
 </root>

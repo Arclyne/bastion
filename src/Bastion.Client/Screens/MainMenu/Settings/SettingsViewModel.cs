@@ -43,6 +43,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
         TwoFactor.AccountLocked += HandleAccountLocked;
         PasswordChange = new PasswordChangeViewModel(session, accountSettings);
         PasswordChange.PasswordChanged += HandlePasswordChanged;
+        PasswordChange.OutcomeLost += HandlePasswordOutcomeLost;
         PasswordChange.SessionEnded += HandleSessionEnded;
         PasswordChange.AccountLocked += HandleAccountLocked;
         ProfileEdit = new ProfileEditViewModel(session, profiles, photoDrops, photoPreparer);
@@ -272,6 +273,7 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
     public void Dispose()
     {
         PasswordChange.PasswordChanged -= HandlePasswordChanged;
+        PasswordChange.OutcomeLost -= HandlePasswordOutcomeLost;
         PasswordChange.SessionEnded -= HandleSessionEnded;
         PasswordChange.AccountLocked -= HandleAccountLocked;
         ProfileEdit.ProfileSaved -= HandleProfileSaved;
@@ -293,8 +295,15 @@ public sealed class SettingsViewModel : ViewModel, IDisposable
 
     private void HandlePasswordChanged(object? sender, PasswordChangedEventArgs e)
     {
-        NoticeMessage = Strings.PasswordChangeSucceeded;
+        bool hasClosedSessions = e.ClosedSessionCount > 0;
+        NoticeMessage = hasClosedSessions ? Strings.PasswordChangeSucceeded : Strings.PasswordChangeSucceededAlone;
         NoticeTone = NoticeTone.Success;
+    }
+
+    private void HandlePasswordOutcomeLost(object? sender, EventArgs e)
+    {
+        NoticeMessage = Strings.PasswordChangeOutcomeUnknown;
+        NoticeTone = NoticeTone.Error;
     }
 
     private void HandleProfileSaved(object? sender, EventArgs e)

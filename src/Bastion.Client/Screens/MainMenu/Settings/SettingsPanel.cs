@@ -152,7 +152,10 @@ public sealed class SettingsPanel : Panel
     private StackPanel CreateAccountSection()
     {
         Panel headerPanel = CreateHeader(nameof(Strings.SettingsAccountSection));
-        Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.SettingsAccountHint), TextStyleCatalog.Hint);
+        Label hintLabel = ViewFactory.CreateLabel(
+            nameof(Strings.SettingsAccountHint),
+            TextStyleCatalog.Hint,
+            ContentWidth);
         Panel identityPanel = CreateIdentity();
         Panel passwordRowPanel = CreatePasswordRow();
         Panel twoFactorRowPanel = CreateTwoFactorRow();

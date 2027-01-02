@@ -6,6 +6,8 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
+using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
@@ -21,12 +23,13 @@ public sealed class TestPasswordChangeService
     private const string Password = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
     private const string WrongPassword = "Wrong#2026";
+    private const string OtherPassword = "Muralla#88";
     private const string WeakPassword = "short";
     private const string OtherSessionToken = "session-of-marta-on-the-laptop";
     private const string PasswordWithNickname = Nickname + "#A1";
+    private const string PasswordWithEmail = "A1#" + Email;
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
-    private const int ChangeAndAccessLogSaves = 2;
     private const int FailuresBeforeLock = 2;
     private const int FailuresThatLock = 3;
     private const byte OneFailure = 1;
@@ -34,7 +37,10 @@ public sealed class TestPasswordChangeService
     private const int SessionAgeHours = 1;
     private const int CurrentSessionId = 76;
     private const int OtherSessionId = 77;
-    private const int OneSave = 1;
+    private const int CheckAndChangeTransactions = 2;
+    private const int OneRecord = 1;
+    private const int AssignedAccountId = 7;
+    private const int OneOpenSession = 1;
 
     private static readonly DateTime _now = new(2026, 11, 29, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -45,6 +51,7 @@ public sealed class TestPasswordChangeService
         _now);
 
     private static readonly PasswordChange _change = new(Password, NewPassword);
+    private static readonly DateTime _yesterday = _now.AddHours(-Session.MaximumLifetimeHours);
     private static readonly byte[] _salt = [9];
     private static readonly byte[] _otherTokenHash = [4, 5, 6];
     private static readonly byte[] _thirdTokenHash = [7];
@@ -54,21 +61,29 @@ public sealed class TestPasswordChangeService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+    private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly PasswordChangeService _passwordChangeService;
-    private int _saveCountWhenClosing;
+    private int _transactionCountWhenClosing;
+    private int _transactionCountWhenSending;
+    private int _lockCount;
+    private int _openSessionCountWhenSaving;
+    private byte[]? _passwordHashWhenSaving;
+    private VerificationStatus _codeStatusWhenSaving;
 
     public TestPasswordChangeService()
     {
         var passwordHasher = new FakePasswordHasher();
         var tokenGenerator = new FakeSessionTokenGenerator();
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, _sessionChannelCloser);
+        var noticeSender = new AccountNoticeSender(_emailSender);
         _passwordChangeService = new PasswordChangeService(
             _unitOfWork,
             _sessionVerifier,
             passwordHasher,
             passwordVerifier,
             tokenGenerator,
-            _sessionChannelCloser);
+            _sessionChannelCloser,
+            noticeSender);
     }
 
     [Fact]
@@ -79,6 +94,28 @@ public sealed class TestPasswordChangeService
         _passwordChangeService.ChangePassword(_attempt, _change);
 
         Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SavesTheNewSalt()
+    {
+        Account account = AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.NotEqual(_salt, account.PasswordSalt);
+    }
+
+    [Fact]
+    public void ChangePassword_ExpiredSession_IsNotCounted()
+    {
+        Account account = AddActiveAccount();
+        var expiredSession = new Session(account.AccountId, _otherTokenHash, _yesterday, _connection);
+        _unitOfWork.SessionRepository.Add(expiredSession);
+
+        int closedSessionCount = _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(0, closedSessionCount);
     }
 
     [Fact]
@@ -118,17 +155,28 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
-    public void ChangePassword_OtherSession_ClosesItsChannelOnceTheChangeIsSaved()
+    public void ChangePassword_OtherSession_ClosesItsChannelAfterTheTransaction()
     {
         Account account = AddActiveAccount();
         AddSession(account, _otherTokenHash);
         _sessionChannelCloser
             .When(channelCloser => channelCloser.CloseSessionChannels(Arg.Any<IReadOnlyCollection<int>>()))
-            .Do(RecordSaveCount);
+            .Do(RecordTransactionCount);
 
         _passwordChangeService.ChangePassword(_attempt, _change);
 
-        Assert.Equal(OneSave, _saveCountWhenClosing);
+        Assert.Equal(CheckAndChangeTransactions, _transactionCountWhenClosing);
+    }
+
+    [Fact]
+    public void ChangePassword_OtherSession_ClosesItsChannelBeforeTheEmail()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Received.InOrder(CloseChannelsAndThenSendTheEmail);
     }
 
     [Fact]
@@ -168,6 +216,21 @@ public sealed class TestPasswordChangeService
         Assert.Equal(VerificationStatus.Invalidated, pendingCode.Status);
     }
 
+    [Theory]
+    [InlineData(VerificationPurpose.TwoFactor)]
+    [InlineData(VerificationPurpose.EmailCode)]
+    public void ChangePassword_PendingSecondFactor_InvalidatesIt(VerificationPurpose purpose)
+    {
+        Account account = AddActiveAccount();
+        DateTime expiresAt = _now.AddHours(SessionAgeHours);
+        var pendingStep = new VerificationCode(account.AccountId, purpose, _codeHash, _now, expiresAt);
+        _unitOfWork.VerificationCodeRepository.Add(pendingStep);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(VerificationStatus.Invalidated, pendingStep.Status);
+    }
+
     [Fact]
     public void ChangePassword_RightPassword_RecordsPasswordChanged()
     {
@@ -180,13 +243,158 @@ public sealed class TestPasswordChangeService
     }
 
     [Fact]
-    public void ChangePassword_RightPassword_SavesChangeAndAccessLogSeparately()
+    public void ChangePassword_RightPassword_SavesTheChangeWithItsRecord()
     {
         AddActiveAccount();
 
         _passwordChangeService.ChangePassword(_attempt, _change);
 
-        Assert.Equal(ChangeAndAccessLogSaves, _unitOfWork.SaveCount);
+        Assert.Equal(OneRecord, _unitOfWork.CommittedRecordCount);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SetsTheNewPasswordBeforeSaving()
+    {
+        AddActiveAccount();
+        _unitOfWork.WhenSaving = RecordPasswordWhenSaving;
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), _passwordHashWhenSaving);
+    }
+
+    [Fact]
+    public void ChangePassword_OtherSession_ClosesItBeforeSaving()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+        _unitOfWork.WhenSaving = CountOpenSessionsWhenSaving;
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(OneOpenSession, _openSessionCountWhenSaving);
+    }
+
+    [Fact]
+    public void ChangePassword_PendingCode_InvalidatesItBeforeSaving()
+    {
+        Account account = AddActiveAccount();
+        var pendingCode = VerificationCode.IssueForRegistration(account.AccountId, _codeHash, _now);
+        _unitOfWork.VerificationCodeRepository.Add(pendingCode);
+        _unitOfWork.WhenSaving = RecordCodeStatusWhenSaving;
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(VerificationStatus.Invalidated, _codeStatusWhenSaving);
+    }
+
+    [Fact]
+    public void ChangePassword_ChangedElsewhereMeanwhile_ClosesNoChannel()
+    {
+        Account account = AddActiveAccount();
+        AddSession(account, _otherTokenHash);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseSessionChannels(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_TellsTheOwnerByEmail()
+    {
+        AddActiveAccount();
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Kind == VerificationEmailKind.PasswordChangedNotice && email.Recipient == Email));
+    }
+
+    [Fact]
+    public void ChangePassword_RightPassword_SendsTheEmailAfterTheTransaction()
+    {
+        AddActiveAccount();
+        _emailSender
+            .When(emailSender => emailSender.Send(Arg.Any<VerificationEmail>()))
+            .Do(RecordTransactionCountWhenSending);
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(CheckAndChangeTransactions, _transactionCountWhenSending);
+    }
+
+    [Fact]
+    public void ChangePassword_EmailFails_KeepsTheNewPassword()
+    {
+        Account account = AddActiveAccount();
+        _emailSender
+            .When(emailSender => emailSender.Send(Arg.Any<VerificationEmail>()))
+            .Throw(new VerificationEmailException());
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(NewPassword), account.PasswordHash);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPassword_SendsNoEmail()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, NewPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_ChangedElsewhereMeanwhile_SendsNoEmail()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void ChangePassword_LanguageChangedMeanwhile_WritesTheEmailInTheNewLanguage()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = SwitchToSpanish;
+
+        _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(
+            email => email.Language == AccountPolicy.SpanishLanguageCode));
+    }
+
+    [Fact]
+    public void ChangePassword_ChangedElsewhereMeanwhile_AsksForAnotherCheck()
+    {
+        AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        Assert.Throws<ConcurrentChangeException>(changePassword);
+    }
+
+    [Fact]
+    public void ChangePassword_ChangedElsewhereMeanwhile_KeepsTheOtherPassword()
+    {
+        Account account = AddActiveAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, _change);
+
+        _ = Record.Exception(changePassword);
+
+        Assert.Equal(FakePasswordHasher.ComputeHash(OtherPassword), account.PasswordHash);
     }
 
     [Fact]
@@ -319,11 +527,80 @@ public sealed class TestPasswordChangeService
         Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
     }
 
+    [Theory]
+    [InlineData(Password)]
+    [InlineData(WeakPassword)]
+    public void ChangePassword_NewPasswordTurnedDown_RecordsTheRejection(string newPassword)
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, newPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.PasswordChangeRejected, accessLog.Result);
+    }
+
+    [Fact]
+    public void ChangePassword_SamePassword_RecordsWhoseAccountItWas()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, Password);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AssignedAccountId, accessLog.AccountId);
+    }
+
+    [Theory]
+    [InlineData(Password)]
+    [InlineData(WeakPassword)]
+    public void ChangePassword_NewPasswordTurnedDown_SavesTheRecord(string newPassword)
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, newPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        Assert.Equal(OneRecord, _unitOfWork.SavedRecordCount);
+    }
+
+    [Fact]
+    public void ChangePassword_WrongPasswordAndWeakNewOne_RecordsOnlyTheWrongPassword()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(WrongPassword, WeakPassword);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        _ = Record.Exception(changePassword);
+
+        IEnumerable<AccessLogResult> results = _unitOfWork.AccessLogRepository.AccessLogs
+            .Select(accessLog => accessLog.Result);
+        Assert.Equal([AccessLogResult.WrongPassword], results);
+    }
+
     [Fact]
     public void ChangePassword_PasswordWithNickname_ThrowsPolicyNotMet()
     {
         AddActiveAccount();
         var change = new PasswordChange(Password, PasswordWithNickname);
+        Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
+
+        Exception? exception = Record.Exception(changePassword);
+
+        var rejection = exception as PasswordChangeRejectedException;
+        Assert.Equal(PasswordChangeRejection.PolicyNotMet, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void ChangePassword_PasswordWithEmail_ThrowsPolicyNotMet()
+    {
+        AddActiveAccount();
+        var change = new PasswordChange(Password, PasswordWithEmail);
         Action changePassword = () => _passwordChangeService.ChangePassword(_attempt, change);
 
         Exception? exception = Record.Exception(changePassword);
@@ -358,9 +635,51 @@ public sealed class TestPasswordChangeService
         Assert.Throws<InvalidSessionException>(changePassword);
     }
 
-    private void RecordSaveCount(CallInfo channelClosing)
+    private void RecordTransactionCount(CallInfo channelClosing)
     {
-        _saveCountWhenClosing = _unitOfWork.SaveCount;
+        _transactionCountWhenClosing = _unitOfWork.CompletedTransactionCount;
+    }
+
+    private void RecordPasswordWhenSaving()
+    {
+        Account account = _unitOfWork.AccountRepository.FindByNickname(Nickname).GetValue();
+        _passwordHashWhenSaving = account.PasswordHash;
+    }
+
+    private void CountOpenSessionsWhenSaving()
+    {
+        _openSessionCountWhenSaving = _unitOfWork.SessionRepository.Sessions.Count(session => session.IsActiveAt(_now));
+    }
+
+    private void RecordCodeStatusWhenSaving()
+    {
+        _codeStatusWhenSaving = _unitOfWork.VerificationCodeRepository.VerificationCodes[0].Status;
+    }
+
+    private void RecordTransactionCountWhenSending(CallInfo emailSending)
+    {
+        _transactionCountWhenSending = _unitOfWork.CompletedTransactionCount;
+    }
+
+    private void ReplacePasswordAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndChangeTransactions)
+        {
+            byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
+            account.ChangePassword(passwordHash, _salt);
+        }
+    }
+
+    private void CloseChannelsAndThenSendTheEmail()
+    {
+        _sessionChannelCloser.CloseSessionChannels(Arg.Any<IReadOnlyCollection<int>>());
+        _emailSender.Send(Arg.Any<VerificationEmail>());
+    }
+
+    private static void SwitchToSpanish(Account account)
+    {
+        account.ChangePreferredLanguage(AccountPolicy.SpanishLanguageCode);
     }
 
     private Account AddActiveAccount()
@@ -369,6 +688,7 @@ public sealed class TestPasswordChangeService
         byte[] passwordHash = FakePasswordHasher.ComputeHash(Password);
         account.ChangePassword(passwordHash, _salt);
         account.Activate();
+        FakeAccounts.AssignAccountId(account, AssignedAccountId);
         _unitOfWork.AccountRepository.AddAccount(account);
         var player = new ConnectedPlayer(account.AccountId, Nickname);
         _sessionVerifier.Add(FakeSessionTokenGenerator.Token, player);

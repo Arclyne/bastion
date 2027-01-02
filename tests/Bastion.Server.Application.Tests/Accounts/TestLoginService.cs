@@ -8,6 +8,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
@@ -22,6 +23,7 @@ public sealed class TestLoginService
     private const string Email = "marta@example.com";
     private const string Password = "Secret#2026";
     private const string WrongPassword = "Wrong#1";
+    private const string OtherPassword = "Other#2026";
     private const string UnknownIdentifier = "nobody";
     private const int FailuresThatLock = 3;
     private const int FirstLockMinutes = 5;
@@ -30,7 +32,8 @@ public sealed class TestLoginService
     private const string GuestFriendCode = "GST4K2";
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
-    private const int CountAndSessionSaves = 2;
+    private const int CountAndSuspensionSaves = 2;
+    private const int CheckAndSessionLocks = 2;
     private const int OneSave = 1;
     private const string WrongCode = "000000";
     private const int SuspendingStrike = 2;
@@ -46,6 +49,8 @@ public sealed class TestLoginService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakePasswordHasher _passwordHasher = new();
     private readonly LoginService _loginService;
+    private int _lockCount;
+    private int _saveCountWhenLocking;
 
     public TestLoginService()
     {
@@ -460,14 +465,39 @@ public sealed class TestLoginService
     }
 
     [Fact]
-    public void LogIn_ValidCredentials_SavesTheCountAndThenTheSession()
+    public void LogIn_ValidCredentials_ChecksThePasswordAndOpensTheSessionInTwoTransactions()
     {
         AddActiveAccount(Nickname);
         AccessAttempt attempt = CreateAttempt(Nickname);
 
         _loginService.LogIn(attempt, Password);
 
-        Assert.Equal(CountAndSessionSaves, _unitOfWork.SaveCount);
+        Assert.Equal(CheckAndSessionLocks, _unitOfWork.CompletedTransactionCount);
+    }
+
+    [Fact]
+    public void LogIn_PasswordChangedAfterTheCheck_AsksForAnotherCheck()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<ConcurrentChangeException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_PasswordChangedAfterTheCheck_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePasswordAfterTheCheck;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
 
     [Fact]
@@ -719,6 +749,18 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void LogIn_SuspensionOver_SavesTheLiftBeforeReloadingTheAccount()
+    {
+        AddSuspendedAccount(_now.AddDays(-1));
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = CountSavesWhenLocking;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        _loginService.LogIn(attempt, Password);
+
+        Assert.Equal(CountAndSuspensionSaves, _saveCountWhenLocking);
+    }
+
+    [Fact]
     public void LogIn_SuspensionOver_RecordsLiftInModerationLog()
     {
         Account account = AddSuspendedAccount(_now.AddDays(-1));
@@ -873,6 +915,21 @@ public sealed class TestLoginService
         var sanction = Sanction.ForStrike(account.AccountId, strikeNumber, _now);
         _unitOfWork.SanctionRepository.AddSanction(sanction);
         return sanction;
+    }
+
+    private void ReplacePasswordAfterTheCheck(Account account)
+    {
+        _lockCount++;
+        if (_lockCount == CheckAndSessionLocks)
+        {
+            byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
+            account.ChangePassword(passwordHash, _salt);
+        }
+    }
+
+    private void CountSavesWhenLocking(Account account)
+    {
+        _saveCountWhenLocking = _unitOfWork.SaveCount;
     }
 
     private void LogInWithAnOutdatedClient()

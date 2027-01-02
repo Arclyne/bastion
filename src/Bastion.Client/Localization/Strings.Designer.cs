@@ -4554,6 +4554,12 @@ namespace Bastion.Client.Localization {
             }
         }
         
+        internal static string PasswordChangeEmailNote {
+            get {
+                return ResourceManager.GetString("PasswordChangeEmailNote", resourceCulture);
+            }
+        }
+        
         internal static string PasswordChangeConfirmationLabel {
             get {
                 return ResourceManager.GetString("PasswordChangeConfirmationLabel", resourceCulture);
@@ -4617,6 +4623,12 @@ namespace Bastion.Client.Localization {
         internal static string PasswordChangeServerFailure {
             get {
                 return ResourceManager.GetString("PasswordChangeServerFailure", resourceCulture);
+            }
+        }
+        
+        internal static string PasswordChangeSucceededAlone {
+            get {
+                return ResourceManager.GetString("PasswordChangeSucceededAlone", resourceCulture);
             }
         }
         

@@ -33,6 +33,8 @@ public sealed class PasswordChangeViewModel : ViewModel
 
     public event EventHandler<PasswordChangedEventArgs>? PasswordChanged;
 
+    public event EventHandler? OutcomeLost;
+
     public event EventHandler? SessionEnded;
 
     public event EventHandler? AccountLocked;
@@ -54,6 +56,7 @@ public sealed class PasswordChangeViewModel : ViewModel
             }
 
             IsCurrentPasswordMissing = false;
+            ClearNotice();
         }
     }
 
@@ -75,6 +78,7 @@ public sealed class PasswordChangeViewModel : ViewModel
 
             IsNewPasswordRejected = false;
             IsConfirmationMismatched = false;
+            ClearNotice();
         }
     }
 
@@ -104,6 +108,7 @@ public sealed class PasswordChangeViewModel : ViewModel
             }
 
             IsConfirmationMismatched = false;
+            ClearNotice();
         }
     }
 
@@ -211,7 +216,7 @@ public sealed class PasswordChangeViewModel : ViewModel
         catch (ConnectionLostException ex)
         {
             _logger.Error("The connection was lost while the password was being changed.", ex);
-            ShowFailure(Strings.PasswordChangeOutcomeUnknown);
+            LoseOutcome();
         }
         catch (ServerUnreachableException ex)
         {
@@ -220,8 +225,8 @@ public sealed class PasswordChangeViewModel : ViewModel
         }
         catch (ServerErrorException ex)
         {
-            _logger.Error("The server could not change the password.", ex);
-            ShowFailure(Strings.PasswordChangeServerFailure);
+            _logger.Error("The server failed during the password change and its outcome is unknown.", ex);
+            LoseOutcome();
         }
         finally
         {
@@ -262,6 +267,12 @@ public sealed class PasswordChangeViewModel : ViewModel
         PasswordChanged?.Invoke(this, passwordChangedEventArgs);
     }
 
+    private void LoseOutcome()
+    {
+        CloseDialog();
+        OutcomeLost?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ShowRejection(PasswordChangeRejection rejection)
     {
         switch (rejection)
@@ -276,7 +287,6 @@ public sealed class PasswordChangeViewModel : ViewModel
                 break;
             case PasswordChangeRejection.PolicyNotMet:
                 ClearNewPasswords();
-                IsNewPasswordRejected = true;
                 ShowNotice(NoticeTone.Warning, Strings.PasswordChangePolicyNotMet);
                 break;
             case PasswordChangeRejection.GuestAccount:

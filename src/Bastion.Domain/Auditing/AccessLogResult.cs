@@ -29,4 +29,5 @@ public enum AccessLogResult
     TwoFactorDisabledByEmail,
     SessionExpired,
     ClientOutdated,
+    PasswordChangeRejected,
 }

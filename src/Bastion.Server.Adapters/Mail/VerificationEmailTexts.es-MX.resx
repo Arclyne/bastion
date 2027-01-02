@@ -52,4 +52,14 @@ Se desactivó la verificación en dos pasos de tu cuenta de Bastion. Desde ahora
 
 Si no fuiste tú, cambia tu contraseña y vuelve a activarla en Ajustes.</value>
   </data>
+  <data name="PasswordChangedNoticeSubject" xml:space="preserve">
+    <value>Se cambió la contraseña de tu cuenta</value>
+  </data>
+  <data name="PasswordChangedNoticeBodyFormat" xml:space="preserve">
+    <value>Hola, {0}:
+
+Se cambió la contraseña de tu cuenta de Bastion. Si tenías la sesión abierta en otros dispositivos, la cerramos.
+
+Si no fuiste tú, alguien más conoce tu contraseña anterior. Si la usas en otros sitios, cámbiala también ahí.</value>
+  </data>
 </root>

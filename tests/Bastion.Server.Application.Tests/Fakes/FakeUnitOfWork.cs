@@ -72,9 +72,15 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public int DiscardCount { get; private set; }
 
+    public int SavedRecordCount { get; private set; }
+
+    public int CommittedRecordCount { get; private set; }
+
     public Exception? TransactionFailure { get; set; }
 
     public ConcurrentChangeException? SaveFailure { get; set; }
+
+    public Action? WhenSaving { get; set; }
 
     public IAccountRepository Accounts => AccountRepository;
 
@@ -113,7 +119,9 @@ public sealed class FakeUnitOfWork : IUnitOfWork
             throw SaveFailure;
         }
 
+        WhenSaving?.Invoke();
         SaveCount++;
+        SavedRecordCount = AccessLogRepository.AccessLogs.Count;
     }
 
     public void DiscardChanges()
@@ -142,6 +150,7 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
         TResult result = transactionalWork();
         CompletedTransactionCount++;
+        CommittedRecordCount = SavedRecordCount;
         return result;
     }
 }

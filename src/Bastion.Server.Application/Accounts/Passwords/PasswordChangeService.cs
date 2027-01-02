@@ -6,6 +6,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
@@ -23,6 +24,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IPasswordVerifier _passwordVerifier;
     private readonly ISessionTokenGenerator _tokenGenerator;
     private readonly ISessionChannelCloser _sessionChannelCloser;
+    private readonly IAccountNoticeSender _noticeSender;
 
     public PasswordChangeService(
         IUnitOfWork unitOfWork,
@@ -30,7 +32,8 @@ public sealed class PasswordChangeService : IPasswordChangeService
         IPasswordHasher passwordHasher,
         IPasswordVerifier passwordVerifier,
         ISessionTokenGenerator tokenGenerator,
-        ISessionChannelCloser sessionChannelCloser)
+        ISessionChannelCloser sessionChannelCloser,
+        IAccountNoticeSender noticeSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
@@ -38,6 +41,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
         ArgumentNullException.ThrowIfNull(sessionChannelCloser);
+        ArgumentNullException.ThrowIfNull(noticeSender);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
@@ -45,6 +49,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         _passwordVerifier = passwordVerifier;
         _tokenGenerator = tokenGenerator;
         _sessionChannelCloser = sessionChannelCloser;
+        _noticeSender = noticeSender;
     }
 
     /// <inheritdoc/>
@@ -67,14 +72,14 @@ public sealed class PasswordChangeService : IPasswordChangeService
             throw new PasswordChangeRejectedException(PasswordChangeRejection.WrongPassword);
         }
 
-        RequireNewPassword(account, change);
-        Session currentSession = FindSession(attempt.SessionToken);
-        IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
-        CloseSessions(otherSessions, attempt.OccurredAt);
-        SaveNewPassword(account, change.NewPassword);
-        CloseChannels(otherSessions);
-        RecordAccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
-        return otherSessions.Count;
+        RequireNewPassword(account, change, accessAttempt);
+        HashedPassword newPassword = _passwordHasher.HashNewPassword(change.NewPassword);
+        Func<IReadOnlyList<Session>> applyChange = () => ApplyChange(account, newPassword, attempt);
+        IReadOnlyList<Session> closedSessions = _unitOfWork.RunInTransaction(applyChange);
+        CloseChannels(closedSessions);
+        _logger.Info($"Password changed. AccountId={account.AccountId}; ClosedSessions={closedSessions.Count}");
+        _noticeSender.Send(account, VerificationEmailKind.PasswordChangedNotice);
+        return closedSessions.Count;
     }
 
     private Account FindAccount(int accountId)
@@ -88,20 +93,51 @@ public sealed class PasswordChangeService : IPasswordChangeService
         return _passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt);
     }
 
-    private void RequireNewPassword(Account account, PasswordChange change)
+    private void RequireNewPassword(Account account, PasswordChange change, AccessAttempt attempt)
     {
         string email = account.Email ?? string.Empty;
         PasswordShortfalls shortfalls = PasswordPolicy.FindShortfalls(change.NewPassword, account.Nickname, email);
         if (shortfalls != PasswordShortfalls.None)
         {
-            _logger.Warn($"A new password that breaks the policy reached the server. AccountId={account.AccountId}");
-            throw new PasswordChangeRejectedException(PasswordChangeRejection.PolicyNotMet);
+            throw RejectChange(PasswordChangeRejection.PolicyNotMet, account, attempt);
         }
 
         if (IsCurrentPassword(account, change.NewPassword))
         {
-            throw new PasswordChangeRejectedException(PasswordChangeRejection.SamePassword);
+            throw RejectChange(PasswordChangeRejection.SamePassword, account, attempt);
         }
+    }
+
+    private PasswordChangeRejectedException RejectChange(
+        PasswordChangeRejection rejection,
+        Account account,
+        AccessAttempt attempt)
+    {
+        _logger.Warn($"A password change was turned down. Rejection={rejection}; AccountId={account.AccountId}");
+        var accessLog = new AccessLog(AccessLogResult.PasswordChangeRejected, attempt, account.AccountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
+        _unitOfWork.SaveChanges();
+        return new PasswordChangeRejectedException(rejection);
+    }
+
+    private IReadOnlyList<Session> ApplyChange(Account account, HashedPassword newPassword, SessionAttempt attempt)
+    {
+        PasswordLock.Acquire(account, _unitOfWork);
+        Session currentSession = FindSession(attempt.SessionToken);
+        IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
+        CloseSessions(otherSessions, attempt.OccurredAt);
+        account.ChangePassword(newPassword.Hash, newPassword.Salt);
+        InvalidatePendingCodes(account.AccountId);
+        RecordChange(account, attempt);
+        _unitOfWork.SaveChanges();
+        return otherSessions;
+    }
+
+    private void RecordChange(Account account, SessionAttempt attempt)
+    {
+        var accessAttempt = new AccessAttempt(account.Nickname, attempt.Connection, attempt.OccurredAt);
+        var accessLog = new AccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
+        _unitOfWork.AccessLogs.Add(accessLog);
     }
 
     private Session FindSession(string sessionToken)
@@ -127,14 +163,6 @@ public sealed class PasswordChangeService : IPasswordChangeService
             .Where(session => session.IsActiveAt(now));
         IReadOnlyList<Session> foundSessions = [.. activeSessions];
         return foundSessions;
-    }
-
-    private void SaveNewPassword(Account account, string newPassword)
-    {
-        HashedPassword hashedPassword = _passwordHasher.HashNewPassword(newPassword);
-        account.ChangePassword(hashedPassword.Hash, hashedPassword.Salt);
-        InvalidatePendingCodes(account.AccountId);
-        _unitOfWork.SaveChanges();
     }
 
     private static void CloseSessions(IReadOnlyList<Session> sessions, DateTime now)
@@ -168,20 +196,5 @@ public sealed class PasswordChangeService : IPasswordChangeService
         {
             code.Invalidate();
         }
-    }
-
-    private void RecordAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
-    {
-        var accessLog = new AccessLog(result, attempt, accountId);
-        _unitOfWork.AccessLogs.Add(accessLog);
-        _unitOfWork.SaveChanges();
-        string message = $"Password change processed. Result={result}; AccountId={accountId}";
-        if (result == AccessLogResult.PasswordChanged)
-        {
-            _logger.Info(message);
-            return;
-        }
-
-        _logger.Warn(message);
     }
 }

@@ -29,6 +29,15 @@ public sealed class InputChain
         _inputs[0].IsFocused = true;
     }
 
+    public void ReleaseFocus()
+    {
+        TextBoxBase? focusedInput = _inputs.Find(input => input.IsFocused);
+        if (focusedInput is not null)
+        {
+            focusedInput.IsFocused = false;
+        }
+    }
+
     private void HandleKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Keys.Tab && sender is TextBoxBase input)

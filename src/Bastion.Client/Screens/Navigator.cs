@@ -290,6 +290,10 @@ public sealed class Navigator : INavigator, IDisposable
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
         mainMenuViewModel.SessionEnded += endSession;
         mainMenuViewModel.SessionLeft += leaveSession;
+        EventHandler<PasswordChangedEventArgs> watchOngoingMatch = (_, _) => WatchOngoingMatch(mainMenuViewModel);
+        settingsViewModel.PasswordChange.PasswordChanged += watchOngoingMatch;
+        EventHandler watchAfterLostOutcome = (_, _) => WatchOngoingMatch(mainMenuViewModel);
+        settingsViewModel.PasswordChange.OutcomeLost += watchAfterLostOutcome;
         var friendsPanel = new FriendsPanelViewModel(
             session,
             _connection.Friends,
@@ -527,6 +531,11 @@ public sealed class Navigator : INavigator, IDisposable
     {
         await mainMenu.Menu.RestoreNotifications();
         await mainMenu.Search.StartSearch();
+    }
+
+    private static void WatchOngoingMatch(MainMenuViewModel mainMenu)
+    {
+        _ = RunSafely(mainMenu.WatchOngoingMatch());
     }
 
     private static void ReportUnfinishedMatch(MainMenuViewModel mainMenu)

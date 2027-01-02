@@ -12,8 +12,9 @@ public interface IAccountSettingsService
 {
     /// <summary>
     /// Checks the current password and saves the new one. The other open sessions of the account are closed and its
-    /// pending verification codes stop working; the session that asked for the change stays open. A wrong current
-    /// password counts as one failed attempt toward the lock of the account.
+    /// pending verification codes stop working; the session that asked for the change stays open. The owner is told by
+    /// email before the answer, and the change stays even if that email cannot be sent. A wrong current password counts
+    /// as one failed attempt toward the lock of the account.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="form">The current password and the new one the player typed.</param>

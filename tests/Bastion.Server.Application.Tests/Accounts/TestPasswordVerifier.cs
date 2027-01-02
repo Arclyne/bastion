@@ -4,6 +4,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Passwords;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
@@ -18,6 +19,7 @@ public sealed class TestPasswordVerifier
     private const string Email = "marta@example.com";
     private const string Password = "Secret#2026";
     private const string WrongPassword = "Wrong#2026";
+    private const string OtherPassword = "Laberinto#77";
     private const int FailuresBeforeLock = 2;
     private const int FailuresThatLock = 3;
     private const byte NoFailures = 0;
@@ -115,6 +117,31 @@ public sealed class TestPasswordVerifier
     }
 
     [Fact]
+    public void CheckPassword_PasswordChangedMeanwhile_AsksForAnotherCheck()
+    {
+        Account account = AddAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePassword;
+        var attempt = new PasswordAttempt(Password, _access, PasswordUse.LogIn);
+
+        Action checkPassword = () => _passwordVerifier.CheckPassword(account, attempt);
+
+        Assert.Throws<ConcurrentChangeException>(checkPassword);
+    }
+
+    [Fact]
+    public void CheckPassword_PasswordChangedMeanwhile_CountsNoFailure()
+    {
+        Account account = AddAccount();
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = ReplacePassword;
+        var attempt = new PasswordAttempt(WrongPassword, _access, PasswordUse.LogIn);
+        Action checkPassword = () => _passwordVerifier.CheckPassword(account, attempt);
+
+        _ = Record.Exception(checkPassword);
+
+        Assert.Equal(NoFailures, account.FailedLoginCount);
+    }
+
+    [Fact]
     public void CheckPassword_LockedMeanwhile_CountsNoAttempt()
     {
         Account account = AddAccount();
@@ -178,14 +205,16 @@ public sealed class TestPasswordVerifier
         Assert.Equal(OneSave, _unitOfWork.SaveCount);
     }
 
-    [Fact]
-    public void CheckPassword_RightPasswordWithTwoFactor_KeepsTheFailures()
+    [Theory]
+    [InlineData(PasswordUse.LogIn)]
+    [InlineData(PasswordUse.AccountSettings)]
+    public void CheckPassword_RightPasswordWithTwoFactor_KeepsTheFailures(PasswordUse use)
     {
         Account account = AddAccount();
         account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
         account.EnableTwoFactor();
         RecordFailures(account, FailuresBeforeLock);
-        var attempt = new PasswordAttempt(Password, _access, PasswordUse.LogIn);
+        var attempt = new PasswordAttempt(Password, _access, use);
 
         _passwordVerifier.CheckPassword(account, attempt);
 
@@ -193,7 +222,7 @@ public sealed class TestPasswordVerifier
     }
 
     [Fact]
-    public void CheckPassword_RightPasswordInAccountSettings_KeepsTheFailures()
+    public void CheckPassword_RightPasswordInAccountSettings_ClearsTheFailures()
     {
         Account account = AddAccount();
         RecordFailures(account, FailuresBeforeLock);
@@ -201,7 +230,7 @@ public sealed class TestPasswordVerifier
 
         _passwordVerifier.CheckPassword(account, attempt);
 
-        Assert.Equal(TwoFailures, account.FailedLoginCount);
+        Assert.Equal(NoFailures, account.FailedLoginCount);
     }
 
     [Fact]
@@ -379,6 +408,12 @@ public sealed class TestPasswordVerifier
     private static void FailOnce(Account account)
     {
         RecordFailures(account, OneFailure);
+    }
+
+    private static void ReplacePassword(Account account)
+    {
+        byte[] passwordHash = FakePasswordHasher.ComputeHash(OtherPassword);
+        account.ChangePassword(passwordHash, _salt);
     }
 
     private static void Lock(Account account)

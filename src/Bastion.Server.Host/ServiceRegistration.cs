@@ -29,6 +29,7 @@ using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Friends.Requests;
 using Bastion.Server.Application.Friends.Roster;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Abandonment;
 using Bastion.Server.Application.Matches.Clock;
@@ -83,6 +84,7 @@ public static class ServiceRegistration
         services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddScoped<IGuestEntryService, GuestEntryService>();
+        services.AddScoped<IAccountNoticeSender, AccountNoticeSender>();
         services.AddScoped<ITwoFactorSettingsService, TwoFactorSettingsService>();
         services.AddScoped<IPasswordChangeService, PasswordChangeService>();
         services.AddScoped<IPreferredLanguageService, PreferredLanguageService>();
