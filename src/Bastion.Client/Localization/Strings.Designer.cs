@@ -1480,6 +1480,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The room was closed because nobody used it for a while. Open another one whenever you like..
+        /// </summary>
+        internal static string RoomIdleNotice {
+            get {
+                return ResourceManager.GetString("RoomIdleNotice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to We couldn't take you out of the room. Try again..
         /// </summary>
         internal static string RoomLeaveFailed {

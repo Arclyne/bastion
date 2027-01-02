@@ -36,6 +36,8 @@ public interface IRoomRegistry
 
     IReadOnlyList<RoomDeparture> RemoveLostMembers(DateTime now);
 
+    IReadOnlyList<RoomSnapshot> RemoveIdleRooms(DateTime now);
+
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     RoomSnapshot BeginStart(int hostAccountId);

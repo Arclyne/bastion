@@ -99,6 +99,7 @@ public static class RoomContractTranslator
         {
             RoomClosedReason.HostLeft => RoomCloseReason.HostLeft,
             RoomClosedReason.Kicked => RoomCloseReason.Kicked,
+            RoomClosedReason.Idle => RoomCloseReason.Idle,
             _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unsupported room closed reason."),
         };
     }

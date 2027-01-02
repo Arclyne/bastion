@@ -1782,6 +1782,27 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void NotifyIdleRoomClosed_NullRoom_ThrowsArgumentNullException()
+    {
+        Action notifyIdleRoomClosed = () => _registry.NotifyIdleRoomClosed(null!);
+
+        Assert.Throws<ArgumentNullException>("room", notifyIdleRoomClosed);
+    }
+
+    [Fact]
+    public void NotifyIdleRoomClosed_Room_TellsEveryMember()
+    {
+        RegisterBothPlayers();
+
+        _registry.NotifyIdleRoomClosed(CreateRoom());
+
+        Assert.Equal(
+            (RoomClosedReason.Idle, RoomClosedReason.Idle),
+            (ReadNotification<RoomClosedNotification>(_playerCallback).Reason,
+                ReadNotification<RoomClosedNotification>(_friendCallback).Reason));
+    }
+
+    [Fact]
     public void NotifyKicked_NullRoom_ThrowsArgumentNullException()
     {
         Action notifyKicked = () => _registry.NotifyKicked(null!, FriendAccountId);

@@ -1283,6 +1283,11 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
 
     private static string DescribeClosing(RoomCloseReason reason, string hostNickname)
     {
+        if (reason == RoomCloseReason.Idle)
+        {
+            return Strings.RoomIdleNotice;
+        }
+
         string hostName = PlayerNameText.Show(hostNickname);
         string format = reason == RoomCloseReason.Kicked
             ? Strings.RoomKickedNoticeFormat

@@ -1020,6 +1020,9 @@
   <data name="RoomLostConnectionNotice" xml:space="preserve">
     <value>Se perdió la conexión. Te guardamos tu lugar un minuto.</value>
   </data>
+  <data name="RoomIdleNotice" xml:space="preserve">
+    <value>La sala se cerró porque nadie la usó en un buen rato. Abre otra cuando quieras.</value>
+  </data>
   <data name="RoomNewHostAloneNotice" xml:space="preserve">
     <value>Ahora eres el anfitrión. Comparte el código para que entre alguien más.</value>
   </data>

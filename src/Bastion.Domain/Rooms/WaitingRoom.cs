@@ -15,6 +15,8 @@ public sealed class WaitingRoom
     private readonly Dictionary<string, int> _departedAccountIdsByNickname = [];
     private readonly HashSet<int> _accountIdsLeavingDuringStart = [];
     private readonly List<RoomInvitation> _invitations = [];
+    private DateTime? _unchangedSince;
+    private int _reviewedVersion;
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
     {
@@ -125,6 +127,20 @@ public sealed class WaitingRoom
     public IReadOnlyList<RoomMember> ListLostMembers(DateTime now)
     {
         return _members.FindAll(member => member.HasUsedUpGrace(now));
+    }
+
+    public void NoteChanges(DateTime now)
+    {
+        if (_unchangedSince is null || _reviewedVersion != Version)
+        {
+            _unchangedSince = now;
+            _reviewedVersion = Version;
+        }
+    }
+
+    public bool IsIdle(DateTime now)
+    {
+        return _unchangedSince + RoomPolicy.IdleLimit <= now;
     }
 
     public bool HasInvited(int accountId)

@@ -237,6 +237,26 @@ public sealed class RoomRegistry : IRoomRegistry
         }
     }
 
+    public IReadOnlyList<RoomSnapshot> RemoveIdleRooms(DateTime now)
+    {
+        lock (_roomsLock)
+        {
+            List<RoomSnapshot> closedRooms = [];
+            foreach (WaitingRoom room in ListWaitingRooms())
+            {
+                room.NoteChanges(now);
+                if (room.IsIdle(now))
+                {
+                    RemoveRoom(room);
+                    var closedRoom = RoomSnapshot.Capture(room);
+                    closedRooms.Add(closedRoom);
+                }
+            }
+
+            return closedRooms;
+        }
+    }
+
     public Lookup<RoomSnapshot> FindRoomOf(int accountId)
     {
         lock (_roomsLock)

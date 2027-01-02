@@ -10,4 +10,7 @@ public enum RoomClosedReason
 
     [EnumMember]
     Kicked,
+
+    [EnumMember]
+    Idle,
 }

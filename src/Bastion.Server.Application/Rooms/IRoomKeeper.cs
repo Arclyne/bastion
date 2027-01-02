@@ -29,6 +29,8 @@ public interface IRoomKeeper
 
     void RemoveLostMembers(DateTime now);
 
+    void CloseIdleRooms(DateTime now);
+
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     int CloseRoomsLeftOpen(DateTime now);

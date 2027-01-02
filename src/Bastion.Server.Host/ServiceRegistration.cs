@@ -163,6 +163,7 @@ public static class ServiceRegistration
         services.AddHostedService<RoomCleanupService>();
         services.AddHostedService<RoomInvitationExpiryService>();
         services.AddHostedService<RoomAbsenceReviewService>();
+        services.AddHostedService<RoomIdlenessReviewService>();
         services.AddHostedService<SessionExpiryBackgroundService>();
         services.AddTransient<AccountService>();
         services.AddTransient<TwoFactorService>();

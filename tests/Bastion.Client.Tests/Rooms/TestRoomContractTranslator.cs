@@ -85,6 +85,7 @@ public sealed class TestRoomContractTranslator
     [Theory]
     [InlineData(RoomClosedReason.HostLeft, RoomCloseReason.HostLeft)]
     [InlineData(RoomClosedReason.Kicked, RoomCloseReason.Kicked)]
+    [InlineData(RoomClosedReason.Idle, RoomCloseReason.Idle)]
     public void ToCloseReason_AnyReason_MapsSameReason(RoomClosedReason closedReason, RoomCloseReason expected)
     {
         RoomCloseReason reason = RoomContractTranslator.ToCloseReason(closedReason);

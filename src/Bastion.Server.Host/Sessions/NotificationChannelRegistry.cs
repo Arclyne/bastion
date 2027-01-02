@@ -417,6 +417,18 @@ public sealed class NotificationChannelRegistry
         NotifyPlayingDevices(room.ListAccountIdsExcept(originAccountId), notification);
     }
 
+    public void NotifyIdleRoomClosed(RoomSnapshot room)
+    {
+        ArgumentNullException.ThrowIfNull(room);
+
+        RoomClosedNotification notification = RoomTranslator.ToClosedNotification(
+            room,
+            RoomClosedReason.Idle,
+            GetUtcNow());
+        IEnumerable<int> memberAccountIds = room.Members.Select(member => member.AccountId);
+        NotifyPlayingDevices(memberAccountIds, notification);
+    }
+
     public void NotifyKicked(RoomSnapshot room, int kickedAccountId)
     {
         ArgumentNullException.ThrowIfNull(room);

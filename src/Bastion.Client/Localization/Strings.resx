@@ -1020,6 +1020,9 @@
   <data name="RoomLostConnectionNotice" xml:space="preserve">
     <value>The connection was lost. We'll hold your seat for a minute.</value>
   </data>
+  <data name="RoomIdleNotice" xml:space="preserve">
+    <value>The room was closed because nobody used it for a while. Open another one whenever you like.</value>
+  </data>
   <data name="RoomNewHostAloneNotice" xml:space="preserve">
     <value>You are the host now. Share the code so someone else can join.</value>
   </data>

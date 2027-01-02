@@ -192,6 +192,16 @@ public sealed class RoomKeeper : IRoomKeeper
         }
     }
 
+    public void CloseIdleRooms(DateTime now)
+    {
+        foreach (RoomSnapshot room in _roomRegistry.RemoveIdleRooms(now))
+        {
+            _logger.Info($"A room was closed after a long time without changes. RoomId={room.Identity.RoomId}");
+            _roomNotifier.NotifyIdleRoomClosed(room);
+            CloseAbandonedRoom(room, now);
+        }
+    }
+
     public Lookup<RoomSnapshot> FindRoomOf(int accountId)
     {
         return _roomRegistry.FindRoomOf(accountId);
@@ -278,6 +288,18 @@ public sealed class RoomKeeper : IRoomKeeper
         {
             _logger.Warn($"The settings of a room could not be restored. RoomId={room.Identity.RoomId}", ex);
             return false;
+        }
+    }
+
+    private void CloseAbandonedRoom(RoomSnapshot room, DateTime now)
+    {
+        try
+        {
+            _roomRepository.CloseRoom(room.Identity.RoomId, now);
+        }
+        catch (RoomRepositoryException ex)
+        {
+            _logger.Error($"An idle room could not be closed. RoomId={room.Identity.RoomId}", ex);
         }
     }
 
