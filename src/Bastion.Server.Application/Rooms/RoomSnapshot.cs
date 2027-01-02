@@ -76,6 +76,7 @@ public sealed record RoomSnapshot
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = isHost,
+            IsAway = member.IsAway,
             Avatar = member.Avatar,
         };
     }

@@ -15,10 +15,13 @@ public static class RoomPolicy
 
     private const int FailedCodeWindowMinutes = 5;
     private const int InvitationLifetimeSeconds = 60;
+    private const int ReconnectionGraceSeconds = 60;
 
     public static TimeSpan FailedCodeWindow { get; } = TimeSpan.FromMinutes(FailedCodeWindowMinutes);
 
     public static TimeSpan InvitationLifetime { get; } = TimeSpan.FromSeconds(InvitationLifetimeSeconds);
+
+    public static TimeSpan ReconnectionGrace { get; } = TimeSpan.FromSeconds(ReconnectionGraceSeconds);
 
     public static string NormalizeCode(string code)
     {

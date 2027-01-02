@@ -180,35 +180,60 @@ public sealed class RoomRegistry : IRoomRegistry
                 return Lookup.Missing<RoomDeparture>($"StartingRoomId={room.Identity.RoomId}");
             }
 
-            if (room.IsHost(accountId) && room.Members.Count > 1)
+            RoomDeparture departure = Depart(room, accountId);
+            return Lookup.Found(departure);
+        }
+    }
+
+    public Lookup<RoomSnapshot> MarkDisconnected(int accountId, DateTime disconnectedAt)
+    {
+        lock (_roomsLock)
+        {
+            WaitingRoom? room = _roomsByAccountId.GetValueOrDefault(accountId);
+            if (room is null)
             {
-                var roomBeforeHandOver = RoomSnapshot.Capture(room);
-                room.PassHostToNextMember();
-                _roomsByAccountId.Remove(accountId);
-                IEnumerable<EndedInvitation> withdrawnInvitations = roomBeforeHandOver.Invitations.Select(
-                    invitation => new EndedInvitation(
-                        roomBeforeHandOver, invitation, RoomInvitationEndReason.Withdrawn));
-                var handedOverRoom = RoomSnapshot.Capture(room);
-                var handOver = new RoomDeparture(handedOverRoom, isRoomClosed: false)
+                return Lookup.Missing<RoomSnapshot>($"AccountId={accountId}");
+            }
+
+            room.MarkDisconnected(accountId, disconnectedAt);
+            var roomWithAbsence = RoomSnapshot.Capture(room);
+            return Lookup.Found(roomWithAbsence);
+        }
+    }
+
+    public Lookup<RoomSnapshot> MarkReconnected(int accountId)
+    {
+        lock (_roomsLock)
+        {
+            WaitingRoom? room = _roomsByAccountId.GetValueOrDefault(accountId);
+            if (room is null || !room.IsAway(accountId))
+            {
+                return Lookup.Missing<RoomSnapshot>($"AwayAccountId={accountId}");
+            }
+
+            room.MarkReconnected(accountId);
+            var roomWithReturn = RoomSnapshot.Capture(room);
+            return Lookup.Found(roomWithReturn);
+        }
+    }
+
+    public IReadOnlyList<RoomDeparture> RemoveLostMembers(DateTime now)
+    {
+        lock (_roomsLock)
+        {
+            List<RoomDeparture> departures = [];
+            foreach (WaitingRoom room in ListWaitingRooms())
+            {
+                IEnumerable<RoomMember> lostMembersWithHostLast = room.ListLostMembers(now)
+                    .OrderBy(member => room.IsHost(member.AccountId));
+                foreach (RoomMember lostMember in lostMembersWithHostLast)
                 {
-                    WithdrawnInvitations = [.. withdrawnInvitations],
-                };
-                return Lookup.Found(handOver);
+                    RoomDeparture departure = Depart(room, lostMember.AccountId);
+                    departures.Add(departure);
+                }
             }
 
-            if (room.IsHost(accountId))
-            {
-                RemoveRoom(room);
-                var closedRoom = RoomSnapshot.Capture(room);
-                var hostDeparture = new RoomDeparture(closedRoom, isRoomClosed: true);
-                return Lookup.Found(hostDeparture);
-            }
-
-            room.Remove(accountId);
-            _roomsByAccountId.Remove(accountId);
-            var remainingRoom = RoomSnapshot.Capture(room);
-            var memberDeparture = new RoomDeparture(remainingRoom, isRoomClosed: false);
-            return Lookup.Found(memberDeparture);
+            return departures;
         }
     }
 
@@ -364,6 +389,47 @@ public sealed class RoomRegistry : IRoomRegistry
 
             return endedInvitations;
         }
+    }
+
+    private List<WaitingRoom> ListWaitingRooms()
+    {
+        IEnumerable<WaitingRoom> waitingRooms = _roomsByCode.Values.Where(room => !room.IsStarting);
+        return [.. waitingRooms];
+    }
+
+    private RoomDeparture Depart(WaitingRoom room, int accountId)
+    {
+        if (!room.IsHost(accountId))
+        {
+            room.Remove(accountId);
+            _roomsByAccountId.Remove(accountId);
+            var remainingRoom = RoomSnapshot.Capture(room);
+            return new RoomDeparture(accountId, remainingRoom, isRoomClosed: false);
+        }
+
+        if (room.Members.Count > 1)
+        {
+            return HandOver(room);
+        }
+
+        RemoveRoom(room);
+        var closedRoom = RoomSnapshot.Capture(room);
+        return new RoomDeparture(accountId, closedRoom, isRoomClosed: true);
+    }
+
+    private RoomDeparture HandOver(WaitingRoom room)
+    {
+        int formerHostAccountId = room.HostAccountId;
+        var roomBeforeHandOver = RoomSnapshot.Capture(room);
+        room.PassHostToNextMember();
+        _roomsByAccountId.Remove(formerHostAccountId);
+        IEnumerable<EndedInvitation> withdrawnInvitations = roomBeforeHandOver.Invitations.Select(
+            invitation => new EndedInvitation(roomBeforeHandOver, invitation, RoomInvitationEndReason.Withdrawn));
+        var handedOverRoom = RoomSnapshot.Capture(room);
+        return new RoomDeparture(formerHostAccountId, handedOverRoom, isRoomClosed: false)
+        {
+            WithdrawnInvitations = [.. withdrawnInvitations],
+        };
     }
 
     private static RoomKick KickDepartedMember(WaitingRoom room, string nickname)

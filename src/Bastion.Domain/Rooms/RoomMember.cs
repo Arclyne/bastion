@@ -23,6 +23,15 @@ public sealed class RoomMember
 
     public bool IsReady { get; private set; }
 
+    public DateTime? DisconnectedAt { get; private set; }
+
+    public bool IsAway => DisconnectedAt is not null;
+
+    public bool HasUsedUpGrace(DateTime now)
+    {
+        return DisconnectedAt + RoomPolicy.ReconnectionGrace <= now;
+    }
+
     internal void TakeSeat(int seatIndex)
     {
         SeatIndex = seatIndex;
@@ -31,5 +40,15 @@ public sealed class RoomMember
     internal void SetReady(bool isReady)
     {
         IsReady = isReady;
+    }
+
+    internal void GoAway(DateTime disconnectedAt)
+    {
+        DisconnectedAt = disconnectedAt;
+    }
+
+    internal void ComeBack()
+    {
+        DisconnectedAt = null;
     }
 }

@@ -69,7 +69,7 @@ public sealed class WaitingRoom
 
     public bool IsReadyToStart()
     {
-        return _members.Count == GetSeatCount() && _members.All(member => member.IsReady);
+        return _members.Count == GetSeatCount() && _members.All(member => member.IsReady && !member.IsAway);
     }
 
     public void BeginStart()
@@ -100,6 +100,31 @@ public sealed class WaitingRoom
         ArgumentNullException.ThrowIfNull(settings);
 
         return CountTakenSeats() <= settings.GameMode.PlayerCount;
+    }
+
+    public void MarkDisconnected(int accountId, DateTime disconnectedAt)
+    {
+        RoomMember member = GetMember(accountId);
+        member.GoAway(disconnectedAt);
+        Version++;
+    }
+
+    public bool IsAway(int accountId)
+    {
+        RoomMember member = GetMember(accountId);
+        return member.IsAway;
+    }
+
+    public void MarkReconnected(int accountId)
+    {
+        RoomMember member = GetMember(accountId);
+        member.ComeBack();
+        Version++;
+    }
+
+    public IReadOnlyList<RoomMember> ListLostMembers(DateTime now)
+    {
+        return _members.FindAll(member => member.HasUsedUpGrace(now));
     }
 
     public bool HasInvited(int accountId)
@@ -294,8 +319,10 @@ public sealed class WaitingRoom
 
     private RoomMember FindNextHost()
     {
-        RoomMember? registeredMember = _members.Find(member => !GuestPolicy.IsGuestNickname(member.Nickname));
-        RoomMember nextHost = registeredMember ?? _members[FirstSeatIndex];
+        List<RoomMember> registeredMembers = _members.FindAll(
+            member => !GuestPolicy.IsGuestNickname(member.Nickname));
+        List<RoomMember> candidates = registeredMembers.Count > 0 ? registeredMembers : _members;
+        RoomMember nextHost = candidates.Find(member => !member.IsAway) ?? candidates[FirstSeatIndex];
         return nextHost;
     }
 

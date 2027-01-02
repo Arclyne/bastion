@@ -30,6 +30,12 @@ public interface IRoomRegistry
 
     Lookup<RoomDeparture> Leave(int accountId);
 
+    Lookup<RoomSnapshot> MarkDisconnected(int accountId, DateTime disconnectedAt);
+
+    Lookup<RoomSnapshot> MarkReconnected(int accountId);
+
+    IReadOnlyList<RoomDeparture> RemoveLostMembers(DateTime now);
+
     Lookup<RoomSnapshot> FindRoomOf(int accountId);
 
     RoomSnapshot BeginStart(int hostAccountId);

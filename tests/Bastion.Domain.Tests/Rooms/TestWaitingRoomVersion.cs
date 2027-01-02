@@ -79,6 +79,18 @@ public sealed class TestWaitingRoomVersion
     }
 
     [Fact]
+    public void MarkDisconnected_Guest_RaisesTheVersion()
+    {
+        CheckVersionRises(room => room.MarkDisconnected(GuestAccountId, _now));
+    }
+
+    [Fact]
+    public void MarkReconnected_Guest_RaisesTheVersion()
+    {
+        CheckVersionRises(room => room.MarkReconnected(GuestAccountId));
+    }
+
+    [Fact]
     public void PassHostToNextMember_Guest_RaisesTheVersion()
     {
         CheckVersionRises(room => room.PassHostToNextMember());

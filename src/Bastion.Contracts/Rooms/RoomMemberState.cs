@@ -18,6 +18,9 @@ public sealed class RoomMemberState
     public bool IsHost { get; set; }
 
     [DataMember]
+    public bool IsAway { get; set; }
+
+    [DataMember]
     public byte IconId { get; set; }
 
     [DataMember]

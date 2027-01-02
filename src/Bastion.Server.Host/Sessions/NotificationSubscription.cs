@@ -50,11 +50,13 @@ public sealed class NotificationSubscription
 
     public INotificationCallback Callback { get; }
 
+    public bool IsClosing => Volatile.Read(ref _isClosing);
+
     public void Enqueue(Notification notification)
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        if (Volatile.Read(ref _hasFailed) || Volatile.Read(ref _isClosing))
+        if (Volatile.Read(ref _hasFailed) || IsClosing)
         {
             return;
         }
@@ -101,7 +103,7 @@ public sealed class NotificationSubscription
 
     private void Drain()
     {
-        bool wasClosing = Volatile.Read(ref _isClosing);
+        bool wasClosing = IsClosing;
         if (!TryDeliverPending())
         {
             return;
@@ -114,7 +116,7 @@ public sealed class NotificationSubscription
         }
 
         Volatile.Write(ref _drainState, Idle);
-        if (!_pendingNotifications.IsEmpty || Volatile.Read(ref _isClosing))
+        if (!_pendingNotifications.IsEmpty || IsClosing)
         {
             StartDrainIfIdle();
         }

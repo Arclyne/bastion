@@ -68,7 +68,13 @@ public sealed class RoomCleanupService : IHostedService
                 _roomKeeper.EndInvitationsTo(e.AccountId);
             }
 
-            _roomKeeper.Leave(e.AccountId, GetUtcNow());
+            if (e.IsSessionClosed)
+            {
+                _roomKeeper.Leave(e.AccountId, GetUtcNow());
+                return;
+            }
+
+            _roomKeeper.MarkDisconnected(e.AccountId, GetUtcNow());
         }
         catch (RoomRepositoryException ex)
         {

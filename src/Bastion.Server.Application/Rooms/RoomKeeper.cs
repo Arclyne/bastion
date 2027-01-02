@@ -143,17 +143,53 @@ public sealed class RoomKeeper : IRoomKeeper
             return;
         }
 
-        RoomDeparture departure = foundDeparture.GetValue();
-        if (!departure.IsRoomClosed)
+        AnnounceDeparture(foundDeparture.GetValue(), now);
+    }
+
+    public void MarkDisconnected(int accountId, DateTime now)
+    {
+        Lookup<RoomSnapshot> foundRoom = _roomRegistry.MarkDisconnected(accountId, now);
+        if (foundRoom.IsFound)
         {
-            NotifyWithdrawnInvitations(departure.WithdrawnInvitations);
-            _roomNotifier.NotifyRoomUpdated(departure.Room, accountId);
-            return;
+            _roomNotifier.NotifyRoomUpdated(foundRoom.GetValue(), accountId);
+        }
+    }
+
+    public Lookup<RoomSnapshot> ReturnToRoom(int accountId)
+    {
+        if (!_matchmakingNotifier.HasNotificationChannel(accountId))
+        {
+            return _roomRegistry.FindRoomOf(accountId);
         }
 
-        _roomNotifier.NotifyRoomClosed(departure.Room, accountId);
-        WithdrawInvitations(departure.Room);
-        _roomRepository.CloseRoom(departure.Room.Identity.RoomId, now);
+        Lookup<RoomSnapshot> foundRoom = _roomRegistry.MarkReconnected(accountId);
+        if (!foundRoom.IsFound)
+        {
+            return _roomRegistry.FindRoomOf(accountId);
+        }
+
+        _roomNotifier.NotifyRoomUpdated(foundRoom.GetValue(), accountId);
+        return foundRoom;
+    }
+
+    public void LeaveAfterLogout(int accountId, DateTime now)
+    {
+        Lookup<RoomDeparture> foundDeparture = _roomRegistry.Leave(accountId);
+        if (foundDeparture.IsFound)
+        {
+            AnnounceLostMember(foundDeparture.GetValue(), now);
+        }
+    }
+
+    public void RemoveLostMembers(DateTime now)
+    {
+        foreach (RoomDeparture departure in _roomRegistry.RemoveLostMembers(now))
+        {
+            _logger.Info(
+                $"A player did not come back to their room. RoomId={departure.Room.Identity.RoomId}; "
+                + $"AccountId={departure.AccountId}");
+            AnnounceLostMember(departure, now);
+        }
     }
 
     public Lookup<RoomSnapshot> FindRoomOf(int accountId)
@@ -243,6 +279,32 @@ public sealed class RoomKeeper : IRoomKeeper
             _logger.Warn($"The settings of a room could not be restored. RoomId={room.Identity.RoomId}", ex);
             return false;
         }
+    }
+
+    private void AnnounceLostMember(RoomDeparture departure, DateTime now)
+    {
+        try
+        {
+            AnnounceDeparture(departure, now);
+        }
+        catch (RoomRepositoryException ex)
+        {
+            _logger.Error($"An abandoned room could not be closed. RoomId={departure.Room.Identity.RoomId}", ex);
+        }
+    }
+
+    private void AnnounceDeparture(RoomDeparture departure, DateTime now)
+    {
+        if (!departure.IsRoomClosed)
+        {
+            NotifyWithdrawnInvitations(departure.WithdrawnInvitations);
+            _roomNotifier.NotifyRoomUpdated(departure.Room, departure.AccountId);
+            return;
+        }
+
+        _roomNotifier.NotifyRoomClosed(departure.Room, departure.AccountId);
+        WithdrawInvitations(departure.Room);
+        _roomRepository.CloseRoom(departure.Room.Identity.RoomId, now);
     }
 
     private void LeaveUnlessFree(int accountId, DateTime now)

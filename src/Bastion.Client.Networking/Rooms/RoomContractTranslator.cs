@@ -158,6 +158,7 @@ public static class RoomContractTranslator
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = member.IsHost,
+            IsAway = member.IsAway,
             Avatar = new PlayerAvatar(member.IconId, member.PhotoId ?? string.Empty),
         };
     }

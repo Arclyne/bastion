@@ -321,14 +321,38 @@ public sealed class TestPrivateRoomLostAnswers : IDisposable
     }
 
     [Fact]
-    public async Task RestoreOwnRoom_OutsideRoomAfterDisconnection_KeepsTheNotice()
+    public async Task RestoreOwnRoom_SeatLostAfterDisconnection_SaysSo()
     {
         PrivateRoomViewModel guest = await _bench.JoinRoomAsGuest(_roomWithGuest);
         _bench.Rooms.RaiseDisconnected();
 
         await guest.RestoreOwnRoom();
 
-        Assert.Equal((false, Strings.RoomLostConnectionNotice), (guest.IsInRoom, guest.NoticeText));
+        Assert.Equal((false, Strings.RoomNoLongerInNotice), (guest.IsInRoom, guest.NoticeText));
+    }
+
+    [Fact]
+    public async Task RestoreOwnRoom_NeverInARoom_ShowsNoNotice()
+    {
+        PrivateRoomViewModel guest = _bench.CreateGuest();
+
+        await guest.RestoreOwnRoom();
+
+        Assert.False(guest.HasNotice);
+    }
+
+    [Fact]
+    public async Task RestoreOwnRoom_AnotherRoomVisitedSinceTheLoss_ShowsNoNotice()
+    {
+        PrivateRoomViewModel guest = await _bench.JoinRoomAsGuest(_roomWithGuest);
+        _bench.Rooms.RaiseDisconnected();
+        PrivateRoomBench.TypeCode(guest);
+        await guest.JoinWithCode();
+        await guest.Leave();
+
+        await guest.RestoreOwnRoom();
+
+        Assert.False(guest.HasNotice);
     }
 
     [Fact]

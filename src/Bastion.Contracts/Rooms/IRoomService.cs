@@ -139,7 +139,8 @@ public interface IRoomService
     void LeaveRoom(string? sessionToken);
 
     /// <summary>
-    /// Finds the room of the player of the session, so a client that lost a reply can show where the player is.
+    /// Finds the room of the player of the session, so a client that lost a reply or the connection can show where the
+    /// player is. A player who had lost the connection takes their seat again, and the others receive the room update.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <returns>Whether the player is in a room and, when they are, that room.</returns>

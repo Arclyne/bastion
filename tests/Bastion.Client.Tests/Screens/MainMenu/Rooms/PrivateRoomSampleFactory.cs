@@ -33,6 +33,12 @@ public static class PrivateRoomSampleFactory
         return CreateRoom(ClassicOptions, [CreateHost(), CreateGuest(isGuestReady)]);
     }
 
+    public static PrivateRoom CreateWithGuestAway()
+    {
+        PrivateRoomMember guest = CreateGuest(isReady: true) with { IsAway = true };
+        return CreateRoom(ClassicOptions, [CreateHost(), guest]);
+    }
+
     public static PrivateRoom CreateHandedOverToGuest()
     {
         PrivateRoomMember newHost = CreateGuest(isReady: true) with { IsHost = true };

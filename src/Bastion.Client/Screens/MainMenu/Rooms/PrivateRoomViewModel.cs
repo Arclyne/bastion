@@ -658,10 +658,16 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
         }
 
         OwnRoom ownRoom = foundAnswer.GetValue();
+        bool isSeatLost = _hasLostRoom && !ownRoom.IsInRoom;
         _hasLostRoom = false;
         if (ownRoom.IsInRoom)
         {
             ShowActualRoom(ownRoom.GetRoom());
+        }
+
+        if (isSeatLost)
+        {
+            NoticeText = Strings.RoomNoLongerInNotice;
         }
     }
 
@@ -1123,10 +1129,16 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private void ShowFooter(PrivateRoom room)
     {
         int openSeatCount = room.SeatCount - room.Members.Count;
-        List<PrivateRoomMember> waitingMembers = [.. room.Members.Where(member => !member.IsReady)];
+        IEnumerable<PrivateRoomMember> membersHoldingTheStart = room.Members.Where(IsHoldingTheStart);
+        List<PrivateRoomMember> waitingMembers = [.. membersHoldingTheStart];
         IsRoomFilledAndReady = openSeatCount == 0 && waitingMembers.Count == 0;
         IsFooterPositive = IsHost ? IsRoomFilledAndReady : IsOwnReady;
         FooterText = IsHost ? DescribeHostWait(room, waitingMembers) : DescribeGuestWait();
+    }
+
+    private static bool IsHoldingTheStart(PrivateRoomMember member)
+    {
+        return !member.IsReady || member.IsAway;
     }
 
     private static string DescribeHostWait(PrivateRoom room, List<PrivateRoomMember> waitingMembers)

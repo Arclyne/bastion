@@ -3562,7 +3562,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You left the room because the connection was lost..
+        ///   Looks up a localized string similar to The connection was lost. We'll hold your seat for a minute..
         /// </summary>
         internal static string RoomLostConnectionNotice {
             get {

@@ -12,5 +12,7 @@ public sealed record PrivateRoomMember
 
     public required bool IsHost { get; init; }
 
+    public bool IsAway { get; init; }
+
     public PlayerAvatar Avatar { get; init; } = PlayerAvatar.Unknown;
 }

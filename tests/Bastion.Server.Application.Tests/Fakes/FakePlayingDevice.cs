@@ -35,6 +35,11 @@ public sealed class FakePlayingDevice : IPlayingDevice
         return TakenBySessions.LastOrDefault() == session;
     }
 
+    public bool HasPlayingDevice(int accountId)
+    {
+        return TakenBySessions.Exists(session => session.AccountId == accountId);
+    }
+
     public void MoveTo(PlayerSession session)
     {
         TakenBySessions.Add(session);

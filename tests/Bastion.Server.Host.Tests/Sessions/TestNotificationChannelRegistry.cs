@@ -339,6 +339,27 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void HasPlayingDevice_PlayerConnected_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        bool hasPlayingDevice = _registry.HasPlayingDevice(PlayerAccountId);
+
+        Assert.True(hasPlayingDevice);
+    }
+
+    [Fact]
+    public void HasPlayingDevice_OnlyAnIdleDeviceLeft_ReturnsFalse()
+    {
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+
+        bool hasPlayingDevice = _registry.HasPlayingDevice(PlayerAccountId);
+
+        Assert.False(hasPlayingDevice);
+    }
+
+    [Fact]
     public void IsPlaying_OtherDeviceOfThePlayer_ReturnsFalse()
     {
         RegisterBothDevices();
@@ -489,6 +510,30 @@ public sealed class TestNotificationChannelRegistry
         _registry.CloseSessionChannels(_playerSessionOnly);
 
         Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_SaysThatTheSessionWasClosed()
+    {
+        RegisterBothPlayers();
+        bool isSessionClosed = false;
+        _registry.PlayerDisconnected += (_, e) => isSessionClosed = e.IsSessionClosed;
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.True(isSessionClosed);
+    }
+
+    [Fact]
+    public void ChannelClosed_OpenSession_SaysThatTheSessionIsStillOpen()
+    {
+        RegisterBothPlayers();
+        bool isSessionClosed = true;
+        _registry.PlayerDisconnected += (_, e) => isSessionClosed = e.IsSessionClosed;
+
+        _playerCallback.RaiseClosed();
+
+        Assert.False(isSessionClosed);
     }
 
     [Fact]

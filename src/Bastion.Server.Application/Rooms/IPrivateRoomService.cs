@@ -114,7 +114,8 @@ public interface IPrivateRoomService
     void LeaveRoom(string sessionToken, DateTime now);
 
     /// <summary>
-    /// Finds the room of the player of the session, so a client that lost a reply can show where the player is.
+    /// Finds the room of the player of the session, so a client that lost a reply or the connection can show where the
+    /// player is. A player who had lost the connection takes their seat again, and the others are notified.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="now">The current UTC time.</param>

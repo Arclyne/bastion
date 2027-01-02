@@ -206,6 +206,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = FirstSeatIndex,
             IsReady = true,
             IsHost = true,
+            IsAway = false,
             Avatar = ProfileAvatar.Default,
         };
 
@@ -292,6 +293,7 @@ public sealed class TestPrivateRoomService
             SeatIndex = SecondSeatIndex,
             IsReady = false,
             IsHost = false,
+            IsAway = false,
             Avatar = _guestAvatar,
         };
 

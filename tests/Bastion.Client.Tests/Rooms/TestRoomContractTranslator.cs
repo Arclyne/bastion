@@ -38,6 +38,19 @@ public sealed class TestRoomContractTranslator
         Assert.Equal(expected, room.Members[0].Avatar);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ToPrivateRoom_Member_KeepsWhetherTheyAreAway(bool isAway)
+    {
+        var member = new RoomMemberState { Nickname = "sofia_salto", IsAway = isAway };
+        var state = new RoomState { Members = [member] };
+
+        var room = RoomContractTranslator.ToPrivateRoom(state);
+
+        Assert.Equal(isAway, room.Members[0].IsAway);
+    }
+
     [Fact]
     public void ToPrivateRoom_InviteeWithoutPhoto_GivesInviteeIconWithoutPhoto()
     {

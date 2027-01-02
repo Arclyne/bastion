@@ -18,6 +18,7 @@ public sealed class TestServiceRegistration
     [InlineData(typeof(MatchClosureRetryBackgroundService))]
     [InlineData(typeof(RoomCleanupService))]
     [InlineData(typeof(RoomInvitationExpiryService))]
+    [InlineData(typeof(RoomAbsenceReviewService))]
     [InlineData(typeof(SessionExpiryBackgroundService))]
     public void AddBastionHost_BackgroundTask_StartsWithTheServer(Type taskType)
     {

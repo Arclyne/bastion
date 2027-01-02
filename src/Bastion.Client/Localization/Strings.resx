@@ -1018,7 +1018,7 @@
     <value>The room closed. {0} left the room.</value>
   </data>
   <data name="RoomLostConnectionNotice" xml:space="preserve">
-    <value>You left the room because the connection was lost.</value>
+    <value>The connection was lost. We'll hold your seat for a minute.</value>
   </data>
   <data name="RoomNewHostAloneNotice" xml:space="preserve">
     <value>You are the host now. Share the code so someone else can join.</value>

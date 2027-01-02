@@ -159,6 +159,12 @@ public sealed class NotificationChannelRegistry
         return foundPlayingDevice.IsFound && foundPlayingDevice.GetValue().Session == session;
     }
 
+    public bool HasPlayingDevice(int accountId)
+    {
+        Lookup<NotificationSubscription> foundPlayingDevice = _devices.FindPlaying(accountId);
+        return foundPlayingDevice.IsFound;
+    }
+
     public void MoveTo(PlayerSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -538,16 +544,17 @@ public sealed class NotificationChannelRegistry
         Lookup<NotificationSubscription> foundPlayingDevice = _devices.FindPlaying(device.AccountId);
         if (!removal.HasPlayingDevice && !foundPlayingDevice.IsFound)
         {
-            StopPlaying(device.AccountId, removal.HasOtherDevices);
+            StopPlaying(device, removal.HasOtherDevices);
         }
     }
 
-    private void StopPlaying(int accountId, bool hasOtherDevices)
+    private void StopPlaying(NotificationSubscription device, bool hasOtherDevices)
     {
-        EndSearch(accountId);
-        var disconnection = new PlayerDisconnectedEventArgs(accountId)
+        EndSearch(device.AccountId);
+        var disconnection = new PlayerDisconnectedEventArgs(device.AccountId)
         {
             HasOtherDevices = hasOtherDevices,
+            IsSessionClosed = device.IsClosing,
         };
         OnPlayerDisconnected(disconnection);
     }

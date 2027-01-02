@@ -6,13 +6,16 @@ namespace Bastion.Server.Application.Rooms;
 
 public sealed record RoomDeparture
 {
-    public RoomDeparture(RoomSnapshot room, bool isRoomClosed)
+    public RoomDeparture(int accountId, RoomSnapshot room, bool isRoomClosed)
     {
         ArgumentNullException.ThrowIfNull(room);
 
+        AccountId = accountId;
         Room = room;
         IsRoomClosed = isRoomClosed;
     }
+
+    public int AccountId { get; }
 
     public RoomSnapshot Room { get; }
 

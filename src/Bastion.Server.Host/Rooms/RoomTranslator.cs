@@ -312,6 +312,7 @@ public static class RoomTranslator
             SeatIndex = member.SeatIndex,
             IsReady = member.IsReady,
             IsHost = member.IsHost,
+            IsAway = member.IsAway,
             IconId = member.Avatar.IconId,
             PhotoId = member.Avatar.PhotoId,
         };
