@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
-using Bastion.Domain.Chat;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Accounts;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Mail;
@@ -46,25 +46,29 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     private readonly IVerificationCodeGenerator _verificationCodeGenerator;
     private readonly IFriendCodeGenerator _friendCodeGenerator;
     private readonly IVerificationEmailSender _emailSender;
+    private readonly IConcurrentChangeRetry _changeRetry;
 
     public AccountRegistrationService(
         IUnitOfWork unitOfWork,
         IPasswordHasher passwordHasher,
         IVerificationCodeGenerator verificationCodeGenerator,
         IFriendCodeGenerator friendCodeGenerator,
-        IVerificationEmailSender emailSender)
+        IVerificationEmailSender emailSender,
+        IConcurrentChangeRetry changeRetry)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(passwordHasher);
         ArgumentNullException.ThrowIfNull(verificationCodeGenerator);
         ArgumentNullException.ThrowIfNull(friendCodeGenerator);
         ArgumentNullException.ThrowIfNull(emailSender);
+        ArgumentNullException.ThrowIfNull(changeRetry);
 
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
         _verificationCodeGenerator = verificationCodeGenerator;
         _friendCodeGenerator = friendCodeGenerator;
         _emailSender = emailSender;
+        _changeRetry = changeRetry;
     }
 
     /// <inheritdoc/>
@@ -73,6 +77,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         ArgumentNullException.ThrowIfNull(attempt);
         ArgumentNullException.ThrowIfNull(form);
 
+        ClientVersionCheck.RequireSupported(attempt, _unitOfWork);
         string normalizedEmail = form.Email.ToLowerInvariant();
         RejectUnacceptableForm(form, normalizedEmail, attempt);
         Account account = CreatePendingAccount(form, normalizedEmail, attempt.OccurredAt);
@@ -157,25 +162,18 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
         GeneratedToken generatedCode = _verificationCodeGenerator.Generate();
         DateTime? previousSentAt = account.LastVerificationSentAt;
-        Action resendVerificationCode = () => ReplacePendingCode(account, generatedCode.TokenHash, attempt.OccurredAt);
-        try
-        {
-            _unitOfWork.RunInTransaction(resendVerificationCode);
-        }
-        catch (ConcurrentChangeException ex)
-        {
-            _logger.Warn($"Another request changed the verification code first. AccountId={account.AccountId}", ex);
-            throw new VerificationResendThrottledException(_resendIntervalSeconds);
-        }
-
+        ReserveResend(account, attempt.OccurredAt);
         VerificationCodeDelivery delivery = DeliverVerificationCode(account, generatedCode.Token);
         if (delivery == VerificationCodeDelivery.NotSent)
         {
             account.RevertVerificationSent(previousSentAt);
             _unitOfWork.SaveChanges();
+            return delivery;
         }
 
-        return delivery;
+        Func<VerificationCodeDelivery> saveSentCode =
+            () => SaveSentCode(account.AccountId, generatedCode.TokenHash, attempt.OccurredAt);
+        return _changeRetry.Run(saveSentCode);
     }
 
     private void RejectUnacceptableForm(RegistrationForm form, string email, AccessAttempt attempt)
@@ -288,7 +286,7 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
     private bool HasBannedNicknameTerm(string nickname)
     {
         IReadOnlyList<string> nicknameTerms = _unitOfWork.BannedWords.ListNicknameTerms();
-        return ChatWordFilter.HasBannedTerm(nickname, nicknameTerms);
+        return NicknameFilter.HasBannedTerm(nickname, nicknameTerms);
     }
 
     private RegistrationRejectedException RejectTakenNickname(string nickname, AccessAttempt attempt)
@@ -303,7 +301,9 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
 
     private List<string> ListNicknameSuggestions(string nickname)
     {
+        IReadOnlyList<string> nicknameTerms = _unitOfWork.BannedWords.ListNicknameTerms();
         IEnumerable<string> freeNicknames = NicknameSuggestionPolicy.ListCandidates(nickname)
+            .Where(candidate => !NicknameFilter.HasBannedTerm(candidate, nicknameTerms))
             .Where(candidate => !_unitOfWork.Accounts.IsNicknameTaken(candidate))
             .Take(NicknameSuggestionPolicy.SuggestionCount);
         return [.. freeNicknames];
@@ -483,17 +483,44 @@ public sealed class AccountRegistrationService : IAccountRegistrationService
         RecordAccessLog(AccessLogResult.AccountVerified, attempt, account.AccountId);
     }
 
-    private void ReplacePendingCode(Account account, byte[] codeHash, DateTime issuedAt)
+    private void ReserveResend(Account account, DateTime now)
     {
-        account.RecordVerificationSent(issuedAt);
-        IReadOnlyList<VerificationCode> replacedCodes = ListPendingRegistrationCodes(account.AccountId);
+        account.RecordVerificationSent(now);
+        try
+        {
+            _unitOfWork.SaveChanges();
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"Another request asked for a new code first. AccountId={account.AccountId}", ex);
+            throw new VerificationResendThrottledException(_resendIntervalSeconds);
+        }
+    }
+
+    private VerificationCodeDelivery SaveSentCode(int accountId, byte[] codeHash, DateTime issuedAt)
+    {
+        _unitOfWork.DiscardChanges();
+        Action replaceCode = () => ReplacePendingCode(accountId, codeHash, issuedAt);
+        _unitOfWork.RunInTransaction(replaceCode);
+        return VerificationCodeDelivery.Sent;
+    }
+
+    private void ReplacePendingCode(int accountId, byte[] codeHash, DateTime issuedAt)
+    {
+        Account account = _unitOfWork.Accounts.FindById(accountId).GetValue();
+        if (account.AccountStatus != AccountStatus.Pending)
+        {
+            return;
+        }
+
+        IReadOnlyList<VerificationCode> replacedCodes = ListPendingRegistrationCodes(accountId);
         foreach (VerificationCode replacedCode in replacedCodes)
         {
             replacedCode.Invalidate();
         }
 
         _unitOfWork.SaveChanges();
-        var newCode = VerificationCode.IssueForRegistration(account.AccountId, codeHash, issuedAt);
+        var newCode = VerificationCode.IssueForRegistration(accountId, codeHash, issuedAt);
         _unitOfWork.VerificationCodes.Add(newCode);
         _unitOfWork.SaveChanges();
     }

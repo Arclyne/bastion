@@ -1267,7 +1267,7 @@
     <value>Ese nombre de usuario no se puede usar. Elige otro.</value>
   </data>
   <data name="RegistrationNicknameInUse" xml:space="preserve">
-    <value>Ese nombre de usuario ya está ocupado. Elige una sugerencia o prueba otro.</value>
+    <value>Ese nombre de usuario ya está ocupado. Prueba con otro.</value>
   </data>
   <data name="RegistrationTermsOutdated" xml:space="preserve">
     <value>Las reglas del juego cambiaron. Actualiza el juego para leerlas y aceptarlas.</value>
@@ -1306,7 +1306,7 @@
     <value>Año</value>
   </data>
   <data name="RegistrationBirthDateInvalid" xml:space="preserve">
-    <value>Revisa la fecha: no existe o es del futuro.</value>
+    <value>Revisa la fecha. El año va con sus cuatro números, como 2014.</value>
   </data>
   <data name="RegistrationNicknameQuestion" xml:space="preserve">
     <value>Elige tu nombre de usuario</value>
@@ -1376,6 +1376,9 @@
   </data>
   <data name="RegistrationCreateButton" xml:space="preserve">
     <value>Crear cuenta</value>
+  </data>
+  <data name="RegistrationCreateButtonBusy" xml:space="preserve">
+    <value>Creando cuenta...</value>
   </data>
   <data name="RegistrationNextButton" xml:space="preserve">
     <value>Siguiente</value>
@@ -1459,13 +1462,13 @@
     <value>Verifica tu correo</value>
   </data>
   <data name="VerificationSentFormat" xml:space="preserve">
-    <value>Escribe el código de 6 dígitos que enviamos a {0}.</value>
+    <value>Escribe el código de 6 dígitos que enviamos a {0}. Si sales, inicia sesión para volver aquí.</value>
   </data>
   <data name="VerificationPendingEmailFormat" xml:space="preserve">
     <value>Falta verificar tu correo {0}. Escribe el código de 6 dígitos que te enviamos. Si no lo encuentras o ya pasó más de un día, elige «Reenviar código» y te enviamos otro.</value>
   </data>
   <data name="VerificationNotSent" xml:space="preserve">
-    <value>No pudimos enviarte el código. Pide otro.</value>
+    <value>Tu cuenta ya está creada, pero no pudimos enviarte el código. Elige «Reenviar código».</value>
   </data>
   <data name="VerificationCodeLabel" xml:space="preserve">
     <value>Código</value>
@@ -1491,11 +1494,17 @@
   <data name="VerificationResent" xml:space="preserve">
     <value>Te enviamos un código nuevo.</value>
   </data>
+  <data name="RegistrationCodeResent" xml:space="preserve">
+    <value>Te enviamos un código nuevo. Usa ese: el anterior ya no sirve.</value>
+  </data>
   <data name="VerificationResendFailed" xml:space="preserve">
     <value>No pudimos enviar el código. Inténtalo de nuevo.</value>
   </data>
   <data name="VerificationResendWaitFormat" xml:space="preserve">
     <value>Espera {0} s para pedir otro código.</value>
+  </data>
+  <data name="RegistrationResendWaitFormat" xml:space="preserve">
+    <value>Espera {0} min para pedir otro código.</value>
   </data>
   <data name="VerificationAccountNotPending" xml:space="preserve">
     <value>Esta cuenta no está esperando un código. Intenta iniciar sesión.</value>

@@ -148,8 +148,10 @@ public static class AccountContractTranslator
         };
     }
 
-    private static OutdatedClientException ToOutdatedClientException(FaultException<OutdatedClientFault> outdated)
+    public static OutdatedClientException ToOutdatedClientException(FaultException<OutdatedClientFault> outdated)
     {
+        ArgumentNullException.ThrowIfNull(outdated);
+
         string minimumVersion = outdated.Detail.MinimumVersion ?? string.Empty;
         return new OutdatedClientException(minimumVersion, outdated);
     }

@@ -18,13 +18,15 @@ public sealed class TestEmailVerificationViewModel
     private const string PendingNickname = "marta_muros";
     private const string SixDigitCode = "482913";
     private const string PaddedCode = " 482913 ";
+    private const string SpacedCode = "482 913";
     private const string FiveDigitCode = "48291";
     private const string CodeWithLetter = "48a913";
     private const int NoVerifications = 0;
+    private const int OneRequest = 1;
     private const int TwoVerifications = 2;
     private const string HiddenPendingEmail = "ma***@example.com";
     private const int TwoResends = 2;
-    private const int RoundedUpWaitSeconds = 300;
+    private const string RoundedUpWait = "5:00";
     private const EmailVerificationRejection RejectionMissingFromEnum = (EmailVerificationRejection)99;
 
     private static readonly TimeSpan _fractionalRetryDelay = TimeSpan.FromSeconds(299.2);
@@ -116,11 +118,13 @@ public sealed class TestEmailVerificationViewModel
         Assert.False(viewModel.IsCodeMalformed);
     }
 
-    [Fact]
-    public async Task Verify_PaddedCode_SendsTrimmedCode()
+    [Theory]
+    [InlineData(PaddedCode)]
+    [InlineData(SpacedCode)]
+    public async Task Verify_CodeWithSpaces_SendsOnlyDigits(string typedCode)
     {
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
-        viewModel.Code = PaddedCode;
+        viewModel.Code = typedCode;
 
         await viewModel.Verify();
 
@@ -313,11 +317,36 @@ public sealed class TestEmailVerificationViewModel
     {
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
         _registrations.ResendDelivery = VerificationCodeDelivery.Sent;
-        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.VerificationResent);
+        (NoticeTone, string) expectedNotice = (NoticeTone.Success, Strings.RegistrationCodeResent);
 
         await viewModel.ResendCode();
 
         Assert.Equal(expectedNotice, (viewModel.NoticeTone, viewModel.NoticeMessage));
+    }
+
+    [Fact]
+    public async Task ResendCode_FirstEmailNotSent_IntroNamesTheEmail()
+    {
+        var pendingAccount = new PendingAccount(PendingEmail, VerificationCodeDelivery.NotSent);
+        var viewModel = new EmailVerificationViewModel(pendingAccount, _registrations, _navigator);
+        _registrations.ResendDelivery = VerificationCodeDelivery.Sent;
+        string expectedIntro = FormatWithCurrentCulture(Strings.VerificationSentFormat, HiddenPendingEmail);
+
+        await viewModel.ResendCode();
+
+        Assert.Equal(expectedIntro, viewModel.IntroMessage);
+    }
+
+    [Fact]
+    public async Task ResendCode_CodeMarkedMalformed_ClearsMark()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = FiveDigitCode;
+        await viewModel.Verify();
+
+        await viewModel.ResendCode();
+
+        Assert.False(viewModel.IsCodeMalformed);
     }
 
     [Fact]
@@ -333,12 +362,12 @@ public sealed class TestEmailVerificationViewModel
     }
 
     [Fact]
-    public async Task ResendCode_Throttled_ShowsRoundedUpSeconds()
+    public async Task ResendCode_Throttled_ShowsRoundedUpWait()
     {
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
         var cause = new InvalidOperationException();
         _registrations.ResendFailure = new EmailVerificationResendThrottledException(_fractionalRetryDelay, cause);
-        string expectedMessage = FormatWithCurrentCulture(Strings.VerificationResendWaitFormat, RoundedUpWaitSeconds);
+        string expectedMessage = FormatWithCurrentCulture(Strings.RegistrationResendWaitFormat, RoundedUpWait);
 
         await viewModel.ResendCode();
 
@@ -409,13 +438,105 @@ public sealed class TestEmailVerificationViewModel
     }
 
     [Fact]
-    public void VerifyLater_AnyState_ShowsLogin()
+    public void VerifyLater_AnyState_ReturnsToLoginWithIdentifier()
     {
         EmailVerificationViewModel viewModel = CreateViewModelForEmail();
 
         viewModel.VerifyLater();
 
-        _navigator.Received(1).ShowLogin();
+        _navigator.Received(1).ReturnToLogin(PendingEmail);
+    }
+
+    [Fact]
+    public async Task CloseDialog_ConnectionLostWhileVerifying_ReturnsToLoginWithIdentifier()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.VerificationFailure = new ConnectionLostException();
+        await viewModel.Verify();
+
+        viewModel.CloseDialog();
+
+        _navigator.Received(1).ReturnToLogin(PendingEmail);
+    }
+
+    [Fact]
+    public async Task CloseDialog_ServerUnreachableWhileVerifying_StaysOnVerification()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.VerificationFailure = new ServerUnreachableException();
+        await viewModel.Verify();
+
+        viewModel.CloseDialog();
+
+        _navigator.DidNotReceive().ReturnToLogin(PendingEmail);
+    }
+
+    [Fact]
+    public async Task IsIdle_WhileVerifying_ReturnsFalse()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.Verify();
+        await _registrations.RequestStarted.Task;
+
+        bool isIdle = viewModel.IsIdle;
+        _registrations.RequestRelease.SetResult();
+        await request;
+
+        Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task IsIdle_WhileResending_ReturnsFalse()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.ResendCode();
+        await _registrations.RequestStarted.Task;
+
+        bool isIdle = viewModel.IsIdle;
+        _registrations.RequestRelease.SetResult();
+        await request;
+
+        Assert.False(isIdle);
+    }
+
+    [Fact]
+    public async Task Verify_WhileVerifying_DoesNotSendAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.Verify();
+        await _registrations.RequestStarted.Task;
+
+        Task repeatedRequest = viewModel.Verify();
+        _registrations.RequestRelease.SetResult();
+        await request;
+        await repeatedRequest;
+
+        Assert.Equal(OneRequest, _registrations.VerifyEmailCount);
+    }
+
+    [Fact]
+    public async Task ResendCode_WhileResending_DoesNotSendAgain()
+    {
+        EmailVerificationViewModel viewModel = CreateViewModelForEmail();
+        viewModel.Code = SixDigitCode;
+        _registrations.HoldsRequests = true;
+        Task request = viewModel.ResendCode();
+        await _registrations.RequestStarted.Task;
+
+        Task repeatedRequest = viewModel.ResendCode();
+        _registrations.RequestRelease.SetResult();
+        await request;
+        await repeatedRequest;
+
+        Assert.Equal(OneRequest, _registrations.ResendVerificationCodeCount);
     }
 
     private static string FormatWithCurrentCulture(string format, object argument)

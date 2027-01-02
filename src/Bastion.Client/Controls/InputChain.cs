@@ -1,0 +1,50 @@
+using System;
+using System.Collections.Generic;
+using Gum.Forms.Controls;
+using Gum.Forms.Input;
+
+namespace Bastion.Client.Controls;
+
+public sealed class InputChain
+{
+    private readonly List<TextBoxBase> _inputs;
+
+    public InputChain(params TextBoxBase[] inputs)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentOutOfRangeException.ThrowIfZero(inputs.Length, nameof(inputs));
+
+        _inputs = [.. inputs];
+        foreach (TextBoxBase input in _inputs)
+        {
+            input.KeyDown += HandleKeyDown;
+            input.EditCommitted += HandleEditCommitted;
+        }
+    }
+
+    public event EventHandler? Committed;
+
+    public void FocusFirst()
+    {
+        _inputs[0].IsFocused = true;
+    }
+
+    private void HandleKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Keys.Tab && sender is TextBoxBase input)
+        {
+            FocusNext(input);
+        }
+    }
+
+    private void FocusNext(TextBoxBase input)
+    {
+        int nextIndex = (_inputs.IndexOf(input) + 1) % _inputs.Count;
+        _inputs[nextIndex].IsFocused = true;
+    }
+
+    private void HandleEditCommitted(object? sender, EventArgs e)
+    {
+        Committed?.Invoke(this, EventArgs.Empty);
+    }
+}

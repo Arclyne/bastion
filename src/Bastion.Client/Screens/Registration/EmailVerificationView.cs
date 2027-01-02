@@ -8,7 +8,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Registration;
 
-public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
+public sealed class EmailVerificationView : ScreenView, IDismissibleScreen, IFocusableScreen
 {
     private const float CardMarginTop = 96;
     private const float CardWidth = 460;
@@ -26,6 +26,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
     private static readonly ILog _logger = LogManager.GetLogger(typeof(EmailVerificationView));
 
     private readonly EmailVerificationViewModel _viewModel;
+    private readonly TextField _codeTextField;
 
     public EmailVerificationView(EmailVerificationViewModel viewModel)
     {
@@ -33,6 +34,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
 
         _viewModel = viewModel;
         BindingContext = viewModel;
+        _codeTextField = CreateCodeInput();
         Panel cardPanel = CreateCard();
         AddChild(cardPanel);
         ChoiceDialogView failureDialogView = CreateFailureDialog();
@@ -41,7 +43,22 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
 
     public void DismissTopmost()
     {
+        CloseDialog();
+    }
+
+    public void FocusFirstField()
+    {
+        bool isReady = IsOnScreen() && _viewModel.IsIdle && !_viewModel.IsDialogOpen;
+        if (isReady)
+        {
+            _codeTextField.IsFocused = true;
+        }
+    }
+
+    private void CloseDialog()
+    {
         _viewModel.CloseDialog();
+        FocusFirstField();
     }
 
     private Panel CreateCard()
@@ -91,7 +108,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
         return contentStackPanel;
     }
 
-    private static StackPanel CreateCodeField()
+    private TextField CreateCodeInput()
     {
         var codeTextField = new TextField
         {
@@ -102,7 +119,13 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
         codeTextField.SetBinding(nameof(TextField.Text), nameof(EmailVerificationViewModel.Code));
         codeTextField.SetBinding(nameof(TextField.HasError), nameof(EmailVerificationViewModel.IsCodeMalformed));
         BindEnabledToIdle(codeTextField);
+        SingleLineInput.Attach(codeTextField);
+        codeTextField.EditCommitted += HandleVerifyRequested;
+        return codeTextField;
+    }
 
+    private StackPanel CreateCodeField()
+    {
         Label captionLabel = ViewFactory.CreateLabel(
             nameof(Strings.VerificationCodeLabel),
             TextStyleCatalog.FieldLabel);
@@ -115,7 +138,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
             Spacing = FieldSpacing,
         };
         groupStackPanel.AddChild(captionLabel);
-        groupStackPanel.AddChild(codeTextField);
+        groupStackPanel.AddChild(_codeTextField);
         groupStackPanel.AddChild(malformedLabel);
         return groupStackPanel;
     }
@@ -143,15 +166,21 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
             PrimaryButtonHeight);
         ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Primary);
         BindEnabledToIdle(button);
-        button.Click += HandleVerifyClick;
+        button.Click += HandleVerifyRequested;
         return button;
     }
 
-    private async void HandleVerifyClick(object? sender, EventArgs e)
+    private async void HandleVerifyRequested(object? sender, EventArgs e)
     {
+        if (_viewModel.IsDialogOpen)
+        {
+            return;
+        }
+
         try
         {
             await _viewModel.Verify();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -176,6 +205,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
         try
         {
             await _viewModel.ResendCode();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {
@@ -214,7 +244,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
         failureDialogView.AddChoice(
             nameof(Strings.CommonAcceptButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.CloseDialog());
+            (_, _) => CloseDialog());
         return failureDialogView;
     }
 
@@ -223,6 +253,7 @@ public sealed class EmailVerificationView : ScreenView, IDismissibleScreen
         try
         {
             await _viewModel.RetryRequest();
+            FocusFirstField();
         }
         catch (ObjectDisposedException ex)
         {

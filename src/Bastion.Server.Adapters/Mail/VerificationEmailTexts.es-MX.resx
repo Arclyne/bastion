@@ -18,7 +18,7 @@
   <data name="BodyFormat" xml:space="preserve">
     <value>Hola, {0}:
 
-Tu código de verificación de Bastion es {1}. Escríbelo en el juego para activar tu cuenta. El código vence en {2} horas.
+Tu código de verificación de Bastion es {1}. Escríbelo en el juego para activar tu cuenta. El código vence en {2} horas. Si pediste más de uno, usa solo el último.
 
 Si no creaste una cuenta de Bastion, puedes ignorar este correo.</value>
   </data>

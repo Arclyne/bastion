@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Channels;
 using Bastion.Contracts.Accounts.Login;
 using Bastion.Contracts.Registrations;
@@ -80,6 +81,7 @@ public sealed class RegistrationClient : IRegistrationClient
     {
         Exception translated = cause switch
         {
+            FaultException<OutdatedClientFault> outdated => AccountContractTranslator.ToOutdatedClientException(outdated),
             FaultException<RegistrationRejectedFault> rejected => ToRegistrationRejectedException(rejected),
             FaultException<EmailVerificationRejectedFault> verificationRejected => ToEmailVerificationRejectedException(verificationRejected),
             FaultException<EmailVerificationResendThrottledFault> throttled => ToResendThrottledException(throttled),

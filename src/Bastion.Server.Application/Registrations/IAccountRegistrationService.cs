@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Auditing;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Friends.Search;
 
 namespace Bastion.Server.Application.Registrations;
@@ -22,6 +23,9 @@ public interface IAccountRegistrationService
     /// <returns>Whether the email service accepted the verification code; the account exists either way.</returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="attempt"/> or <paramref name="form"/> is null.
+    /// </exception>
+    /// <exception cref="OutdatedClientException">
+    /// The client is older than the oldest version the server accepts.
     /// </exception>
     /// <exception cref="RegistrationRejectedException">
     /// An answer is not valid, the nickname is not allowed or is taken, the email is taken, or the accepted terms are
@@ -57,8 +61,8 @@ public interface IAccountRegistrationService
     void VerifyEmail(AccessAttempt attempt, string enteredCode);
 
     /// <summary>
-    /// Replaces the pending code of an account with a new one and emails it, once the resend interval has passed
-    /// since the last code was sent.
+    /// Emails a new code to a pending account, once the resend interval has passed since the last code was sent, and
+    /// replaces the previous code when the email service accepts it.
     /// </summary>
     /// <param name="attempt">
     /// The nickname or email of the account, the connection it came from and the time of the attempt.

@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Sockets;
 using System.Threading;
 using Bastion.Server.Application.Mail;
+using log4net;
 using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -23,7 +24,12 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
 
     private const string HandOverFailureMessage = "The verification email could not be handed to the mail server.";
 
+    private const string FirstConnectionFailureMessage =
+        "The mail server did not accept the connection. The sender will try once more.";
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(SmtpVerificationEmailSender));
     private static readonly TimeSpan _deliveryDeadline = TimeSpan.FromMilliseconds(DeliveryTimeoutMilliseconds);
+    private static readonly TimeSpan _reconnectionDelay = TimeSpan.FromSeconds(1);
 
     private readonly MailSettings _settings;
     private readonly VerificationEmailComposer _composer;
@@ -108,7 +114,7 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
         using var client = new SmtpClient();
         client.Timeout = DeliveryTimeoutMilliseconds;
         client.CheckCertificateRevocation = false;
-        client.Connect(_settings.SmtpHost, _settings.SmtpPort, _settings.SmtpSocketSecurity, deadline.Token);
+        ConnectWithRetry(client, deadline.Token);
         if (HasSmtpUserName())
         {
             client.Authenticate(_settings.SmtpUserName, _settings.SmtpPassword, deadline.Token);
@@ -116,6 +122,35 @@ public sealed class SmtpVerificationEmailSender : IVerificationEmailSender
 
         client.Send(message, deadline.Token);
         client.Disconnect(quit: true, deadline.Token);
+    }
+
+    private void ConnectWithRetry(SmtpClient client, CancellationToken deadline)
+    {
+        try
+        {
+            Connect(client, deadline);
+            return;
+        }
+        catch (ProtocolException ex)
+        {
+            _logger.Warn(FirstConnectionFailureMessage, ex);
+        }
+        catch (SocketException ex)
+        {
+            _logger.Warn(FirstConnectionFailureMessage, ex);
+        }
+        catch (IOException ex)
+        {
+            _logger.Warn(FirstConnectionFailureMessage, ex);
+        }
+
+        deadline.WaitHandle.WaitOne(_reconnectionDelay);
+        Connect(client, deadline);
+    }
+
+    private void Connect(SmtpClient client, CancellationToken deadline)
+    {
+        client.Connect(_settings.SmtpHost, _settings.SmtpPort, _settings.SmtpSocketSecurity, deadline);
     }
 
     private bool HasSmtpUserName()

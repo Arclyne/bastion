@@ -4,6 +4,7 @@ using Bastion.Contracts.Registrations;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Registrations;
@@ -37,6 +38,7 @@ public sealed class TestRegistrationService
     private const string NicknameSuggestion = "luis_quo7";
     private const string DeviceFingerprint = "test-device";
     private const string ClientVersion = "1.0.0";
+    private const string MinimumVersion = "0.2.0";
     private const string CallerAddressOutsideCall = "0.0.0.0";
     private const string VerificationCode = "482915";
     private const int RetryAfterSeconds = 45;
@@ -50,6 +52,7 @@ public sealed class TestRegistrationService
     private static readonly DateTime _birthDateWithTime = new(2004, 5, 17, 9, 30, 0, DateTimeKind.Utc);
     private static readonly DateTime _localBirthDate = new(2004, 5, 17, 0, 0, 0, DateTimeKind.Local);
     private static readonly DateOnly _birthDate = new(2004, 5, 17);
+    private static readonly Version _minimumVersion = new(MinimumVersion);
     private static readonly DateOnly _unusableBirthDate = DateOnly.MinValue;
     private static readonly ClientDevice _device = new()
     {
@@ -288,6 +291,20 @@ public sealed class TestRegistrationService
         Action register = () => _registrationService.Register(CreateForm(_birthDateAtMidnight), _device);
 
         Assert.Throws<ArgumentOutOfRangeException>(register);
+    }
+
+    [Fact]
+    public void Register_OutdatedClient_ThrowsFaultWithTheMinimumVersion()
+    {
+        _accountRegistrationService.Register(default!, default!)
+            .ThrowsForAnyArgs(new OutdatedClientException(_minimumVersion));
+        ContractRegistrationForm form = CreateForm(_birthDateAtMidnight);
+        Action register = () => _registrationService.Register(form, _device);
+
+        Exception? exception = Record.Exception(register);
+
+        var fault = exception as FaultException<OutdatedClientFault>;
+        Assert.Equal(MinimumVersion, fault?.Detail.MinimumVersion);
     }
 
     [Fact]
