@@ -971,7 +971,7 @@ public sealed class PrivateRoomViewModel : ViewModel, IDisposable
     private void EnterJoinedRoom(PrivateRoom room)
     {
         JoinDialog.Close();
-        if (_unseenClosing?.Code == room.Code)
+        if (_unseenClosing is not null && _unseenClosing.Code == room.Code)
         {
             PrivateRoomMember host = room.Members.First(member => member.IsHost);
             NoticeText = DescribeClosing(_unseenClosing.Reason, host.Nickname);
