@@ -6,7 +6,7 @@ namespace Bastion.Contracts.Accounts.TwoFactor;
 /// <summary>
 /// Turns the second factor of the logged-in player's account on and off. Every change takes two steps: the current
 /// password first and then a code of the authenticator app. Turning it on also hands out the key the app scans as a QR
-/// code.
+/// code. A player who lost the app can turn the second factor off with a code sent to the email of the account.
 /// </summary>
 [ServiceContract]
 public interface ITwoFactorService
@@ -147,7 +147,69 @@ public interface ITwoFactorService
     void CompleteDisablingTwoFactor(string? sessionToken, AuthenticatorAnswer? answer);
 
     /// <summary>
-    /// Cancels turning off the second factor, so the verification token can no longer be used.
+    /// Sends a code to the email of the account, for a player who cannot use the authenticator app and wants to turn
+    /// off the second factor. A new code replaces the one sent before, and one code can be asked for each minute. The
+    /// code works until the verification token expires and shares its three attempts with the codes of the app.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="verificationToken">The verification token that <see cref="StartDisablingTwoFactor"/> handed out.</param>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidVerificationFault"/>: the verification token is missing, unknown, expired, already used,
+    /// abandoned, or of another account, or the second factor is not on yet.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, which has no second factor.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was waiting for the code.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="EmailCodeNotSentFault"/>: a code was sent less than a minute ago, or the email could not be
+    /// delivered; the detail says which and how many seconds are left before another code can be asked for.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(InvalidVerificationFault))]
+    [FaultContract(typeof(TwoFactorRejectedFault))]
+    [FaultContract(typeof(AccountRestrictedFault))]
+    [FaultContract(typeof(EmailCodeNotSentFault))]
+    void SendRemovalEmailCode(string? sessionToken, string? verificationToken);
+
+    /// <summary>
+    /// Turns off the second factor once the code sent to the email of the account is accepted. A code that was never
+    /// asked for counts as a wrong code, and wrong codes count toward the same three attempts as the codes of the app.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="answer">The verification token of the change and the code the email holds.</param>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidVerificationFault"/>: the answer is missing, or the verification token is unknown, expired,
+    /// already used, abandoned, or of another account.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="TwoFactorRejectedFault"/>: the account is a guest, or the code is wrong or used up the last
+    /// attempt; the detail says which and how many attempts are left.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not read or write the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(InvalidVerificationFault))]
+    [FaultContract(typeof(TwoFactorRejectedFault))]
+    [FaultContract(typeof(AccountRestrictedFault))]
+    void CompleteDisablingWithEmailCode(string? sessionToken, EmailCodeAnswer? answer);
+
+    /// <summary>
+    /// Cancels turning off the second factor, so the verification token and any code sent to the email can no longer be
+    /// used.
     /// </summary>
     /// <param name="sessionToken">The token of the player's open session.</param>
     /// <param name="verificationToken">The verification token of the change.</param>

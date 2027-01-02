@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
 using log4net;
 
@@ -12,24 +14,36 @@ namespace Bastion.Server.Application.Accounts.TwoFactor;
 
 public sealed class TwoFactorVerifier : ITwoFactorVerifier
 {
+    private const int NoWaitSeconds = 0;
+    private const string UnsupportedUseMessage = "Unsupported email code use.";
+
     private static readonly ILog _logger = LogManager.GetLogger(typeof(TwoFactorVerifier));
+    private static readonly int _emailCodeIntervalSeconds = (int)VerificationCodePolicy.EmailCodeInterval.TotalSeconds;
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionTokenGenerator _tokenGenerator;
     private readonly ITwoFactorProvider _twoFactorProvider;
+    private readonly IVerificationCodeGenerator _codeGenerator;
+    private readonly IVerificationEmailSender _emailSender;
 
     public TwoFactorVerifier(
         IUnitOfWork unitOfWork,
         ISessionTokenGenerator tokenGenerator,
-        ITwoFactorProvider twoFactorProvider)
+        ITwoFactorProvider twoFactorProvider,
+        IVerificationCodeGenerator codeGenerator,
+        IVerificationEmailSender emailSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
         ArgumentNullException.ThrowIfNull(twoFactorProvider);
+        ArgumentNullException.ThrowIfNull(codeGenerator);
+        ArgumentNullException.ThrowIfNull(emailSender);
 
         _unitOfWork = unitOfWork;
         _tokenGenerator = tokenGenerator;
         _twoFactorProvider = twoFactorProvider;
+        _codeGenerator = codeGenerator;
+        _emailSender = emailSender;
     }
 
     public AuthenticatorSetup StartSetup(Account account, DateTime now)
@@ -46,7 +60,8 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     {
         ArgumentNullException.ThrowIfNull(account);
 
-        InvalidatePendingVerifications(account.AccountId);
+        InvalidatePendingCodes(account.AccountId, VerificationPurpose.TwoFactor);
+        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
         GeneratedToken verificationToken = _tokenGenerator.Generate();
         DateTime expiresAt = now + VerificationCodePolicy.TwoFactorValidity;
         var verificationCode = new VerificationCode(
@@ -74,39 +89,98 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode verificationCode = FindUsable(answer.VerificationToken, now);
-        Account account = FindAccount(verificationCode.AccountId);
+        VerificationCode twoFactorStep = FindUsable(answer.VerificationToken, now);
+        Account account = FindAccount(twoFactorStep.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
-        if (account.IsLockedAt(attempt.OccurredAt))
-        {
-            verificationCode.Invalidate();
-            RecordFailure(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
-        }
-
+        RequireUnlockedAccount(twoFactorStep, account, attempt);
         byte[] storedSecret = account.GetTwoFactorSecret();
-        long timeStep = _twoFactorProvider.FindMatchingTimeStep(storedSecret, answer.AuthenticatorCode, attempt.OccurredAt);
+        long timeStep = _twoFactorProvider.FindMatchingTimeStep(storedSecret, answer.Code, attempt.OccurredAt);
         if (timeStep == ITwoFactorProvider.NoMatchingTimeStep)
         {
-            int remainingAttempts = CountFailedCode(verificationCode, account, attempt);
-            throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.WrongCode, remainingAttempts);
+            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, remainingAttempts);
         }
 
         if (account.IsTimeStepUsed(timeStep))
         {
-            int remainingAttempts = CountFailedCode(verificationCode, account, attempt);
-            throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.CodeAlreadyUsed, remainingAttempts);
+            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.CodeAlreadyUsed, remainingAttempts);
         }
 
-        verificationCode.MarkUsed();
+        twoFactorStep.MarkUsed();
+        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
         account.RecordTwoFactorStep(timeStep);
         return account;
     }
 
-    private void InvalidatePendingVerifications(int accountId)
+    public void SendEmailCode(RequestedEmailCode requestedCode, ClientConnection connection, DateTime now)
     {
-        IReadOnlyList<VerificationCode> pendingCodes =
-            _unitOfWork.VerificationCodes.ListPending(accountId, VerificationPurpose.TwoFactor);
+        ArgumentNullException.ThrowIfNull(requestedCode);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        VerificationCode twoFactorStep = FindUsable(requestedCode.VerificationToken, now);
+        Account account = FindAccount(twoFactorStep.AccountId);
+        var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RequireUnlockedAccount(twoFactorStep, account, attempt);
+        RequireEnabledTwoFactor(account);
+        RequireSendAllowed(account, now);
+        GeneratedToken generatedCode = _codeGenerator.Generate();
+        VerificationEmail email = ComposeEmail(account, generatedCode.Token, requestedCode.Use);
+        var emailCode = VerificationCode.IssueEmailCode(twoFactorStep, generatedCode.TokenHash, now);
+        DateTime? previousSentAt = account.LastVerificationSentAt;
+        StoreEmailCode(account, emailCode);
+        try
+        {
+            _emailSender.Send(email);
+        }
+        catch (VerificationEmailException ex)
+        {
+            _logger.Error($"The email code could not be delivered. AccountId={account.AccountId}", ex);
+            UndoEmailCode(account, emailCode, previousSentAt);
+            SaveAccessLog(SelectNotSentResult(requestedCode.Use), attempt, account.AccountId);
+            throw new EmailCodeNotSentException(EmailCodeNotSentReason.DeliveryFailed, NoWaitSeconds, ex);
+        }
+
+        AccessLogResult sentResult = SelectSentResult(requestedCode.Use);
+        SaveAccessLog(sentResult, attempt, account.AccountId);
+        _logger.Info($"Email code sent. Result={sentResult}; AccountId={account.AccountId}");
+    }
+
+    public Account VerifyEmailCode(EnteredEmailCode enteredCode, ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(enteredCode);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        VerificationCode twoFactorStep = FindUsable(enteredCode.VerificationToken, now);
+        Account account = FindAccount(twoFactorStep.AccountId);
+        var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RequireUnlockedAccount(twoFactorStep, account, attempt);
+        Lookup<VerificationCode> foundEmailCode = FindPendingEmailCode(account.AccountId);
+        byte[] enteredCodeHash = _codeGenerator.Hash(enteredCode.Code);
+        if (!IsMatchingEmailCode(foundEmailCode, enteredCodeHash, now))
+        {
+            RecordFailure(SelectRejectedResult(enteredCode.Use), attempt, account.AccountId);
+            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, remainingAttempts);
+        }
+
+        VerificationCode emailCode = foundEmailCode.GetValue();
+        emailCode.MarkUsed();
+        twoFactorStep.MarkUsed();
+        return account;
+    }
+
+    public void Cancel(VerificationCode twoFactorStep)
+    {
+        ArgumentNullException.ThrowIfNull(twoFactorStep);
+
+        twoFactorStep.Invalidate();
+        InvalidatePendingCodes(twoFactorStep.AccountId, VerificationPurpose.EmailCode);
+    }
+
+    private void InvalidatePendingCodes(int accountId, VerificationPurpose purpose)
+    {
+        IReadOnlyList<VerificationCode> pendingCodes = _unitOfWork.VerificationCodes.ListPending(accountId, purpose);
         foreach (VerificationCode pendingCode in pendingCodes)
         {
             pendingCode.Invalidate();
@@ -121,15 +195,15 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             throw new InvalidVerificationException();
         }
 
-        VerificationCode verificationCode = foundVerification.GetValue();
-        if (!verificationCode.IsUsableAt(now))
+        VerificationCode twoFactorStep = foundVerification.GetValue();
+        if (!twoFactorStep.IsUsableAt(now))
         {
-            verificationCode.Invalidate();
+            Cancel(twoFactorStep);
             _unitOfWork.SaveChanges();
             throw new InvalidVerificationException();
         }
 
-        return verificationCode;
+        return twoFactorStep;
     }
 
     private Account FindAccount(int accountId)
@@ -138,16 +212,121 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         return foundAccount.GetValue();
     }
 
-    private int CountFailedCode(VerificationCode verificationCode, Account account, AccessAttempt attempt)
+    private void RequireUnlockedAccount(VerificationCode twoFactorStep, Account account, AccessAttempt attempt)
     {
-        verificationCode.RecordFailedAttempt();
-        int remainingAttempts = verificationCode.GetRemainingAttempts();
+        if (!account.IsLockedAt(attempt.OccurredAt))
+        {
+            return;
+        }
+
+        Cancel(twoFactorStep);
+        SaveAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
+        _logger.Warn($"Second factor step closed for a locked account. AccountId={account.AccountId}");
+        throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
+    }
+
+    private static void RequireEnabledTwoFactor(Account account)
+    {
+        if (!account.IsTwoFactorEnabled)
+        {
+            _logger.Warn($"Email code asked while turning on the second factor. AccountId={account.AccountId}");
+            throw new InvalidVerificationException();
+        }
+    }
+
+    private static void RequireSendAllowed(Account account, DateTime now)
+    {
+        int remainingSeconds = account.GetRemainingEmailCodeSeconds(now);
+        if (remainingSeconds > 0)
+        {
+            _logger.Warn($"Email code asked too soon. AccountId={account.AccountId}");
+            throw new EmailCodeNotSentException(EmailCodeNotSentReason.TooSoon, remainingSeconds);
+        }
+    }
+
+    private void StoreEmailCode(Account account, VerificationCode emailCode)
+    {
+        Action replaceEmailCode = () => ReplaceEmailCode(account, emailCode);
+        try
+        {
+            _unitOfWork.RunInTransaction(replaceEmailCode);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"Another request sent an email code first. AccountId={account.AccountId}", ex);
+            throw new EmailCodeNotSentException(EmailCodeNotSentReason.TooSoon, _emailCodeIntervalSeconds, ex);
+        }
+    }
+
+    private void ReplaceEmailCode(Account account, VerificationCode emailCode)
+    {
+        account.RecordVerificationSent(emailCode.IssuedAt);
+        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
+        _unitOfWork.SaveChanges();
+        _unitOfWork.VerificationCodes.Add(emailCode);
+        _unitOfWork.SaveChanges();
+    }
+
+    private void UndoEmailCode(Account account, VerificationCode emailCode, DateTime? previousSentAt)
+    {
+        Action revertEmailCode = () => RevertEmailCode(account, emailCode, previousSentAt);
+        try
+        {
+            _unitOfWork.RunInTransaction(revertEmailCode);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn($"The email code was already closed. AccountId={account.AccountId}", ex);
+        }
+    }
+
+    private void RevertEmailCode(Account account, VerificationCode emailCode, DateTime? previousSentAt)
+    {
+        emailCode.Invalidate();
+        account.RevertVerificationSent(previousSentAt);
+        _unitOfWork.SaveChanges();
+    }
+
+    private static VerificationEmail ComposeEmail(Account account, string code, EmailCodeUse use)
+    {
+        VerificationEmailKind kind = SelectEmailKind(use);
+        var email = VerificationEmail.Create(account, code, kind);
+        return email;
+    }
+
+    private Lookup<VerificationCode> FindPendingEmailCode(int accountId)
+    {
+        IReadOnlyList<VerificationCode> pendingCodes =
+            _unitOfWork.VerificationCodes.ListPending(accountId, VerificationPurpose.EmailCode);
+        VerificationCode? pendingCode = pendingCodes.FirstOrDefault();
+        return Lookup.FromNullable(pendingCode, $"AccountId={accountId}");
+    }
+
+    private static bool IsMatchingEmailCode(
+        Lookup<VerificationCode> foundEmailCode,
+        byte[] enteredCodeHash,
+        DateTime now)
+    {
+        if (!foundEmailCode.IsFound)
+        {
+            return false;
+        }
+
+        VerificationCode emailCode = foundEmailCode.GetValue();
+        return emailCode.IsUsableAt(now) && emailCode.IsCodeHashCorrect(enteredCodeHash);
+    }
+
+    private int CountFailedCode(VerificationCode twoFactorStep, Account account, AccessAttempt attempt)
+    {
+        twoFactorStep.RecordFailedAttempt();
+        int remainingAttempts = twoFactorStep.GetRemainingAttempts();
         if (remainingAttempts > 0)
         {
             _unitOfWork.SaveChanges();
             return remainingAttempts;
         }
 
+        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
         account.RecordFailedLogin(attempt.OccurredAt);
         RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
         if (account.IsLockedAt(attempt.OccurredAt))
@@ -155,14 +334,59 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
-        throw new AuthenticatorCodeRejectedException(AuthenticatorCodeRejection.AttemptsExhausted);
+        throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.AttemptsExhausted);
     }
 
     private void RecordFailure(AccessLogResult result, AccessAttempt attempt, int accountId)
     {
+        SaveAccessLog(result, attempt, accountId);
+        _logger.Warn($"Second factor code not accepted. Result={result}; AccountId={accountId}");
+    }
+
+    private void SaveAccessLog(AccessLogResult result, AccessAttempt attempt, int accountId)
+    {
         var accessLog = new AccessLog(result, attempt, accountId);
         _unitOfWork.AccessLogs.Add(accessLog);
         _unitOfWork.SaveChanges();
-        _logger.Warn($"Authenticator code not accepted. Result={result}; AccountId={accountId}");
+    }
+
+    private static AccessLogResult SelectSentResult(EmailCodeUse use)
+    {
+        return use switch
+        {
+            EmailCodeUse.LogIn => AccessLogResult.LoginEmailCodeSent,
+            EmailCodeUse.TwoFactorRemoval => AccessLogResult.RemovalEmailCodeSent,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, UnsupportedUseMessage),
+        };
+    }
+
+    private static AccessLogResult SelectNotSentResult(EmailCodeUse use)
+    {
+        return use switch
+        {
+            EmailCodeUse.LogIn => AccessLogResult.LoginEmailCodeNotSent,
+            EmailCodeUse.TwoFactorRemoval => AccessLogResult.RemovalEmailCodeNotSent,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, UnsupportedUseMessage),
+        };
+    }
+
+    private static AccessLogResult SelectRejectedResult(EmailCodeUse use)
+    {
+        return use switch
+        {
+            EmailCodeUse.LogIn => AccessLogResult.LoginEmailCodeRejected,
+            EmailCodeUse.TwoFactorRemoval => AccessLogResult.RemovalEmailCodeRejected,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, UnsupportedUseMessage),
+        };
+    }
+
+    private static VerificationEmailKind SelectEmailKind(EmailCodeUse use)
+    {
+        return use switch
+        {
+            EmailCodeUse.LogIn => VerificationEmailKind.LogIn,
+            EmailCodeUse.TwoFactorRemoval => VerificationEmailKind.TwoFactorRemoval,
+            _ => throw new ArgumentOutOfRangeException(nameof(use), use, UnsupportedUseMessage),
+        };
     }
 }

@@ -57,6 +57,26 @@ public class VerificationCode
         return new VerificationCode(accountId, VerificationPurpose.Registration, codeHash, issuedAt, expiresAt);
     }
 
+    public static VerificationCode IssueEmailCode(VerificationCode twoFactorStep, byte[] codeHash, DateTime issuedAt)
+    {
+        ArgumentNullException.ThrowIfNull(twoFactorStep);
+        ArgumentNullException.ThrowIfNull(codeHash);
+
+        bool isOpenStep = twoFactorStep.Purpose == VerificationPurpose.TwoFactor && twoFactorStep.IsUsableAt(issuedAt);
+        if (!isOpenStep)
+        {
+            throw new ArgumentException("An email code needs an open second factor step.", nameof(twoFactorStep));
+        }
+
+        var emailCode = new VerificationCode(
+            twoFactorStep.AccountId,
+            VerificationPurpose.EmailCode,
+            codeHash,
+            issuedAt,
+            twoFactorStep.ExpiresAt);
+        return emailCode;
+    }
+
     public bool IsUsableAt(DateTime now)
     {
         bool isPending = Status == VerificationStatus.Pending;

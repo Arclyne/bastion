@@ -9,6 +9,7 @@ using Bastion.Contracts.Accounts.Login;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Xunit;
+using ContractEmailCodeNotSentReason = Bastion.Contracts.Accounts.EmailCodeNotSentReason;
 using SessionSummary = (string Token, string Nickname, string PreferredLanguage);
 
 namespace Bastion.Client.Tests.Accounts;
@@ -27,6 +28,9 @@ public sealed class TestAccountClient
     private const string AuthenticatorCode = "123456";
     private const RestrictionReason UnknownRestriction = (RestrictionReason)99;
     private const LoginCodeRejectionReason UnknownLoginCodeReason = (LoginCodeRejectionReason)99;
+    private const string EmailCode = "482913";
+    private const int RetryAfterSeconds = 37;
+    private const ContractEmailCodeNotSentReason UnknownNotSentReason = (ContractEmailCodeNotSentReason)99;
 
     private static readonly LoginCredentials _credentials = new(Identifier, Password);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
@@ -48,6 +52,9 @@ public sealed class TestAccountClient
 
     public static TheoryData<LoginCodeRejectionReason> LoginCodeRejectionReasons =>
         EnumTheoryData.ListAllValues<LoginCodeRejectionReason>();
+
+    public static TheoryData<ContractEmailCodeNotSentReason> NotSentReasons =>
+        EnumTheoryData.ListAllValues<ContractEmailCodeNotSentReason>();
 
     [Theory]
     [MemberData(nameof(RestrictionReasons))]
@@ -302,6 +309,182 @@ public sealed class TestAccountClient
     }
 
     [Fact]
+    public void SendLoginEmailCode_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(null!);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_AnyVerification_SendsTheVerificationToken()
+    {
+        _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        _service.Received(1).SendLoginEmailCode(VerificationToken, Arg.Any<ClientDevice>());
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_AnyVerification_SendsTheClientDevice()
+    {
+        _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        _service.Received(1).SendLoginEmailCode(
+            Arg.Any<string>(),
+            Arg.Is<ClientDevice>(device => IsExpectedDevice(device)));
+    }
+
+    [Theory]
+    [MemberData(nameof(NotSentReasons))]
+    public void SendLoginEmailCode_NotSentFault_ThrowsSameReason(ContractEmailCodeNotSentReason reason)
+    {
+        ThrowNotSentOnLogin(reason);
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(reason.ToString(), notSent?.Reason.ToString());
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_NotSentFault_KeepsTheWait()
+    {
+        ThrowNotSentOnLogin(ContractEmailCodeNotSentReason.TooSoon);
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(TimeSpan.FromSeconds(RetryAfterSeconds), notSent?.RetryDelay);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_UnknownNotSentReason_ThrowsArgumentOutOfRangeException()
+    {
+        ThrowNotSentOnLogin(UnknownNotSentReason);
+
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        Assert.Throws<ArgumentOutOfRangeException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_InvalidVerificationFault_ThrowsInvalidVerificationException()
+    {
+        _service.WhenForAnyArgs(service => service.SendLoginEmailCode(default, default))
+            .Throw(new FaultException<InvalidVerificationFault>(new InvalidVerificationFault()));
+
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendLoginEmailCode_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.WhenForAnyArgs(service => service.SendLoginEmailCode(default, default))
+            .Throw(new CommunicationException());
+
+        Action sendEmailCode = () => _accountClient.SendLoginEmailCode(_pendingVerification);
+
+        Assert.Throws<ConnectionLostException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_NullPendingVerification_ThrowsArgumentNullException()
+    {
+        Action completeLogIn = () => _accountClient.CompleteLogInWithEmailCode(null!, EmailCode);
+
+        Assert.Throws<ArgumentNullException>("pendingVerification", completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_NullEmailCode_ThrowsArgumentNullException()
+    {
+        Action completeLogIn = () => _accountClient.CompleteLogInWithEmailCode(_pendingVerification, null!);
+
+        Assert.Throws<ArgumentNullException>("emailCode", completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_AnyCode_SendsVerificationTokenAndCode()
+    {
+        _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        _service.Received(1).CompleteLogInWithEmailCode(
+            Arg.Is<EmailCodeAnswer>(sent => sent.VerificationToken == VerificationToken && sent.EmailCode == EmailCode),
+            Arg.Any<ClientDevice>());
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_AnyCode_SendsTheClientDevice()
+    {
+        _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        _service.Received(1).CompleteLogInWithEmailCode(
+            Arg.Any<EmailCodeAnswer>(),
+            Arg.Is<ClientDevice>(device => IsExpectedDevice(device)));
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_AcceptedCode_ReturnsTheServerSession()
+    {
+        AnswerWithSession(CreateSession(RegisteredNickname, isGuest: false));
+
+        LoggedInSession session = _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        Assert.Equal(SessionToken, session.Token);
+    }
+
+    [Theory]
+    [MemberData(nameof(LoginCodeRejectionReasons))]
+    public void CompleteLogInWithEmailCode_RejectedFault_ThrowsSameRejection(LoginCodeRejectionReason reason)
+    {
+        var fault = new LoginCodeRejectedFault { Reason = reason };
+        _service.CompleteLogInWithEmailCode(default, default)
+            .ThrowsForAnyArgs(new FaultException<LoginCodeRejectedFault>(fault));
+        Action completeLogIn = () => _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        Exception? exception = Record.Exception(completeLogIn);
+
+        var rejected = exception as LoginCodeRejectedException;
+        Assert.Equal(reason.ToString(), rejected?.Rejection.ToString());
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_InvalidVerificationFault_ThrowsInvalidVerificationException()
+    {
+        _service.CompleteLogInWithEmailCode(default, default)
+            .ThrowsForAnyArgs(new FaultException<InvalidVerificationFault>(new InvalidVerificationFault()));
+
+        Action completeLogIn = () => _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        Assert.Throws<InvalidVerificationException>(completeLogIn);
+    }
+
+    [Fact]
+    public void CompleteLogInWithEmailCode_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.CompleteLogInWithEmailCode(default, default).ThrowsForAnyArgs(new CommunicationException());
+
+        Action completeLogIn = () => _accountClient.CompleteLogInWithEmailCode(_pendingVerification, EmailCode);
+
+        Assert.Throws<ConnectionLostException>(completeLogIn);
+    }
+
+    [Fact]
+    public void AbandonLogIn_LostConnection_ThrowsConnectionLostException()
+    {
+        _service.WhenForAnyArgs(service => service.AbandonLogIn(default, default))
+            .Throw(new CommunicationException());
+
+        Action abandonLogIn = () => _accountClient.AbandonLogIn(_pendingVerification);
+
+        Assert.Throws<ConnectionLostException>(abandonLogIn);
+    }
+
+    [Fact]
     public void AbandonLogIn_NullPendingVerification_ThrowsArgumentNullException()
     {
         Action abandonLogIn = () => _accountClient.AbandonLogIn(null!);
@@ -392,5 +575,13 @@ public sealed class TestAccountClient
         _service.LogIn(default, default).ReturnsForAnyArgs(session);
         _service.CompleteLogIn(default, default).ReturnsForAnyArgs(session);
         _service.EnterAsGuest(default).ReturnsForAnyArgs(session);
+        _service.CompleteLogInWithEmailCode(default, default).ReturnsForAnyArgs(session);
+    }
+
+    private void ThrowNotSentOnLogin(ContractEmailCodeNotSentReason reason)
+    {
+        var fault = new EmailCodeNotSentFault { Reason = reason, RetryAfterSeconds = RetryAfterSeconds };
+        _service.WhenForAnyArgs(service => service.SendLoginEmailCode(default, default))
+            .Throw(new FaultException<EmailCodeNotSentFault>(fault));
     }
 }

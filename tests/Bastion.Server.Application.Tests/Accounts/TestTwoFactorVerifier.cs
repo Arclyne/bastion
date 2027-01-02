@@ -1,10 +1,16 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
+using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Tests.Fakes;
+using NSubstitute;
+using NSubstitute.Core;
 using Xunit;
 
 namespace Bastion.Server.Application.Tests.Accounts;
@@ -14,6 +20,7 @@ public sealed class TestTwoFactorVerifier
     private const string Nickname = "marta_muros";
     private const string Email = "marta@example.com";
     private const string WrongCode = "000000";
+    private const string EmailCode = FakeVerificationCodeGenerator.Code;
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
     private const int VerificationMinutes = 5;
     private const int MinutesAfterExpiry = 6;
@@ -21,20 +28,40 @@ public sealed class TestTwoFactorVerifier
     private const int FailuresThatLock = 3;
     private const int FailuresBeforeLock = 2;
     private const byte OneFailure = 1;
+    private const int OneSecondLeft = 1;
+    private const int SecondsBeforeTheMinuteEnds = 59;
+    private const int SecondsInTheMinute = 60;
+    private const int NoWaitSeconds = 0;
+    private const int MinutesBetweenSteps = 2;
+    private const EmailCodeUse UnknownUse = (EmailCodeUse)99;
 
     private static readonly DateTime _now = new(2026, 11, 27, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _expectedExpiry = _now.AddMinutes(VerificationMinutes);
     private static readonly DateTime _afterExpiry = _now.AddMinutes(MinutesAfterExpiry);
+    private static readonly DateTime _lastSecondOfTheMinute = _now.AddSeconds(SecondsBeforeTheMinuteEnds);
+    private static readonly DateTime _minuteLater = _now.AddSeconds(SecondsInTheMinute);
+    private static readonly DateTime _secondStepStart = _now.AddMinutes(MinutesBetweenSteps);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
+    private static readonly AccessLogResult[] _exhaustedByEmailResults =
+    [
+        AccessLogResult.LoginEmailCodeSent,
+        AccessLogResult.LoginEmailCodeRejected,
+        AccessLogResult.LoginEmailCodeRejected,
+        AccessLogResult.LoginEmailCodeRejected,
+        AccessLogResult.TwoFactorFailed,
+    ];
+
     private readonly FakeUnitOfWork _unitOfWork = new();
+    private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
     private readonly TwoFactorVerifier _verifier;
 
     public TestTwoFactorVerifier()
     {
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
-        _verifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider);
+        var codeGenerator = new FakeVerificationCodeGenerator();
+        _verifier = new TwoFactorVerifier(_unitOfWork, tokenGenerator, twoFactorProvider, codeGenerator, _emailSender);
     }
 
     [Fact]
@@ -70,6 +97,18 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void Start_PendingEmailCode_InvalidatesIt()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _verifier.Start(account, _now);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
     public void Verify_ValidCode_ReturnsTheAccount()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
@@ -95,6 +134,19 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void Verify_ValidCodeWithAPendingEmailCode_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+
+        _verifier.Verify(answer, _connection, _now);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
     public void Verify_WrongCode_LeavesTwoAttempts()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
@@ -103,7 +155,7 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as AuthenticatorCodeRejectedException;
+        var rejection = exception as TwoFactorCodeRejectedException;
         Assert.Equal(TwoAttemptsLeft, rejection?.RemainingAttempts);
     }
 
@@ -118,8 +170,8 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as AuthenticatorCodeRejectedException;
-        Assert.Equal(AuthenticatorCodeRejection.AttemptsExhausted, rejection?.Rejection);
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.AttemptsExhausted, rejection?.Rejection);
     }
 
     [Fact]
@@ -152,6 +204,21 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void Verify_ThirdWrongCodeWithAPendingEmailCode_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verify);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
     public void Verify_CodeOfAUsedTimeStep_ThrowsCodeAlreadyUsed()
     {
         Account account = AddTwoFactorAccount(FakeTwoFactorProvider.ValidCodeTimeStep);
@@ -160,8 +227,8 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as AuthenticatorCodeRejectedException;
-        Assert.Equal(AuthenticatorCodeRejection.CodeAlreadyUsed, rejection?.Rejection);
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.CodeAlreadyUsed, rejection?.Rejection);
     }
 
     [Fact]
@@ -173,7 +240,7 @@ public sealed class TestTwoFactorVerifier
 
         Exception? exception = Record.Exception(verify);
 
-        var rejection = exception as AuthenticatorCodeRejectedException;
+        var rejection = exception as TwoFactorCodeRejectedException;
         Assert.Equal(TwoAttemptsLeft, rejection?.RemainingAttempts);
     }
 
@@ -231,13 +298,658 @@ public sealed class TestTwoFactorVerifier
         Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
     }
 
+    [Fact]
+    public void Verify_LockedAccountWithAPendingEmailCode_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        RecordFailedLogins(account, FailuresThatLock);
+        Action verify = CreateVerify(_now, FakeTwoFactorProvider.ValidCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_EmailsTheAddressOfTheAccount()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Recipient == Email));
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_EmailsTheCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Code == EmailCode));
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_GreetsThePlayerByNickname()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Nickname == Nickname));
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_WritesInThePreferredLanguage()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Language == account.PreferredLanguage));
+    }
+
+    [Fact]
+    public void SendEmailCode_UnknownUse_ThrowsArgumentOutOfRangeException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        Action sendEmailCode = CreateSendEmailCode(UnknownUse, _now);
+
+        Assert.Throws<ArgumentOutOfRangeException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_UnknownUse_KeepsTheSendingTime()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        Action sendEmailCode = CreateSendEmailCode(UnknownUse, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        Assert.Null(account.LastVerificationSentAt);
+    }
+
+    [Theory]
+    [InlineData(EmailCodeUse.LogIn, VerificationEmailKind.LogIn)]
+    [InlineData(EmailCodeUse.TwoFactorRemoval, VerificationEmailKind.TwoFactorRemoval)]
+    public void SendEmailCode_EachUse_EmailsItsKind(EmailCodeUse use, VerificationEmailKind expectedKind)
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(use, _now);
+
+        _emailSender.Received(1).Send(Arg.Is<VerificationEmail>(email => email.Kind == expectedKind));
+    }
+
+    [Theory]
+    [InlineData(EmailCodeUse.LogIn, AccessLogResult.LoginEmailCodeSent)]
+    [InlineData(EmailCodeUse.TwoFactorRemoval, AccessLogResult.RemovalEmailCodeSent)]
+    public void SendEmailCode_EachUse_RecordsItsSentResult(EmailCodeUse use, AccessLogResult expectedResult)
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(use, _now);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(expectedResult, accessLog.Result);
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_StoresAPendingCodeThatExpiresWithTheStep()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        (VerificationStatus Status, DateTime ExpiresAt) expectedCode = (VerificationStatus.Pending, _expectedExpiry);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        VerificationCode emailCode = FindEmailCode();
+        Assert.Equal(expectedCode, (emailCode.Status, emailCode.ExpiresAt));
+    }
+
+    [Fact]
+    public void SendEmailCode_OpenStep_RecordsTheSendingTime()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Equal(_now, account.LastVerificationSentAt);
+    }
+
+    [Fact]
+    public void SendEmailCode_AMinuteAfterTheLast_LeavesOnlyTheNewCodePending()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+
+        SendEmailCode(EmailCodeUse.LogIn, _minuteLater);
+
+        IReadOnlyList<VerificationCode> pendingCodes =
+            _unitOfWork.VerificationCodes.ListPending(account.AccountId, VerificationPurpose.EmailCode);
+        Assert.Single(pendingCodes);
+    }
+
+    [Fact]
+    public void SendEmailCode_LastSecondOfTheMinute_ThrowsTooSoonWithOneSecondLeft()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _lastSecondOfTheMinute);
+        (EmailCodeNotSentReason?, int?) expectedRejection = (EmailCodeNotSentReason.TooSoon, OneSecondLeft);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(expectedRejection, (notSent?.Reason, notSent?.RemainingSeconds));
+    }
+
+    [Fact]
+    public void SendEmailCode_WithinTheMinute_DoesNotEmailAgain()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _lastSecondOfTheMinute);
+
+        _ = Record.Exception(sendEmailCode);
+
+        _emailSender.ReceivedWithAnyArgs(1).Send(default!);
+    }
+
+    [Fact]
+    public void SendEmailCode_AnotherRequestSentFirst_ThrowsTooSoonForTheWholeMinute()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+        (EmailCodeNotSentReason?, int?) expectedRejection = (EmailCodeNotSentReason.TooSoon, SecondsInTheMinute);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(expectedRejection, (notSent?.Reason, notSent?.RemainingSeconds));
+    }
+
+    [Fact]
+    public void SendEmailCode_MailFails_ThrowsDeliveryFailedWithoutWait()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+        (EmailCodeNotSentReason?, int?) expectedRejection = (EmailCodeNotSentReason.DeliveryFailed, NoWaitSeconds);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(expectedRejection, (notSent?.Reason, notSent?.RemainingSeconds));
+    }
+
+    [Fact]
+    public void SendEmailCode_MailFails_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
+    public void SendEmailCode_MailFails_RestoresThePreviousSendingTime()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _minuteLater);
+
+        _ = Record.Exception(sendEmailCode);
+
+        Assert.Equal(_now, account.LastVerificationSentAt);
+    }
+
+    [Theory]
+    [InlineData(EmailCodeUse.LogIn, AccessLogResult.LoginEmailCodeNotSent)]
+    [InlineData(EmailCodeUse.TwoFactorRemoval, AccessLogResult.RemovalEmailCodeNotSent)]
+    public void SendEmailCode_MailFailsForEachUse_RecordsItsNotSentResult(EmailCodeUse use, AccessLogResult expectedResult)
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(use, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(expectedResult, accessLog.Result);
+    }
+
+    [Fact]
+    public void SendEmailCode_MailFails_LeavesTheNewCodeUnusable()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Throw(new VerificationEmailException());
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+        _ = Record.Exception(sendEmailCode);
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.WrongCode, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void SendEmailCode_MailFailsAfterAnotherRequestClosedTheCode_ThrowsDeliveryFailed()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _emailSender.WhenForAnyArgs(sender => sender.Send(default!)).Do(CloseTheCodeAndFailTheMail);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var notSent = exception as EmailCodeNotSentException;
+        Assert.Equal(EmailCodeNotSentReason.DeliveryFailed, notSent?.Reason);
+    }
+
+    [Fact]
+    public void SendEmailCode_UnknownToken_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount(EarlierTimeStep);
+
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_AfterExpiry_ThrowsInvalidVerificationException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _afterExpiry);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_StepToTurnOnTheSecondFactor_ThrowsInvalidVerificationException()
+    {
+        Account account = AddActiveAccount();
+        _verifier.StartSetup(account, _now);
+
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Assert.Throws<InvalidVerificationException>(sendEmailCode);
+    }
+
+    [Fact]
+    public void SendEmailCode_StepToTurnOnTheSecondFactor_DoesNotEmail()
+    {
+        Account account = AddActiveAccount();
+        _verifier.StartSetup(account, _now);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        _emailSender.DidNotReceiveWithAnyArgs().Send(default!);
+    }
+
+    [Fact]
+    public void SendEmailCode_LockedAccount_ThrowsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        RecordFailedLogins(account, FailuresThatLock);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        Exception? exception = Record.Exception(sendEmailCode);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void SendEmailCode_LockedAccount_RecordsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        RecordFailedLogins(account, FailuresThatLock);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountLocked, accessLog.Result);
+    }
+
+    [Fact]
+    public void SendEmailCode_LockedAccount_InvalidatesTheStep()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        RecordFailedLogins(account, FailuresThatLock);
+        Action sendEmailCode = CreateSendEmailCode(EmailCodeUse.LogIn, _now);
+
+        _ = Record.Exception(sendEmailCode);
+
+        VerificationCode twoFactorStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        Assert.Equal(VerificationStatus.Invalidated, twoFactorStep.Status);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_RightCode_ReturnsTheAccount()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        EnteredEmailCode enteredCode = CreateEnteredCode(EmailCode, EmailCodeUse.LogIn);
+
+        Account verifiedAccount = _verifier.VerifyEmailCode(enteredCode, _connection, _now);
+
+        Assert.Same(account, verifiedAccount);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_RightCode_MarksTheStepAndTheCodeUsed()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        EnteredEmailCode enteredCode = CreateEnteredCode(EmailCode, EmailCodeUse.LogIn);
+        (VerificationStatus, VerificationStatus) expectedStatuses = (VerificationStatus.Used, VerificationStatus.Used);
+
+        _verifier.VerifyEmailCode(enteredCode, _connection, _now);
+
+        VerificationCode twoFactorStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        Assert.Equal(expectedStatuses, (twoFactorStep.Status, FindEmailCode().Status));
+    }
+
+    [Fact]
+    public void VerifyEmailCode_LastSecondOfTheStep_ReturnsTheAccount()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        EnteredEmailCode enteredCode = CreateEnteredCode(EmailCode, EmailCodeUse.LogIn);
+        DateTime lastSecond = _expectedExpiry.AddSeconds(-OneSecondLeft);
+
+        Account verifiedAccount = _verifier.VerifyEmailCode(enteredCode, _connection, lastSecond);
+
+        Assert.Same(account, verifiedAccount);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_WrongCode_LeavesTwoAttempts()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoAttemptsLeft, rejection?.RemainingAttempts);
+    }
+
+    [Theory]
+    [InlineData(EmailCodeUse.LogIn, AccessLogResult.LoginEmailCodeRejected)]
+    [InlineData(EmailCodeUse.TwoFactorRemoval, AccessLogResult.RemovalEmailCodeRejected)]
+    public void VerifyEmailCode_WrongCodeForEachUse_RecordsItsRejectedResult(EmailCodeUse use, AccessLogResult expectedResult)
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(use, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, use);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[^1];
+        Assert.Equal(expectedResult, accessLog.Result);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_UnknownToken_ThrowsInvalidVerificationException()
+    {
+        AddTwoFactorAccount(EarlierTimeStep);
+
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+
+        Assert.Throws<InvalidVerificationException>(verifyEmailCode);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_WrongCodeWithAnUnknownUse_ThrowsArgumentOutOfRangeException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, UnknownUse);
+
+        Assert.Throws<ArgumentOutOfRangeException>(verifyEmailCode);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_NoCodeAsked_ThrowsWrongCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.WrongCode, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_CodeOfAnEarlierStep_ThrowsWrongCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        _verifier.Start(account, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.WrongCode, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_CodeLeftFromAnEarlierStepThatExpired_ThrowsWrongCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        _verifier.Start(account, _secondStepStart);
+        AddEmailCodeOfTheFirstStep(account);
+        EnteredEmailCode enteredCode = CreateEnteredCode(EmailCode, EmailCodeUse.LogIn);
+        Action verifyEmailCode = () => _verifier.VerifyEmailCode(enteredCode, _connection, _expectedExpiry);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.WrongCode, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_ThirdWrongCode_ThrowsAttemptsExhausted()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+        _ = Record.Exception(verifyEmailCode);
+        _ = Record.Exception(verifyEmailCode);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.AttemptsExhausted, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_ThirdWrongCode_RecordsEachRejectionAndTheFailure()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+        _ = Record.Exception(verifyEmailCode);
+        _ = Record.Exception(verifyEmailCode);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        IEnumerable<AccessLogResult> results = _unitOfWork.AccessLogRepository.AccessLogs.Select(log => log.Result);
+        Assert.Equal(_exhaustedByEmailResults, results);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_ThirdWrongCode_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+        _ = Record.Exception(verifyEmailCode);
+        _ = Record.Exception(verifyEmailCode);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_OneWrongAppCodeAndTwoWrongEmailCodes_ThrowsAttemptsExhausted()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verify = CreateVerify(_now, WrongCode);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+        _ = Record.Exception(verify);
+        _ = Record.Exception(verifyEmailCode);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var rejection = exception as TwoFactorCodeRejectedException;
+        Assert.Equal(TwoFactorCodeRejection.AttemptsExhausted, rejection?.Rejection);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_ThirdWrongCodeAfterTwoFailures_ThrowsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        RecordFailedLogins(account, FailuresBeforeLock);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+        _ = Record.Exception(verifyEmailCode);
+        _ = Record.Exception(verifyEmailCode);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_SecondTime_ThrowsInvalidVerificationException()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+        verifyEmailCode();
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        Assert.IsType<InvalidVerificationException>(exception);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_AfterExpiry_InvalidatesTheEmailCode()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        EnteredEmailCode enteredCode = CreateEnteredCode(EmailCode, EmailCodeUse.LogIn);
+        Action verifyEmailCode = () => _verifier.VerifyEmailCode(enteredCode, _connection, _afterExpiry);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_LockedAccount_ThrowsAccountLocked()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        RecordFailedLogins(account, FailuresThatLock);
+        Action verifyEmailCode = CreateVerifyEmailCode(EmailCode, EmailCodeUse.LogIn);
+
+        Exception? exception = Record.Exception(verifyEmailCode);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void Cancel_StepWithAnEmailCode_InvalidatesBoth()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        _verifier.Start(account, _now);
+        SendEmailCode(EmailCodeUse.LogIn, _now);
+        VerificationCode twoFactorStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
+        (VerificationStatus, VerificationStatus) expectedStatuses =
+            (VerificationStatus.Invalidated, VerificationStatus.Invalidated);
+
+        _verifier.Cancel(twoFactorStep);
+
+        Assert.Equal(expectedStatuses, (twoFactorStep.Status, FindEmailCode().Status));
+    }
+
     private Account AddTwoFactorAccount(long lastUsedTimeStep)
     {
-        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
-        account.Activate();
+        Account account = AddActiveAccount();
         account.StartTwoFactorSetup(FakeTwoFactorProvider.StoredSecret);
         account.RecordTwoFactorStep(lastUsedTimeStep);
         account.EnableTwoFactor();
+        return account;
+    }
+
+    private Account AddActiveAccount()
+    {
+        Account account = AccountSampleFactory.CreatePending(Nickname, Email);
+        account.Activate();
         _unitOfWork.AccountRepository.AddAccount(account);
         return account;
     }
@@ -251,6 +963,51 @@ public sealed class TestTwoFactorVerifier
     private static VerificationAnswer CreateAnswer(string code)
     {
         return new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
+    }
+
+    private void SendEmailCode(EmailCodeUse use, DateTime now)
+    {
+        var requestedCode = new RequestedEmailCode(FakeSessionTokenGenerator.Token, use);
+        _verifier.SendEmailCode(requestedCode, _connection, now);
+    }
+
+    private Action CreateSendEmailCode(EmailCodeUse use, DateTime now)
+    {
+        return () => SendEmailCode(use, now);
+    }
+
+    private static EnteredEmailCode CreateEnteredCode(string code, EmailCodeUse use)
+    {
+        return new EnteredEmailCode(FakeSessionTokenGenerator.Token, code, use);
+    }
+
+    private Action CreateVerifyEmailCode(string code, EmailCodeUse use)
+    {
+        EnteredEmailCode enteredCode = CreateEnteredCode(code, use);
+        return () => _verifier.VerifyEmailCode(enteredCode, _connection, _now);
+    }
+
+    private void AddEmailCodeOfTheFirstStep(Account account)
+    {
+        byte[] codeHash = new FakeVerificationCodeGenerator().Generate().TokenHash;
+        var emailCode = new VerificationCode(
+            account.AccountId,
+            VerificationPurpose.EmailCode,
+            codeHash,
+            _now,
+            _expectedExpiry);
+        _unitOfWork.VerificationCodeRepository.Add(emailCode);
+    }
+
+    private VerificationCode FindEmailCode()
+    {
+        return _unitOfWork.VerificationCodeRepository.VerificationCodes.Last(code => code.Purpose == VerificationPurpose.EmailCode);
+    }
+
+    private void CloseTheCodeAndFailTheMail(CallInfo call)
+    {
+        _unitOfWork.TransactionFailure = new ConcurrentChangeException();
+        throw new VerificationEmailException();
     }
 
     private static void RecordFailedLogins(Account account, int failureCount)

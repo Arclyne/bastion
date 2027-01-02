@@ -19,4 +19,12 @@ public enum AccessLogResult
     PasswordChanged,
     VoluntaryLogout,
     GuestCreated,
+    LoginEmailCodeSent,
+    LoginEmailCodeNotSent,
+    LoginEmailCodeRejected,
+    LoginSucceededByEmail,
+    RemovalEmailCodeSent,
+    RemovalEmailCodeNotSent,
+    RemovalEmailCodeRejected,
+    TwoFactorDisabledByEmail,
 }

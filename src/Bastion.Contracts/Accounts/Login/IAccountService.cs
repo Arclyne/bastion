@@ -5,7 +5,7 @@ namespace Bastion.Contracts.Accounts.Login;
 /// <summary>
 /// Logs players in and opens their session: registered players with their credentials, and guests without an account.
 /// When an account has the second factor on, the login takes two steps: the password first and then the code of the
-/// authenticator app.
+/// authenticator app, or a code sent to the email of the account when the player cannot use the app.
 /// </summary>
 [ServiceContract]
 public interface IAccountService
@@ -66,8 +66,59 @@ public interface IAccountService
     PlayerSession CompleteLogIn(AuthenticatorAnswer? answer, ClientDevice? device);
 
     /// <summary>
-    /// Cancels a login that is waiting for the code of the authenticator app, so its verification token can no longer
-    /// be used, and records the abandonment in the access log.
+    /// Sends a code to the email of the account, for a player who cannot use the authenticator app while a login waits
+    /// for its code. A new code replaces the one sent before, and one code can be asked for each minute. The code works
+    /// until the verification token expires and shares its three attempts with the codes of the app.
+    /// </summary>
+    /// <param name="verificationToken">The verification token that <see cref="LogIn"/> handed out.</param>
+    /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidVerificationFault"/>: the verification token or the device is missing, or the verification
+    /// token is unknown, expired, already used or abandoned, or belongs to a step that turns the second factor on.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was waiting for the code.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="EmailCodeNotSentFault"/>: a code was sent less than a minute ago, or the email could not be
+    /// delivered; the detail says which and how many seconds are left before another code can be asked for.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not record the request or read the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidVerificationFault))]
+    [FaultContract(typeof(AccountRestrictedFault))]
+    [FaultContract(typeof(EmailCodeNotSentFault))]
+    void SendLoginEmailCode(string? verificationToken, ClientDevice? device);
+
+    /// <summary>
+    /// Finishes a login that is waiting for the code of the authenticator app with the code sent to the email of the
+    /// account instead, and opens the session. A code that was never asked for counts as a wrong code. Wrong codes count
+    /// toward the same three attempts as the codes of the app, and the second factor stays on after the login.
+    /// </summary>
+    /// <param name="answer">The verification token of the login and the code the email holds.</param>
+    /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>
+    /// <returns>The token of the new session, with the nickname and preferred language of the player.</returns>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidVerificationFault"/>: the answer or the device is missing, or the verification token is
+    /// unknown, expired, already used or abandoned.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="LoginCodeRejectedFault"/>: the code is wrong or used up the last attempt; the detail says which
+    /// and how many attempts are left.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// </exception>
+    /// <exception cref="FaultException">The server could not record the login or read the database.</exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidVerificationFault))]
+    [FaultContract(typeof(LoginCodeRejectedFault))]
+    [FaultContract(typeof(AccountRestrictedFault))]
+    PlayerSession CompleteLogInWithEmailCode(EmailCodeAnswer? answer, ClientDevice? device);
+
+    /// <summary>
+    /// Cancels a login that is waiting for the code of the authenticator app, so its verification token and any code
+    /// sent to the email can no longer be used, and records the abandonment in the access log.
     /// </summary>
     /// <param name="verificationToken">The verification token of the login.</param>
     /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>

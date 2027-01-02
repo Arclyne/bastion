@@ -96,7 +96,30 @@ public sealed class LoginService : ILoginService
         Account account = _twoFactorVerifier.Verify(answer, connection, now);
         account.RecordSuccessfulLogin();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
-        return OpenSession(account, attempt);
+        return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
+    }
+
+    /// <inheritdoc/>
+    public void SendEmailCode(string verificationToken, ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(verificationToken);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        var requestedCode = new RequestedEmailCode(verificationToken, EmailCodeUse.LogIn);
+        _twoFactorVerifier.SendEmailCode(requestedCode, connection, now);
+    }
+
+    /// <inheritdoc/>
+    public LoggedInPlayer CompleteLogInWithEmailCode(VerificationAnswer answer, ClientConnection connection, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(answer);
+        ArgumentNullException.ThrowIfNull(connection);
+
+        var enteredCode = new EnteredEmailCode(answer.VerificationToken, answer.Code, EmailCodeUse.LogIn);
+        Account account = _twoFactorVerifier.VerifyEmailCode(enteredCode, connection, now);
+        account.RecordSuccessfulLogin();
+        var attempt = new AccessAttempt(account.Nickname, connection, now);
+        return OpenSession(account, attempt, AccessLogResult.LoginSucceededByEmail);
     }
 
     /// <inheritdoc/>
@@ -112,7 +135,7 @@ public sealed class LoginService : ILoginService
         }
 
         VerificationCode verificationCode = foundVerification.GetValue();
-        verificationCode.Invalidate();
+        _twoFactorVerifier.Cancel(verificationCode);
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindById(verificationCode.AccountId);
         Account account = foundAccount.GetValue();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
@@ -203,15 +226,15 @@ public sealed class LoginService : ILoginService
             throw new TwoFactorRequiredException(pendingVerification);
         }
 
-        return OpenSession(account, attempt);
+        return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
     }
 
-    private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt)
+    private LoggedInPlayer OpenSession(Account account, AccessAttempt attempt, AccessLogResult result)
     {
         GeneratedToken token = _tokenGenerator.Generate();
         var session = new Session(account.AccountId, token.TokenHash, attempt.OccurredAt, attempt.Connection);
         _unitOfWork.Sessions.Add(session);
-        RecordAccessLog(AccessLogResult.LoginSucceeded, attempt, account.AccountId);
+        RecordAccessLog(result, attempt, account.AccountId);
         return new LoggedInPlayer(token.Token, account.Nickname, account.PreferredLanguage);
     }
 
@@ -221,7 +244,8 @@ public sealed class LoginService : ILoginService
         _unitOfWork.AccessLogs.Add(accessLog);
         _unitOfWork.SaveChanges();
         string message = $"Login attempt processed. Result={result}; AccountId={accountId}";
-        if (result == AccessLogResult.LoginSucceeded)
+        bool isLoginSucceeded = result == AccessLogResult.LoginSucceeded || result == AccessLogResult.LoginSucceededByEmail;
+        if (isLoginSucceeded)
         {
             _logger.Info(message);
             return;

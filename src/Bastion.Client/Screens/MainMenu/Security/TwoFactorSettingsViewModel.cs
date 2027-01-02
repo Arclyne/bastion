@@ -6,7 +6,6 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
-using Bastion.Domain.Accounts;
 using Gum.Mvvm;
 using log4net;
 
@@ -19,6 +18,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private readonly LoggedInSession _session;
     private readonly ITwoFactorClient _twoFactor;
     private PendingVerification? _pendingVerification;
+    private bool _hasSentEmailCode;
 
     public TwoFactorSettingsViewModel(LoggedInSession session, ITwoFactorClient twoFactor)
     {
@@ -28,7 +28,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         _session = session;
         _twoFactor = twoFactor;
         Password = string.Empty;
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
         NoticeMessage = string.Empty;
@@ -75,6 +75,57 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     [DependsOn(nameof(IsEnabling))]
     public bool ShowsQrCode => IsCodeStep && IsEnabling;
 
+    public TwoFactorCodeSource CodeSource
+    {
+        get => Get<TwoFactorCodeSource>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(Step))]
+    [DependsOn(nameof(IsEnabling))]
+    public bool OffersEmailCode
+    {
+        get
+        {
+            bool isEmailCodeOffered = IsCodeStep && !IsEnabling;
+            return isEmailCodeOffered;
+        }
+    }
+
+    [DependsOn(nameof(OffersEmailCode))]
+    [DependsOn(nameof(CodeSource))]
+    public bool OffersAuthenticator
+    {
+        get
+        {
+            bool isAuthenticatorOffered = OffersEmailCode && CodeSource == TwoFactorCodeSource.Email;
+            return isAuthenticatorOffered;
+        }
+    }
+
+    [DependsOn(nameof(IsSendingEmailCode))]
+    [DependsOn(nameof(CodeSource))]
+    public string EmailCodeButtonTextKey
+    {
+        get
+        {
+            string textKey = IsSendingEmailCode
+                ? nameof(Strings.TwoFactorEmailCodeSending)
+                : TwoFactorCodeEntry.ChooseEmailCodeButtonKey(CodeSource);
+            return textKey;
+        }
+    }
+
+    [DependsOn(nameof(CodeSource))]
+    public string MissingCodeTextKey
+    {
+        get
+        {
+            string textKey = TwoFactorCodeEntry.ChooseMissingCodeKey(CodeSource);
+            return textKey;
+        }
+    }
+
     [DependsOn(nameof(IsTwoFactorEnabled))]
     public string StatusTextKey
     {
@@ -98,11 +149,22 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     }
 
     [DependsOn(nameof(IsEnabling))]
+    [DependsOn(nameof(CodeSource))]
     public string CodeHintTextKey
     {
         get
         {
-            string textKey = IsEnabling ? nameof(Strings.TwoFactorScanHint) : nameof(Strings.TwoFactorDisableHint);
+            if (IsEnabling)
+            {
+                return nameof(Strings.TwoFactorScanHint);
+            }
+
+            string textKey = CodeSource switch
+            {
+                TwoFactorCodeSource.Authenticator => nameof(Strings.TwoFactorDisableHint),
+                TwoFactorCodeSource.Email => nameof(Strings.TwoFactorDisableEmailHint),
+                _ => throw new InvalidOperationException("Unsupported code source."),
+            };
             return textKey;
         }
     }
@@ -127,7 +189,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
-    public string AuthenticatorCode
+    public string Code
     {
         get => Get<string>();
         set
@@ -171,6 +233,12 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     }
 
     private bool IsBusy
+    {
+        get => Get<bool>();
+        set => Set(value);
+    }
+
+    private bool IsSendingEmailCode
     {
         get => Get<bool>();
         set => Set(value);
@@ -253,9 +321,9 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         PendingVerification pendingVerification = _pendingVerification;
-        string code = AuthenticatorCode.Trim();
+        string code = Code.Trim();
         IsCodeMissing = code.Length == 0;
-        IsCodeMalformed = !IsCodeMissing && !AuthenticatorCodePolicy.IsWellFormedCode(code);
+        IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)
         {
             return;
@@ -263,6 +331,38 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
         Func<Task> submitCode = () => SubmitCode(pendingVerification, code);
         await RunStep(submitCode);
+    }
+
+    public async Task SendEmailCode()
+    {
+        if (IsBusy || _pendingVerification is null || IsEnabling)
+        {
+            return;
+        }
+
+        PendingVerification pendingVerification = _pendingVerification;
+        Func<Task> requestEmailCode = () => RequestEmailCode(pendingVerification);
+        IsSendingEmailCode = true;
+        try
+        {
+            await RunStep(requestEmailCode);
+        }
+        finally
+        {
+            IsSendingEmailCode = false;
+        }
+    }
+
+    public void UseAuthenticator()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        CodeSource = TwoFactorCodeSource.Authenticator;
+        Code = string.Empty;
+        ClearNotice();
     }
 
     public void Cancel()
@@ -302,9 +402,10 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     {
         _pendingVerification = null;
         Password = string.Empty;
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         SetupUri = string.Empty;
         ManualEntryKeyText = string.Empty;
+        CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Overview;
     }
 
@@ -320,6 +421,11 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         {
             _logger.Warn($"The server turned down the second-factor change. Rejection={ex.Rejection}", ex);
             ShowRejection(ex.Rejection);
+        }
+        catch (EmailCodeNotSentException ex)
+        {
+            _logger.Warn($"The server did not send the email code. Reason={ex.Reason}", ex);
+            ShowEmailCodeNotSent(ex);
         }
         catch (InvalidVerificationException ex)
         {
@@ -405,23 +511,69 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
     private void ShowCodeStep(PendingVerification pendingVerification)
     {
         _pendingVerification = pendingVerification;
-        AuthenticatorCode = string.Empty;
+        _hasSentEmailCode = false;
+        Code = string.Empty;
+        CodeSource = TwoFactorCodeSource.Authenticator;
         Step = TwoFactorSettingsStep.Code;
     }
 
     private async Task SubmitCode(PendingVerification pendingVerification, string code)
     {
+        Action completeChange = CreateCompletion(pendingVerification, code);
+        await Task.Run(completeChange);
+        FinishChange();
+    }
+
+    private Action CreateCompletion(PendingVerification pendingVerification, string code)
+    {
         string sessionToken = _session.Token;
         if (IsEnabling)
         {
-            await Task.Run(() => _twoFactor.CompleteEnablingTwoFactor(sessionToken, pendingVerification, code));
-        }
-        else
-        {
-            await Task.Run(() => _twoFactor.CompleteDisablingTwoFactor(sessionToken, pendingVerification, code));
+            Action completeEnabling = () => _twoFactor.CompleteEnablingTwoFactor(sessionToken, pendingVerification, code);
+            return completeEnabling;
         }
 
-        FinishChange();
+        if (CodeSource == TwoFactorCodeSource.Email)
+        {
+            Action completeWithEmail = () => _twoFactor.CompleteDisablingWithEmailCode(
+                sessionToken,
+                pendingVerification,
+                code);
+            return completeWithEmail;
+        }
+
+        Action completeDisabling = () => _twoFactor.CompleteDisablingTwoFactor(sessionToken, pendingVerification, code);
+        return completeDisabling;
+    }
+
+    private async Task RequestEmailCode(PendingVerification pendingVerification)
+    {
+        string sessionToken = _session.Token;
+        await Task.Run(() => _twoFactor.SendRemovalEmailCode(sessionToken, pendingVerification));
+        ShowEmailCodeSent();
+    }
+
+    private void ShowEmailCodeSent()
+    {
+        if (CodeSource == TwoFactorCodeSource.Email)
+        {
+            ShowNotice(NoticeTone.Success, Strings.VerificationResent);
+        }
+
+        _hasSentEmailCode = true;
+        CodeSource = TwoFactorCodeSource.Email;
+        Code = string.Empty;
+    }
+
+    private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
+    {
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _hasSentEmailCode, notSent))
+        {
+            CodeSource = TwoFactorCodeSource.Email;
+            Code = string.Empty;
+        }
+
+        ShowNotice(NoticeTone.Warning, TwoFactorCodeEntry.DescribeNotSent(notSent));
     }
 
     private void FinishChange()
@@ -446,7 +598,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
                 ShowAlreadyChanged(isTwoFactorEnabled: false);
                 break;
             case TwoFactorRejection.WrongCode:
-                ShowRejectedCode(Strings.TwoFactorWrongCode);
+                ShowRejectedCode(TwoFactorCodeEntry.ChooseWrongCodeMessage(CodeSource));
                 break;
             case TwoFactorRejection.CodeAlreadyUsed:
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
@@ -471,7 +623,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
 
     private void ShowRejectedCode(string message)
     {
-        AuthenticatorCode = string.Empty;
+        Code = string.Empty;
         ShowNotice(NoticeTone.Warning, message);
     }
 

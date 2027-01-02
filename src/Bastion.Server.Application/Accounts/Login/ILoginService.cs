@@ -8,7 +8,8 @@ namespace Bastion.Server.Application.Accounts.Login;
 
 /// <summary>
 /// Logs registered players in: checks their credentials, the state of their account and, when it is turned on, the
-/// code of their authenticator app, opens their session and records every attempt in the access log.
+/// code of their authenticator app or one sent to their email, opens their session and records every attempt in the
+/// access log.
 /// </summary>
 public interface ILoginService
 {
@@ -46,7 +47,7 @@ public interface ILoginService
     /// <exception cref="InvalidVerificationException">
     /// The verification token is unknown, expired, already used, or the player abandoned the login.
     /// </exception>
-    /// <exception cref="AuthenticatorCodeRejectedException">
+    /// <exception cref="TwoFactorCodeRejectedException">
     /// The code is wrong, was already used, or used up the last attempt; the exception says which and how many
     /// attempts are left.
     /// </exception>
@@ -55,8 +56,48 @@ public interface ILoginService
     LoggedInPlayer CompleteLogIn(VerificationAnswer answer, ClientConnection connection, DateTime now);
 
     /// <summary>
-    /// Cancels a login that is waiting for the code of the authenticator app, so its verification token can no longer
-    /// be used, and records the abandonment in the access log. An unknown or finished verification is ignored.
+    /// Sends a code of six digits to the email of the account, for a player who cannot use the authenticator app while
+    /// a login waits for its code. A new code replaces the one sent before, and one code can be asked for each minute.
+    /// The code works until the verification token expires and shares its three attempts with the codes of the app.
+    /// </summary>
+    /// <param name="verificationToken">The verification token that <see cref="LogIn"/> handed out.</param>
+    /// <param name="connection">The address, device and client version the player logs in from.</param>
+    /// <param name="now">The time of the request, in UTC.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="verificationToken"/> or <paramref name="connection"/> is null.</exception>
+    /// <exception cref="InvalidVerificationException">
+    /// The verification token is unknown, expired, already used, or the player abandoned the login, or it belongs to a
+    /// step that turns the second factor on.
+    /// </exception>
+    /// <exception cref="AccountRestrictedException">The account was locked while the player was waiting for the code.</exception>
+    /// <exception cref="EmailCodeNotSentException">
+    /// A code was sent less than a minute ago, or the email could not be delivered; the exception says which and how
+    /// many seconds are left before another code can be asked for.
+    /// </exception>
+    void SendEmailCode(string verificationToken, ClientConnection connection, DateTime now);
+
+    /// <summary>
+    /// Finishes a login that is waiting for the code of the authenticator app with the code sent to the email of the
+    /// account instead. A code that was never asked for counts as a wrong code. Wrong codes count toward the same three
+    /// attempts as the codes of the app, and the second factor stays on after the login.
+    /// </summary>
+    /// <param name="answer">The verification token that <see cref="LogIn"/> handed out and the code of the email.</param>
+    /// <param name="connection">The address, device and client version the player logs in from.</param>
+    /// <param name="now">The time of the attempt, in UTC.</param>
+    /// <returns>The token of the new session, with the nickname and preferred language of the player.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="answer"/> or <paramref name="connection"/> is null.</exception>
+    /// <exception cref="InvalidVerificationException">
+    /// The verification token is unknown, expired, already used, or the player abandoned the login.
+    /// </exception>
+    /// <exception cref="TwoFactorCodeRejectedException">
+    /// The code is wrong or used up the last attempt; the exception says which and how many attempts are left.
+    /// </exception>
+    /// <exception cref="AccountRestrictedException">The account was locked while the player was typing the code.</exception>
+    LoggedInPlayer CompleteLogInWithEmailCode(VerificationAnswer answer, ClientConnection connection, DateTime now);
+
+    /// <summary>
+    /// Cancels a login that is waiting for the code of the authenticator app, so its verification token and any code
+    /// sent to the email can no longer be used, and records the abandonment in the access log. An unknown or finished
+    /// verification is ignored.
     /// </summary>
     /// <param name="verificationToken">The verification token that <see cref="LogIn"/> handed out.</param>
     /// <param name="connection">The address, device and client version the player logs in from.</param>

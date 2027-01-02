@@ -73,6 +73,8 @@ public sealed class LoginCodeView : ScreenView
         StackPanel codeFieldStackPanel = CreateCodeField();
         NoticeBox noticeBox = CreateNotice();
         Button verifyButton = CreateVerifyButton();
+        Button emailCodeButton = CreateEmailCodeButton();
+        Panel useAppPanel = CreateUseAppButton();
         Button backButton = CreateBackButton();
         contentStackPanel.AddChild(titleLabel);
         contentStackPanel.AddChild(hintLabel);
@@ -80,14 +82,18 @@ public sealed class LoginCodeView : ScreenView
         contentStackPanel.AddChild(codeFieldStackPanel);
         contentStackPanel.AddChild(noticeBox);
         contentStackPanel.AddChild(verifyButton);
+        contentStackPanel.AddChild(emailCodeButton);
+        contentStackPanel.AddChild(useAppPanel);
         contentStackPanel.AddChild(backButton);
         return contentStackPanel;
     }
 
     private static Label CreateHint()
     {
-        Label hintLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorCodeHint), TextStyleCatalog.DialogMessage);
-        ViewFactory.SetFixedWidth(hintLabel, ContentWidth);
+        Label hintLabel = ViewFactory.CreateBoundLabel(
+            nameof(LoginCodeViewModel.HintTextKey),
+            TextStyleCatalog.DialogMessage,
+            ContentWidth);
         return hintLabel;
     }
 
@@ -99,15 +105,15 @@ public sealed class LoginCodeView : ScreenView
             Width = ContentWidth,
             Height = ScreenMetrics.FieldHeight,
         };
-        codeTextField.SetBinding(nameof(TextField.Text), nameof(LoginCodeViewModel.AuthenticatorCode));
+        codeTextField.SetBinding(nameof(TextField.Text), nameof(LoginCodeViewModel.Code));
         codeTextField.SetBinding(nameof(TextField.HasError), nameof(LoginCodeViewModel.HasCodeError));
         codeTextField.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
 
         Label captionLabel = ViewFactory.CreateLabel(nameof(Strings.TwoFactorCodeLabel), TextStyleCatalog.FieldLabel);
-        Label missingWarningLabel = ViewFactory.CreateToggledLabel(
-            nameof(Strings.TwoFactorCodeRequired),
-            nameof(LoginCodeViewModel.IsCodeMissing),
+        Label missingWarningLabel = ViewFactory.CreateBoundLabel(
+            nameof(LoginCodeViewModel.MissingCodeTextKey),
             TextStyleCatalog.FieldError);
+        missingWarningLabel.SetBinding(nameof(IsVisible), nameof(LoginCodeViewModel.IsCodeMissing));
         Label malformedWarningLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.TwoFactorCodeMalformed),
             nameof(LoginCodeViewModel.IsCodeMalformed),
@@ -156,6 +162,48 @@ public sealed class LoginCodeView : ScreenView
         {
             _logger.Warn("The code could not be sent because the connection is closed.", ex);
         }
+    }
+
+    private Button CreateEmailCodeButton()
+    {
+        Button button = ViewFactory.CreateBoundButton(
+            nameof(LoginCodeViewModel.EmailCodeButtonTextKey),
+            ContentWidth,
+            SecondaryButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Secondary);
+        button.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
+        button.Click += HandleEmailCodeClick;
+        return button;
+    }
+
+    private async void HandleEmailCodeClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.SendEmailCode();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The email code could not be asked for because the connection is closed.", ex);
+        }
+    }
+
+    private Panel CreateUseAppButton()
+    {
+        Button button = ViewFactory.CreateButton(
+            nameof(Strings.TwoFactorUseAppButton),
+            ContentWidth,
+            SecondaryButtonHeight);
+        ButtonSkin.CreateAndAttach(button, ButtonLookCatalog.Plain);
+        button.SetBinding(nameof(IsEnabled), nameof(LoginCodeViewModel.CanVerify));
+        button.Click += HandleUseAppClick;
+        Panel buttonPanel = ViewFactory.CreateToggledContainer(button, nameof(LoginCodeViewModel.IsEmailCode));
+        return buttonPanel;
+    }
+
+    private void HandleUseAppClick(object? sender, EventArgs e)
+    {
+        _viewModel.UseAuthenticator();
     }
 
     private Button CreateBackButton()

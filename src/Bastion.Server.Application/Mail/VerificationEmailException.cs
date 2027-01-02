@@ -1,6 +1,6 @@
 using System;
 
-namespace Bastion.Server.Application.Registrations;
+namespace Bastion.Server.Application.Mail;
 
 public sealed class VerificationEmailException : Exception
 {
