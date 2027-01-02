@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Profiles;
+using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Screens.MainMenu.History;
 using Gum.Mvvm;
 
@@ -10,6 +11,7 @@ namespace Bastion.Client.Screens.MainMenu.Profile;
 public sealed class SharedMatchRowViewModel : ViewModel
 {
     private const string EndDateFormat = "d MMM yyyy";
+    private const string UnsupportedResultMessage = "Unsupported shared match result.";
 
     public SharedMatchRowViewModel()
     {
@@ -35,12 +37,11 @@ public sealed class SharedMatchRowViewModel : ViewModel
         private set => Set(value);
     }
 
-    public void Show(SharedMatch match, string shownNickname)
+    public void Show(SharedMatch match)
     {
         ArgumentNullException.ThrowIfNull(match);
-        ArgumentNullException.ThrowIfNull(shownNickname);
 
-        ResultText = DescribeResult(match.Result, shownNickname);
+        ResultText = DescribeResult(match);
         string modeName = HistoryText.DescribeMode(match.GameMode);
         string endName = HistoryText.DescribeEnd(match.EndReason);
         DateTime localEndedAt = match.EndedAt.ToLocalTime();
@@ -61,22 +62,32 @@ public sealed class SharedMatchRowViewModel : ViewModel
         DetailText = string.Empty;
     }
 
-    private static string DescribeResult(SharedMatchResult result, string shownNickname)
+    private static string DescribeResult(SharedMatch match)
     {
-        switch (result)
+        return match.GameMode == RankingGameMode.FourPlayers
+            ? DescribePlacement(match.Result)
+            : DescribeWinner(match.Result);
+    }
+
+    private static string DescribeWinner(SharedMatchResult result)
+    {
+        return result switch
         {
-            case SharedMatchResult.ViewerWon:
-                return Strings.PlayerCardSharedMatchViewerWon;
-            case SharedMatchResult.ShownPlayerWon:
-                string shownName = PlayerNameText.Show(shownNickname);
-                return string.Format(
-                    CultureInfo.CurrentCulture,
-                    Strings.PlayerCardSharedMatchShownWonFormat,
-                    shownName);
-            case SharedMatchResult.Draw:
-                return Strings.PlayerCardSharedMatchDraw;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(result), result, "Unsupported shared match result.");
-        }
+            SharedMatchResult.ViewerWon => Strings.PlayerCardSharedMatchViewerWon,
+            SharedMatchResult.ShownPlayerWon => Strings.PlayerCardSharedMatchViewerLost,
+            SharedMatchResult.Draw => Strings.PlayerCardSharedMatchDraw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, UnsupportedResultMessage),
+        };
+    }
+
+    private static string DescribePlacement(SharedMatchResult result)
+    {
+        return result switch
+        {
+            SharedMatchResult.ViewerWon => Strings.PlayerCardSharedMatchPlacedHigher,
+            SharedMatchResult.ShownPlayerWon => Strings.PlayerCardSharedMatchPlacedLower,
+            SharedMatchResult.Draw => Strings.PlayerCardSharedMatchDraw,
+            _ => throw new ArgumentOutOfRangeException(nameof(result), result, UnsupportedResultMessage),
+        };
     }
 }

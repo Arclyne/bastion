@@ -1,9 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
-using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
@@ -96,7 +93,7 @@ public sealed class PasswordVerifier : IPasswordVerifier
         bool isLockStarted = account.IsLockedAt(now);
         if (isLockStarted && attempt.Use == PasswordUse.AccountSettings)
         {
-            CloseActiveSessions(account.AccountId, now);
+            ActiveSessions.CloseAll(account, now, _unitOfWork);
         }
 
         RecordAccessLog(AccessLogResult.WrongPassword, attempt.Access, account.AccountId);
@@ -106,17 +103,6 @@ public sealed class PasswordVerifier : IPasswordVerifier
         }
 
         return PasswordVerdict.WrongPassword;
-    }
-
-    private void CloseActiveSessions(int accountId, DateTime now)
-    {
-        IReadOnlyList<Session> openSessions = _unitOfWork.Sessions.ListOpen(accountId);
-        IEnumerable<Session> activeSessions = openSessions
-            .Where(session => session.IsActiveAt(now));
-        foreach (Session session in activeSessions)
-        {
-            session.Close(SessionCloseReason.CredentialsChanged, now);
-        }
     }
 
     private static void RequireUnlockedAccount(PasswordVerdict verdict, Account account, DateTime now)

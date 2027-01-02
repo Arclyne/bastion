@@ -13,7 +13,7 @@ public interface ITwoFactorVerifier
 
     Lookup<VerificationCode> FindPending(string verificationToken);
 
-    Account Verify(VerificationAnswer answer, ClientConnection connection, DateTime now);
+    Account Verify(EnteredAuthenticatorCode enteredCode, ClientConnection connection, DateTime now);
 
     void SendEmailCode(RequestedEmailCode requestedCode, ClientConnection connection, DateTime now);
 

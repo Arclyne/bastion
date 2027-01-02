@@ -26,6 +26,8 @@ public sealed class FakePlayedMatchRepository : IPlayedMatchRepository
 
     public int LastSkippedCount { get; private set; }
 
+    public int LastFirstAccountId { get; private set; }
+
     public int CountFinished(PlayedMatchFilter filter)
     {
         ArgumentNullException.ThrowIfNull(filter);
@@ -47,6 +49,7 @@ public sealed class FakePlayedMatchRepository : IPlayedMatchRepository
 
     public IReadOnlyList<SharedMatch> ListSharedFinished(int firstAccountId, int secondAccountId)
     {
+        LastFirstAccountId = firstAccountId;
         return [.. SharedMatches];
     }
 }

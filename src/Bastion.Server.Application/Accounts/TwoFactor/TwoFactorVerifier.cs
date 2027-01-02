@@ -8,6 +8,7 @@ using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Mail;
 using Bastion.Server.Application.Security;
+using Bastion.Server.Application.Sessions;
 using log4net;
 
 namespace Bastion.Server.Application.Accounts.TwoFactor;
@@ -26,6 +27,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     private readonly IVerificationCodeGenerator _codeGenerator;
     private readonly IVerificationEmailSender _emailSender;
     private readonly IConcurrentChangeRetry _changeRetry;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
 
     public TwoFactorVerifier(
         IUnitOfWork unitOfWork,
@@ -33,7 +35,8 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ITwoFactorProvider twoFactorProvider,
         IVerificationCodeGenerator codeGenerator,
         IVerificationEmailSender emailSender,
-        IConcurrentChangeRetry changeRetry)
+        IConcurrentChangeRetry changeRetry,
+        ISessionChannelCloser sessionChannelCloser)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
@@ -41,6 +44,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(codeGenerator);
         ArgumentNullException.ThrowIfNull(emailSender);
         ArgumentNullException.ThrowIfNull(changeRetry);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
 
         _unitOfWork = unitOfWork;
         _tokenGenerator = tokenGenerator;
@@ -48,6 +52,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         _codeGenerator = codeGenerator;
         _emailSender = emailSender;
         _changeRetry = changeRetry;
+        _sessionChannelCloser = sessionChannelCloser;
     }
 
     public AuthenticatorSetup StartSetup(Account account, DateTime now)
@@ -88,27 +93,30 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         return _unitOfWork.VerificationCodes.FindPending(tokenHash, VerificationPurpose.TwoFactor);
     }
 
-    public Account Verify(VerificationAnswer answer, ClientConnection connection, DateTime now)
+    public Account Verify(EnteredAuthenticatorCode enteredCode, ClientConnection connection, DateTime now)
     {
-        ArgumentNullException.ThrowIfNull(answer);
+        ArgumentNullException.ThrowIfNull(enteredCode);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode twoFactorStep = GetPending(answer.VerificationToken);
+        VerificationCode twoFactorStep = GetPending(enteredCode.VerificationToken);
         Account account = FindAccount(twoFactorStep.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
         RequireUnexpiredStep(twoFactorStep, account, attempt);
         RequireUnlockedAccount(twoFactorStep, account, attempt);
         byte[] storedSecret = account.GetTwoFactorSecret();
-        long timeStep = _twoFactorProvider.FindMatchingTimeStep(storedSecret, answer.Code, attempt.OccurredAt);
+        long timeStep = _twoFactorProvider.FindMatchingTimeStep(storedSecret, enteredCode.Code, attempt.OccurredAt);
+        bool isFromSettings = enteredCode.Use == AuthenticatorCodeUse.AccountSettings;
         if (timeStep == ITwoFactorProvider.NoMatchingTimeStep)
         {
-            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            var wrongCode = new RejectedCode(twoFactorStep, account, attempt, isFromSettings);
+            int remainingAttempts = CountFailedCode(wrongCode);
             throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, remainingAttempts);
         }
 
         if (account.IsTimeStepUsed(timeStep))
         {
-            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            var usedCode = new RejectedCode(twoFactorStep, account, attempt, isFromSettings);
+            int remainingAttempts = CountFailedCode(usedCode);
             throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.CodeAlreadyUsed, remainingAttempts);
         }
 
@@ -166,7 +174,9 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         if (!IsMatchingEmailCode(foundEmailCode, enteredCodeHash, now))
         {
             AddAccessLog(SelectRejectedResult(enteredCode.Use), attempt, account.AccountId);
-            int remainingAttempts = CountFailedCode(twoFactorStep, account, attempt);
+            bool isFromSettings = enteredCode.Use == EmailCodeUse.TwoFactorRemoval;
+            var wrongCode = new RejectedCode(twoFactorStep, account, attempt, isFromSettings);
+            int remainingAttempts = CountFailedCode(wrongCode);
             throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.WrongCode, remainingAttempts);
         }
 
@@ -337,8 +347,11 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         return emailCode.IsUsableAt(now) && emailCode.IsCodeHashCorrect(enteredCodeHash);
     }
 
-    private int CountFailedCode(VerificationCode twoFactorStep, Account account, AccessAttempt attempt)
+    private int CountFailedCode(RejectedCode rejectedCode)
     {
+        VerificationCode twoFactorStep = rejectedCode.TwoFactorStep;
+        Account account = rejectedCode.Account;
+        AccessAttempt attempt = rejectedCode.Attempt;
         twoFactorStep.RecordFailedAttempt();
         int remainingAttempts = twoFactorStep.GetRemainingAttempts();
         bool isFailureCounted = account.RecordFailedTwoFactorCode(attempt.OccurredAt);
@@ -353,10 +366,15 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
         }
 
+        if (isLocked && rejectedCode.IsFromSettings)
+        {
+            ActiveSessions.CloseAll(account, attempt.OccurredAt, _unitOfWork);
+        }
+
         SaveFailedCode(isFailureCounted || remainingAttempts == 0, attempt, account.AccountId);
         if (isLocked)
         {
-            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
+            throw EndLockedStep(rejectedCode);
         }
 
         if (remainingAttempts == 0)
@@ -365,6 +383,19 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         }
 
         return remainingAttempts;
+    }
+
+    private AccountRestrictedException EndLockedStep(RejectedCode rejectedCode)
+    {
+        Account account = rejectedCode.Account;
+        DateTime lockedAt = rejectedCode.Attempt.OccurredAt;
+        if (!rejectedCode.IsFromSettings)
+        {
+            return AccountRestrictedException.ForLockedAccount(account, lockedAt);
+        }
+
+        _sessionChannelCloser.CloseAccountChannels(account.AccountId);
+        return AccountRestrictedException.ForLockStarted(account, lockedAt);
     }
 
     private void SaveFailedCode(bool isRecorded, AccessAttempt attempt, int accountId)

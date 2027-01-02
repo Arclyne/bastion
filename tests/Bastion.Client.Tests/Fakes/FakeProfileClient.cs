@@ -26,7 +26,11 @@ public sealed class FakeProfileClient : IProfileClient
 
     public Exception? ProfileFailure { get; set; }
 
+    public Exception? LateProfileFailure { get; set; }
+
     public string RequestedNickname { get; private set; }
+
+    public int ProfileRequestCount { get; private set; }
 
     public string HeldNickname { get; set; } = string.Empty;
 
@@ -96,13 +100,20 @@ public sealed class FakeProfileClient : IProfileClient
     public PlayerProfile GetProfile(string sessionToken, string nickname)
     {
         RequestedNickname = nickname;
+        ProfileRequestCount++;
         if (ProfileFailure is not null)
         {
             throw ProfileFailure;
         }
 
         PlayerProfile profile = ShownProfile;
-        HoldCall(nickname == HeldNickname);
+        bool isHeld = nickname == HeldNickname;
+        HoldCall(isHeld);
+        if (isHeld && LateProfileFailure is not null)
+        {
+            throw LateProfileFailure;
+        }
+
         return profile;
     }
 

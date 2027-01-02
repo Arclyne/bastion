@@ -123,6 +123,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private IReadOnlyList<Session> ApplyChange(Account account, HashedPassword newPassword, SessionAttempt attempt)
     {
         PasswordLock.Acquire(account, _unitOfWork);
+        RequireUnlockedAccount(account, attempt.OccurredAt);
         Session currentSession = FindSession(attempt.SessionToken);
         IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
         CloseSessions(otherSessions, attempt.OccurredAt);
@@ -131,6 +132,14 @@ public sealed class PasswordChangeService : IPasswordChangeService
         RecordChange(account, attempt);
         _unitOfWork.SaveChanges();
         return otherSessions;
+    }
+
+    private static void RequireUnlockedAccount(Account account, DateTime now)
+    {
+        if (account.IsLockedAt(now))
+        {
+            throw new ConcurrentChangeException("The account was locked while its password was being changed.");
+        }
     }
 
     private void RecordChange(Account account, SessionAttempt attempt)

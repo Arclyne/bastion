@@ -270,6 +270,22 @@ public sealed class FriendRequestsViewModel : ViewModel
         _sentRequests.AddRange(sentRows);
         StatusText = string.Empty;
         UpdateSummary();
+        HideAnsweredToast();
+    }
+
+    private void HideAnsweredToast()
+    {
+        if (_toastRow is null || _toastRow.IsBusy || IsToastAccepted)
+        {
+            return;
+        }
+
+        string requesterCode = _toastRow.FriendCode;
+        bool isStillPending = _receivedRequests.Any(receivedRow => receivedRow.FriendCode == requesterCode);
+        if (!isStillPending)
+        {
+            HideToast(_toastRow);
+        }
     }
 
     private void ReportLoadFailure(Exception cause)
@@ -378,8 +394,8 @@ public sealed class FriendRequestsViewModel : ViewModel
 
     private void RemoveRow(FriendRequestRowViewModel row)
     {
-        _receivedRequests.Remove(row);
-        _sentRequests.Remove(row);
+        _receivedRequests.RemoveAll(receivedRow => receivedRow.FriendCode == row.FriendCode);
+        _sentRequests.RemoveAll(sentRow => sentRow.FriendCode == row.FriendCode);
         UpdateSummary();
     }
 

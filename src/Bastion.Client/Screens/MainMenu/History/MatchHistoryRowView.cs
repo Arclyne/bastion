@@ -16,10 +16,16 @@ public sealed class MatchHistoryRowView : Panel
     private const float TextColumnWidth = RowWidth - EloColumnWidth - (PanelMetrics.RowContentPaddingX * PaddedSides);
     private const int PaddedSides = 3;
 
-    private MatchHistoryRowView(MatchHistoryRowViewModel row)
+    private readonly RivalPickerViewModel _rivalPicker;
+    private readonly MatchHistoryRowViewModel _row;
+
+    private MatchHistoryRowView(RivalPickerViewModel rivalPicker, MatchHistoryRowViewModel row)
     {
+        ArgumentNullException.ThrowIfNull(rivalPicker);
         ArgumentNullException.ThrowIfNull(row);
 
+        _rivalPicker = rivalPicker;
+        _row = row;
         Width = RowWidth;
         WidthUnits = DimensionUnitType.Absolute;
         Height = RowHeight;
@@ -28,11 +34,15 @@ public sealed class MatchHistoryRowView : Panel
         Label eloLabel = CreateElo(row);
         AddChild(textStackPanel);
         AddChild(eloLabel);
+        Button profileButton = CreateProfileButton();
+        AddChild(profileButton);
     }
 
-    public static VisualTemplate CreateTemplate()
+    public static VisualTemplate CreateTemplate(RivalPickerViewModel rivalPicker)
     {
-        return new VisualTemplate(CreateVisual);
+        ArgumentNullException.ThrowIfNull(rivalPicker);
+
+        return new VisualTemplate(item => CreateVisual(rivalPicker, item));
     }
 
     private static StackPanel CreateText(MatchHistoryRowViewModel row)
@@ -93,10 +103,23 @@ public sealed class MatchHistoryRowView : Panel
         return TextStyleCatalog.Hint;
     }
 
-    private static GraphicalUiElement CreateVisual(object? item)
+    private static GraphicalUiElement CreateVisual(RivalPickerViewModel rivalPicker, object? item)
     {
         MatchHistoryRowViewModel row = ViewFactory.RequireRow<MatchHistoryRowViewModel>(item);
-        var matchHistoryRowView = new MatchHistoryRowView(row);
+        var matchHistoryRowView = new MatchHistoryRowView(rivalPicker, row);
         return matchHistoryRowView.Visual;
+    }
+
+    private Button CreateProfileButton()
+    {
+        Button profileButton = ViewFactory.CreateUntranslatedButton(string.Empty, RowWidth, RowHeight);
+        ShapeFactory.HideDefaultParts(profileButton);
+        profileButton.Click += HandleProfileClick;
+        return profileButton;
+    }
+
+    private void HandleProfileClick(object? sender, EventArgs e)
+    {
+        _rivalPicker.Pick(_row.RivalNicknames);
     }
 }

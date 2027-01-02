@@ -29,6 +29,8 @@ public sealed class TestTwoFactorSettingsService
     private const long EarlierTimeStep = FakeTwoFactorProvider.ValidCodeTimeStep - 10;
     private const byte OneFailure = 1;
     private const int FailuresThatLock = 3;
+    private const int WrongCodesThatLock = 9;
+    private const int WrongCodesInAStep = 3;
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
     private const int OtherAccountId = 99;
     private const int VerificationMinutes = 5;
@@ -59,14 +61,15 @@ public sealed class TestTwoFactorSettingsService
         var tokenGenerator = new FakeSessionTokenGenerator();
         var twoFactorProvider = new FakeTwoFactorProvider();
         var codeGenerator = new FakeVerificationCodeGenerator();
+        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var twoFactorVerifier = new TwoFactorVerifier(
             _unitOfWork,
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
             _emailSender,
-            new ConcurrentChangeRetry(_unitOfWork));
-        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+            new ConcurrentChangeRetry(_unitOfWork),
+            sessionChannelCloser);
         var passwordVerifier = new PasswordVerifier(_unitOfWork, passwordHasher, sessionChannelCloser);
         var noticeSender = new AccountNoticeSender(_emailSender);
         _twoFactorSettingsService = new TwoFactorSettingsService(
@@ -475,6 +478,54 @@ public sealed class TestTwoFactorSettingsService
         _ = Record.Exception(completeDisabling);
 
         Assert.True(account.IsTwoFactorEnabled);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_NinthWrongCode_ClosesTheSession()
+    {
+        Account account = AddTwoFactorAccount();
+        Session session = AddSession(account);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingTwoFactor(_sessionAttempt, answer);
+
+        FailCodesUntilTheLock(startDisabling, completeDisabling);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void CompleteEnablingTwoFactor_ThirdWrongCodeAfterTwoFailedLogins_ClosesTheSession()
+    {
+        Account account = AddActiveAccount();
+        Session session = AddSession(account);
+        _twoFactorSettingsService.StartEnablingTwoFactor(_sessionAttempt, Password);
+        account.RecordFailedLogin(_now);
+        account.RecordFailedLogin(_now);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action completeEnabling = () => _twoFactorSettingsService.CompleteEnablingTwoFactor(_sessionAttempt, answer);
+        _ = Record.Exception(completeEnabling);
+        _ = Record.Exception(completeEnabling);
+
+        _ = Record.Exception(completeEnabling);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void CompleteDisablingWithEmailCode_NinthWrongCode_ClosesTheSession()
+    {
+        Account account = AddTwoFactorAccount();
+        Session session = AddSession(account);
+        VerificationAnswer answer = CreateAnswer(WrongCode);
+        Action startDisabling = () => _twoFactorSettingsService.StartDisablingTwoFactor(_sessionAttempt, Password);
+        Action completeDisabling = () => _twoFactorSettingsService.CompleteDisablingWithEmailCode(
+            _sessionAttempt,
+            answer);
+
+        FailCodesUntilTheLock(startDisabling, completeDisabling);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
     }
 
     [Fact]
@@ -925,6 +976,26 @@ public sealed class TestTwoFactorSettingsService
     private static VerificationAnswer CreateAnswer(string code)
     {
         return new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
+    }
+
+    private Session AddSession(Account account)
+    {
+        var session = new Session(account.AccountId, _sessionTokenHash, _now, _connection);
+        _unitOfWork.SessionRepository.Add(session);
+        return session;
+    }
+
+    private static void FailCodesUntilTheLock(Action startStep, Action enterWrongCode)
+    {
+        for (int codeIndex = 0; codeIndex < WrongCodesThatLock; codeIndex++)
+        {
+            if (codeIndex % WrongCodesInAStep == 0)
+            {
+                startStep();
+            }
+
+            _ = Record.Exception(enterWrongCode);
+        }
     }
 
     private static void LockAccount(Account account)

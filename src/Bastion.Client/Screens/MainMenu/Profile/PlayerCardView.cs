@@ -5,6 +5,7 @@ using Bastion.Client.Screens.Reports;
 using Bastion.Client.Theme;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
+using Gum.Forms.DefaultVisuals.V3;
 using Gum.GueDeriving;
 using log4net;
 
@@ -18,6 +19,10 @@ public sealed class PlayerCardView : DialogCard
     private const float AvatarRingWidth = 4;
     private const float HeaderSpacing = 16;
     private const float CloseButtonSize = 40;
+    private const float NicknameWidth =
+        ContentWidth - AvatarSize - CloseButtonSize - (HeaderSpacing * HeaderGapCount);
+    private const int HeaderGapCount = 2;
+    private const int NicknameLines = 1;
     private const float ChipHeight = 26;
     private const float ChipPaddingX = 13;
     private const float ChipRadius = 13;
@@ -43,9 +48,11 @@ public sealed class PlayerCardView : DialogCard
     private const float NoteRadius = 18;
     private const float EditButtonWidth = 180;
     private const float HistoryButtonWidth = 150;
+    private const float RetryButtonWidth = 150;
     private const float OtherActionButtonWidth = 158;
     private const float SharedSectionSpacing = 8;
     private const float SharedRowSpacing = 10;
+    private const float SharedMatchSpacing = 2;
     private const float SharedResultWidth = 150;
     private const float ActionSpacing = 10;
     private const float FitToChildren = 0;
@@ -73,6 +80,7 @@ public sealed class PlayerCardView : DialogCard
         Panel headerPanel = CreateHeader();
         StackPanel chipsStackPanel = CreateLinkChips();
         NoticeBox noticeBox = CreateNotice();
+        Button retryButton = CreateRetryButton();
         Label loadingLabel = ViewFactory.CreateToggledLabel(
             nameof(Strings.PlayerCardLoading),
             nameof(PlayerCardViewModel.IsWaitingForProfile),
@@ -86,6 +94,7 @@ public sealed class PlayerCardView : DialogCard
         Content.AddChild(headerPanel);
         Content.AddChild(chipsStackPanel);
         Content.AddChild(noticeBox);
+        Content.AddChild(retryButton);
         Content.AddChild(loadingLabel);
         Content.AddChild(tilesStackPanel);
         Content.AddChild(ownNotePanel);
@@ -100,17 +109,14 @@ public sealed class PlayerCardView : DialogCard
         var avatarView = new AvatarView(AvatarSize, Palette.Accent, AvatarRingWidth);
         avatarView.SetBinding(nameof(AvatarView.IconId), nameof(PlayerCardViewModel.IconId));
         avatarView.SetBinding(nameof(AvatarView.Photo), nameof(PlayerCardViewModel.PhotoBytes));
-        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(
-            nameof(PlayerCardViewModel.Nickname),
-            TextStyleCatalog.RoomTitle);
-        ViewFactory.CenterVertically(nicknameLabel);
+        StackPanel nameStackPanel = CreateName();
         var identityStackPanel = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = HeaderSpacing,
         };
         identityStackPanel.AddChild(avatarView);
-        identityStackPanel.AddChild(nicknameLabel);
+        identityStackPanel.AddChild(nameStackPanel);
         Button closeButton = ViewFactory.CreateButton(
             nameof(Strings.PlayerCardCloseButton),
             CloseButtonSize,
@@ -129,6 +135,38 @@ public sealed class PlayerCardView : DialogCard
         return headerPanel;
     }
 
+    private StackPanel CreateName()
+    {
+        Label nicknameLabel = CreateNickname(TextStyleCatalog.RoomTitle, nameof(PlayerCardViewModel.IsNicknameShort));
+        Label longNicknameLabel = CreateNickname(
+            TextStyleCatalog.LongNickname,
+            nameof(PlayerCardViewModel.IsNicknameLong));
+        Label presenceLabel = CreatePresence();
+        StackPanel nameStackPanel = ViewFactory.CreateCenteredLines(nicknameLabel, longNicknameLabel);
+        nameStackPanel.AddChild(presenceLabel);
+        return nameStackPanel;
+    }
+
+    private static Label CreateNickname(TextStyle textStyle, string visibilityProperty)
+    {
+        Label nicknameLabel = ViewFactory.CreateBoundPlayerNameLabel(nameof(PlayerCardViewModel.Nickname), textStyle);
+        ViewFactory.SetFixedWidth(nicknameLabel, NicknameWidth);
+        var nicknameVisual = (LabelVisual)nicknameLabel.Visual;
+        nicknameVisual.MaxNumberOfLines = NicknameLines;
+        nicknameVisual.IsTruncatingWithEllipsisOnLastLine = true;
+        nicknameLabel.SetBinding(nameof(IsVisible), visibilityProperty);
+        return nicknameLabel;
+    }
+
+    private Label CreatePresence()
+    {
+        Label presenceLabel = ViewFactory.CreateBoundNotice(
+            nameof(PlayerCardActionsViewModel.PresenceText),
+            nameof(PlayerCardActionsViewModel.IsPresenceShown),
+            TextStyleCatalog.Hint);
+        presenceLabel.BindingContext = _viewModel.Actions;
+        return presenceLabel;
+    }
 
     private void HandleCloseClick(object? sender, EventArgs e)
     {
@@ -142,7 +180,9 @@ public sealed class PlayerCardView : DialogCard
             Orientation = Orientation.Horizontal,
             Spacing = ChipSpacing,
         };
-        chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasLinks));
+        ViewFactory.SetFixedWidth(chipsStackPanel, ContentWidth);
+        chipsStackPanel.Visual.WrapsChildren = true;
+        chipsStackPanel.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.AreLinksShown));
         foreach (LinkChipViewModel linkChip in _viewModel.LinkChips)
         {
             Panel chipPanel = CreateLinkChip(linkChip);
@@ -206,6 +246,30 @@ public sealed class PlayerCardView : DialogCard
         noticeBox.SetBinding(nameof(NoticeBox.Message), nameof(PlayerCardViewModel.NoticeMessage));
         noticeBox.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.HasNotice));
         return noticeBox;
+    }
+
+    private Button CreateRetryButton()
+    {
+        Button retryButton = ViewFactory.CreateButton(
+            nameof(Strings.CommonRetryButton),
+            RetryButtonWidth,
+            DialogMetrics.ButtonHeight);
+        ButtonSkin.CreateAndAttach(retryButton, ButtonLookCatalog.Secondary);
+        retryButton.SetBinding(nameof(IsVisible), nameof(PlayerCardViewModel.CanRetry));
+        retryButton.Click += HandleRetryClick;
+        return retryButton;
+    }
+
+    private async void HandleRetryClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.Reload();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The profile card could not be reloaded because the connection is closed.", ex);
+        }
     }
 
     private StackPanel CreateModeTiles()
@@ -358,13 +422,24 @@ public sealed class PlayerCardView : DialogCard
         sharedStackPanel.AddChild(scoreLabel);
         sharedStackPanel.AddChild(matchesTitleLabel);
         sharedStackPanel.AddChild(noMatchesLabel);
+        StackPanel matchesStackPanel = CreateSharedMatches();
+        sharedStackPanel.AddChild(matchesStackPanel);
+        return sharedStackPanel;
+    }
+
+    private StackPanel CreateSharedMatches()
+    {
+        var matchesStackPanel = new StackPanel
+        {
+            Spacing = SharedMatchSpacing,
+        };
         foreach (SharedMatchRowViewModel sharedMatchRow in _viewModel.SharedMatchRows)
         {
             StackPanel rowStackPanel = CreateSharedMatchRow(sharedMatchRow);
-            sharedStackPanel.AddChild(rowStackPanel);
+            matchesStackPanel.AddChild(rowStackPanel);
         }
 
-        return sharedStackPanel;
+        return matchesStackPanel;
     }
 
     private static StackPanel CreateSharedMatchRow(SharedMatchRowViewModel sharedMatchRow)
@@ -393,8 +468,9 @@ public sealed class PlayerCardView : DialogCard
         PlayerCardActionsViewModel actions = _viewModel.Actions;
         Button addFriendButton = CreateOtherActionButton(
             nameof(Strings.PlayerCardAddFriend),
-            nameof(PlayerCardActionsViewModel.CanAddFriend),
+            nameof(PlayerCardActionsViewModel.IsAddFriendShown),
             ButtonLookCatalog.Primary);
+        addFriendButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanAddFriend));
         addFriendButton.Click += HandleAddFriendClick;
         Button requestSentButton = CreateOtherActionButton(
             nameof(Strings.FriendsRequestSent),
@@ -403,13 +479,15 @@ public sealed class PlayerCardView : DialogCard
         requestSentButton.IsEnabled = false;
         Button acceptButton = CreateOtherActionButton(
             nameof(Strings.FriendsAccept),
-            nameof(PlayerCardActionsViewModel.CanAcceptRequest),
+            nameof(PlayerCardActionsViewModel.IsAcceptShown),
             ButtonLookCatalog.Primary);
+        acceptButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanAcceptRequest));
         acceptButton.Click += HandleAcceptClick;
         Button challengeButton = CreateOtherActionButton(
             nameof(Strings.FriendsChallenge),
             nameof(PlayerCardActionsViewModel.IsFriend),
             ButtonLookCatalog.Primary);
+        challengeButton.SetBinding(nameof(IsEnabled), nameof(PlayerCardActionsViewModel.CanChallenge));
         challengeButton.Click += HandleChallengeClick;
         Button removeButton = CreateOtherActionButton(
             nameof(Strings.FriendsRemoveFriend),
@@ -481,7 +559,6 @@ public sealed class PlayerCardView : DialogCard
 
     private void HandleChallengeClick(object? sender, EventArgs e)
     {
-        _viewModel.Close();
         _viewModel.Actions.RequestChallenge();
     }
 

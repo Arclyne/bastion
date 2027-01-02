@@ -9,6 +9,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Mail;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
 using NSubstitute.Core;
@@ -38,6 +39,7 @@ public sealed class TestTwoFactorVerifier
     private const int SecondsInTheMinute = 60;
     private const int NoWaitSeconds = 0;
     private const int NoPendingCodes = 0;
+    private const int NoOpenSessions = 0;
     private const int MinutesBetweenSteps = 2;
     private const EmailCodeUse UnknownUse = (EmailCodeUse)99;
 
@@ -47,6 +49,7 @@ public sealed class TestTwoFactorVerifier
     private static readonly DateTime _lastSecondOfTheMinute = _now.AddSeconds(SecondsBeforeTheMinuteEnds);
     private static readonly DateTime _minuteLater = _now.AddSeconds(SecondsInTheMinute);
     private static readonly DateTime _secondStepStart = _now.AddMinutes(MinutesBetweenSteps);
+    private static readonly byte[] _sessionTokenHash = [4, 5, 6];
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
 
     private static readonly AccessLogResult[] _exhaustedByEmailResults =
@@ -60,8 +63,11 @@ public sealed class TestTwoFactorVerifier
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly IVerificationEmailSender _emailSender = Substitute.For<IVerificationEmailSender>();
+    private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
     private readonly TwoFactorVerifier _verifier;
     private readonly List<int> _pendingCountsWhenSaving = [];
+    private readonly List<int> _openSessionCountsWhenSaving = [];
+    private int _saveCountWhenClosing;
     private VerificationStatus _codeStatusWhenLocking = VerificationStatus.Used;
 
     public TestTwoFactorVerifier()
@@ -75,7 +81,8 @@ public sealed class TestTwoFactorVerifier
             twoFactorProvider,
             codeGenerator,
             _emailSender,
-            new ConcurrentChangeRetry(_unitOfWork));
+            new ConcurrentChangeRetry(_unitOfWork),
+            _sessionChannelCloser);
     }
 
     [Fact]
@@ -127,9 +134,11 @@ public sealed class TestTwoFactorVerifier
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
-        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+        EnteredAuthenticatorCode enteredCode = CreateAuthenticatorCode(
+            FakeTwoFactorProvider.ValidCode,
+            AuthenticatorCodeUse.LogIn);
 
-        Account verifiedAccount = _verifier.Verify(answer, _connection, _now);
+        Account verifiedAccount = _verifier.Verify(enteredCode, _connection, _now);
 
         Assert.Same(account, verifiedAccount);
     }
@@ -139,9 +148,11 @@ public sealed class TestTwoFactorVerifier
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
-        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+        EnteredAuthenticatorCode enteredCode = CreateAuthenticatorCode(
+            FakeTwoFactorProvider.ValidCode,
+            AuthenticatorCodeUse.LogIn);
 
-        _verifier.Verify(answer, _connection, _now);
+        _verifier.Verify(enteredCode, _connection, _now);
 
         VerificationCode verification = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
         Assert.Equal(VerificationStatus.Used, verification.Status);
@@ -153,9 +164,11 @@ public sealed class TestTwoFactorVerifier
         Account account = AddTwoFactorAccount(EarlierTimeStep);
         _verifier.Start(account, _now);
         SendEmailCode(EmailCodeUse.LogIn, _now);
-        VerificationAnswer answer = CreateAnswer(FakeTwoFactorProvider.ValidCode);
+        EnteredAuthenticatorCode enteredCode = CreateAuthenticatorCode(
+            FakeTwoFactorProvider.ValidCode,
+            AuthenticatorCodeUse.LogIn);
 
-        _verifier.Verify(answer, _connection, _now);
+        _verifier.Verify(enteredCode, _connection, _now);
 
         Assert.Equal(VerificationStatus.Invalidated, FindEmailCode().Status);
     }
@@ -330,6 +343,117 @@ public sealed class TestTwoFactorVerifier
 
         var restriction = exception as AccountRestrictedException;
         Assert.Equal(AccountRestriction.Locked, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatLocks_SaysTooManyAttempts()
+    {
+        PrepareTheCodeThatLocks(EarlierTimeStep);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        Exception? exception = Record.Exception(verify);
+
+        var restriction = exception as AccountRestrictedException;
+        Assert.Equal(AccountRestriction.TooManyAttempts, restriction?.Restriction);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatLocks_ClosesTheSession()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        Session session = AddSession(account);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void Verify_UsedCodeFromSettingsThatLocks_ClosesTheSession()
+    {
+        Account account = PrepareTheCodeThatLocks(FakeTwoFactorProvider.ValidCodeTimeStep);
+        Session session = AddSession(account);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, FakeTwoFactorProvider.ValidCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatLocks_SavesTheLockWithTheClosedSession()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        AddSession(account);
+        _unitOfWork.WhenSaving = CountOpenSessions;
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal([NoOpenSessions], _openSessionCountsWhenSaving);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatLocks_ClosesTheChannelsOfTheAccount()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        _sessionChannelCloser.Received(1).CloseAccountChannels(account.AccountId);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatLocks_ClosesTheChannelsAfterSaving()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        int savesBefore = _unitOfWork.SaveCount;
+        _sessionChannelCloser
+            .When(channelCloser => channelCloser.CloseAccountChannels(account.AccountId))
+            .Do(RecordSavesWhenClosing);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.Equal(savesBefore + OneSave, _saveCountWhenClosing);
+    }
+
+    [Fact]
+    public void Verify_CodeFromSettingsThatDoesNotLock_KeepsTheSessionOpen()
+    {
+        Account account = AddTwoFactorAccount(EarlierTimeStep);
+        FailTwoCodesInANewStep(account);
+        Session session = AddSession(account);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.AccountSettings, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.True(session.IsActiveAt(_now));
+    }
+
+    [Fact]
+    public void Verify_CodeToLogInThatLocks_KeepsTheSessionOpen()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        Session session = AddSession(account);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.LogIn, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        Assert.True(session.IsActiveAt(_now));
+    }
+
+    [Fact]
+    public void Verify_CodeToLogInThatLocks_KeepsTheChannelsOpen()
+    {
+        PrepareTheCodeThatLocks(EarlierTimeStep);
+        Action verify = CreateVerifyFor(AuthenticatorCodeUse.LogIn, WrongCode);
+
+        _ = Record.Exception(verify);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseAccountChannels(default);
     }
 
     [Fact]
@@ -1120,6 +1244,30 @@ public sealed class TestTwoFactorVerifier
     }
 
     [Fact]
+    public void VerifyEmailCode_CodeFromSettingsThatLocks_ClosesTheSession()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        Session session = AddSession(account);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.TwoFactorRemoval);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        Assert.Equal(SessionCloseReason.CredentialsChanged, session.CloseReason);
+    }
+
+    [Fact]
+    public void VerifyEmailCode_CodeToLogInThatLocks_KeepsTheSessionOpen()
+    {
+        Account account = PrepareTheCodeThatLocks(EarlierTimeStep);
+        Session session = AddSession(account);
+        Action verifyEmailCode = CreateVerifyEmailCode(WrongCode, EmailCodeUse.LogIn);
+
+        _ = Record.Exception(verifyEmailCode);
+
+        Assert.True(session.IsActiveAt(_now));
+    }
+
+    [Fact]
     public void VerifyEmailCode_ThirdWrongCodeAcrossTwoSteps_CountsTheFailure()
     {
         Account account = AddTwoFactorAccount(EarlierTimeStep);
@@ -1247,13 +1395,36 @@ public sealed class TestTwoFactorVerifier
 
     private Action CreateVerify(DateTime now, string code)
     {
-        VerificationAnswer answer = CreateAnswer(code);
-        return () => _verifier.Verify(answer, _connection, now);
+        EnteredAuthenticatorCode enteredCode = CreateAuthenticatorCode(code, AuthenticatorCodeUse.LogIn);
+        return () => _verifier.Verify(enteredCode, _connection, now);
     }
 
-    private static VerificationAnswer CreateAnswer(string code)
+    private Action CreateVerifyFor(AuthenticatorCodeUse use, string code)
     {
-        return new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
+        EnteredAuthenticatorCode enteredCode = CreateAuthenticatorCode(code, use);
+        return () => _verifier.Verify(enteredCode, _connection, _now);
+    }
+
+    private static EnteredAuthenticatorCode CreateAuthenticatorCode(string code, AuthenticatorCodeUse use)
+    {
+        var answer = new VerificationAnswer(FakeSessionTokenGenerator.Token, code);
+        return new EnteredAuthenticatorCode(answer, use);
+    }
+
+    private Session AddSession(Account account)
+    {
+        var session = new Session(account.AccountId, _sessionTokenHash, _now, _connection);
+        _unitOfWork.SessionRepository.Add(session);
+        return session;
+    }
+
+    private Account PrepareTheCodeThatLocks(long lastUsedTimeStep)
+    {
+        Account account = AddTwoFactorAccount(lastUsedTimeStep);
+        RecordFailedLogins(account, FailuresBeforeLock);
+        FailTwoCodesInANewStep(account);
+        _verifier.Start(account, _now);
+        return account;
     }
 
     private void SendEmailCode(EmailCodeUse use, DateTime now)
@@ -1304,6 +1475,17 @@ public sealed class TestTwoFactorVerifier
     {
         VerificationCode twoFactorStep = _unitOfWork.VerificationCodeRepository.VerificationCodes[0];
         _verifier.Cancel(twoFactorStep);
+    }
+
+    private void CountOpenSessions()
+    {
+        int openSessionCount = _unitOfWork.SessionRepository.Sessions.Count(session => session.EndedAt is null);
+        _openSessionCountsWhenSaving.Add(openSessionCount);
+    }
+
+    private void RecordSavesWhenClosing(CallInfo call)
+    {
+        _saveCountWhenClosing = _unitOfWork.SaveCount;
     }
 
     private void CountPendingEmailCodes()

@@ -30,10 +30,11 @@ public sealed class MatchHistoryViewModel : ViewModel
     private MatchHistoryQuery _shownQuery;
     private MatchHistoryQuery _requestedQuery;
 
-    public MatchHistoryViewModel(LoggedInSession session, IMatchHistoryClient history)
+    public MatchHistoryViewModel(LoggedInSession session, IMatchHistoryClient history, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(history);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _session = session;
         _history = history;
@@ -41,9 +42,12 @@ public sealed class MatchHistoryViewModel : ViewModel
         _requestedQuery = _defaultQuery;
         Rows = [];
         PageText = string.Empty;
+        RivalPicker = new RivalPickerViewModel(timeProvider);
     }
 
     public event EventHandler? SessionExpired;
+
+    public RivalPickerViewModel RivalPicker { get; }
 
     public ObservableCollection<MatchHistoryRowViewModel> Rows { get; }
 
@@ -163,6 +167,7 @@ public sealed class MatchHistoryViewModel : ViewModel
 
     public void Close()
     {
+        RivalPicker.Close();
         IsOpen = false;
     }
 

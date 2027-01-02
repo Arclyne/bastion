@@ -74,7 +74,8 @@ public interface ITwoFactorService
     /// attempt; the detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code, or this
+    /// wrong code locked it and closed all its sessions; the reason says which.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read or write the database, or read the key of the authenticator app.
@@ -138,7 +139,8 @@ public interface ITwoFactorService
     /// used up the last attempt; the detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code, or this
+    /// wrong code locked it and closed all its sessions; the reason says which.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not read or write the database, or read the key of the authenticator app.
@@ -204,7 +206,8 @@ public interface ITwoFactorService
     /// attempt; the detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code, or this
+    /// wrong code locked it and closed all its sessions; the reason says which.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]

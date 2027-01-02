@@ -20,6 +20,7 @@ public sealed class TestMatchHistoryViewModel
     private const int FirstPageIndex = 0;
     private const int SecondPageIndex = 1;
     private const int OnePage = 1;
+    private const int FirstRow = 0;
     private const int TwoPages = 2;
 
     private readonly IMatchHistoryClient _history = Substitute.For<IMatchHistoryClient>();
@@ -29,7 +30,7 @@ public sealed class TestMatchHistoryViewModel
     {
         _history.ListMatchHistory(default!, default!).ReturnsForAnyArgs(new HistoryPage([], FirstPageIndex, OnePage));
         var session = new LoggedInSession(SessionToken, Nickname, PreferredLanguage);
-        _viewModel = new MatchHistoryViewModel(session, _history);
+        _viewModel = new MatchHistoryViewModel(session, _history, TimeProvider.System);
     }
 
     [Fact]
@@ -40,6 +41,26 @@ public sealed class TestMatchHistoryViewModel
         await _viewModel.Open();
 
         Assert.Single(_viewModel.Rows);
+    }
+
+    [Fact]
+    public async Task Open_PlayedMatch_KnowsTheRivalOfTheRow()
+    {
+        GivePage(FirstPageIndex, OnePage);
+
+        await _viewModel.Open();
+
+        Assert.Equal([HistoryMatchSampleFactory.RivalNickname], _viewModel.Rows[FirstRow].RivalNicknames);
+    }
+
+    [Fact]
+    public void Close_RivalPickerOpen_ClosesItToo()
+    {
+        _viewModel.RivalPicker.Pick([Nickname, HistoryMatchSampleFactory.RivalNickname]);
+
+        _viewModel.Close();
+
+        Assert.False(_viewModel.RivalPicker.IsOpen);
     }
 
     [Fact]

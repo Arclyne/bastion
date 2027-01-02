@@ -27,6 +27,8 @@ public sealed class TestLoginService
     private const string OtherPassword = "Other#2026";
     private const string UnknownIdentifier = "nobody";
     private const int FailuresThatLock = 3;
+    private const int WrongCodesThatLock = 9;
+    private const int WrongCodesInAStep = 3;
     private const int FirstLockMinutes = 5;
     private const int OneSimulatedCheck = 1;
     private const int GuestNumber = 4821;
@@ -47,6 +49,7 @@ public sealed class TestLoginService
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
     private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _salt = [9];
+    private static readonly byte[] _tokenHashOfAnotherDevice = [4, 5, 6];
 
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakePasswordHasher _passwordHasher = new();
@@ -61,14 +64,15 @@ public sealed class TestLoginService
         var twoFactorProvider = new FakeTwoFactorProvider();
         var codeGenerator = new FakeVerificationCodeGenerator();
         IVerificationEmailSender emailSender = Substitute.For<IVerificationEmailSender>();
+        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
         var twoFactorVerifier = new TwoFactorVerifier(
             _unitOfWork,
             tokenGenerator,
             twoFactorProvider,
             codeGenerator,
             emailSender,
-            new ConcurrentChangeRetry(_unitOfWork));
-        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+            new ConcurrentChangeRetry(_unitOfWork),
+            sessionChannelCloser);
         var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher, sessionChannelCloser);
         _loginService = new LoginService(
             _unitOfWork,
@@ -677,6 +681,29 @@ public sealed class TestLoginService
     }
 
     [Fact]
+    public void CompleteLogIn_NinthWrongCode_KeepsTheOpenSession()
+    {
+        Account account = AddTwoFactorAccount();
+        Session session = AddSession(account);
+        Action completeLogIn = CreateCompleteLogIn(WrongCode);
+
+        FailCodesUntilTheLock(completeLogIn);
+
+        Assert.True(session.IsActiveAt(_now));
+    }
+
+    [Fact]
+    public void CompleteLogIn_NinthWrongCode_LocksTheAccount()
+    {
+        Account account = AddTwoFactorAccount();
+        Action completeLogIn = CreateCompleteLogIn(WrongCode);
+
+        FailCodesUntilTheLock(completeLogIn);
+
+        Assert.True(account.IsLockedAt(_now));
+    }
+
+    [Fact]
     public void AbandonLogIn_PendingVerification_RecordsLoginAbandoned()
     {
         AddTwoFactorAccount();
@@ -1228,6 +1255,26 @@ public sealed class TestLoginService
         account.RecordTwoFactorStep(EarlierTimeStep);
         account.EnableTwoFactor();
         return account;
+    }
+
+    private Session AddSession(Account account)
+    {
+        var session = new Session(account.AccountId, _tokenHashOfAnotherDevice, _now, _connection);
+        _unitOfWork.SessionRepository.Add(session);
+        return session;
+    }
+
+    private void FailCodesUntilTheLock(Action enterWrongCode)
+    {
+        for (int codeIndex = 0; codeIndex < WrongCodesThatLock; codeIndex++)
+        {
+            if (codeIndex % WrongCodesInAStep == 0)
+            {
+                StartVerification();
+            }
+
+            _ = Record.Exception(enterWrongCode);
+        }
     }
 
     private void StartVerification()

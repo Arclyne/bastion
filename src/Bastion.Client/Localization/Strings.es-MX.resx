@@ -1093,7 +1093,7 @@
     <value>Ese código ya se usó. Espera a que tu app muestre uno nuevo.</value>
   </data>
   <data name="LoginCodeAttemptsExhausted" xml:space="preserve">
-    <value>Se acabaron los intentos. Vuelve a iniciar sesión.</value>
+    <value>Se acabaron los intentos. Intenta de nuevo más tarde.</value>
   </data>
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>Escribiste varios códigos equivocados. Vuelve a intentarlo.</value>
@@ -1678,7 +1678,7 @@
     <value>Escribe el enlace así: instagram.com/tunombre.</value>
   </data>
   <data name="ProfileEditLinkTooLong" xml:space="preserve">
-    <value>La dirección es demasiado larga.</value>
+    <value>El enlace es demasiado largo.</value>
   </data>
   <data name="ProfileEditLinkRejectedByServer" xml:space="preserve">
     <value>Este enlace no se puede usar.</value>
@@ -1747,19 +1747,19 @@
     <value>ASÍ TE VEN LOS DEMÁS</value>
   </data>
   <data name="PlayerCardOwnViewDetail" xml:space="preserve">
-    <value>Es la misma tarjeta que abren los demás desde el ranking, amigos o el fin de partida.</value>
+    <value>Es la misma tarjeta que ven los demás desde el ranking, sus amigos o su historial.</value>
   </data>
   <data name="PlayerCardGuestDetail" xml:space="preserve">
-    <value>Los invitados no tienen estadísticas ni enlaces. Crea una cuenta para guardarlos.</value>
+    <value>Este jugador entró como invitado, así que no tiene estadísticas ni enlaces.</value>
   </data>
   <data name="PlayerCardLoading" xml:space="preserve">
     <value>Cargando el perfil...</value>
   </data>
   <data name="PlayerCardLoadFailure" xml:space="preserve">
-    <value>No pudimos cargar el perfil. Inténtalo de nuevo en un momento.</value>
+    <value>No pudimos cargar el perfil. Elige «Reintentar».</value>
   </data>
   <data name="PlayerCardPlayerNotFound" xml:space="preserve">
-    <value>Este jugador ya no está disponible.</value>
+    <value>Este perfil no está disponible. Cierra la tarjeta para volver.</value>
   </data>
   <data name="PlayerCardCloseButton" xml:space="preserve">
     <value>×</value>
@@ -2100,8 +2100,14 @@
   <data name="PlayerCardSharedMatchViewerWon" xml:space="preserve">
     <value>Ganaste</value>
   </data>
-  <data name="PlayerCardSharedMatchShownWonFormat" xml:space="preserve">
-    <value>Ganó {0}</value>
+  <data name="PlayerCardSharedMatchViewerLost" xml:space="preserve">
+    <value>Perdiste</value>
+  </data>
+  <data name="PlayerCardSharedMatchPlacedHigher" xml:space="preserve">
+    <value>Quedaste mejor</value>
+  </data>
+  <data name="PlayerCardSharedMatchPlacedLower" xml:space="preserve">
+    <value>Quedó mejor que tú</value>
   </data>
   <data name="PlayerCardSharedMatchDraw" xml:space="preserve">
     <value>Tablas</value>
@@ -2128,7 +2134,10 @@
     <value>Abrir</value>
   </data>
   <data name="PlayerCardOpenLinkFailed" xml:space="preserve">
-    <value>No se pudo abrir el navegador.</value>
+    <value>No pudimos abrir tu navegador. Ábrelo tú y escribe la dirección de arriba.</value>
+  </data>
+  <data name="RivalPickerTitle" xml:space="preserve">
+    <value>¿De quién quieres ver el perfil?</value>
   </data>
   <data name="ProfileEditLinkNotProfileLink" xml:space="preserve">
     <value>Usa el enlace que lleva tu nombre de usuario, como instagram.com/tunombre o youtube.com/@tunombre.</value>

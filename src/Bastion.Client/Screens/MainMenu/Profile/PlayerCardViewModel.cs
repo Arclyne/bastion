@@ -10,6 +10,7 @@ using Bastion.Client.Networking.Friends;
 using Bastion.Client.Networking.Profiles;
 using Bastion.Client.Networking.Ranking;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Client.Screens.MainMenu.Friends.Roster;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Domain.Profiles;
 using Gum.Mvvm;
@@ -23,6 +24,7 @@ public sealed class PlayerCardViewModel : ViewModel
     private const int NoLinks = 0;
     private const int FirstRowIndex = 0;
     private const int NoSharedMatches = 0;
+    private const int ShortNicknameLength = 20;
     private const int SharedMatchRowCount = ProfilePolicy.RecentSharedMatchCount;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(PlayerCardViewModel));
@@ -49,10 +51,13 @@ public sealed class PlayerCardViewModel : ViewModel
         _session = session;
         _profiles = profiles;
         _profileEdit = profileEdit;
-        _profileEdit.ProfileChanged += HandleProfileChanged;
+        _profileEdit.ProfileChanged += HandleProfileOutdated;
+        _profileEdit.ProfileSaved += HandleProfileSaved;
         _shownNickname = session.Nickname;
         Actions = actions;
         Actions.SessionEnded += HandleActionsSessionEnded;
+        Actions.ChallengeRequested += HandleChallengeRequested;
+        Actions.RelationshipOutdated += HandleProfileOutdated;
         LinkDialog = linkDialog;
         SharedMatchRows = CreateSharedMatchRows();
         ScoreText = string.Empty;
@@ -70,6 +75,12 @@ public sealed class PlayerCardViewModel : ViewModel
     }
 
     public event EventHandler? SessionEnded;
+
+    [DependsOn(nameof(Nickname))]
+    public bool IsNicknameLong => Nickname.Length > ShortNicknameLength;
+
+    [DependsOn(nameof(IsNicknameLong))]
+    public bool IsNicknameShort => !IsNicknameLong;
 
     public byte IconId
     {
@@ -147,6 +158,16 @@ public sealed class PlayerCardViewModel : ViewModel
         private set => Set(value);
     }
 
+    public bool CanRetry
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(IsLoaded))]
+    [DependsOn(nameof(HasLinks))]
+    public bool AreLinksShown => IsLoaded && HasLinks;
+
     [DependsOn(nameof(IsLoaded))]
     [DependsOn(nameof(IsLoading))]
     public bool IsWaitingForProfile => IsLoading && !IsLoaded;
@@ -212,10 +233,7 @@ public sealed class PlayerCardViewModel : ViewModel
 
         _shownNickname = nickname;
         Nickname = nickname;
-        IconId = ProfilePolicy.FirstIconId;
-        PhotoBytes = [];
-        IsLoaded = false;
-        Actions.Hide();
+        HideProfile();
         IsOpen = true;
         await LoadProfile();
     }
@@ -228,6 +246,18 @@ public sealed class PlayerCardViewModel : ViewModel
         }
 
         await LoadProfile();
+    }
+
+    public async Task ReloadIfShowing(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        if (nickname != _shownNickname)
+        {
+            return;
+        }
+
+        await Reload();
     }
 
     public void Close()
@@ -268,7 +298,7 @@ public sealed class PlayerCardViewModel : ViewModel
         return linkChips;
     }
 
-    private async void HandleProfileChanged(object? sender, EventArgs e)
+    private async void HandleProfileOutdated(object? sender, EventArgs e)
     {
         if (!IsOpen)
         {
@@ -285,10 +315,27 @@ public sealed class PlayerCardViewModel : ViewModel
         }
     }
 
+    private void HandleProfileSaved(object? sender, EventArgs e)
+    {
+        if (IsOpen)
+        {
+            ShowNotice(NoticeTone.Success, Strings.ProfileEditSaved);
+        }
+    }
+
+    private void HideProfile()
+    {
+        IconId = ProfilePolicy.FirstIconId;
+        PhotoBytes = [];
+        IsLoaded = false;
+        Actions.Hide();
+    }
+
     private async Task LoadProfile()
     {
         _loadNumber++;
         int loadNumber = _loadNumber;
+        int answerCount = Actions.AnswerCount;
         ClearNotice();
         IsLoading = true;
         try
@@ -302,12 +349,13 @@ public sealed class PlayerCardViewModel : ViewModel
             }
 
             ShowProfile(profile);
+            ShowActions(profile, answerCount);
             await ShowPhoto(profile.Owner, loadNumber);
         }
         catch (ProfileRejectedException ex)
         {
             _logger.Warn($"The server would not give the profile card. Rejection={ex.Rejection}", ex);
-            ShowLoadFailure(loadNumber, Strings.PlayerCardPlayerNotFound);
+            ShowUnavailable(loadNumber);
         }
         catch (InvalidSessionException ex)
         {
@@ -317,17 +365,17 @@ public sealed class PlayerCardViewModel : ViewModel
         catch (ServerUnreachableException ex)
         {
             _logger.Error("The server could not be reached to load the profile card.", ex);
-            ShowLoadFailure(loadNumber, Strings.PlayerCardLoadFailure);
+            ShowLoadFailure(loadNumber);
         }
         catch (ConnectionLostException ex)
         {
             _logger.Error("The connection was lost while the profile card was loading.", ex);
-            ShowLoadFailure(loadNumber, Strings.PlayerCardLoadFailure);
+            ShowLoadFailure(loadNumber);
         }
         catch (ServerErrorException ex)
         {
             _logger.Error("The server could not load the profile card.", ex);
-            ShowLoadFailure(loadNumber, Strings.PlayerCardLoadFailure);
+            ShowLoadFailure(loadNumber);
         }
         finally
         {
@@ -338,14 +386,32 @@ public sealed class PlayerCardViewModel : ViewModel
         }
     }
 
-    private void ShowLoadFailure(int loadNumber, string message)
+    private void ShowUnavailable(int loadNumber)
     {
         if (loadNumber != _loadNumber)
         {
             return;
         }
 
-        ShowNotice(NoticeTone.Error, message);
+        LinkDialog.Close();
+        HideProfile();
+        ShowNotice(NoticeTone.Error, Strings.PlayerCardPlayerNotFound);
+    }
+
+    private void ShowLoadFailure(int loadNumber)
+    {
+        if (loadNumber != _loadNumber)
+        {
+            return;
+        }
+
+        ShowNotice(NoticeTone.Error, Strings.PlayerCardLoadFailure);
+        CanRetry = true;
+    }
+
+    private void HandleChallengeRequested(object? sender, ChallengeRequestedEventArgs e)
+    {
+        Close();
     }
 
     private void HandleActionsSessionEnded(object? sender, EventArgs e)
@@ -379,26 +445,29 @@ public sealed class PlayerCardViewModel : ViewModel
         }
         catch (ProfileRejectedException ex)
         {
-            ShowIconInstead(ex);
+            ShowIconInstead(loadNumber, ex);
         }
         catch (ServerUnreachableException ex)
         {
-            ShowIconInstead(ex);
+            ShowIconInstead(loadNumber, ex);
         }
         catch (ConnectionLostException ex)
         {
-            ShowIconInstead(ex);
+            ShowIconInstead(loadNumber, ex);
         }
         catch (ServerErrorException ex)
         {
-            ShowIconInstead(ex);
+            ShowIconInstead(loadNumber, ex);
         }
     }
 
-    private void ShowIconInstead(Exception cause)
+    private void ShowIconInstead(int loadNumber, Exception cause)
     {
         _logger.Warn("The photo of the profile card could not be read; the icon is shown.", cause);
-        PhotoBytes = [];
+        if (loadNumber == _loadNumber)
+        {
+            PhotoBytes = [];
+        }
     }
 
     private void ShowProfile(PlayerProfile profile)
@@ -423,9 +492,16 @@ public sealed class PlayerCardViewModel : ViewModel
         IsLoaded = true;
     }
 
+    private void ShowActions(PlayerProfile profile, int answerCount)
+    {
+        if (answerCount == Actions.AnswerCount)
+        {
+            Actions.Show(profile);
+        }
+    }
+
     private void ShowSharedRecord(PlayerProfile profile)
     {
-        Actions.Show(profile);
         SharedRecord sharedRecord = profile.SharedRecord;
         HeadToHead score = sharedRecord.Score;
         string shownName = PlayerNameText.Show(profile.Owner.Nickname);
@@ -439,7 +515,7 @@ public sealed class PlayerCardViewModel : ViewModel
         IReadOnlyList<SharedMatch> recentMatches = sharedRecord.RecentMatches;
         for (int rowIndex = FirstRowIndex; rowIndex < SharedMatchRows.Count; rowIndex++)
         {
-            ShowSharedMatch(SharedMatchRows[rowIndex], recentMatches, rowIndex, profile.Owner.Nickname);
+            ShowSharedMatch(SharedMatchRows[rowIndex], recentMatches, rowIndex);
         }
 
         HasSharedMatches = recentMatches.Count > NoSharedMatches;
@@ -448,8 +524,7 @@ public sealed class PlayerCardViewModel : ViewModel
     private static void ShowSharedMatch(
         SharedMatchRowViewModel row,
         IReadOnlyList<SharedMatch> recentMatches,
-        int rowIndex,
-        string shownNickname)
+        int rowIndex)
     {
         if (rowIndex >= recentMatches.Count)
         {
@@ -457,7 +532,7 @@ public sealed class PlayerCardViewModel : ViewModel
             return;
         }
 
-        row.Show(recentMatches[rowIndex], shownNickname);
+        row.Show(recentMatches[rowIndex]);
     }
 
     private static void ShowModeRecord(ModeTileViewModel modeTile, IReadOnlyList<ModeRecord> modeRecords)
@@ -486,6 +561,7 @@ public sealed class PlayerCardViewModel : ViewModel
     private void ClearNotice()
     {
         ShowNotice(NoticeTone.None, string.Empty);
+        CanRetry = false;
     }
 
     private void ShowNotice(NoticeTone tone, string message)

@@ -202,7 +202,7 @@ public sealed class MatchHistoryPanel : Panel
     private ItemsControl CreateRowList()
     {
         ItemsControl rowsItemsControl = ViewFactory.CreateScrollList<ItemsControl>(ContentWidth, RowsHeight);
-        rowsItemsControl.VisualTemplate = MatchHistoryRowView.CreateTemplate();
+        rowsItemsControl.VisualTemplate = MatchHistoryRowView.CreateTemplate(_viewModel.RivalPicker);
         rowsItemsControl.Items = _viewModel.Rows;
         rowsItemsControl.SetBinding(nameof(IsVisible), nameof(MatchHistoryViewModel.HasPage));
         return rowsItemsControl;

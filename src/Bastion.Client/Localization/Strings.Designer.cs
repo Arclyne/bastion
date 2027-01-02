@@ -1363,6 +1363,33 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to You placed higher.
+        /// </summary>
+        internal static string PlayerCardSharedMatchPlacedHigher {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchPlacedHigher", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to They placed higher.
+        /// </summary>
+        internal static string PlayerCardSharedMatchPlacedLower {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchPlacedLower", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You lost.
+        /// </summary>
+        internal static string PlayerCardSharedMatchViewerLost {
+            get {
+                return ResourceManager.GetString("PlayerCardSharedMatchViewerLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to We saved your icon and your links, but we could not confirm the photo. Choose "Save" to try again..
         /// </summary>
         internal static string ProfileEditPhotoNotSaved {
@@ -1395,6 +1422,15 @@ namespace Bastion.Client.Localization {
         internal static string ProfileEditSaveButtonLoading {
             get {
                 return ResourceManager.GetString("ProfileEditSaveButtonLoading", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Whose profile do you want to see?.
+        /// </summary>
+        internal static string RivalPickerTitle {
+            get {
+                return ResourceManager.GetString("RivalPickerTitle", resourceCulture);
             }
         }
         
@@ -3724,7 +3760,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You used up the attempts. Log in again..
+        ///   Looks up a localized string similar to You used up the attempts. Try again later..
         /// </summary>
         internal static string LoginCodeAttemptsExhausted {
             get {
@@ -4825,7 +4861,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The address is too long..
+        ///   Looks up a localized string similar to The link is too long..
         /// </summary>
         internal static string ProfileEditLinkTooLong {
             get {
@@ -5023,7 +5059,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This is the same card other players open from the leaderboard, friends or the end of a match..
+        ///   Looks up a localized string similar to This is the same card other players see from the leaderboard, their friends or their history..
         /// </summary>
         internal static string PlayerCardOwnViewDetail {
             get {
@@ -5032,7 +5068,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Guests have no statistics or links. Create an account to keep them..
+        ///   Looks up a localized string similar to This player joined as a guest, so they have no statistics or links..
         /// </summary>
         internal static string PlayerCardGuestDetail {
             get {
@@ -5050,7 +5086,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to We couldn't load the profile. Try again in a moment..
+        ///   Looks up a localized string similar to We could not load the profile. Choose "Try again"..
         /// </summary>
         internal static string PlayerCardLoadFailure {
             get {
@@ -5059,7 +5095,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to This player is no longer available..
+        ///   Looks up a localized string similar to This profile is not available. Close the card to go back..
         /// </summary>
         internal static string PlayerCardPlayerNotFound {
             get {
@@ -6057,15 +6093,6 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} won.
-        /// </summary>
-        internal static string PlayerCardSharedMatchShownWonFormat {
-            get {
-                return ResourceManager.GetString("PlayerCardSharedMatchShownWonFormat", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Draw.
         /// </summary>
         internal static string PlayerCardSharedMatchDraw {
@@ -6137,7 +6164,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The browser could not be opened..
+        ///   Looks up a localized string similar to We could not open your browser. Open it yourself and type the address above..
         /// </summary>
         internal static string PlayerCardOpenLinkFailed {
             get {

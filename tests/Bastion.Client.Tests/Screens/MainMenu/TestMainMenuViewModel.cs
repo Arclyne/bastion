@@ -29,6 +29,8 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const string PreferredLanguage = "es-MX";
     private const string GuestNickname = "Guest#7";
 
+    private const int NoReconnections = 0;
+    private const int OneReconnection = 1;
     private const int WaitStepMilliseconds = 10;
     private const int SettlingMilliseconds = 100;
     private const int MaximumWaitSteps = 200;
@@ -53,6 +55,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private readonly LeaderboardViewModel _leaderboard;
     private readonly MainMenuViewModel _viewModel;
     private int _departureCount;
+    private int _reconnectionCount;
     private int _sessionEndCount;
     private RejoinedMatch? _resumedMatch;
 
@@ -108,6 +111,43 @@ public sealed class TestMainMenuViewModel : IDisposable
         await _viewModel.ConnectNotifications();
 
         Assert.False(_viewModel.IsOffline);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_ServerBack_ReportsTheReconnection()
+    {
+        _viewModel.Reconnected += HandleReconnected;
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(OneReconnection, _reconnectionCount);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_MenuClosedMeanwhile_ReportsNoReconnection()
+    {
+        _viewModel.Reconnected += HandleReconnected;
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        await _viewModel.ConnectNotifications();
+        _notificationClient.ConnectFailure = null;
+        _notificationClient.ConnectFinished = _viewModel.Dispose;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(NoReconnections, _reconnectionCount);
+    }
+
+    [Fact]
+    public async Task ConnectNotifications_FirstConnection_ReportsNoReconnection()
+    {
+        _viewModel.Reconnected += HandleReconnected;
+
+        await _viewModel.ConnectNotifications();
+
+        Assert.Equal(NoReconnections, _reconnectionCount);
     }
 
     [Fact]
@@ -819,7 +859,10 @@ public sealed class TestMainMenuViewModel : IDisposable
 
     private MainMenuViewModel BuildViewModel(LoggedInSession session, LeaderboardViewModel leaderboard)
     {
-        var matchHistory = new MatchHistoryViewModel(session, Substitute.For<IMatchHistoryClient>());
+        var matchHistory = new MatchHistoryViewModel(
+            session,
+            Substitute.For<IMatchHistoryClient>(),
+            _timeProvider);
         return new MainMenuViewModel(
             session,
             _notificationClient,
@@ -860,6 +903,11 @@ public sealed class TestMainMenuViewModel : IDisposable
         }
 
         throw new TimeoutException("No retry was scheduled.");
+    }
+
+    private void HandleReconnected(object? sender, EventArgs e)
+    {
+        _reconnectionCount++;
     }
 
     private void HandleSessionLeft(object? sender, EventArgs e)
