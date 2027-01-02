@@ -287,6 +287,19 @@ public sealed class TestMatchRefresh : IDisposable
         Assert.Equal(Match.FirstMoveNumber, _matchPlay.NextMoveNumber);
     }
 
+    [Fact]
+    public async Task Dispose_SessionEndsLater_TellsNobody()
+    {
+        bool hasSessionEnded = false;
+        _connection.SessionEnded += (_, _) => hasSessionEnded = true;
+        _connection.Dispose();
+        _matchClient.MoveFailure = new InvalidSessionException();
+
+        await SendOwnMove();
+
+        Assert.False(hasSessionEnded);
+    }
+
     private async Task LoseOwnMove()
     {
         await SendOwnMove();

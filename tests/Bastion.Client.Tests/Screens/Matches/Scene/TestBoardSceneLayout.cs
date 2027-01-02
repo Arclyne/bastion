@@ -1,6 +1,7 @@
 using Bastion.Client.Screens.Matches.Scene;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Boards;
+using Bastion.Domain.Matches.Walls;
 using Microsoft.Xna.Framework;
 using Xunit;
 
@@ -24,6 +25,8 @@ public sealed class TestBoardSceneLayout
     private const string FourPlayerGoal = "Meta4J_ColumnaA";
     private const string FirstCell = "Casilla_a1";
     private const int FourPlayers = 4;
+
+    private static readonly BoardCoordinates _firstGroove = new(FirstIndex, FirstIndex);
 
     [Fact]
     public void GetCellCenter_FirstCell_SitsAtNearLeftCorner()
@@ -136,6 +139,26 @@ public sealed class TestBoardSceneLayout
         BoardCoordinates groove = BoardSceneLayout.FindGroove(ClassicBoardSize, offBoardPoint);
 
         Assert.Equal(BoardLayout.OffBoardSquare, groove);
+    }
+
+    [Fact]
+    public void GetWallTransform_HorizontalWall_IsLongerAlongTheRow()
+    {
+        var wall = new Wall(_firstGroove, WallOrientation.Horizontal);
+
+        Matrix transform = BoardSceneLayout.GetWallTransform(ClassicBoardSize, wall);
+
+        Assert.True(transform.M11 > transform.M33);
+    }
+
+    [Fact]
+    public void GetWallTransform_VerticalWall_IsLongerAlongTheColumn()
+    {
+        var wall = new Wall(_firstGroove, WallOrientation.Vertical);
+
+        Matrix transform = BoardSceneLayout.GetWallTransform(ClassicBoardSize, wall);
+
+        Assert.True(transform.M33 > transform.M11);
     }
 
     [Fact]

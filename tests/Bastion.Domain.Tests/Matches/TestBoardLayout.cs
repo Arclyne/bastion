@@ -20,6 +20,8 @@ public sealed class TestBoardLayout
     private const string FirstPlayerSquare = "e1";
     private const string SecondPlayerSquare = "e9";
     private const string RowZeroSquare = "e0";
+    private const string LastLetterSquare = "z1";
+    private const int LastLetterIndex = 25;
     private const int ClassicLastRowIndex = 8;
 
     private static readonly BoardCoordinates _classicFirstRowCenter = new(
@@ -108,11 +110,22 @@ public sealed class TestBoardLayout
         Assert.Throws<FormatException>(parse);
     }
 
+    [Fact]
+    public void FindSquare_LastLetter_ReadsTheSquare()
+    {
+        var expectedCoordinates = new BoardCoordinates(LastLetterIndex, FirstRowIndex);
+
+        BoardCoordinates coordinates = BoardLayout.FindSquare(LastLetterSquare);
+
+        Assert.Equal(expectedCoordinates, coordinates);
+    }
+
     [Theory]
     [InlineData("e")]
     [InlineData("9e")]
     [InlineData("E1")]
     [InlineData("e-1")]
+    [InlineData("{1")]
     public void FindSquare_TextOutsideNotation_ReturnsOffBoardSquare(string square)
     {
         BoardCoordinates coordinates = BoardLayout.FindSquare(square);

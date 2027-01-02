@@ -23,9 +23,11 @@ public sealed class TestMatchMoveService
     private const int OutsiderAccountId = 5;
     private const string FirstNickname = "prueba_chat_1";
     private const string SecondNickname = "rival_uno";
+    private const string FourthNickname = "cuarta_torre";
     private const string OutsiderNickname = "pedro_peon";
     private const string FirstToken = "first-token";
     private const string SecondToken = "second-token";
+    private const string FourthToken = "fourth-token";
     private const string OutsiderToken = "outsider-token";
     private const string UnknownToken = "unknown-token";
     private const short StartingElo = 1000;
@@ -53,6 +55,15 @@ public sealed class TestMatchMoveService
     private static readonly ConnectedPlayer _firstPlayer = new(FirstAccountId, FirstNickname);
     private static readonly ConnectedPlayer _secondPlayer = new(SecondAccountId, SecondNickname);
     private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
+    private static readonly ConnectedPlayer _secondOfFour = new(
+        BlockedPawnMatchFactory.SecondAccountId,
+        SecondNickname);
+
+    private static readonly ConnectedPlayer _fourthPlayer = new(
+        BlockedPawnMatchFactory.FourthAccountId,
+        FourthNickname);
+
+    private static readonly DateTime _clockOfFourRanOutAt = new(2026, 11, 20, 18, 6, 0, DateTimeKind.Utc);
     private static readonly MatchEntrant _firstEntrant = new(FirstAccountId, StartingElo);
     private static readonly MatchEntrant _secondEntrant = new(SecondAccountId, StartingElo);
     private static readonly MatchEntrant[] _entrants = [_firstEntrant, _secondEntrant];
@@ -467,6 +478,56 @@ public sealed class TestMatchMoveService
     }
 
     [Fact]
+    public void MovePawn_PawnReachesGoal_AnnouncesNoDeparture()
+    {
+        PlayQuickMatchBeforeFirstPlayerGoal();
+
+        MoveFirstPlayerToGoal();
+
+        Assert.Empty(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void MovePawn_GoalWithRivalsStillPlaying_AnnouncesTheDeparture()
+    {
+        Match match = BlockedPawnMatchFactory.CreateBeforeReachingTheGoal();
+        AddFourPlayerMatch(match);
+        short goalMoveNumber = match.GetNextMoveNumber();
+        ChosenPawnMove goalMove = CreateMove(goalMoveNumber, BlockedPawnMatchFactory.LastStepToTheGoal);
+
+        _matchMoveService.MovePawn(FourthToken, goalMove, BlockedPawnMatchFactory.PlayedAt);
+
+        NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
+        Assert.Equal(Match.FourthTurnOrder, notified.Notice.DepartingTurnOrder);
+    }
+
+    [Fact]
+    public void MovePawn_GoalWithRivalsStillPlaying_KeepsTheMatchOpen()
+    {
+        Match match = BlockedPawnMatchFactory.CreateBeforeReachingTheGoal();
+        AddFourPlayerMatch(match);
+        short goalMoveNumber = match.GetNextMoveNumber();
+        ChosenPawnMove goalMove = CreateMove(goalMoveNumber, BlockedPawnMatchFactory.LastStepToTheGoal);
+
+        _matchMoveService.MovePawn(FourthToken, goalMove, BlockedPawnMatchFactory.PlayedAt);
+
+        Assert.Empty(_matchEndNotifier.NotifiedMatchEnds);
+    }
+
+    [Fact]
+    public void MovePawn_ClockOfAnotherPlayerRanOut_SavesTheMove()
+    {
+        Match match = BlockedPawnMatchFactory.CreateBeforeTheFirstPlay();
+        AddFourPlayerMatch(match);
+        _sessionVerifier.Add(SecondToken, _secondOfFour);
+        ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, SecondPlayerForwardSquare);
+
+        _matchMoveService.MovePawn(SecondToken, chosenMove, _clockOfFourRanOutAt);
+
+        Assert.Single(match.Moves);
+    }
+
+    [Fact]
     public void MovePawn_ClockRanOut_ThrowsMatchNotJoinedException()
     {
         AddFirstPlayerWithClassicMatch();
@@ -529,6 +590,20 @@ public sealed class TestMatchMoveService
     }
 
     [Fact]
+    public void PlaceWall_RivalOfferedDraw_TellsBothTheOfferExpired()
+    {
+        _sessionVerifier.Add(SecondToken, _secondPlayer);
+        AddFirstPlayerWithClassicMatch();
+        Match match = _matchRepository.MatchesById[MatchId];
+        match.OfferDraw(SecondAccountId, _now);
+        ChosenWall wall = CreateWall(Match.FirstMoveNumber, CenterGroove);
+
+        _matchMoveService.PlaceWall(FirstToken, wall, _now);
+
+        Assert.Equal(BothPlayers, _drawNotifier.ExpiryRecipients.Count);
+    }
+
+    [Fact]
     public void MovePawn_NoDrawOffer_NotifiesNoExpiry()
     {
         AddFirstPlayerWithClassicMatch();
@@ -550,6 +625,21 @@ public sealed class TestMatchMoveService
 
         NotifiedPawnMove notified = _matchMoveNotifier.NotifiedPawnMoves.Single();
         Assert.Equal(ForwardSquare, notified.Notice.ToSquare);
+    }
+
+    [Fact]
+    public void MovePawn_UnconfirmedMoveSkipsAPlayer_NotifiesTheFollowingTurn()
+    {
+        Match match = BlockedPawnMatchFactory.CreateBeforeLastPawnMove(BlockedPawnMatchFactory.SingleWall);
+        AddFourPlayerMatch(match);
+        _matchRepository.MoveSaveFailure = new MatchRepositoryException();
+        short lastMoveNumber = match.GetNextMoveNumber();
+        ChosenPawnMove lastMove = CreateMove(lastMoveNumber, BlockedPawnMatchFactory.LastPawnMove);
+
+        _matchMoveService.MovePawn(FourthToken, lastMove, BlockedPawnMatchFactory.PlayedAt);
+
+        NotifiedPawnMove notified = _matchMoveNotifier.NotifiedPawnMoves.Single();
+        Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
     }
 
     [Fact]
@@ -666,6 +756,14 @@ public sealed class TestMatchMoveService
         short goalMoveNumber = (short)moveNumber;
         ChosenPawnMove goalMove = CreateMove(goalMoveNumber, QuickFirstPlayerGoalSquare);
         _matchMoveService.MovePawn(FirstToken, goalMove, _now);
+    }
+
+    private void AddFourPlayerMatch(Match match)
+    {
+        _sessionVerifier.Add(FourthToken, _fourthPlayer);
+        _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
+        _matchRepository.MatchesById[MatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
     }
 
     private void AddFirstPlayerWithClassicMatch()

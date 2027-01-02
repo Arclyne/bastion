@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
@@ -206,6 +207,37 @@ public sealed class TestMatchPlayCatchUp : IDisposable
     }
 
     [Fact]
+    public void ApplyRejoinedMatch_WallAlreadyOnTheBoard_KeepsOneWall()
+    {
+        WallPlacedEventArgs rivalWall = WallPlacedSampleFactory.CreateFirstWall(
+            JoinedMatchSampleFactory.RivalNickname,
+            CenterGroove);
+        _matchClient.RaiseWallPlaced(rivalWall);
+
+        _matchPlay.ApplyRejoinedMatch(CreateState());
+
+        Assert.Single(_matchPlay.Walls);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_PawnSelected_ClearsTheSelection()
+    {
+        await _matchPlay.SelectSquare(_ownStart);
+
+        _matchPlay.ApplyRejoinedMatch(CreateState());
+
+        Assert.Null(_matchPlay.SelectedPawn);
+    }
+
+    [Fact]
+    public async Task SelectSquare_MoveSent_ClearsTheSelection()
+    {
+        await MoveForward();
+
+        Assert.Null(_matchPlay.SelectedPawn);
+    }
+
+    [Fact]
     public void PawnMoved_AlreadyInTheState_KeepsThePawn()
     {
         _matchPlay.ApplyRejoinedMatch(CreateState());
@@ -358,6 +390,55 @@ public sealed class TestMatchPlayCatchUp : IDisposable
     }
 
     [Fact]
+    public void ApplyRejoinedMatch_SameMoveAsTheBoard_AsksForNothing()
+    {
+        _matchPlay.ApplyRejoinedMatch(CreateState());
+
+        _matchPlay.ApplyRejoinedMatch(CreateState());
+
+        Assert.Equal(0, _requestCount);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_PlayerHadEnded_HidesTheirPawn()
+    {
+        _matchPlay.ApplyRejoinedMatch(CreateStateWithRivalGone());
+
+        Assert.False(_matchPlay.Pawns.ContainsKey(Match.SecondTurnOrder));
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_EndedPlayerComesBack_AsksAgain()
+    {
+        _matchPlay.ApplyRejoinedMatch(CreateStateWithRivalGone());
+
+        _matchPlay.ApplyRejoinedMatch(CreateState());
+
+        Assert.Equal(1, _requestCount);
+    }
+
+    [Fact]
+    public async Task PawnMoved_EarlierMoveMissing_ClearsTheSelection()
+    {
+        await _matchPlay.SelectSquare(_ownStart);
+
+        _matchClient.RaisePawnMoved(CreateRivalMove(RivalForwardSquare, FourthMoveNumber));
+
+        Assert.Null(_matchPlay.SelectedPawn);
+    }
+
+    [Fact]
+    public void PawnMoved_EarlierMoveMissing_TellsTheBoardItHasToWait()
+    {
+        bool wasBusyWhenTold = false;
+        _matchPlay.StateChanged += (_, _) => wasBusyWhenTold = _matchPlay.IsBusy;
+
+        _matchClient.RaisePawnMoved(CreateRivalMove(RivalForwardSquare, FourthMoveNumber));
+
+        Assert.True(wasBusyWhenTold);
+    }
+
+    [Fact]
     public void ApplyRejoinedMatch_RivalHadLeft_AsksAgain()
     {
         MatchPlayViewModel fourPlayerPlay = CreateFourPlayer();
@@ -403,6 +484,11 @@ public sealed class TestMatchPlayCatchUp : IDisposable
         Assert.Equal(Match.ThirdTurnOrder, fourPlayerPlay.CurrentTurnOrder);
     }
 
+    private static RejoinedPlayer MarkRivalAsGone(RejoinedPlayer player)
+    {
+        return player with { HasEnded = player.TurnOrder == Match.SecondTurnOrder };
+    }
+
     private static PawnMovedEventArgs CreateRivalMove(string toSquare, short nextMoveNumber)
     {
         return CreateMove(JoinedMatchSampleFactory.RivalNickname, toSquare, nextMoveNumber);
@@ -444,6 +530,13 @@ public sealed class TestMatchPlayCatchUp : IDisposable
     private RejoinedMatch CreateState()
     {
         return RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+    }
+
+    private RejoinedMatch CreateStateWithRivalGone()
+    {
+        RejoinedMatch state = CreateState();
+        RejoinedPlayer[] players = [.. state.Players.Select(MarkRivalAsGone)];
+        return state with { Players = players };
     }
 
     private async Task MoveForward()

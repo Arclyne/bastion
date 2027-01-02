@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
+using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches.Moves;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
@@ -62,6 +63,128 @@ public sealed class TestWallPlacementViewModel : IDisposable
         viewModel.Start();
 
         Assert.False(viewModel.IsActive);
+    }
+
+    [Fact]
+    public void Start_OwnTurn_AsksForAGroove()
+    {
+        WallPlacementViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        viewModel.Start();
+
+        Assert.Equal(Strings.MatchWallChooseHint, viewModel.HintText);
+    }
+
+    [Fact]
+    public async Task Start_PawnSelected_ClearsTheSelection()
+    {
+        MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(Match.FirstTurnOrder);
+        WallPlacementViewModel viewModel = Follow(matchPlayViewModel);
+        await matchPlayViewModel.SelectSquare(_ownStart);
+
+        viewModel.Start();
+
+        Assert.Null(matchPlayViewModel.SelectedPawn);
+    }
+
+    [Fact]
+    public void CanStart_OwnTurn_ReturnsTrue()
+    {
+        WallPlacementViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        Assert.True(viewModel.CanStart);
+    }
+
+    [Fact]
+    public void HasHint_NotPlacingAWall_ReturnsFalse()
+    {
+        WallPlacementViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        Assert.False(viewModel.HasHint);
+    }
+
+    [Fact]
+    public void HoverGroove_FreeGroove_ShowsTheWall()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+
+        viewModel.HoverGroove(_centerGroove);
+
+        Assert.Equal(_centerHorizontalWall, viewModel.HoveredWall);
+    }
+
+    [Fact]
+    public void HoverGroove_AnotherGroove_MovesTheWall()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+        viewModel.HoverGroove(_otherGroove);
+
+        viewModel.HoverGroove(_centerGroove);
+
+        Assert.Equal(_centerHorizontalWall, viewModel.HoveredWall);
+    }
+
+    [Fact]
+    public void HoverGroove_NotPlacingAWall_ShowsNothing()
+    {
+        WallPlacementViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+
+        viewModel.HoverGroove(_centerGroove);
+
+        Assert.Null(viewModel.HoveredWall);
+    }
+
+    [Fact]
+    public void HoverGroove_WallAlreadyChosen_ShowsNothing()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        viewModel.HoverGroove(_otherGroove);
+
+        Assert.Null(viewModel.HoveredWall);
+    }
+
+    [Fact]
+    public void Rotate_WallUnderTheCursor_TurnsIt()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+        viewModel.HoverGroove(_centerGroove);
+
+        viewModel.Rotate();
+
+        Assert.Equal(_centerVerticalWall, viewModel.HoveredWall);
+    }
+
+    [Fact]
+    public void ChooseGroove_FreeGroove_AsksToConfirm()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        Assert.Equal(Strings.MatchWallPendingHint, viewModel.HintText);
+    }
+
+    [Fact]
+    public void ChooseGroove_NoRoomAfterAFreeOne_RemovesThePendingWall()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        viewModel.ChooseGroove(_lastColumnGroove);
+
+        Assert.Null(viewModel.PendingWall);
+    }
+
+    [Fact]
+    public void Dispose_TurnPassesLater_StopsFollowingTheBoard()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+        WallPlacedEventArgs ownWall = WallPlacedSampleFactory.CreateFirstWall(
+            JoinedMatchSampleFactory.OwnNickname,
+            CenterGroove);
+        viewModel.Dispose();
+
+        _matchClient.RaiseWallPlaced(ownWall);
+
+        Assert.True(viewModel.IsActive);
     }
 
     [Fact]
@@ -164,6 +287,17 @@ public sealed class TestWallPlacementViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Confirm_Rejected_AsksForAnotherGroove()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        _matchClient.WallFailure = new ServerErrorException();
+
+        await viewModel.Confirm();
+
+        Assert.Equal(Strings.MatchWallChooseHint, viewModel.HintText);
+    }
+
+    [Fact]
     public async Task Start_MoveTurnedDownBefore_RemovesTheOldNotice()
     {
         MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(Match.FirstTurnOrder);
@@ -262,6 +396,42 @@ public sealed class TestWallPlacementViewModel : IDisposable
     }
 
     [Fact]
+    public void Rotate_NotPlacingAWall_KeepsTheOrientation()
+    {
+        WallPlacementViewModel viewModel = CreateViewModel(Match.FirstTurnOrder);
+        viewModel.Rotate();
+        viewModel.Start();
+
+        viewModel.ChooseGroove(_centerGroove);
+
+        Assert.Equal(_centerHorizontalWall, viewModel.PendingWall);
+    }
+
+    [Fact]
+    public async Task Confirm_NoPendingWall_SendsNothing()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+
+        await viewModel.Confirm();
+
+        Assert.Equal(0, _matchClient.PlacedWallCount);
+    }
+
+    [Fact]
+    public void WallPlaced_TurnPassed_RemovesTheGhostWall()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+        viewModel.HoverGroove(_otherGroove);
+        WallPlacedEventArgs ownWall = WallPlacedSampleFactory.CreateFirstWall(
+            JoinedMatchSampleFactory.OwnNickname,
+            CenterGroove);
+
+        _matchClient.RaiseWallPlaced(ownWall);
+
+        Assert.Null(viewModel.HoveredWall);
+    }
+
+    [Fact]
     public void Cancel_PendingWall_ClearsPendingWall()
     {
         WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
@@ -269,6 +439,16 @@ public sealed class TestWallPlacementViewModel : IDisposable
         viewModel.Cancel();
 
         Assert.Null(viewModel.PendingWall);
+    }
+
+    [Fact]
+    public void Cancel_PendingWall_RemovesTheHint()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        viewModel.Cancel();
+
+        Assert.Empty(viewModel.HintText);
     }
 
     [Fact]
