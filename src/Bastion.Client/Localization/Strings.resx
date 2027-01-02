@@ -1144,7 +1144,7 @@
     <value>That code was already used. Wait for your app to show a new one.</value>
   </data>
   <data name="LoginCodeAttemptsExhausted" xml:space="preserve">
-    <value>You used up the attempts. Try again later.</value>
+    <value>You used up the attempts. Log in again.</value>
   </data>
   <data name="TwoFactorAttemptsExhausted" xml:space="preserve">
     <value>You entered several wrong codes. Try again.</value>
