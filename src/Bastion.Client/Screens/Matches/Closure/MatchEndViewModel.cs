@@ -20,17 +20,20 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
 
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
+    private readonly AnswerPause _answerPause;
     private readonly byte _ownTurnOrder;
     private List<MatchEndRow> _rows = [];
     private MatchConnectionViewModel? _connection;
 
-    public MatchEndViewModel(JoinedMatch joinedMatch, MatchPlayViewModel matchPlayViewModel)
+    public MatchEndViewModel(JoinedMatch joinedMatch, MatchPlayViewModel matchPlayViewModel, TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
+        _answerPause = new AnswerPause(timeProvider);
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
         CanSearchAgain = !joinedMatch.Session.IsGuest;
         KindText = string.Empty;
@@ -42,6 +45,7 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         SummaryText = string.Empty;
         _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
+        ShowEarlierEnd();
     }
 
     public bool IsShown
@@ -137,11 +141,21 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
 
     public void RequestReturnToMenu()
     {
+        if (!CanAnswer())
+        {
+            return;
+        }
+
         ReturnToMenuRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public void RequestSearchAgain()
     {
+        if (!CanAnswer())
+        {
+            return;
+        }
+
         SearchAgainRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -151,17 +165,52 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
     }
 
+    private bool CanAnswer()
+    {
+        return IsShown && _answerPause.IsOver();
+    }
+
+    private void ShowEarlierEnd()
+    {
+        if (_matchPlay.FinalResult is not null)
+        {
+            ShowFinalResult(_matchPlay.FinalResult);
+            return;
+        }
+
+        if (_matchPlay.OwnDeparture is not null)
+        {
+            ShowOwnDeparture(_matchPlay.OwnDeparture);
+        }
+    }
+
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
-        PlayerStanding ownStanding = FindOwnStanding(e.Standings);
-        KindText = e.IsRanked ? Strings.MatchEndRankedKind : Strings.MatchEndPrivateKind;
-        TitleText = MatchEndText.DescribeTitle(ownStanding, e.Standings.Count);
-        ReasonText = DescribeEndReason(e, ownStanding);
-        ShowElo(ownStanding, e.IsRanked);
-        ShowNotice(e.IsRanked, e.EndReason, Strings.MatchEndDisconnectionNotice);
-        SummaryText = MatchEndText.FormatSummary(e.MoveCount, e.PlayedSeconds, ownStanding.RemainingWalls);
-        byte leaverTurnOrder = e.EndReason == EndedMatchReason.Abandonment ? e.DecidingTurnOrder : NoLeaverTurnOrder;
-        ShowRows(e.Standings, leaverTurnOrder);
+        ShowFinalResult(e);
+    }
+
+    private void ShowFinalResult(MatchEndedEventArgs matchEnd)
+    {
+        PlayerStanding ownStanding = FindOwnStanding(matchEnd.Standings);
+        KindText = matchEnd.IsRanked ? Strings.MatchEndRankedKind : Strings.MatchEndPrivateKind;
+        TitleText = MatchEndText.DescribeTitle(ownStanding, matchEnd.Standings.Count);
+        ReasonText = DescribeEndReason(matchEnd, ownStanding);
+        ShowElo(ownStanding, matchEnd.IsRanked);
+        ShowNotice(matchEnd.IsRanked, matchEnd.EndReason, Strings.MatchEndDisconnectionNotice);
+        SummaryText = MatchEndText.FormatSummary(
+            matchEnd.MoveCount,
+            matchEnd.PlayedSeconds,
+            ownStanding.RemainingWalls);
+        byte leaverTurnOrder = matchEnd.EndReason == EndedMatchReason.Abandonment
+            ? matchEnd.DecidingTurnOrder
+            : NoLeaverTurnOrder;
+        ShowRows(matchEnd.Standings, leaverTurnOrder);
+        Show();
+    }
+
+    private void Show()
+    {
+        _answerPause.Start();
         IsShown = true;
     }
 
@@ -289,16 +338,24 @@ public sealed class MatchEndViewModel : ViewModel, IDisposable
 
     private void HandleOwnParticipationEnded(object? sender, ParticipationEndedEventArgs e)
     {
-        PlayerStanding ownStanding = FindOwnStanding(e.Standings);
-        string ownReason = MatchEndText.DescribeOwnReason(e.EndReason);
-        string goesOn = MatchEndText.DescribeMatchGoesOn(e.ActivePlayerCount);
-        KindText = e.IsRanked ? Strings.MatchEndOwnPartRankedKind : Strings.MatchEndOwnPartKind;
-        TitleText = MatchEndText.DescribeTitle(ownStanding, e.Standings.Count);
+        ShowOwnDeparture(e);
+    }
+
+    private void ShowOwnDeparture(ParticipationEndedEventArgs ownDeparture)
+    {
+        PlayerStanding ownStanding = FindOwnStanding(ownDeparture.Standings);
+        string ownReason = MatchEndText.DescribeOwnReason(ownDeparture.EndReason);
+        string goesOn = MatchEndText.DescribeMatchGoesOn(ownDeparture.ActivePlayerCount);
+        KindText = ownDeparture.IsRanked ? Strings.MatchEndOwnPartRankedKind : Strings.MatchEndOwnPartKind;
+        TitleText = MatchEndText.DescribeTitle(ownStanding, ownDeparture.Standings.Count);
         ReasonText = string.Join(ReasonSeparator, ownReason, goesOn);
-        ShowElo(ownStanding, e.IsRanked);
-        ShowNotice(e.IsRanked, e.EndReason, Strings.MatchEndOwnDisconnectionNotice);
-        SummaryText = MatchEndText.FormatSummary(e.MoveCount, e.PlayedSeconds, ownStanding.RemainingWalls);
-        ShowRows(e.Standings, NoLeaverTurnOrder);
-        IsShown = true;
+        ShowElo(ownStanding, ownDeparture.IsRanked);
+        ShowNotice(ownDeparture.IsRanked, ownDeparture.EndReason, Strings.MatchEndOwnDisconnectionNotice);
+        SummaryText = MatchEndText.FormatSummary(
+            ownDeparture.MoveCount,
+            ownDeparture.PlayedSeconds,
+            ownStanding.RemainingWalls);
+        ShowRows(ownDeparture.Standings, NoLeaverTurnOrder);
+        Show();
     }
 }

@@ -29,10 +29,12 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
     private readonly IMatchClient _matches;
+    private readonly AnswerPause _answerPause;
     private readonly SynchronizationContext? _uiContext;
     private readonly byte _ownTurnOrder;
     private readonly string _ownNickname;
     private readonly ITimer _toastTimer;
+    private DrawRequest _unansweredRequest;
 
     public MatchDrawViewModel(
         JoinedMatch joinedMatch,
@@ -48,6 +50,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
         _matches = matches;
+        _answerPause = new AnswerPause(timeProvider);
         _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
@@ -144,10 +147,10 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
 
         IsSending = true;
+        MarkOwnOffer();
         try
         {
             await Task.Run(OfferDrawInJoinedMatch);
-            SetOwnOfferPending(isPending: true);
         }
         catch (DrawOfferRejectedException ex)
         {
@@ -155,23 +158,28 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
         catch (MatchNotJoinedException ex)
         {
-            _logger.Warn("The server says the player is not in that match any more.", ex);
+            WithdrawOwnOffer();
+            AskForResult(ex);
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex, Strings.DrawOfferFailed);
+            WithdrawOwnOffer();
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
+            WithdrawOwnOffer();
             ReportFailure(ex, Strings.DrawOfferFailed);
         }
         catch (ConnectionLostException ex)
         {
-            ReportFailure(ex, Strings.DrawOfferFailed);
+            WithdrawOwnOffer();
+            FindOutWhatHappened(ex, DrawRequest.Offer);
         }
         catch (ServerErrorException ex)
         {
-            ReportFailure(ex, Strings.DrawOfferFailed);
+            WithdrawOwnOffer();
+            FindOutWhatHappened(ex, DrawRequest.Offer);
         }
         finally
         {
@@ -218,6 +226,18 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         return buttonText;
     }
 
+    private void MarkOwnOffer()
+    {
+        MovesLeft = MatchDrawPolicy.OwnMovesBetweenOffers;
+        SetOwnOfferPending(isPending: true);
+    }
+
+    private void WithdrawOwnOffer()
+    {
+        MovesLeft = NoMovesLeft;
+        SetOwnOfferPending(isPending: false);
+    }
+
     private void OfferDrawInJoinedMatch()
     {
         _matches.OfferDraw(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
@@ -235,16 +255,46 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         switch (refusal.Refusal)
         {
             case DrawOfferRefusal.TooSoon:
+                WithdrawOwnOffer();
                 MovesLeft = refusal.MovesLeft;
                 break;
             case DrawOfferRefusal.AlreadyOffered:
-                SetOwnOfferPending(isPending: true);
                 break;
             case DrawOfferRefusal.NotTwoPlayers:
+                WithdrawOwnOffer();
                 IsAvailable = false;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(refusal), refusal.Refusal, "Unsupported draw offer refusal.");
+        }
+    }
+
+    private void AskForResult(MatchNotJoinedException cause)
+    {
+        _logger.Warn("The server says the match is over for the player; its state is asked for.", cause);
+        _matchPlay.RequestState();
+    }
+
+    private void EndSession(InvalidSessionException cause)
+    {
+        _logger.Warn("The draw request could not be sent because the session is no longer valid.", cause);
+        _matchPlay.EndSession();
+    }
+
+    private void FindOutWhatHappened(Exception cause, DrawRequest unansweredRequest)
+    {
+        _logger.Warn(
+            $"The draw request got no answer; the state of the match is asked for. Request={unansweredRequest}",
+            cause);
+        _unansweredRequest = unansweredRequest;
+        _matchPlay.RequestState();
+    }
+
+    private void AskForEndAfterAccepting(bool isAccepted)
+    {
+        if (isAccepted)
+        {
+            _matchPlay.RequestState();
         }
     }
 
@@ -274,7 +324,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private async Task AnswerDraw(bool isAccepted)
     {
-        if (!HasRivalOffer || IsSending)
+        if (!HasRivalOffer || IsSending || !_answerPause.IsOver())
         {
             return;
         }
@@ -284,6 +334,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         {
             await Task.Run(() => RespondInJoinedMatch(isAccepted));
             HasRivalOffer = false;
+            AskForEndAfterAccepting(isAccepted);
         }
         catch (DrawNotPendingException ex)
         {
@@ -292,12 +343,12 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
         catch (MatchNotJoinedException ex)
         {
-            _logger.Warn("The server says the player is not in that match any more.", ex);
             HasRivalOffer = false;
+            AskForResult(ex);
         }
         catch (InvalidSessionException ex)
         {
-            ReportFailure(ex, Strings.DrawAnswerFailed);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -305,11 +356,11 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         }
         catch (ConnectionLostException ex)
         {
-            ReportFailure(ex, Strings.DrawAnswerFailed);
+            FindOutWhatHappened(ex, DrawRequest.Answer);
         }
         catch (ServerErrorException ex)
         {
-            ReportFailure(ex, Strings.DrawAnswerFailed);
+            FindOutWhatHappened(ex, DrawRequest.Answer);
         }
         finally
         {
@@ -337,6 +388,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     {
         string offererName = PlayerNameText.Show(FindNickname(offererTurnOrder));
         RivalOfferTitleText = string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferTitleFormat, offererName);
+        _answerPause.Start();
         HasRivalOffer = true;
     }
 
@@ -360,15 +412,9 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private void CloseRejectedOffer()
     {
-        CloseOwnOffer();
+        SetOwnOfferPending(isPending: false);
         string rivalName = PlayerNameText.Show(FindRivalNickname());
         ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawRejectedFormat, rivalName));
-    }
-
-    private void CloseOwnOffer()
-    {
-        SetOwnOfferPending(isPending: false);
-        MovesLeft = MatchDrawPolicy.OwnMovesBetweenOffers;
     }
 
     private string FindRivalNickname()
@@ -397,7 +443,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
             return;
         }
 
-        CloseOwnOffer();
+        SetOwnOfferPending(isPending: false);
         string rivalName = PlayerNameText.Show(FindRivalNickname());
         ShowToast(string.Format(CultureInfo.CurrentCulture, Strings.DrawExpiredFormat, rivalName));
     }
@@ -443,6 +489,28 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         {
             ShowRivalOffer(offererTurnOrder);
         }
+
+        SettleUnansweredRequest();
+    }
+
+    private void SettleUnansweredRequest()
+    {
+        DrawRequest unansweredRequest = _unansweredRequest;
+        _unansweredRequest = DrawRequest.None;
+        if (unansweredRequest == DrawRequest.Offer && CanOfferAfterRejoining())
+        {
+            ShowToast(Strings.DrawOfferFailed);
+        }
+
+        if (unansweredRequest == DrawRequest.Answer && HasRivalOffer)
+        {
+            ShowToast(Strings.DrawAnswerFailed);
+        }
+    }
+
+    private bool CanOfferAfterRejoining()
+    {
+        return !IsOwnOfferPending && MovesLeft == NoMovesLeft;
     }
 
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
@@ -455,6 +523,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         IsMatchOver = true;
         HasRivalOffer = false;
         SetOwnOfferPending(isPending: false);
+        HideToast();
     }
 
     private void HandleOwnParticipationEnded(object? sender, ParticipationEndedEventArgs e)

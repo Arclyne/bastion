@@ -14,7 +14,7 @@ using log4net;
 
 namespace Bastion.Client.Screens.Matches;
 
-public sealed class MatchView : ScreenView, IDismissibleScreen
+public sealed class MatchView : ScreenView, IDismissibleScreen, IAcceptingScreen
 {
     private const float TurnPillPaddingX = 24;
     private const int HorizontalSideCount = 2;
@@ -46,6 +46,8 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchView));
 
     private readonly MatchAbandonmentViewModel _abandonmentViewModel;
+    private readonly MatchConnectionViewModel _connectionViewModel;
+    private readonly MatchEndViewModel _matchEndViewModel;
     private readonly ReportDialogViewModel _reportDialog;
 
     public MatchView(MatchViewModel matchViewModel, JoinedMatchViewModelSet joinedMatchViewModels)
@@ -54,7 +56,8 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         ArgumentNullException.ThrowIfNull(joinedMatchViewModels);
 
         MatchChatViewModel chatViewModel = joinedMatchViewModels.Chat;
-        MatchConnectionViewModel connectionViewModel = joinedMatchViewModels.Connection;
+        _connectionViewModel = joinedMatchViewModels.Connection;
+        _matchEndViewModel = matchViewModel.MatchEnd;
         _abandonmentViewModel = joinedMatchViewModels.Abandonment;
         _reportDialog = joinedMatchViewModels.ReportDialog;
         MatchPlayersPanel matchPlayersPanel = CreatePlayersPanel(matchViewModel, _reportDialog);
@@ -66,9 +69,9 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         Label abandonStatusLabel = CreateAbandonStatus();
         Label playerLeftNoticeLabel = CreatePlayerLeftNotice();
         MatchDrawViewModel drawViewModel = joinedMatchViewModels.Draw;
-        StackPanel connectionStackPanel = CreateConnectionStack(connectionViewModel, drawViewModel);
+        StackPanel connectionStackPanel = CreateConnectionStack(_connectionViewModel, drawViewModel);
         Button drawButton = CreateDrawButton(drawViewModel);
-        var lostConnectionOverlay = new LostConnectionOverlay(connectionViewModel);
+        var lostConnectionOverlay = new LostConnectionOverlay(_connectionViewModel);
         AddChild(matchPlayersPanel);
         AddChild(turnPillPanel);
         AddChild(moveNoticeLabel);
@@ -81,11 +84,14 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         AddChild(connectionStackPanel);
         AddChild(lostConnectionOverlay);
         var abandonConfirmDialogView = new AbandonConfirmDialogView(_abandonmentViewModel);
-        AddDialog(abandonConfirmDialogView, _abandonmentViewModel, nameof(MatchAbandonmentViewModel.IsConfirming));
-        var matchEndDialogView = new MatchEndDialogView(matchViewModel.MatchEnd);
-        AddDialog(matchEndDialogView, matchViewModel.MatchEnd, nameof(MatchEndViewModel.IsShown));
-        var takenOverDialogView = new MatchTakenOverDialogView(connectionViewModel);
-        AddDialog(takenOverDialogView, connectionViewModel, nameof(MatchConnectionViewModel.IsTakenOver));
+        AddFieldlessDialog(
+            abandonConfirmDialogView,
+            _abandonmentViewModel,
+            nameof(MatchAbandonmentViewModel.IsConfirming));
+        var matchEndDialogView = new MatchEndDialogView(_matchEndViewModel);
+        AddFieldlessDialog(matchEndDialogView, _matchEndViewModel, nameof(MatchEndViewModel.IsShown));
+        var takenOverDialogView = new MatchTakenOverDialogView(_connectionViewModel);
+        AddFieldlessDialog(takenOverDialogView, _connectionViewModel, nameof(MatchConnectionViewModel.IsTakenOver));
         var reportDialogView = new ReportDialogView(_reportDialog);
         AddDialog(reportDialogView, _reportDialog, nameof(ReportDialogViewModel.IsOpen));
     }
@@ -99,6 +105,20 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         }
 
         _abandonmentViewModel.CancelConfirmation();
+    }
+
+    public Task AcceptTopmost()
+    {
+        if (_connectionViewModel.IsTakenOver)
+        {
+            _connectionViewModel.GoToMenu();
+        }
+        else if (!_reportDialog.IsOpen)
+        {
+            _abandonmentViewModel.CancelConfirmation();
+        }
+
+        return Task.CompletedTask;
     }
 
     private static MatchPlayersPanel CreatePlayersPanel(

@@ -8,7 +8,7 @@ namespace Bastion.Client.Screens.Matches.Draws;
 
 public sealed class DrawToast : Panel
 {
-    private const float ToastWidth = 520;
+    private const float ToastWidth = 440;
     private const float PaddingX = 16;
     private const float PaddingY = 12;
     private const float ToastRadius = 16;

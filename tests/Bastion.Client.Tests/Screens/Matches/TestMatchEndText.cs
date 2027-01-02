@@ -9,12 +9,33 @@ namespace Bastion.Client.Tests.Screens.Matches;
 
 public sealed class TestMatchEndText
 {
+    private const int SeveralMoves = 12;
+    private const int PlayedSeconds = 95;
+    private const byte RemainingWalls = 7;
     private const EndedMatchReason UnknownEndReason = (EndedMatchReason)99;
     private const int NoMoves = 0;
     private const int OneMove = 1;
     private const byte ThirdTurnOrder = 3;
     private const byte ThirdPlacement = 3;
     private const byte NoWalls = 0;
+
+    [Fact]
+    public void FormatSummary_OneMove_UsesTheSingular()
+    {
+        string summaryText = MatchEndText.FormatSummary(OneMove, PlayedSeconds, RemainingWalls);
+
+        Assert.StartsWith(Strings.MatchEndOneMove, summaryText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FormatSummary_SeveralMoves_UsesThePlural()
+    {
+        string expectedStart = string.Format(CultureInfo.CurrentCulture, Strings.MatchEndMovesFormat, SeveralMoves);
+
+        string summaryText = MatchEndText.FormatSummary(SeveralMoves, PlayedSeconds, RemainingWalls);
+
+        Assert.StartsWith(expectedStart, summaryText, StringComparison.Ordinal);
+    }
 
     [Theory]
     [InlineData(EndedMatchReason.Goal, nameof(Strings.MatchEndOwnGoal))]

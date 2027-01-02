@@ -1282,6 +1282,33 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Sorry, an unexpected error kept us from recalculating your elo..
+        /// </summary>
+        internal static string MatchAbandonPreviewFailed {
+            get {
+                return ResourceManager.GetString("MatchAbandonPreviewFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} moves.
+        /// </summary>
+        internal static string MatchEndMovesFormat {
+            get {
+                return ResourceManager.GetString("MatchEndMovesFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to 1 move.
+        /// </summary>
+        internal static string MatchEndOneMove {
+            get {
+                return ResourceManager.GetString("MatchEndOneMove", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Out of time.
         /// </summary>
         internal static string MatchEndResultRanOutOfTime {
@@ -2635,7 +2662,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} moves · {1} played · {2} walls left.
+        ///   Looks up a localized string similar to {0} · {1} played · {2} walls left.
         /// </summary>
         internal static string MatchEndSummaryFormat {
             get {
@@ -2644,7 +2671,7 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {0} moves · {1} played · 1 wall left.
+        ///   Looks up a localized string similar to {0} · {1} played · 1 wall left.
         /// </summary>
         internal static string MatchEndSummaryOneWallFormat {
             get {

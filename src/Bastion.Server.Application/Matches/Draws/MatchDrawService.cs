@@ -19,6 +19,7 @@ public sealed class MatchDrawService : IMatchDrawService
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchCloser _matchCloser;
     private readonly IMatchDrawNotifier _drawNotifier;
+    private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchDrawService(
         ISessionVerifier sessionVerifier,
@@ -35,6 +36,7 @@ public sealed class MatchDrawService : IMatchDrawService
         _matchRepository = matchRepository;
         _matchCloser = matchCloser;
         _drawNotifier = drawNotifier;
+        _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
     /// <inheritdoc/>
@@ -61,7 +63,7 @@ public sealed class MatchDrawService : IMatchDrawService
             return;
         }
 
-        _matchRepository.SaveDrawOffer(match);
+        SaveDrawOffer(match, storedMatch => storedMatch.HasPendingDrawOfferFrom(player.AccountId));
         _logger.Info($"A player offered a draw. AccountId={player.AccountId}; MatchId={matchId}");
         Participation offerer = match.GetParticipation(player.AccountId);
         List<int> recipientAccountIds = ListOtherAccountIds(match, player.AccountId);
@@ -89,7 +91,7 @@ public sealed class MatchDrawService : IMatchDrawService
         }
 
         match.RejectDraw(player.AccountId, now);
-        _matchRepository.SaveDrawOffer(match);
+        SaveDrawOffer(match, storedMatch => !storedMatch.HasPendingDrawOfferFor(player.AccountId));
         _logger.Info($"A player rejected a draw. AccountId={player.AccountId}; MatchId={answer.MatchId}");
         List<int> recipientAccountIds = ListOtherAccountIds(match, player.AccountId);
         _drawNotifier.NotifyDrawRejected(answer.MatchId, recipientAccountIds);
@@ -107,11 +109,7 @@ public sealed class MatchDrawService : IMatchDrawService
         }
 
         Match match = foundMatch.GetValue();
-        if (match.HasClockRunOut(now))
-        {
-            _matchCloser.ExpireClock(match, now);
-        }
-
+        _matchCloser.SettleOverdue(match, now);
         if (!match.IsPlayedBy(player.AccountId))
         {
             throw new MatchNotJoinedException();
@@ -125,6 +123,12 @@ public sealed class MatchDrawService : IMatchDrawService
         _matchCloser.CloseWithoutMove(match, player.AccountId, now);
         _logger.Info($"The players agreed a draw. AccountId={player.AccountId}; MatchId={match.MatchId}");
         _matchCloser.AnnounceEnd(match, player.AccountId);
+    }
+
+    private void SaveDrawOffer(Match match, Predicate<Match> isSaved)
+    {
+        Action saveDrawOffer = () => _matchRepository.SaveDrawOffer(match);
+        _confirmedSave.Run(match.MatchId, saveDrawOffer, isSaved);
     }
 
     private static List<int> ListOtherAccountIds(Match match, int accountId)

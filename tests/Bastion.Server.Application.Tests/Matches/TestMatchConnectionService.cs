@@ -4,6 +4,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Connection;
 using Bastion.Server.Application.Sessions;
@@ -43,13 +44,14 @@ public sealed class TestMatchConnectionService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new();
     private readonly FakePlayingDevice _playingDevice = new();
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         var matchGate = new MatchGate(_closureStore);
         _connectionService = new MatchConnectionService(
             _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate, _playingDevice);
@@ -251,6 +253,17 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void RejoinMatch_ClockRanOutDuringAPause_ReturnsTheMatchStillPlayed()
+    {
+        AddMatch();
+        _reviewLog.RecordReview(_disconnectedAt);
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(FirstToken, MatchId, _afterClockRanOut);
+
+        Assert.Null(snapshot.Ending);
+    }
+
+    [Fact]
     public void RejoinMatch_DecidedWhileAway_ReturnsTheAbsentPlayerAsDeciding()
     {
         AddMatchDecidedWhileSecondWasAway();
@@ -268,6 +281,18 @@ public sealed class TestMatchConnectionService
         MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
 
         Assert.Equal(MatchEndReason.Disconnection, snapshot.Ending?.EndReason);
+    }
+
+    [Fact]
+    public void RejoinMatch_DrawAgreedWhileAway_ReturnsTheDrawEnd()
+    {
+        Match match = AddMatch();
+        match.OfferDraw(FirstAccountId, _disconnectedAt);
+        match.AcceptDraw(SecondAccountId, _halfMinuteLater);
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(FirstToken, MatchId, _fullDelayLater);
+
+        Assert.Equal(MatchEndReason.Draw, snapshot.Ending?.EndReason);
     }
 
     [Fact]
@@ -326,6 +351,64 @@ public sealed class TestMatchConnectionService
         match.Disconnect(SecondAccountId, _disconnectedAt);
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
         match.ResolveAbsence(_fullDelayLater, classicMode.BoardSize);
+    }
+
+    [Fact]
+    public void MarkDisconnected_SavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Single(_connectionNotifier.Disconnections);
+    }
+
+    [Fact]
+    public void MarkDisconnected_NeverSaved_ThrowsTheFailure()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchUnderItsOwnId;
+
+        Action markDisconnected = () => _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Throws<MatchRepositoryException>(markDisconnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_ReturnSavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchWithSecondPlayerAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Single(_connectionNotifier.ReconnectedTurnOrders);
+    }
+
+    [Fact]
+    public void RejoinMatch_ReturnNeverSaved_ThrowsTheFailure()
+    {
+        AddMatchWithSecondPlayerAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchWithSecondPlayerAway;
+
+        Action rejoinMatch = () => _connectionService.RejoinMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Throws<MatchRepositoryException>(rejoinMatch);
+    }
+
+    private void AddMatchWithSecondPlayerAway()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.MatchesById[MatchId].Disconnect(SecondAccountId, _disconnectedAt);
+    }
+
+    private void AddMatchUnderItsOwnId()
+    {
+        Match match = AddMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
     }
 
     private Match AddMatch()

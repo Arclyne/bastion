@@ -7,6 +7,7 @@ using Bastion.Domain.Matches.Boards;
 using Bastion.Domain.Matches.Moves;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
@@ -53,11 +54,12 @@ public sealed class TestMatchCloser
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchCloser _matchCloser;
 
     public TestMatchCloser()
     {
-        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
     }
 
     [Fact]
@@ -230,6 +232,29 @@ public sealed class TestMatchCloser
     }
 
     [Fact]
+    public void CloseWithoutMove_SavedButUnconfirmed_KeepsNothing()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ClosureSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.False(_closureStore.Find(match.MatchId).IsFound);
+    }
+
+    [Fact]
+    public void CloseWithoutMove_FirstAttempt_DoesNotReadTheMatchAgain()
+    {
+        Match match = StartAbandonedRankedMatch();
+        _matchRepository.MatchReadFailure = new MatchRepositoryException();
+
+        _matchCloser.CloseWithoutMove(match, LeaverAccountId, _endedAt);
+
+        Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
     public void CloseWithoutMove_ClosureSaved_KeepsNothing()
     {
         Match match = StartAbandonedRankedMatch();
@@ -374,6 +399,42 @@ public sealed class TestMatchCloser
         _matchCloser.ExpireClock(match, _endedAt);
 
         Assert.Single(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void ExpireClock_DepartureSavedButUnconfirmed_AnnouncesIt()
+    {
+        Match match = StartFourPlayerMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void ExpireClock_DepartureNeverSaved_ThrowsTheFailure()
+    {
+        Match match = StartFourPlayerMatch();
+        _matchRepository.MatchesById[match.MatchId] = StartFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        Action expireClock = () => _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Throws<MatchRepositoryException>(expireClock);
+    }
+
+    [Fact]
+    public void ResolveAbsence_DepartureSavedButUnconfirmed_AnnouncesIt()
+    {
+        Match match = StartRankedFourPlayerMatchWithAbsentLeaver();
+        _matchRepository.MatchesById[match.MatchId] = match;
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
     }
 
     [Fact]
@@ -539,6 +600,26 @@ public sealed class TestMatchCloser
         Action resolveAbsence = () => _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
 
         Assert.Throws<InvalidOperationException>(resolveAbsence);
+    }
+
+    [Fact]
+    public void ExpireClock_TwoPlayers_SavesNoDepartureApart()
+    {
+        Match match = StartRankedMatch();
+
+        _matchCloser.ExpireClock(match, _endedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    [Fact]
+    public void ResolveAbsence_TwoPlayers_SavesNoDepartureApart()
+    {
+        Match match = StartRankedMatchWithAbsentPlayer(GameModeCode.Classic, ClassicCloserOneStepAhead);
+
+        _matchCloser.ResolveAbsence(match, _absenceResolvedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
     }
 
     private Participation SaveAndFindParticipation(int accountId)

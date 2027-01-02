@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
@@ -20,8 +21,10 @@ namespace Bastion.Client.Tests.Screens.Matches;
 public sealed class TestMatchAbandonmentViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
-    private const int OneReturnRequest = 1;
-    private const int NoReturnRequests = 0;
+    private const int OneStateRequest = 1;
+    private const int NoStateRequests = 0;
+    private const int OneSessionEnd = 1;
+    private const int NoSessionEnds = 0;
     private const short OwnInitialElo = 1210;
     private const short OwnFinalElo = 1190;
     private const int EloLoss = 20;
@@ -33,21 +36,33 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     private const int NoPlayersLeft = 0;
     private const int OneGameExitRequest = 1;
     private const int NoGameExitRequests = 0;
+    private const int NoPreviews = 0;
+    private const int OnePreview = 1;
+    private const int OneAbandonment = 1;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _departureNoticeDuration = TimeSpan.FromSeconds(6);
+    private static readonly TimeSpan _previewWait = TimeSpan.FromSeconds(5);
 
     private readonly FakeMatchClient _matchClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
+    private readonly MatchPlayViewModel _matchPlay;
     private readonly MatchAbandonmentViewModel _viewModel;
-    private int _returnToMenuRequestCount;
+    private int _stateRequestCount;
+    private int _sessionEndCount;
     private int _gameExitRequestCount;
 
     public TestMatchAbandonmentViewModel()
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        Func<MatchPlayViewModel> createMatchPlay = () => new MatchPlayViewModel(
+            joinedMatch,
+            _matchClient,
+            _timeProvider);
+        _matchPlay = InlineUiContext.CreateViewModel(createMatchPlay);
         Func<MatchAbandonmentViewModel> createViewModel = () => new MatchAbandonmentViewModel(
             joinedMatch,
+            _matchPlay,
             _matchClient,
             _timeProvider);
         _viewModel = InlineUiContext.CreateViewModel(createViewModel);
@@ -56,6 +71,7 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     public void Dispose()
     {
         _viewModel.Dispose();
+        _matchPlay.Dispose();
     }
 
     [Fact]
@@ -67,24 +83,104 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public async Task AbandonMatch_Accepted_StaysToShowResult()
+    public async Task AbandonMatch_Accepted_AsksForTheResult()
     {
-        _viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchPlay.StateRequested += HandleStateRequested;
 
         await _viewModel.AbandonMatch();
 
-        Assert.Equal(NoReturnRequests, _returnToMenuRequestCount);
+        Assert.Equal(OneStateRequest, _stateRequestCount);
     }
 
     [Fact]
-    public async Task AbandonMatch_MatchAlreadyOver_RequestsReturnToMenu()
+    public async Task AbandonMatch_MatchAlreadyOver_AsksForTheResult()
     {
-        _viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchPlay.StateRequested += HandleStateRequested;
         _matchClient.AbandonFailure = new MatchNotJoinedException();
 
         await _viewModel.AbandonMatch();
 
-        Assert.Equal(OneReturnRequest, _returnToMenuRequestCount);
+        Assert.Equal(OneStateRequest, _stateRequestCount);
+    }
+
+    [Theory]
+    [InlineData(typeof(ConnectionLostException))]
+    [InlineData(typeof(ServerErrorException))]
+    public async Task AbandonMatch_NoClearAnswer_AsksForTheState(Type failureType)
+    {
+        _matchPlay.StateRequested += HandleStateRequested;
+        _matchClient.AbandonFailure = CreateAbandonFailure(failureType);
+
+        await _viewModel.AbandonMatch();
+
+        Assert.Equal(OneStateRequest, _stateRequestCount);
+    }
+
+    [Theory]
+    [InlineData(typeof(ConnectionLostException))]
+    [InlineData(typeof(ServerErrorException))]
+    public async Task AbandonMatch_NoClearAnswer_ShowsAbandonFailed(Type failureType)
+    {
+        _matchClient.AbandonFailure = CreateAbandonFailure(failureType);
+
+        await _viewModel.AbandonMatch();
+
+        Assert.Equal(Strings.MatchAbandonFailed, _viewModel.StatusText);
+    }
+
+    [Fact]
+    public async Task AbandonMatch_SessionOver_EndsTheSession()
+    {
+        _matchPlay.SessionEnded += HandleSessionEnded;
+        _matchClient.AbandonFailure = new InvalidSessionException();
+
+        await _viewModel.AbandonMatch();
+
+        Assert.Equal(OneSessionEnd, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_ExitConfirmationSessionOver_DoesNotReturnToLogin()
+    {
+        _matchPlay.SessionEnded += HandleSessionEnded;
+        _matchClient.AbandonFailure = new InvalidSessionException();
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(NoSessionEnds, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_SessionOver_EndsTheSession()
+    {
+        _matchPlay.SessionEnded += HandleSessionEnded;
+        _matchClient.PreviewFailure = new InvalidSessionException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(OneSessionEnd, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_MatchAlreadyOver_ClosesTheConfirmation()
+    {
+        _matchClient.PreviewFailure = new MatchNotJoinedException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_MatchAlreadyOver_AsksForTheResult()
+    {
+        _matchPlay.StateRequested += HandleStateRequested;
+        _matchClient.PreviewFailure = new MatchNotJoinedException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(OneStateRequest, _stateRequestCount);
     }
 
     [Fact]
@@ -98,14 +194,14 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public async Task AbandonMatch_ServerUnreachable_StaysInMatch()
+    public async Task AbandonMatch_ServerUnreachable_DoesNotAskForTheState()
     {
-        _viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchPlay.StateRequested += HandleStateRequested;
         _matchClient.AbandonFailure = new ServerUnreachableException();
 
         await _viewModel.AbandonMatch();
 
-        Assert.Equal(NoReturnRequests, _returnToMenuRequestCount);
+        Assert.Equal(NoStateRequests, _stateRequestCount);
     }
 
     [Fact]
@@ -182,13 +278,23 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public async Task OpenConfirmation_PreviewFails_ShowsUnknownLoss()
+    public async Task OpenConfirmation_PreviewFails_SaysTheCostIsUnknown()
     {
         _matchClient.PreviewFailure = new ServerUnreachableException();
 
         await _viewModel.OpenConfirmation();
 
-        Assert.Equal(Strings.MatchAbandonEloUnknown, _viewModel.PreviewText);
+        Assert.Equal(Strings.MatchAbandonPreviewFailed, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_PreviewFails_DoesNotAnnounceALoss()
+    {
+        _matchClient.PreviewFailure = new ServerUnreachableException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsPreviewLoss);
     }
 
     [Fact]
@@ -407,15 +513,121 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     }
 
     [Fact]
-    public async Task ConfirmAbandonment_ExitConfirmationMatchAlreadyOver_DoesNotReturnToMenu()
+    public async Task ConfirmAbandonment_ExitConfirmationMatchAlreadyOver_DoesNotAskForTheResult()
     {
-        _viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchPlay.StateRequested += HandleStateRequested;
         _matchClient.AbandonFailure = new MatchNotJoinedException();
         await _viewModel.OpenExitConfirmation();
 
         await _viewModel.ConfirmAbandonment();
 
-        Assert.Equal(NoReturnRequests, _returnToMenuRequestCount);
+        Assert.Equal(NoStateRequests, _stateRequestCount);
+    }
+
+    [Fact]
+    public async Task ConfirmAbandonment_EndArrivesBeforeTheAnswer_StillRequestsGameExit()
+    {
+        _viewModel.GameExitRequested += HandleGameExitRequested;
+        _matchClient.AbandonStarted = RaiseOwnAbandonmentEnd;
+        await _viewModel.OpenExitConfirmation();
+
+        await _viewModel.ConfirmAbandonment();
+
+        Assert.Equal(OneGameExitRequest, _gameExitRequestCount);
+    }
+
+    [Fact]
+    public async Task MatchEnded_Confirming_ClosesTheConfirmation()
+    {
+        await _viewModel.OpenConfirmation();
+
+        RaiseRivalAbandonmentEnd();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task MatchEnded_ClosingTheGame_KeepsTheGameOpen()
+    {
+        await _viewModel.OpenExitConfirmation();
+
+        RaiseRivalAbandonmentEnd();
+
+        Assert.False(_viewModel.IsClosingGame);
+    }
+
+    [Fact]
+    public async Task MatchEnded_AfterAFailedAbandonment_HidesTheFailure()
+    {
+        _matchClient.AbandonFailure = new ServerUnreachableException();
+        await _viewModel.AbandonMatch();
+
+        RaiseRivalAbandonmentEnd();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task OwnParticipationEnded_Confirming_ClosesTheConfirmation()
+    {
+        await _viewModel.OpenConfirmation();
+
+        RaiseOwnTimeout();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task AbandonMatch_FailsAfterTheMatchEnded_ShowsNoFailure()
+    {
+        _matchClient.AbandonStarted = RaiseRivalAbandonmentEnd;
+        _matchClient.AbandonFailure = new ConnectionLostException();
+
+        await _viewModel.AbandonMatch();
+
+        Assert.False(_viewModel.HasStatus);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_MatchOver_StaysClosed()
+    {
+        RaiseRivalAbandonmentEnd();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task ParticipationEnded_Confirming_WorksOutTheCostAgain()
+    {
+        var newPreview = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await _viewModel.OpenConfirmation();
+        _matchClient.PreviewStarted = newPreview.SetResult;
+
+        RaiseRivalDeparture(EndedMatchReason.Abandonment);
+
+        await newPreview.Task.WaitAsync(_previewWait, TestContext.Current.CancellationToken);
+        Assert.True(newPreview.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task ParticipationEnded_OlderCostArrivesLast_KeepsTheNewerCost()
+    {
+        PreviewedAbandonment olderPreview = CreateRankedPreview();
+        _matchClient.PreviewStarted = () => AnswerNewerPreviewFirst(olderPreview);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchEndPrivateNotice, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public void ParticipationEnded_NotConfirming_WorksOutNoCost()
+    {
+        RaiseRivalDeparture(EndedMatchReason.Abandonment);
+
+        Assert.Equal(NoPreviews, _matchClient.PreviewCount);
     }
 
     [Fact]
@@ -529,9 +741,122 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
     public void Dispose_Subscribed_RemovesParticipationEndedHandler()
     {
         _viewModel.Dispose();
+        _matchPlay.Dispose();
 
         bool hasSubscribers = _matchClient.HasParticipationEndedSubscribers();
         Assert.False(hasSubscribers);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_SaysItIsWorkingItOut()
+    {
+        string textMeanwhile = string.Empty;
+        _matchClient.PreviewStarted = () => textMeanwhile = _viewModel.PreviewText;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonEloCalculating, textMeanwhile);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_ShowsWaitingTone()
+    {
+        bool isWaitingMeanwhile = false;
+        _matchClient.PreviewStarted = () => isWaitingMeanwhile = _viewModel.IsPreviewWaiting;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(isWaitingMeanwhile);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_WaitingForTheCost_NamesRivalInConsequence()
+    {
+        string consequenceMeanwhile = string.Empty;
+        _matchClient.PreviewStarted = () => consequenceMeanwhile = _viewModel.ConsequenceText;
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Contains(JoinedMatchSampleFactory.RivalNickname, consequenceMeanwhile, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_AlreadyOpen_WorksOutTheCostOnce()
+    {
+        await _viewModel.OpenConfirmation();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(OnePreview, _matchClient.PreviewCount);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_PrivatePreview_ShowsInformationTone()
+    {
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(_viewModel.IsPreviewInformation);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithoutChange_ShowsInformationTone()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = OwnInitialElo };
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.True(_viewModel.IsPreviewInformation);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_RankedPreviewWithoutElo_SaysTheEloIsUnknown()
+    {
+        _matchClient.Preview = CreateRankedPreview() with { FinalElo = null };
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonEloUnknown, _viewModel.PreviewText);
+    }
+
+    [Theory]
+    [InlineData(typeof(ServerUnreachableException))]
+    [InlineData(typeof(ConnectionLostException))]
+    [InlineData(typeof(ServerErrorException))]
+    public async Task OpenConfirmation_NoAnswer_SaysTheCostIsUnknown(Type failureType)
+    {
+        _matchClient.PreviewFailure = CreateAbandonFailure(failureType);
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.Equal(Strings.MatchAbandonPreviewFailed, _viewModel.PreviewText);
+    }
+
+    [Fact]
+    public async Task OpenConfirmation_SessionOver_ClosesTheConfirmation()
+    {
+        _matchClient.PreviewFailure = new InvalidSessionException();
+
+        await _viewModel.OpenConfirmation();
+
+        Assert.False(_viewModel.IsConfirming);
+    }
+
+    [Fact]
+    public async Task AbandonMatch_AlreadyLeaving_AsksOnlyOnce()
+    {
+        int requestCount = 0;
+        Task secondRequest = Task.CompletedTask;
+        _matchClient.AbandonStarted = () =>
+        {
+            requestCount++;
+            _matchClient.AbandonStarted = () => requestCount++;
+            secondRequest = _viewModel.AbandonMatch();
+        };
+
+        await _viewModel.AbandonMatch();
+        await secondRequest;
+
+        Assert.Equal(OneAbandonment, requestCount);
     }
 
     private static PreviewedAbandonment CreateRankedPreview()
@@ -546,6 +871,19 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         };
     }
 
+    private void AnswerNewerPreviewFirst(PreviewedAbandonment olderPreview)
+    {
+        _matchClient.PreviewStarted = null;
+        RaiseRivalDeparture(EndedMatchReason.Abandonment);
+        _ = SpinWait.SpinUntil(IsPrivateNoticeShown, _previewWait);
+        _matchClient.Preview = olderPreview;
+    }
+
+    private bool IsPrivateNoticeShown()
+    {
+        return string.Equals(_viewModel.PreviewText, Strings.MatchEndPrivateNotice, StringComparison.Ordinal);
+    }
+
     private void RaiseRivalDeparture(EndedMatchReason endReason)
     {
         ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
@@ -555,9 +893,35 @@ public sealed class TestMatchAbandonmentViewModel : IDisposable
         _matchClient.RaiseParticipationEnded(departure);
     }
 
-    private void HandleReturnToMenuRequested(object? sender, EventArgs e)
+    private void RaiseRivalAbandonmentEnd()
     {
-        _returnToMenuRequestCount++;
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+        _matchClient.RaiseMatchEnded(matchEnd);
+    }
+
+    private void RaiseOwnAbandonmentEnd()
+    {
+        MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateOwnAbandonment(Match.FirstTurnOrder);
+        _matchClient.RaiseMatchEnded(matchEnd);
+    }
+
+    private void RaiseOwnTimeout()
+    {
+        ParticipationEndedEventArgs departure = MatchEndSampleFactory.CreateDeparture(
+            JoinedMatchSampleFactory.MatchId,
+            Match.FirstTurnOrder,
+            EndedMatchReason.Timeout);
+        _matchClient.RaiseParticipationEnded(departure);
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        _sessionEndCount++;
+    }
+
+    private void HandleStateRequested(object? sender, EventArgs e)
+    {
+        _stateRequestCount++;
     }
 
     private void HandleGameExitRequested(object? sender, EventArgs e)

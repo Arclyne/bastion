@@ -5,6 +5,7 @@ using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Moves;
 using Bastion.Domain.Matches.Walls;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Moves;
 using Bastion.Server.Application.Sessions;
@@ -78,12 +79,13 @@ public sealed class TestMatchMoveService
     private readonly FakeMatchMoveNotifier _matchMoveNotifier = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchDrawNotifier _drawNotifier = new();
     private readonly MatchMoveService _matchMoveService;
 
     public TestMatchMoveService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         _matchMoveService = new MatchMoveService(
             _sessionVerifier, _matchRepository, _matchMoveNotifier, matchCloser, _drawNotifier);
     }
@@ -615,6 +617,32 @@ public sealed class TestMatchMoveService
     }
 
     [Fact]
+    public void MovePawn_ClockRanOutDuringAPause_MovesThePawn()
+    {
+        AddFirstPlayerWithClassicMatch();
+        DateTime pausedAt = _startedAt.AddSeconds(MatchClockPolicy.OpeningDelaySeconds);
+        _reviewLog.RecordReview(pausedAt);
+        ChosenPawnMove chosenMove = CreateMove(Match.FirstMoveNumber, ForwardSquare);
+
+        _matchMoveService.MovePawn(FirstToken, chosenMove, pausedAt.AddMinutes(ClockMinutes));
+
+        Assert.Single(_matchMoveNotifier.NotifiedPawnMoves);
+    }
+
+    [Fact]
+    public void MovePawn_RivalAwayTheWholeDelay_EndsByDisconnection()
+    {
+        AddFirstPlayerWithClassicMatch();
+        Match match = _matchRepository.MatchesById[MatchId];
+        match.Disconnect(SecondAccountId, _now - MatchConnectionPolicy.ReturnDelay);
+
+        _ = Record.Exception(MoveFirstPlayerForward);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
     public void MovePawn_SavedButUnconfirmed_NotifiesTheMove()
     {
         AddFirstPlayerWithClassicMatch();
@@ -659,7 +687,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddClassicMatch;
+        _matchRepository.SaveFailing = AddClassicMatch;
 
         Exception? failure = Record.Exception(MoveFirstPlayerForward);
 
@@ -671,7 +699,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddClassicMatch;
+        _matchRepository.SaveFailing = AddClassicMatch;
 
         Record.Exception(MoveFirstPlayerForward);
 
@@ -684,7 +712,7 @@ public sealed class TestMatchMoveService
         AddFirstPlayerWithClassicMatch();
         PlayFirstTwoMoves();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = AddMatchWithFirstTwoMoves;
+        _matchRepository.SaveFailing = AddMatchWithFirstTwoMoves;
         ChosenPawnMove thirdMove = CreateMove(ThirdMoveNumber, TwoAheadSquare);
 
         Action movePawn = () => _matchMoveService.MovePawn(FirstToken, thirdMove, _now);
@@ -697,7 +725,7 @@ public sealed class TestMatchMoveService
     {
         AddFirstPlayerWithClassicMatch();
         _matchRepository.MoveSaveFailure = new MatchRepositoryException();
-        _matchRepository.MoveSaveFailing = BreakReadings;
+        _matchRepository.SaveFailing = BreakReadings;
 
         Action movePawn = MoveFirstPlayerForward;
 

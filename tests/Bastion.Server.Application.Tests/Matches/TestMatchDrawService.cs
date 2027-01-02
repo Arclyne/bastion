@@ -3,6 +3,7 @@ using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
 using Bastion.Server.Application.Sessions;
@@ -34,12 +35,13 @@ public sealed class TestMatchDrawService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchDrawNotifier _drawNotifier = new();
     private readonly MatchDrawService _drawService;
 
     public TestMatchDrawService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         _drawService = new MatchDrawService(_sessionVerifier, _matchRepository, matchCloser, _drawNotifier);
         _sessionVerifier.Add(FirstToken, new ConnectedPlayer(FirstAccountId, "marta_muros"));
         _sessionVerifier.Add(SecondToken, new ConnectedPlayer(SecondAccountId, "pedro_peon"));
@@ -175,6 +177,95 @@ public sealed class TestMatchDrawService
         Action respondToDraw = () => _drawService.RespondToDraw(FirstToken, _acceptance, _answeredAt);
 
         Assert.Throws<DrawNotPendingException>(respondToDraw);
+    }
+
+    [Fact]
+    public void OfferDraw_RivalAwayTheWholeDelay_ThrowsMatchNotJoinedException()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _offeredAt - MatchConnectionPolicy.ReturnDelay);
+
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchNotJoinedException>(offerDraw);
+    }
+
+    [Fact]
+    public void OfferDraw_SavedButUnconfirmed_TellsTheRival()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        int[] expectedRecipients = [SecondAccountId];
+
+        _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Equal(expectedRecipients, _drawNotifier.OfferRecipients);
+    }
+
+    [Fact]
+    public void OfferDraw_NeverSaved_ThrowsTheFailure()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchUnderItsOwnId;
+
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchRepositoryException>(offerDraw);
+    }
+
+    [Fact]
+    public void RespondToDraw_RejectionSavedButUnconfirmed_TellsTheOfferer()
+    {
+        AddMatchWithOffer();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        int[] expectedRecipients = [FirstAccountId];
+
+        _drawService.RespondToDraw(SecondToken, _rejection, _answeredAt);
+
+        Assert.Equal(expectedRecipients, _drawNotifier.RejectionRecipients);
+    }
+
+    [Fact]
+    public void RespondToDraw_RejectionNeverSaved_ThrowsTheFailure()
+    {
+        AddMatchWithOffer();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddMatchWithOffer;
+
+        Action respondToDraw = () => _drawService.RespondToDraw(SecondToken, _rejection, _answeredAt);
+
+        Assert.Throws<MatchRepositoryException>(respondToDraw);
+    }
+
+    [Fact]
+    public void OfferDraw_MatchNotStored_ThrowsMatchNotJoinedException()
+    {
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchNotJoinedException>(offerDraw);
+    }
+
+    [Fact]
+    public void OfferDraw_RivalAlreadyOffered_AnnouncesNoOffer()
+    {
+        AddMatchWithOffer();
+
+        _drawService.OfferDraw(SecondToken, MatchId, _answeredAt);
+
+        Assert.Empty(_drawNotifier.OfferRecipients);
+    }
+
+    private void AddMatchWithOffer()
+    {
+        AddMatchUnderItsOwnId();
+        _matchRepository.MatchesById[MatchId].OfferDraw(FirstAccountId, _offeredAt);
+    }
+
+    private void AddMatchUnderItsOwnId()
+    {
+        Match match = AddMatch();
+        _matchRepository.MatchesById[match.MatchId] = match;
     }
 
     private Match AddMatch()

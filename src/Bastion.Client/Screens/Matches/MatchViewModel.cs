@@ -28,16 +28,18 @@ public sealed class MatchViewModel : ViewModel, IDisposable
     public MatchViewModel(
         JoinedMatch joinedMatch,
         MatchAbandonmentViewModel abandonmentViewModel,
-        MatchPlayViewModel matchPlayViewModel)
+        MatchPlayViewModel matchPlayViewModel,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
         ArgumentNullException.ThrowIfNull(abandonmentViewModel);
         ArgumentNullException.ThrowIfNull(matchPlayViewModel);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _abandonmentViewModel = abandonmentViewModel;
         MatchPlay = matchPlayViewModel;
         WallPlacement = new WallPlacementViewModel(matchPlayViewModel);
-        MatchEnd = new MatchEndViewModel(joinedMatch, matchPlayViewModel);
+        MatchEnd = new MatchEndViewModel(joinedMatch, matchPlayViewModel, timeProvider);
         MatchId = joinedMatch.FoundMatch.MatchId;
         FoundMatchFormat format = joinedMatch.FoundMatch.Format;
         IEnumerable<MatchPlayerViewModel> orderedPlayers = joinedMatch.FoundMatch.Participants

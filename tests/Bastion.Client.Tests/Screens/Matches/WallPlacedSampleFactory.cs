@@ -10,9 +10,14 @@ public static class WallPlacedSampleFactory
 
     public static WallPlacedEventArgs CreateFirstWall(string placerNickname, string groove)
     {
+        return CreateFirstWall(JoinedMatchSampleFactory.MatchId, placerNickname, groove);
+    }
+
+    public static WallPlacedEventArgs CreateFirstWall(int matchId, string placerNickname, string groove)
+    {
         return new WallPlacedEventArgs
         {
-            MatchId = JoinedMatchSampleFactory.MatchId,
+            MatchId = matchId,
             PlacerNickname = placerNickname,
             Groove = groove,
             Orientation = PlacedWallOrientation.Horizontal,

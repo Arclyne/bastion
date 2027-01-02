@@ -3,6 +3,7 @@ using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
@@ -26,12 +27,13 @@ public sealed class TestMatchClosureRetryService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchCloser _matchCloser;
     private readonly MatchClosureRetryService _retryService;
 
     public TestMatchClosureRetryService()
     {
-        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         _retryService = new MatchClosureRetryService(_matchCloser, _closureStore);
     }
 
@@ -110,6 +112,44 @@ public sealed class TestMatchClosureRetryService
         _retryService.RetryDueClosures(_endedAt);
 
         Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_DoesNotSaveItAgain()
+    {
+        KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_AnnouncesTheEnd()
+    {
+        KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.Single(_matchEndNotifier.NotifiedMatchEnds);
+    }
+
+    [Fact]
+    public void RetryDueClosures_SavedByAnEarlierAttempt_ForgetsTheClosure()
+    {
+        Match match = KeepClosureSavedWithoutConfirmation();
+
+        _retryService.RetryDueClosures(_firstRetryAt);
+
+        Assert.False(_closureStore.Find(match.MatchId).IsFound);
+    }
+
+    private Match KeepClosureSavedWithoutConfirmation()
+    {
+        Match match = KeepFailedClosure();
+        _matchRepository.ClosureSaveFailure = null;
+        _matchRepository.MatchesById[match.MatchId] = match;
+        return match;
     }
 
     private Match KeepFailedClosure()

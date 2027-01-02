@@ -6,8 +6,10 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Closure;
+using Bastion.Client.Screens.Matches.Connection;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Client.Tests.Localization;
 using Bastion.Domain.Matches;
@@ -22,7 +24,8 @@ public sealed class TestMatchEndViewModel : IDisposable
     private const string OwnWinEloChangeText = "+12";
     private const string OwnLossEloChangeText = "-20";
     private const string PlayedTimeText = "12:48";
-    private const int OneSearchRequest = 1;
+    private const int OneRequest = 1;
+    private const int NoRequests = 0;
     private const string GuestRivalNickname = "Guest#7";
     private const string SpanishGuestRivalName = "Invitado#7";
     private const string SpanishCultureName = "es-MX";
@@ -37,6 +40,7 @@ public sealed class TestMatchEndViewModel : IDisposable
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
     private readonly CultureInfo _originalCulture = CultureInfo.CurrentCulture;
     private int _searchAgainRequestCount;
+    private int _returnToMenuRequestCount;
 
     public void Dispose()
     {
@@ -368,10 +372,14 @@ public sealed class TestMatchEndViewModel : IDisposable
     [Fact]
     public void MatchEnded_AnyEnd_ShowsSummary()
     {
+        string movesText = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndMovesFormat,
+            MatchEndSampleFactory.MoveCount);
         string expectedText = string.Format(
             CultureInfo.CurrentCulture,
             Strings.MatchEndSummaryFormat,
-            MatchEndSampleFactory.MoveCount,
+            movesText,
             PlayedTimeText,
             MatchEndSampleFactory.OwnRemainingWalls);
         MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
@@ -519,10 +527,77 @@ public sealed class TestMatchEndViewModel : IDisposable
     {
         MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
         viewModel.SearchAgainRequested += HandleSearchAgainRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+        _timeProvider.Advance(AnswerPause.Duration);
 
         viewModel.RequestSearchAgain();
 
-        Assert.Equal(OneSearchRequest, _searchAgainRequestCount);
+        Assert.Equal(OneRequest, _searchAgainRequestCount);
+    }
+
+    [Fact]
+    public void RequestSearchAgain_JustShown_IgnoresTheClick()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        viewModel.SearchAgainRequested += HandleSearchAgainRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        viewModel.RequestSearchAgain();
+
+        Assert.Equal(NoRequests, _searchAgainRequestCount);
+    }
+
+    [Fact]
+    public void RequestReturnToMenu_JustShown_IgnoresTheClick()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        viewModel.RequestReturnToMenu();
+
+        Assert.Equal(NoRequests, _returnToMenuRequestCount);
+    }
+
+    [Fact]
+    public void RequestReturnToMenu_AfterThePause_RequestsTheMenu()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+        _timeProvider.Advance(AnswerPause.Duration);
+
+        viewModel.RequestReturnToMenu();
+
+        Assert.Equal(OneRequest, _returnToMenuRequestCount);
+    }
+
+    [Fact]
+    public void RequestSearchAgain_FinalResultReplacesTheOwnPart_IgnoresTheClick()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+        viewModel.SearchAgainRequested += HandleSearchAgainRequested;
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace());
+        _timeProvider.Advance(AnswerPause.Duration);
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateFourPlayerSecondTurnDisconnection());
+
+        viewModel.RequestSearchAgain();
+
+        Assert.Equal(NoRequests, _searchAgainRequestCount);
+    }
+
+    [Fact]
+    public void RequestReturnToMenu_SameEndArrivesAgain_StillAnswers()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+        _timeProvider.Advance(AnswerPause.Duration);
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        viewModel.RequestReturnToMenu();
+
+        Assert.Equal(OneRequest, _returnToMenuRequestCount);
     }
 
     [Fact]
@@ -572,6 +647,185 @@ public sealed class TestMatchEndViewModel : IDisposable
         Assert.Equal(GuestRivalNickname, rivalRow.Nickname);
     }
 
+    [Fact]
+    public void Constructor_MatchEndedDuringVersus_ShowsTheResult()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        MatchPlayViewModel matchPlay = CreatePlayViewModel(joinedMatch);
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch, matchPlay);
+
+        Assert.Equal(Strings.MatchEndVictoryTitle, viewModel.TitleText);
+    }
+
+    [Fact]
+    public void Constructor_MatchEndedDuringVersus_StartsShown()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        MatchPlayViewModel matchPlay = CreatePlayViewModel(joinedMatch);
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch, matchPlay);
+
+        Assert.True(viewModel.IsShown);
+    }
+
+    [Fact]
+    public void Constructor_OwnDepartureDuringVersus_ShowsTheOwnPlace()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateFourPlayerWithOwnThirdTurn();
+        MatchPlayViewModel matchPlay = CreatePlayViewModel(joinedMatch);
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace());
+
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch, matchPlay);
+
+        Assert.Equal(Strings.PlacementSecond, viewModel.TitleText);
+    }
+
+    [Fact]
+    public void Constructor_MatchStillPlayed_StartsHidden()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        Assert.False(viewModel.IsShown);
+    }
+
+    [Fact]
+    public void MatchEnded_OwnWin_MarksTheEloAsGain()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        Assert.True(viewModel.HasEloGain);
+    }
+
+    [Fact]
+    public void MatchEnded_OwnLoss_ShowsNoGain()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalGoalWin(Match.FirstTurnOrder));
+
+        Assert.False(viewModel.HasEloGain);
+    }
+
+    [Fact]
+    public void MatchEnded_DrawWithTheSameElo_ShowsNoLoss()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateAgreedDrawWithTheSameElo());
+
+        Assert.False(viewModel.HasEloLoss);
+    }
+
+    [Fact]
+    public void MatchEnded_PrivateMatch_ShowsNoLoss()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreatePrivateOwnGoalWin(Match.FirstTurnOrder));
+
+        Assert.False(viewModel.HasEloLoss);
+    }
+
+    [Fact]
+    public void MatchEnded_TwoPlayers_ShowsNoPlace()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        MatchEndRow ownRow = viewModel.Rows.Single(row => row.IsOwn);
+        Assert.Empty(ownRow.PlaceText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_SecondPlace_ShowsTheOwnPlace()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace());
+
+        MatchEndRow ownRow = viewModel.Rows.Single(row => row.IsOwn);
+        string expectedPlace = MatchEndSampleFactory.SecondPlacement.ToString(CultureInfo.CurrentCulture);
+        Assert.Equal(expectedPlace, ownRow.PlaceText);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_SecondPlace_ShowsDialog()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace());
+
+        Assert.True(viewModel.IsShown);
+    }
+
+    [Fact]
+    public void OwnParticipationEnded_SecondPlace_ShowsSummary()
+    {
+        MatchEndViewModel viewModel = CreateFourPlayerViewModel();
+
+        _matchClient.RaiseParticipationEnded(MatchEndSampleFactory.CreateOwnThirdTurnSecondPlace());
+
+        Assert.Contains(PlayedTimeText, viewModel.SummaryText, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void MatchEnded_AnyEnd_TellsThatTheRowsChanged()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        int changeCount = 0;
+        viewModel.RowsChanged += (_, _) => changeCount++;
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        Assert.Equal(OneRequest, changeCount);
+    }
+
+    [Fact]
+    public void MatchEnded_RivalTakenOutWhileAway_SaysTheRivalLostTheConnection()
+    {
+        JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
+        MatchPlayViewModel matchPlay = CreatePlayViewModel(joinedMatch);
+        MatchEndViewModel viewModel = CreateViewModel(joinedMatch, matchPlay);
+        viewModel.FollowConnection(CreateConnection(joinedMatch, matchPlay));
+        _matchClient.RaiseOpponentDisconnected(CreateRivalDisconnection());
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        string expectedReason = string.Format(
+            CultureInfo.CurrentCulture,
+            Strings.MatchEndRivalLostConnectionFormat,
+            JoinedMatchSampleFactory.RivalNickname);
+        Assert.Equal(expectedReason, viewModel.ReasonText);
+    }
+
+    private MatchConnectionViewModel CreateConnection(JoinedMatch joinedMatch, MatchPlayViewModel matchPlay)
+    {
+        Func<MatchConnectionViewModel> createConnection = () => new MatchConnectionViewModel(
+            joinedMatch,
+            matchPlay,
+            new FakeNotificationClient(),
+            _matchClient,
+            _timeProvider);
+        MatchConnectionViewModel connection = InlineUiContext.CreateViewModel(createConnection);
+        _createdViewModels.Add(connection);
+        return connection;
+    }
+
+    private static OpponentConnectionEventArgs CreateRivalDisconnection()
+    {
+        return new OpponentConnectionEventArgs
+        {
+            MatchId = JoinedMatchSampleFactory.MatchId,
+            TurnOrder = Match.SecondTurnOrder,
+        };
+    }
+
     private MatchEndViewModel CreateTwoPlayerViewModel(byte ownTurnOrder)
     {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(ownTurnOrder);
@@ -601,15 +855,31 @@ public sealed class TestMatchEndViewModel : IDisposable
 
     private MatchEndViewModel CreateViewModel(JoinedMatch joinedMatch)
     {
+        MatchPlayViewModel matchPlayViewModel = CreatePlayViewModel(joinedMatch);
+        return CreateViewModel(joinedMatch, matchPlayViewModel);
+    }
+
+    private MatchPlayViewModel CreatePlayViewModel(JoinedMatch joinedMatch)
+    {
         Func<MatchPlayViewModel> createPlayViewModel = () => new MatchPlayViewModel(
             joinedMatch,
             _matchClient,
             _timeProvider);
         MatchPlayViewModel matchPlayViewModel = InlineUiContext.CreateViewModel(createPlayViewModel);
-        var viewModel = new MatchEndViewModel(joinedMatch, matchPlayViewModel);
-        _createdViewModels.Add(viewModel);
         _createdViewModels.Add(matchPlayViewModel);
+        return matchPlayViewModel;
+    }
+
+    private MatchEndViewModel CreateViewModel(JoinedMatch joinedMatch, MatchPlayViewModel matchPlayViewModel)
+    {
+        var viewModel = new MatchEndViewModel(joinedMatch, matchPlayViewModel, _timeProvider);
+        _createdViewModels.Add(viewModel);
         return viewModel;
+    }
+
+    private void HandleReturnToMenuRequested(object? sender, EventArgs e)
+    {
+        _returnToMenuRequestCount++;
     }
 
     private void HandleSearchAgainRequested(object? sender, EventArgs e)

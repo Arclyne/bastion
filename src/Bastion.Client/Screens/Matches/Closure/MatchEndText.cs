@@ -12,6 +12,7 @@ public static class MatchEndText
     private const string PlayedTimeFormat = "{0}:{1:00}";
     private const int SecondsPerMinute = 60;
     private const int OneWall = 1;
+    private const int OneMove = 1;
     private const int FourPlayerCount = 4;
     private const int NoMoves = 0;
     private const string NoPlacement = "-";
@@ -139,7 +140,18 @@ public static class MatchEndText
         string summaryFormat = remainingWalls == OneWall
             ? Strings.MatchEndSummaryOneWallFormat
             : Strings.MatchEndSummaryFormat;
-        return string.Format(CultureInfo.CurrentCulture, summaryFormat, moveCount, playedTime, remainingWalls);
+        string movesText = DescribeMoveCount(moveCount);
+        return string.Format(CultureInfo.CurrentCulture, summaryFormat, movesText, playedTime, remainingWalls);
+    }
+
+    private static string DescribeMoveCount(int moveCount)
+    {
+        if (moveCount == OneMove)
+        {
+            return Strings.MatchEndOneMove;
+        }
+
+        return string.Format(CultureInfo.CurrentCulture, Strings.MatchEndMovesFormat, moveCount);
     }
 
     private static string DescribePlacement(PlayerStanding ownStanding)

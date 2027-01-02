@@ -77,6 +77,7 @@ public sealed class MatchEndDialogView : Panel
         contentStackPanel.AddChild(buttonsStackPanel);
         AddChild(contentStackPanel);
         CardSkin.Apply(Visual);
+        ShowRows();
         _viewModel.RowsChanged += HandleRowsChanged;
     }
 
@@ -188,6 +189,11 @@ public sealed class MatchEndDialogView : Panel
     }
 
     private void HandleRowsChanged(object? sender, EventArgs e)
+    {
+        ShowRows();
+    }
+
+    private void ShowRows()
     {
         ViewFactory.ClearRows(_rowsStackPanel.Visual);
         foreach (MatchEndRow row in _viewModel.Rows)

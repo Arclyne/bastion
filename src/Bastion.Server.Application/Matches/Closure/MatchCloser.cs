@@ -4,6 +4,7 @@ using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
+using Bastion.Server.Application.Matches.Clock;
 using log4net;
 
 namespace Bastion.Server.Application.Matches.Closure;
@@ -17,19 +18,25 @@ public sealed class MatchCloser : IMatchCloser
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchEndNotifier _matchEndNotifier;
     private readonly IMatchClosureStore _closureStore;
+    private readonly IMatchReviewLog _reviewLog;
+    private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchCloser(
         IMatchRepository matchRepository,
         IMatchEndNotifier matchEndNotifier,
-        IMatchClosureStore closureStore)
+        IMatchClosureStore closureStore,
+        IMatchReviewLog reviewLog)
     {
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchEndNotifier);
         ArgumentNullException.ThrowIfNull(closureStore);
+        ArgumentNullException.ThrowIfNull(reviewLog);
 
         _matchRepository = matchRepository;
         _matchEndNotifier = matchEndNotifier;
         _closureStore = closureStore;
+        _reviewLog = reviewLog;
+        _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
     public void CloseAfterMove(Match finishedMatch, int decidingAccountId, DateTime now)
@@ -52,9 +59,14 @@ public sealed class MatchCloser : IMatchCloser
     {
         ArgumentNullException.ThrowIfNull(ending);
 
-        MatchClosure closure = PrepareClosure(ending.FinishedMatch);
-        SaveClosure(closure, ending.ClosureKind);
-        LogClosure(ending.FinishedMatch);
+        int matchId = ending.FinishedMatch.MatchId;
+        if (_confirmedSave.IsStored(matchId, storedMatch => storedMatch.IsFinished()))
+        {
+            _logger.Info($"The kept result of a match was already saved by an earlier attempt. MatchId={matchId}");
+            return;
+        }
+
+        SaveEnding(ending);
     }
 
     public void AnnounceEnd(Match finishedMatch, int decidingAccountId)
@@ -69,6 +81,30 @@ public sealed class MatchCloser : IMatchCloser
         ParticipationEndNotice notice = DescribeDeparture(match, departingAccountId, now);
         List<int> recipientAccountIds = ListRecipientAccountIds(match, departingAccountId);
         _matchEndNotifier.NotifyParticipationEnded(match.MatchId, recipientAccountIds, notice);
+    }
+
+    public void SettleOverdue(Match match, DateTime now)
+    {
+        ExpireOverdueClock(match, now);
+        if (match.HasAbsenceToResolve(now))
+        {
+            ResolveAbsence(match, now);
+        }
+    }
+
+    public void ExpireOverdueClock(Match match, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+
+        if (_reviewLog.HasFallenBehind(now))
+        {
+            match.ForgivePause(now);
+        }
+
+        if (match.HasClockRunOut(now))
+        {
+            ExpireClock(match, now);
+        }
     }
 
     public void ExpireClock(Match match, DateTime now)
@@ -87,7 +123,7 @@ public sealed class MatchCloser : IMatchCloser
 
         byte boardSize = MatchBoardSize.Find(_matchRepository, match);
         match.SkipBlockedPlayers(boardSize);
-        _matchRepository.SaveDeparture(match);
+        SaveDeparture(match, timedOut.AccountId);
         AnnounceDeparture(match, timedOut.AccountId, now);
     }
 
@@ -108,7 +144,7 @@ public sealed class MatchCloser : IMatchCloser
             return;
         }
 
-        _matchRepository.SaveDeparture(match);
+        SaveDeparture(match, absentAccountId);
         AnnounceDeparture(match, absentAccountId, now);
     }
 
@@ -172,13 +208,21 @@ public sealed class MatchCloser : IMatchCloser
     {
         try
         {
-            CompleteClosure(ending);
+            SaveEnding(ending);
         }
         catch (MatchRepositoryException ex)
         {
             PendingMatchClosure pendingClosure = KeepForRetry(ending, now, ex);
             throw new MatchClosurePendingException(pendingClosure.IncidentId, ex);
         }
+    }
+
+    private void SaveEnding(MatchEnding ending)
+    {
+        MatchClosure closure = PrepareClosure(ending.FinishedMatch);
+        Action saveClosure = () => SaveClosure(closure, ending.ClosureKind);
+        _confirmedSave.Run(ending.FinishedMatch.MatchId, saveClosure, storedMatch => storedMatch.IsFinished());
+        LogClosure(ending.FinishedMatch);
     }
 
     private PendingMatchClosure KeepForRetry(MatchEnding ending, DateTime now, MatchRepositoryException cause)
@@ -199,6 +243,12 @@ public sealed class MatchCloser : IMatchCloser
             + $"MatchId={ending.FinishedMatch.MatchId}; IncidentId={incidentId}",
             cause);
         return pendingClosure;
+    }
+
+    private void SaveDeparture(Match match, int departingAccountId)
+    {
+        Action saveDeparture = () => _matchRepository.SaveDeparture(match);
+        _confirmedSave.Run(match.MatchId, saveDeparture, storedMatch => !storedMatch.IsPlayedBy(departingAccountId));
     }
 
     private void SaveClosure(MatchClosure closure, MatchClosureKind closureKind)

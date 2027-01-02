@@ -4,6 +4,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Abandonment;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
@@ -16,6 +17,7 @@ public sealed class TestMatchAbandonmentService
 {
     private const int MatchId = 16;
     private const int UnknownMatchId = 99;
+    private const string IncidentId = "incident";
     private const int AbandoningAccountId = 12;
     private const int RivalAccountId = 13;
     private const int OutsiderAccountId = 5;
@@ -35,7 +37,8 @@ public sealed class TestMatchAbandonmentService
     private const short LeaverFinalElo = 984;
 
     private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _now = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 4, 0, DateTimeKind.Utc);
+    private static readonly DateTime _afterClockRanOut = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
     private static readonly ConnectedPlayer _abandoningPlayer = new(AbandoningAccountId, AbandoningNickname);
     private static readonly ConnectedPlayer _rival = new(RivalAccountId, RivalNickname);
     private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
@@ -47,11 +50,12 @@ public sealed class TestMatchAbandonmentService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchAbandonmentService _abandonmentService;
 
     public TestMatchAbandonmentService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         var matchGate = new MatchGate(_closureStore);
         _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, matchCloser, matchGate);
     }
@@ -342,12 +346,156 @@ public sealed class TestMatchAbandonmentService
         _sessionVerifier.Add(AbandoningToken, leaver);
         Match match = BlockedPawnMatchFactory.CreateBeforeLastPawnMove(BlockedPawnMatchFactory.SingleWall);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
         _matchRepository.ActiveGameMode = GameModeSampleFactory.CreateFourPlayers();
 
         _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, BlockedPawnMatchFactory.PlayedAt);
 
         NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
         Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
+    }
+
+    [Fact]
+    public void AbandonMatch_OwnClockRanOut_ThrowsMatchNotJoinedException()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _afterClockRanOut);
+
+        Assert.Throws<MatchNotJoinedException>(abandon);
+    }
+
+    [Fact]
+    public void AbandonMatch_RivalClockRanOut_EndsByTimeout()
+    {
+        _sessionVerifier.Add(RivalToken, _rival);
+        AddTwoPlayerMatch();
+        Action abandon = () => _abandonmentService.AbandonMatch(RivalToken, MatchId, _afterClockRanOut);
+
+        _ = Record.Exception(abandon);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Timeout, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonMatch_RivalAwayTheWholeDelay_EndsByDisconnection()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+        _matchRepository.MatchesById[MatchId].Disconnect(RivalAccountId, _now - MatchConnectionPolicy.ReturnDelay);
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        _ = Record.Exception(abandon);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonForSanction_ClockRanOut_EndsByTimeout()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _afterClockRanOut);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Timeout, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonMatch_DepartureSavedButUnconfirmed_TellsTheOthers()
+    {
+        _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
+        AddFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
+
+        Assert.Single(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void AbandonMatch_DepartureNeverSaved_ThrowsTheFailure()
+    {
+        _sessionVerifier.Add(AbandoningToken, _abandoningPlayer);
+        AddFourPlayerMatch();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        _matchRepository.SaveFailing = AddFourPlayerMatch;
+
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, FourPlayerMatchId, _now);
+
+        Assert.Throws<MatchRepositoryException>(abandon);
+    }
+
+    [Fact]
+    public void AbandonForSanction_ClosurePending_LeavesTheRetryAlone()
+    {
+        AddTwoPlayerMatch();
+        Match match = _matchRepository.MatchesById[MatchId];
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = match.MatchId;
+        KeepPendingClosure(match);
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.False(match.IsFinished());
+    }
+
+    [Fact]
+    public void AbandonForSanction_MatchNoLongerStored_SavesNothing()
+    {
+        _matchRepository.UnfinishedMatchIdsByAccountId[AbandoningAccountId] = MatchId;
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void AbandonForSanction_AlreadyOutOfTheMatch_SavesNothing()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+        _matchRepository.MatchesById[MatchId].Abandon(AbandoningAccountId, _now);
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _now);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void AbandonMatch_TwoPlayers_AnnouncesOnlyTheEnd()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        Assert.Empty(_matchEndNotifier.NotifiedParticipationEnds);
+    }
+
+    [Fact]
+    public void AbandonMatch_TwoPlayers_SavesNoDepartureApart()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithDeparture);
+    }
+
+    private void KeepPendingClosure(Match match)
+    {
+        var pendingClosure = new PendingMatchClosure
+        {
+            Ending = new MatchEnding
+            {
+                FinishedMatch = match,
+                ClosureKind = MatchClosureKind.WithoutMove,
+                DecidingAccountId = RivalAccountId,
+            },
+            IncidentId = IncidentId,
+            FailedAttemptCount = MatchClosurePolicy.FirstFailedAttemptCount,
+            NextAttemptAt = _afterClockRanOut,
+        };
+        _closureStore.Keep(pendingClosure);
     }
 
     private void AddFourPlayerMatch()
@@ -361,6 +509,7 @@ public sealed class TestMatchAbandonmentService
         MatchEntrant[] entrants = [abandoning, rival, third, fourth];
         var match = Match.StartPrivate(format, entrants, _startedAt);
         _matchRepository.MatchesById[FourPlayerMatchId] = match;
+        _matchRepository.MatchesById[match.MatchId] = match;
         _matchRepository.ActiveGameMode = fourPlayerMode;
     }
 

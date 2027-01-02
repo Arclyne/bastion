@@ -703,10 +703,16 @@
     <value>Private match: nobody's elo or statistics change.</value>
   </data>
   <data name="MatchEndSummaryFormat" xml:space="preserve">
-    <value>{0} moves · {1} played · {2} walls left</value>
+    <value>{0} · {1} played · {2} walls left</value>
   </data>
   <data name="MatchEndSummaryOneWallFormat" xml:space="preserve">
-    <value>{0} moves · {1} played · 1 wall left</value>
+    <value>{0} · {1} played · 1 wall left</value>
+  </data>
+  <data name="MatchEndOneMove" xml:space="preserve">
+    <value>1 move</value>
+  </data>
+  <data name="MatchEndMovesFormat" xml:space="preserve">
+    <value>{0} moves</value>
   </data>
   <data name="MatchEndSearchAgainButton" xml:space="preserve">
     <value>Find another</value>
@@ -749,6 +755,9 @@
   </data>
   <data name="MatchAbandonEloUnknown" xml:space="preserve">
     <value>You will lose elo.</value>
+  </data>
+  <data name="MatchAbandonPreviewFailed" xml:space="preserve">
+    <value>Sorry, an unexpected error kept us from recalculating your elo.</value>
   </data>
   <data name="MatchAbandonBackButton" xml:space="preserve">
     <value>Back to the match</value>
