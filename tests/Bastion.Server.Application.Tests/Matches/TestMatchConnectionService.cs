@@ -20,6 +20,8 @@ public sealed class TestMatchConnectionService
     private const int UnknownMatchId = 99;
     private const int FirstAccountId = 12;
     private const int SecondAccountId = 13;
+    private const int ThirdAccountId = 14;
+    private const int FourthAccountId = 15;
     private const int OutsiderAccountId = 5;
     private const string FirstNickname = "marta_muros";
     private const string SecondNickname = "pedro_peon";
@@ -102,6 +104,38 @@ public sealed class TestMatchConnectionService
         _connectionService.MarkDisconnected(OutsiderAccountId, _disconnectedAt);
 
         Assert.Empty(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void MarkDisconnected_EndWaitingToBeSaved_SavesNothing()
+    {
+        KeepClosure();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void MarkDisconnected_MatchNoLongerStored_NotifiesNothing()
+    {
+        AddMatch();
+        _matchRepository.MatchesById.Clear();
+
+        _connectionService.MarkDisconnected(SecondAccountId, _disconnectedAt);
+
+        Assert.Empty(_connectionNotifier.Disconnections);
+    }
+
+    [Fact]
+    public void MarkDisconnected_AlreadyOutOfAFourPlayerMatch_NotifiesNothing()
+    {
+        Match match = AddFourPlayerMatch();
+        match.Abandon(SecondAccountId, _disconnectedAt);
+
+        _connectionService.MarkDisconnected(SecondAccountId, _halfMinuteLater);
+
+        Assert.Empty(_connectionNotifier.Disconnections);
     }
 
     [Fact]
@@ -359,6 +393,19 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void RejoinMatch_TakenOutOfAFourPlayerMatchWhileAway_CountsTheDepartureAsSeen()
+    {
+        Match match = AddFourPlayerMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        match.ResolveAbsence(_fullDelayLater, GameModeSampleFactory.CreateFourPlayers().BoardSize);
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Match savedMatch = _matchRepository.MatchesSavedWithConnection.Single();
+        Assert.True(savedMatch.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
     public void RejoinMatch_EndAlreadySeen_SavesNothingElse()
     {
         AddMatchDecidedWhileSecondWasAway();
@@ -570,15 +617,37 @@ public sealed class TestMatchConnectionService
         _matchRepository.MatchesById[match.MatchId] = match;
     }
 
+    private void KeepClosure()
+    {
+        PendingMatchClosure pendingClosure = PendingMatchClosureSampleFactory.CreateAbandoned(_fullDelayLater);
+        _matchRepository.UnfinishedMatchIdsByAccountId[SecondAccountId] = pendingClosure.Ending.FinishedMatch.MatchId;
+        _closureStore.Keep(pendingClosure);
+    }
+
+    private Match AddFourPlayerMatch()
+    {
+        GameMode fourPlayerMode = GameModeSampleFactory.CreateFourPlayers();
+        _matchRepository.ActiveGameMode = fourPlayerMode;
+        return AddMatch(
+            fourPlayerMode,
+            new MatchEntrant(FirstAccountId, StartingElo),
+            new MatchEntrant(SecondAccountId, StartingElo),
+            new MatchEntrant(ThirdAccountId, StartingElo),
+            new MatchEntrant(FourthAccountId, StartingElo));
+    }
+
     private Match AddMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
-        var format = new MatchFormat(classicMode, ClockMinutes);
-        MatchEntrant[] entrants =
-        [
-            new(FirstAccountId, StartingElo),
-            new(SecondAccountId, StartingElo),
-        ];
+        return AddMatch(
+            classicMode,
+            new MatchEntrant(FirstAccountId, StartingElo),
+            new MatchEntrant(SecondAccountId, StartingElo));
+    }
+
+    private Match AddMatch(GameMode gameMode, params MatchEntrant[] entrants)
+    {
+        var format = new MatchFormat(gameMode, ClockMinutes);
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;
         _matchRepository.UnfinishedMatchIdsByAccountId[FirstAccountId] = MatchId;

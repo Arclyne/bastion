@@ -445,6 +445,17 @@ public sealed class TestMatchViewModel : IDisposable
     }
 
     [Fact]
+    public void Rejoined_AbandonmentClosed_RecordsNoDeparture()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        parts.Abandonment.Dispose();
+
+        parts.MatchPlay.ApplyRejoinedMatch(CreateRejoinedMatch(parts, EndedMatchReason.Goal));
+
+        Assert.Empty(parts.Abandonment.Departures);
+    }
+
+    [Fact]
     public void Rejoined_MatchOver_LeavesTheRivalToTheResult()
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);

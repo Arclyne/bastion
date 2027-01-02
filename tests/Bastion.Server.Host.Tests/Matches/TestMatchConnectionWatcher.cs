@@ -214,6 +214,21 @@ public sealed class TestMatchConnectionWatcher : IDisposable
         _connectionService.Received(1).MarkDisconnected(DisconnectedAccountId, _now);
     }
 
+    [Fact]
+    public async Task Review_MatchClosedBeforeTheSecondTry_LeavesTheDisconnectionAlone()
+    {
+        _connectionService.When(service => service.MarkDisconnected(DisconnectedAccountId, _now))
+            .Do(Callback.FirstThrow(new MatchRepositoryException())
+                .ThenThrow(new MatchClosurePendingException(IncidentId)));
+        await StartAsync();
+        _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
+        _channelRegistry.RaisePlayerDisconnected(DisconnectedAccountId);
+
+        await ReviewOnceAsync();
+
+        _connectionService.Received(TwoCalls).MarkDisconnected(DisconnectedAccountId, _now);
+    }
+
     private void FailToRecoverOnce()
     {
         _connectionService.When(service => service.RecoverMatchesAfterRestart(_now, _now))

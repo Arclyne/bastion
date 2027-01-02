@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
@@ -23,6 +24,8 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
 
     private static readonly DateTimeOffset _startedAt = new(2027, 1, 2, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan _secondRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan _halfAbsence = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _almostOverdue = TimeSpan.FromSeconds(64);
     private static readonly TimeSpan _overdue = TimeSpan.FromSeconds(65);
     private static readonly TimeSpan _oneSecond = TimeSpan.FromSeconds(1);
@@ -40,6 +43,7 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly MatchPlayViewModel _matchPlay;
     private readonly MatchConnectionViewModel _connection;
+    private bool _isAnotherAttemptScheduled;
 
     public TestMatchConnectionCatchUp()
     {
@@ -70,6 +74,78 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
         _notificationClient.RaiseDisconnected();
 
         Assert.Contains((_firstRetryDelay, Timeout.InfiniteTimeSpan), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task Disconnected_FirstAttemptDue_AsksForTheMatch()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _notificationClient.RaiseDisconnected();
+
+        _timeProvider.Advance(_firstRetryDelay);
+
+        await WaitForQuestionsAsync(OneQuestion);
+        Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public async Task ReconnectNow_Fails_WaitsLongerForTheNextAttempt()
+    {
+        await FailAfterAsync(TimeSpan.Zero);
+
+        Assert.Contains((_secondRetryDelay, Timeout.InfiniteTimeSpan), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task Disconnected_AgainAfterSeveralAttempts_StartsWithTheShortestWait()
+    {
+        await FailAfterAsync(TimeSpan.Zero);
+        _notificationClient.ConnectFailure = null;
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        await _connection.ReconnectNow();
+
+        _notificationClient.RaiseDisconnected();
+
+        Assert.Contains((_firstRetryDelay, Timeout.InfiniteTimeSpan), _timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public async Task ReconnectNow_AnswerOnItsWay_KeepsNoOtherAttemptScheduled()
+    {
+        _isAnotherAttemptScheduled = true;
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.RejoinStarted = RecordScheduledAttempt;
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.False(_isAnotherAttemptScheduled);
+    }
+
+    [Fact]
+    public async Task Disconnected_ToldTwice_CountsFromTheFirstTime()
+    {
+        _notificationClient.ConnectFailure = new ServerUnreachableException();
+        _notificationClient.RaiseDisconnected();
+        _timeProvider.CorrectClock(_halfAbsence);
+        _notificationClient.RaiseDisconnected();
+        _timeProvider.CorrectClock(_halfAbsence);
+
+        await _connection.ReconnectNow();
+
+        Assert.True(_connection.CanLeaveForMenu);
+    }
+
+    [Fact]
+    public async Task Dispose_AnswerOnItsWay_LeavesTheBoardAlone()
+    {
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.RejoinStarted = _connection.Dispose;
+        _notificationClient.RaiseDisconnected();
+
+        await _connection.ReconnectNow();
+
+        Assert.True(_matchPlay.IsOffline);
     }
 
     [Fact]
@@ -195,6 +271,16 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
         await _connection.RefreshMatch();
 
         Assert.True(_connection.IsTakenOver);
+    }
+
+    [Fact]
+    public async Task RefreshMatch_PlayedElsewhere_TakesTheBoardOffline()
+    {
+        AnswerPlayedElsewhere();
+
+        await _connection.RefreshMatch();
+
+        Assert.True(_matchPlay.IsOffline);
     }
 
     [Fact]
@@ -358,8 +444,14 @@ public sealed class TestMatchConnectionCatchUp : IDisposable
     {
         _notificationClient.ConnectFailure = new ServerUnreachableException();
         _notificationClient.RaiseDisconnected();
-        _timeProvider.Advance(timeAway);
+        _timeProvider.CorrectClock(timeAway);
         await _connection.ReconnectNow();
+    }
+
+    private void RecordScheduledAttempt()
+    {
+        _isAnotherAttemptScheduled = _timeProvider.ListActiveSchedules()
+            .Contains((_firstRetryDelay, Timeout.InfiniteTimeSpan));
     }
 
     private void AnswerPlayedElsewhere()

@@ -121,6 +121,17 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
+    public void RequestReconnection_DuringTheKeepAlive_SchedulesNoOther()
+    {
+        _channelFactory.Channel.DuringKeepAlive = LoseConnection;
+        _notificationClient.Connect(SessionToken);
+
+        _timeProvider.Advance(ConnectionSignal.Interval);
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
     public void Connect_LostConnection_ThrowsConnectionLost()
     {
         _channelFactory.Channel.Failure = new CommunicationException();
@@ -1318,6 +1329,11 @@ public sealed class TestNotificationClient : IDisposable
     {
         StartLaterConnection();
         _notificationClient.Disconnect();
+    }
+
+    private void LoseConnection()
+    {
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
     }
 
     private void RememberConnectionNumber()
