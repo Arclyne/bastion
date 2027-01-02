@@ -75,6 +75,26 @@ public sealed class TestRoomCleanupService
     }
 
     [Fact]
+    public async Task PlayerDisconnected_OtherDeviceConnected_KeepsInvitations()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaisePlayingDeviceDisconnected(DisconnectedAccountId);
+
+        _roomKeeper.DidNotReceiveWithAnyArgs().EndInvitationsTo(default);
+    }
+
+    [Fact]
+    public async Task PlayerDisconnected_OtherDeviceConnected_LeavesRoom()
+    {
+        await StartAsync();
+
+        _channelRegistry.RaisePlayingDeviceDisconnected(DisconnectedAccountId);
+
+        _roomKeeper.Received(1).Leave(DisconnectedAccountId, _now);
+    }
+
+    [Fact]
     public async Task PlayerDisconnected_RoomCannotBeClosed_DoesNotThrow()
     {
         _roomKeeper.WhenForAnyArgs(keeper => keeper.Leave(default, default)).Throw(new RoomRepositoryException());

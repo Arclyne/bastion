@@ -1237,6 +1237,15 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Account locked for 1 minute.
+        /// </summary>
+        internal static string LoginAccountLockedOneMinuteTitle {
+            get {
+                return ResourceManager.GetString("LoginAccountLockedOneMinuteTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Too many attempts.
         /// </summary>
         internal static string LoginTooManyAttemptsTitle {
@@ -1834,11 +1843,38 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You already have a match in progress..
+        ///   Looks up a localized string similar to You have a match in progress.
         /// </summary>
-        internal static string MatchSearchUnfinishedMatch {
+        internal static string OngoingMatchTitle {
             get {
-                return ResourceManager.GetString("MatchSearchUnfinishedMatch", resourceCulture);
+                return ResourceManager.GetString("OngoingMatchTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Finish the match you already started before you look for another..
+        /// </summary>
+        internal static string OngoingMatchDialogMessage {
+            get {
+                return ResourceManager.GetString("OngoingMatchDialogMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Back to the match.
+        /// </summary>
+        internal static string OngoingMatchReturnButton {
+            get {
+                return ResourceManager.GetString("OngoingMatchReturnButton", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your match is over. You can play another one now..
+        /// </summary>
+        internal static string OngoingMatchEnded {
+            get {
+                return ResourceManager.GetString("OngoingMatchEnded", resourceCulture);
             }
         }
         
@@ -3544,11 +3580,11 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You have until {0:t} to type it..
+        ///   Looks up a localized string similar to You have {0} min left to type the code..
         /// </summary>
-        internal static string TwoFactorExpiryFormat {
+        internal static string LoginCodeTimeLeftFormat {
             get {
-                return ResourceManager.GetString("TwoFactorExpiryFormat", resourceCulture);
+                return ResourceManager.GetString("LoginCodeTimeLeftFormat", resourceCulture);
             }
         }
         
@@ -3598,7 +3634,16 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to You used up the attempts. Start again..
+        ///   Looks up a localized string similar to You used up the attempts. Log in again..
+        /// </summary>
+        internal static string LoginCodeAttemptsExhausted {
+            get {
+                return ResourceManager.GetString("LoginCodeAttemptsExhausted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You entered several wrong codes. Try again..
         /// </summary>
         internal static string TwoFactorAttemptsExhausted {
             get {
@@ -3607,11 +3652,29 @@ namespace Bastion.Client.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Time ran out. Start again..
+        ///   Looks up a localized string similar to Sorry, something went wrong. Log in again..
         /// </summary>
-        internal static string TwoFactorVerificationExpired {
+        internal static string LoginCodeVerificationEnded {
             get {
-                return ResourceManager.GetString("TwoFactorVerificationExpired", resourceCulture);
+                return ResourceManager.GetString("LoginCodeVerificationEnded", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Time's up. Log in again..
+        /// </summary>
+        internal static string LoginCodeTimeUp {
+            get {
+                return ResourceManager.GetString("LoginCodeTimeUp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sorry, something went wrong. Try again..
+        /// </summary>
+        internal static string TwoFactorChangeFailed {
+            get {
+                return ResourceManager.GetString("TwoFactorChangeFailed", resourceCulture);
             }
         }
         
@@ -3621,6 +3684,15 @@ namespace Bastion.Client.Localization {
         internal static string TwoFactorAccountLockedFormat {
             get {
                 return ResourceManager.GetString("TwoFactorAccountLockedFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Too many attempts. Try again in 1 minute..
+        /// </summary>
+        internal static string TwoFactorAccountLockedOneMinute {
+            get {
+                return ResourceManager.GetString("TwoFactorAccountLockedOneMinute", resourceCulture);
             }
         }
         
@@ -4119,6 +4191,12 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string LoginClientOutdated {
+            get {
+                return ResourceManager.GetString("LoginClientOutdated", resourceCulture);
+            }
+        }
+
         internal static string LoginGuestEntryLimit {
             get {
                 return ResourceManager.GetString("LoginGuestEntryLimit", resourceCulture);
@@ -4227,6 +4305,15 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        /// <summary>
+        ///   Looks up a localized string similar to Your email {0} still needs to be verified. Enter the 6-digit code we sent you. If you can't find it or more than a day has passed, choose "Send another code" and we'll send you a new one..
+        /// </summary>
+        internal static string VerificationPendingEmailFormat {
+            get {
+                return ResourceManager.GetString("VerificationPendingEmailFormat", resourceCulture);
+            }
+        }
+        
         internal static string VerificationNotSent {
             get {
                 return ResourceManager.GetString("VerificationNotSent", resourceCulture);
@@ -4317,9 +4404,9 @@ namespace Bastion.Client.Localization {
             }
         }
 
-        internal static string VerificationSentToNicknameFormat {
+        internal static string VerificationPendingNicknameFormat {
             get {
-                return ResourceManager.GetString("VerificationSentToNicknameFormat", resourceCulture);
+                return ResourceManager.GetString("VerificationPendingNicknameFormat", resourceCulture);
             }
         }
         

@@ -5,6 +5,7 @@ using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Accounts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Bastion.Server.Adapters.Persistence.Repositories;
 
@@ -125,6 +126,15 @@ public sealed class AccountRepository : IAccountRepository
         _ = lockedAccountIds
             .AsEnumerable()
             .Single();
+    }
+
+    public void LockAndReload(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
+
+        LockForUpdate(account.AccountId);
+        EntityEntry<Account> accountEntry = _context.Entry(account);
+        accountEntry.Reload();
     }
 
     public void Add(Account account)

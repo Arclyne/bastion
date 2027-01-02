@@ -22,7 +22,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 {
     private const int ToastSeconds = 3;
     private const int ReturnNoticeSeconds = 6;
-    private const int TakeOverGraceSeconds = 10;
     private const int EndingCountdownSeconds = 10;
     private const int RivalTickSeconds = 1;
     private const double FullPercent = 100;
@@ -30,7 +29,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchConnectionViewModel));
     private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 20, 30];
     private static readonly TimeSpan _rivalTick = TimeSpan.FromSeconds(RivalTickSeconds);
-    private static readonly TimeSpan _takeOverGrace = TimeSpan.FromSeconds(TakeOverGraceSeconds);
     private static readonly TimeSpan _endingCountdown = TimeSpan.FromSeconds(EndingCountdownSeconds);
 
     private readonly JoinedMatch _joinedMatch;
@@ -47,7 +45,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private int _attemptNumber;
     private bool _wasOwnAway;
     private bool _isClosed;
-    private DateTimeOffset _lastReconnectedAt = DateTimeOffset.MinValue;
 
     public MatchConnectionViewModel(
         JoinedMatch joinedMatch,
@@ -199,6 +196,16 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         RefreshAwayRivals();
     }
 
+    public void EnsureConnected()
+    {
+        if (_notifications.IsConnected)
+        {
+            return;
+        }
+
+        StartReconnecting();
+    }
+
     public Task ReconnectNow()
     {
         if (!IsReconnecting)
@@ -345,7 +352,6 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         }
 
         _logger.Info($"The player is back in the match. MatchId={_joinedMatch.FoundMatch.MatchId}");
-        _lastReconnectedAt = _timeProvider.GetUtcNow();
         IsReconnecting = false;
         TrackRejoinedPlayers(rejoinedMatch);
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
@@ -356,6 +362,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
         _wasOwnAway = false;
         ShowToast(Strings.MatchBack, ConnectionToastTone.Information, ReturnNoticeSeconds);
+        EnsureConnected();
     }
 
     private void ShowToast(string text, ConnectionToastTone tone, int seconds)
@@ -385,7 +392,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void ScheduleAttempt()
     {
-        if (_isClosed)
+        if (_isClosed || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -413,7 +420,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void StartReconnecting()
     {
-        if (_isClosed || IsReconnecting || _matchPlay.IsMatchOver)
+        if (_isClosed || IsReconnecting || IsTakenOver || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -500,8 +507,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void ShowTakenOver()
     {
-        TimeSpan sinceReconnected = _timeProvider.GetUtcNow() - _lastReconnectedAt;
-        if (_isClosed || IsReconnecting || sinceReconnected < _takeOverGrace || _matchPlay.IsMatchOver)
+        if (_isClosed || IsReconnecting || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -514,6 +520,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
     {
         StopRetrying();
+        IsReconnecting = false;
         RefreshAwayRivals();
     }
 

@@ -63,7 +63,11 @@ public sealed class RoomCleanupService : IHostedService
     {
         try
         {
-            _roomKeeper.EndInvitationsTo(e.AccountId);
+            if (!e.HasOtherDevices)
+            {
+                _roomKeeper.EndInvitationsTo(e.AccountId);
+            }
+
             _roomKeeper.Leave(e.AccountId, GetUtcNow());
         }
         catch (RoomRepositoryException ex)

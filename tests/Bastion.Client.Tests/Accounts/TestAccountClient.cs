@@ -29,6 +29,7 @@ public sealed class TestAccountClient
     private const RestrictionReason UnknownRestriction = (RestrictionReason)99;
     private const LoginCodeRejectionReason UnknownLoginCodeReason = (LoginCodeRejectionReason)99;
     private const string EmailCode = "482913";
+    private const string MinimumVersion = "0.2.0";
     private const int RetryAfterSeconds = 37;
     private const ContractEmailCodeNotSentReason UnknownNotSentReason = (ContractEmailCodeNotSentReason)99;
 
@@ -110,6 +111,43 @@ public sealed class TestAccountClient
 
         var restricted = exception as AccountRestrictedException;
         Assert.Equal(_suspensionEnd, restricted?.SuspendedUntil);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientFault_KeepsTheMinimumVersion()
+    {
+        var fault = new OutdatedClientFault { MinimumVersion = MinimumVersion };
+        _service.LogIn(default, default).ThrowsForAnyArgs(new FaultException<OutdatedClientFault>(fault));
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var outdated = exception as OutdatedClientException;
+        Assert.Equal(MinimumVersion, outdated?.MinimumVersion);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientFaultWithoutVersion_KeepsItEmpty()
+    {
+        var fault = new OutdatedClientFault();
+        _service.LogIn(default, default).ThrowsForAnyArgs(new FaultException<OutdatedClientFault>(fault));
+        Action logIn = () => _accountClient.LogIn(_credentials);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var outdated = exception as OutdatedClientException;
+        Assert.Equal(string.Empty, outdated?.MinimumVersion);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClientFault_ThrowsOutdatedClientException()
+    {
+        var fault = new OutdatedClientFault { MinimumVersion = MinimumVersion };
+        _service.EnterAsGuest(default).ThrowsForAnyArgs(new FaultException<OutdatedClientFault>(fault));
+
+        Action enterAsGuest = () => _accountClient.EnterAsGuest();
+
+        Assert.Throws<OutdatedClientException>(enterAsGuest);
     }
 
     [Fact]

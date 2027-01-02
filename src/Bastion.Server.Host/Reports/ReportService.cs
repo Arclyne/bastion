@@ -32,6 +32,7 @@ public sealed class ReportService : IReportService
     private readonly IRoomKeeper _roomKeeper;
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly ISanctionNotifier _sanctionNotifier;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
     private readonly TimeProvider _timeProvider;
 
     public ReportService(
@@ -40,6 +41,7 @@ public sealed class ReportService : IReportService
         IRoomKeeper roomKeeper,
         IMatchmakingPool matchmakingPool,
         ISanctionNotifier sanctionNotifier,
+        ISessionChannelCloser sessionChannelCloser,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(playerReportService);
@@ -47,6 +49,7 @@ public sealed class ReportService : IReportService
         ArgumentNullException.ThrowIfNull(roomKeeper);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(sanctionNotifier);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _playerReportService = playerReportService;
@@ -54,6 +57,7 @@ public sealed class ReportService : IReportService
         _roomKeeper = roomKeeper;
         _matchmakingPool = matchmakingPool;
         _sanctionNotifier = sanctionNotifier;
+        _sessionChannelCloser = sessionChannelCloser;
         _timeProvider = timeProvider;
     }
 
@@ -71,12 +75,17 @@ public sealed class ReportService : IReportService
         }
 
         Sanction sanction = appliedSanction.GetValue();
-        if (sanction.Scope == SanctionScope.Account)
+        bool isAccountSanctioned = sanction.Scope == SanctionScope.Account;
+        if (isAccountSanctioned)
         {
             TakeOutOfPlay(sanction.AccountId, attempt.OccurredAt);
         }
 
         _sanctionNotifier.NotifySanctionApplied(sanction);
+        if (isAccountSanctioned)
+        {
+            _sessionChannelCloser.CloseAccountChannels(sanction.AccountId);
+        }
     }
 
     private Lookup<Sanction> SaveReport(SessionAttempt attempt, PlayerReport report)

@@ -6,6 +6,7 @@ using Bastion.Contracts.Sessions;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
@@ -31,6 +32,7 @@ public sealed class TestTwoFactorService
     private const int LockMinutes = 15;
     private const int RemainingAttempts = 2;
     private const int RetryAfterSeconds = 37;
+    private const int TwoTries = 2;
     private const TwoFactorRejection UnknownRejection = (TwoFactorRejection)99;
     private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
 
@@ -63,7 +65,8 @@ public sealed class TestTwoFactorService
         _twoFactorSettingsService.StartEnablingTwoFactor(default!, default!).ReturnsForAnyArgs(noSetup);
         _twoFactorSettingsService.StartDisablingTwoFactor(default!, default!).ReturnsForAnyArgs(_noVerification);
         var clock = new FixedTimeProvider(_now);
-        _twoFactorService = new TwoFactorService(_twoFactorSettingsService, clock);
+        var changeRetry = new ConcurrentChangeRetry(Substitute.For<IUnitOfWork>());
+        _twoFactorService = new TwoFactorService(_twoFactorSettingsService, changeRetry, clock);
     }
 
     public static TheoryData<TwoFactorRejection, TwoFactorRejectionReason> Rejections => new()
@@ -576,6 +579,30 @@ public sealed class TestTwoFactorService
     }
 
     [Fact]
+    public void CompleteDisablingTwoFactor_ConcurrentChange_TriesOnceMore()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Do(Callback.FirstThrow(new ConcurrentChangeException()));
+
+        _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
+
+        _twoFactorSettingsService.ReceivedWithAnyArgs(TwoTries).CompleteDisablingTwoFactor(default!, default!);
+    }
+
+    [Fact]
+    public void CompleteDisablingTwoFactor_TwoConcurrentChanges_ThrowsUntypedFault()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.CompleteDisablingTwoFactor(default!, default!))
+            .Throw(new ConcurrentChangeException());
+
+        Action completeDisabling = () => _twoFactorService.CompleteDisablingTwoFactor(SessionToken, _answer);
+
+        Assert.Throws<FaultException>(completeDisabling);
+    }
+
+    [Fact]
     public void CompleteDisablingTwoFactor_DatabaseFailure_LeavesFailureToFaultHandler()
     {
         _twoFactorSettingsService
@@ -808,6 +835,18 @@ public sealed class TestTwoFactorService
         _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
 
         _twoFactorSettingsService.Received(1).AbandonDisablingTwoFactor(_sessionAttempt, VerificationToken);
+    }
+
+    [Fact]
+    public void AbandonDisablingTwoFactor_TwoConcurrentChanges_TriesTwiceWithoutFailing()
+    {
+        _twoFactorSettingsService
+            .WhenForAnyArgs(service => service.AbandonDisablingTwoFactor(default!, default!))
+            .Throw(new ConcurrentChangeException());
+
+        _twoFactorService.AbandonDisablingTwoFactor(SessionToken, VerificationToken);
+
+        _twoFactorSettingsService.ReceivedWithAnyArgs(TwoTries).AbandonDisablingTwoFactor(default!, default!);
     }
 
     [Fact]

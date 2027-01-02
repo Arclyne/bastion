@@ -6,8 +6,10 @@ using Bastion.Domain.Moderation;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Login;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Mail;
+using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
 using NSubstitute;
 using Xunit;
@@ -26,6 +28,7 @@ public sealed class TestLoginService
     private const int OneSimulatedCheck = 1;
     private const byte OneFailure = 1;
     private const byte NoFailures = 0;
+    private const int CountAndSessionSaves = 2;
     private const int OneSave = 1;
     private const string WrongCode = "000000";
     private const int SuspendingStrike = 2;
@@ -34,7 +37,8 @@ public sealed class TestLoginService
     private const string EmailCode = FakeVerificationCodeGenerator.Code;
 
     private static readonly DateTime _now = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
-    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
+    private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
     private static readonly byte[] _salt = [9];
 
     private readonly FakeUnitOfWork _unitOfWork = new();
@@ -53,7 +57,14 @@ public sealed class TestLoginService
             twoFactorProvider,
             codeGenerator,
             emailSender);
-        _loginService = new LoginService(_unitOfWork, _passwordHasher, tokenGenerator, twoFactorVerifier);
+        ISessionChannelCloser sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
+        var passwordVerifier = new PasswordVerifier(_unitOfWork, _passwordHasher, sessionChannelCloser);
+        _loginService = new LoginService(
+            _unitOfWork,
+            _passwordHasher,
+            passwordVerifier,
+            tokenGenerator,
+            twoFactorVerifier);
     }
 
     [Fact]
@@ -64,6 +75,82 @@ public sealed class TestLoginService
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
         Assert.Throws<InvalidCredentialsException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_SaysWhichVersionItNeeds()
+    {
+        AddActiveAccount(Nickname);
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var rejection = exception as OutdatedClientException;
+        Assert.Equal(ClientVersionPolicy.MinimumVersion, rejection?.MinimumVersion);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientWithUnknownIdentifier_ThrowsOutdatedClientException()
+    {
+        var attempt = new AccessAttempt(UnknownIdentifier, _outdatedConnection, _now);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<OutdatedClientException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClientWithWrongPassword_DoesNotCountTheFailure()
+    {
+        Account account = AddActiveAccount(Nickname);
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, WrongPassword);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Equal(NoFailures, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_RecordsClientOutdated()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(AccessLogResult.ClientOutdated, accessLog.Result);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_RecordsTheEnteredIdentifier()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(Nickname, accessLog.EnteredIdentifier);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_DoesNotRecordTheAccount()
+    {
+        AddActiveAccount(Nickname);
+
+        LogInWithAnOutdatedClient();
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Null(accessLog.AccountId);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_SavesTheRecord()
+    {
+        LogInWithAnOutdatedClient();
+
+        Assert.Equal(OneSave, _unitOfWork.SaveCount);
     }
 
     [Fact]
@@ -81,6 +168,30 @@ public sealed class TestLoginService
     public void LogIn_UnknownIdentifier_RecordsAccountNotFound()
     {
         AccessAttempt attempt = CreateAttempt(UnknownIdentifier);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        AccessLog accessLog = _unitOfWork.AccessLogRepository.AccessLogs[0];
+        Assert.Equal(AccessLogResult.AccountNotFound, accessLog.Result);
+    }
+
+    [Fact]
+    public void LogIn_DeletedAccount_ThrowsInvalidCredentialsException()
+    {
+        AddDeletedAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
+
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        Assert.Throws<InvalidCredentialsException>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_DeletedAccount_RecordsAccountNotFound()
+    {
+        AddDeletedAccount();
+        AccessAttempt attempt = CreateAttempt(Nickname);
         Action logIn = () => _loginService.LogIn(attempt, Password);
 
         _ = Record.Exception(logIn);
@@ -182,6 +293,19 @@ public sealed class TestLoginService
         _ = Record.Exception(logIn);
 
         Assert.Equal(expectedLockEnd, account.LockedUntil);
+    }
+
+    [Fact]
+    public void LogIn_LockedMeanwhile_OpensNoSession()
+    {
+        AddActiveAccount(Nickname);
+        _unitOfWork.AccountRepository.ChangeWhileWaiting = LockAccount;
+        AccessAttempt attempt = CreateAttempt(Nickname);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+
+        _ = Record.Exception(logIn);
+
+        Assert.Empty(_unitOfWork.SessionRepository.Sessions);
     }
 
     [Fact]
@@ -320,14 +444,14 @@ public sealed class TestLoginService
     }
 
     [Fact]
-    public void LogIn_ValidCredentials_SavesEverythingOnce()
+    public void LogIn_ValidCredentials_SavesTheCountAndThenTheSession()
     {
         AddActiveAccount(Nickname);
         AccessAttempt attempt = CreateAttempt(Nickname);
 
         _loginService.LogIn(attempt, Password);
 
-        Assert.Equal(OneSave, _unitOfWork.SaveCount);
+        Assert.Equal(CountAndSessionSaves, _unitOfWork.SaveCount);
     }
 
     [Fact]
@@ -735,6 +859,13 @@ public sealed class TestLoginService
         return sanction;
     }
 
+    private void LogInWithAnOutdatedClient()
+    {
+        var attempt = new AccessAttempt(Nickname, _outdatedConnection, _now);
+        Action logIn = () => _loginService.LogIn(attempt, Password);
+        _ = Record.Exception(logIn);
+    }
+
     private static AccessAttempt CreateAttempt(string identifier)
     {
         return new AccessAttempt(identifier, _connection, _now);
@@ -745,6 +876,12 @@ public sealed class TestLoginService
         Account account = AddPendingAccount(nickname);
         account.Activate();
         return account;
+    }
+
+    private void AddDeletedAccount()
+    {
+        Account account = AddActiveAccount(Nickname);
+        FakeAccounts.MarkDeleted(account);
     }
 
     private Account AddSuspendedAccount(DateTime suspensionEnd)

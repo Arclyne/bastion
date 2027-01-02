@@ -15,12 +15,13 @@ namespace Bastion.Server.Host.Tests.Sessions;
 public sealed class TestNotificationDelivery
 {
     private const int PlayerAccountId = 4;
-    private const string PlayerNickname = "marta_muros";
+    private const int PlayerSessionId = 77;
     private const int MatchId = 1076;
     private const byte OffererTurnOrder = 2;
     private const int OneDelivery = 1;
     private const int NoDisconnection = 0;
     private const int OneDisconnection = 1;
+    private const string ChannelName = "notification-channel";
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly int[] _playerOnly = [PlayerAccountId];
@@ -34,7 +35,7 @@ public sealed class TestNotificationDelivery
     private readonly ManualTaskScheduler _deliveryScheduler = new();
     private readonly FakeNotificationCallback _playerCallback = new();
     private readonly IFriendPresenceReporter _presenceReporter = Substitute.For<IFriendPresenceReporter>();
-    private readonly ConnectedPlayer _player = new(PlayerAccountId, PlayerNickname);
+    private readonly PlayerSession _playerSession = new(PlayerSessionId, PlayerAccountId);
     private readonly NotificationChannelRegistry _registry;
     private int _disconnectionCount;
 
@@ -46,7 +47,7 @@ public sealed class TestNotificationDelivery
             _presenceReporter,
             clock,
             _deliveryScheduler);
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _registry.PlayerDisconnected += (_, _) => _disconnectionCount++;
     }
 
@@ -133,6 +134,98 @@ public sealed class TestNotificationDelivery
         _deliveryScheduler.RunQueued();
 
         Assert.Empty(_playerCallback.Notifications);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_DeliveryNotRunYet_KeepsCallerOutOfDisconnection()
+    {
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.Equal(NoDisconnection, _disconnectionCount);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_PendingNotification_SendsItBeforeClosing()
+    {
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.Equal(_rejectionOnly, ListReceivedTypes());
+    }
+
+    [Fact]
+    public void CloseAccountChannels_PendingNotification_ClosesTheChannelAfterwards()
+    {
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_RequestedDuringADelivery_ClosesTheChannel()
+    {
+        _playerCallback.WorkDuringDelivery = CloseTheChannel;
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_NotificationSentAfterwards_IsNotDelivered()
+    {
+        _registry.CloseAccountChannels(PlayerAccountId);
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.Empty(_playerCallback.Notifications);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_PendingDeliveryFails_DisconnectsPlayerOnce()
+    {
+        _playerCallback.Failure = new CommunicationException();
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.Equal(OneDisconnection, _disconnectionCount);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_ChannelAlreadyDisposed_DoesNotAbortIt()
+    {
+        _playerCallback.Failure = new ObjectDisposedException(ChannelName);
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.False(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_CalledTwice_DisconnectsPlayerOnce()
+    {
+        _registry.CloseAccountChannels(PlayerAccountId);
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _deliveryScheduler.RunQueued();
+
+        Assert.Equal(OneDisconnection, _disconnectionCount);
+    }
+
+    private void CloseTheChannel()
+    {
+        _registry.CloseAccountChannels(PlayerAccountId);
     }
 
     private Type?[] ListReceivedTypes()

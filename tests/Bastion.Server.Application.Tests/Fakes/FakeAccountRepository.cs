@@ -23,6 +23,8 @@ public sealed class FakeAccountRepository : IAccountRepository
 
     public int LockedAccountId { get; private set; }
 
+    public Action<Account>? ChangeWhileWaiting { get; set; }
+
     public void AddAccount(Account account)
     {
         _accounts.Add(account);
@@ -115,6 +117,12 @@ public sealed class FakeAccountRepository : IAccountRepository
     public void LockForUpdate(int accountId)
     {
         LockedAccountId = accountId;
+    }
+
+    public void LockAndReload(Account account)
+    {
+        LockForUpdate(account.AccountId);
+        ChangeWhileWaiting?.Invoke(account);
     }
 
     public void Add(Account account)

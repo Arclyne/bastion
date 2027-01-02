@@ -24,6 +24,7 @@ using Bastion.Server.Application.Accounts.TwoFactor;
 using Bastion.Server.Application.Chat;
 using Bastion.Server.Application.Chat.LobbyChat;
 using Bastion.Server.Application.Chat.MatchChat;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends;
 using Bastion.Server.Application.Friends.Presence;
 using Bastion.Server.Application.Friends.Requests;
@@ -77,6 +78,8 @@ public static class ServiceRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.AddScoped<IConcurrentChangeRetry, ConcurrentChangeRetry>();
+        services.AddScoped<IPasswordVerifier, PasswordVerifier>();
         services.AddScoped<ITwoFactorVerifier, TwoFactorVerifier>();
         services.AddScoped<ILoginService, LoginService>();
         services.AddScoped<IGuestEntryService, GuestEntryService>();
@@ -90,6 +93,7 @@ public static class ServiceRegistration
         services.AddScoped<IProfileQueryService, ProfileQueryService>();
         services.AddScoped<IPlayedMatchService, PlayedMatchService>();
         services.AddScoped<ISessionVerifier, SessionVerifier>();
+        services.AddScoped<ISessionExpiryService, SessionExpiryService>();
         services.AddScoped<ILobbyChatService, LobbyChatService>();
         services.AddScoped<IMatchChatService, MatchChatService>();
         services.AddScoped<IMatchAbandonmentService, MatchAbandonmentService>();
@@ -147,12 +151,16 @@ public static class ServiceRegistration
         services.AddSingleton<IPrivateMessageNotifier>(GetChannelRegistry);
         services.AddSingleton<IRoomNotifier>(GetChannelRegistry);
         services.AddSingleton<ISanctionNotifier>(GetChannelRegistry);
+        services.AddSingleton<ISessionChannelCloser>(GetChannelRegistry);
+        services.AddSingleton<IPlayingDevice>(GetChannelRegistry);
+        services.AddScoped<IPlayerConnector, PlayerConnector>();
         services.AddHostedService<MatchmakingBackgroundService>();
         services.AddHostedService<MatchConnectionWatcher>();
         services.AddHostedService<MatchClockBackgroundService>();
         services.AddHostedService<MatchClosureRetryBackgroundService>();
         services.AddHostedService<RoomCleanupService>();
         services.AddHostedService<RoomInvitationExpiryService>();
+        services.AddHostedService<SessionExpiryBackgroundService>();
         services.AddTransient<AccountService>();
         services.AddTransient<TwoFactorService>();
         services.AddTransient<AccountSettingsService>();

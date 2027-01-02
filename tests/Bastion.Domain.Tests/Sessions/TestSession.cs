@@ -8,6 +8,7 @@ public sealed class TestSession
 {
     private const int AccountId = 1;
     private const int HoursAfterIssue = 1;
+    private const int HoursAfterExpiry = 72;
 
     private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
@@ -67,6 +68,49 @@ public sealed class TestSession
         Action closeAgain = () => session.Close(SessionCloseReason.VoluntaryLogout, closedAt);
 
         Assert.Throws<InvalidOperationException>(closeAgain);
+    }
+
+    [Fact]
+    public void Expire_AtExpiry_KeepsTheExpiredReason()
+    {
+        Session session = CreateSession();
+
+        session.Expire(session.ExpiresAt);
+
+        Assert.Equal(SessionCloseReason.Expired, session.CloseReason);
+    }
+
+    [Fact]
+    public void Expire_LongAfterExpiry_EndsWhenItExpired()
+    {
+        Session session = CreateSession();
+        DateTime longAfterExpiry = session.ExpiresAt.AddHours(HoursAfterExpiry);
+
+        session.Expire(longAfterExpiry);
+
+        Assert.Equal(session.ExpiresAt, session.EndedAt);
+    }
+
+    [Fact]
+    public void Expire_BeforeExpiry_ThrowsInvalidOperationException()
+    {
+        Session session = CreateSession();
+        DateTime justBeforeExpiry = session.ExpiresAt.AddTicks(-1);
+
+        Action expire = () => session.Expire(justBeforeExpiry);
+
+        Assert.Throws<InvalidOperationException>(expire);
+    }
+
+    [Fact]
+    public void Expire_ClosedSession_ThrowsInvalidOperationException()
+    {
+        Session session = CreateSession();
+        session.Close(SessionCloseReason.VoluntaryLogout, _issuedAt.AddHours(HoursAfterIssue));
+
+        Action expire = () => session.Expire(session.ExpiresAt);
+
+        Assert.Throws<InvalidOperationException>(expire);
     }
 
     private static Session CreateSession()

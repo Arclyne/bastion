@@ -82,6 +82,7 @@ public static class AccountContractTranslator
             FaultException<PasswordChangeRejectedFault> passwordChangeRejected => ToPasswordChangeRejectedException(passwordChangeRejected),
             FaultException<GuestEntryRejectedFault> guestEntryRejected => new GuestEntryRejectedException(guestEntryRejected.Detail.RetryAfterMinutes, cause),
             FaultException<EmailCodeNotSentFault> notSent => ToEmailCodeNotSentException(notSent),
+            FaultException<OutdatedClientFault> outdated => ToOutdatedClientException(outdated),
             _ => ServiceFailureTranslator.ToServiceCallException(cause),
         };
         return translated;
@@ -145,6 +146,12 @@ public static class AccountContractTranslator
         {
             SuspendedUntil = fault.SuspendedUntil,
         };
+    }
+
+    private static OutdatedClientException ToOutdatedClientException(FaultException<OutdatedClientFault> outdated)
+    {
+        string minimumVersion = outdated.Detail.MinimumVersion ?? string.Empty;
+        return new OutdatedClientException(minimumVersion, outdated);
     }
 
     private static TwoFactorRequiredException ToRequiredException(FaultException<TwoFactorRequiredFault> required)

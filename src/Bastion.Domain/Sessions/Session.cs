@@ -66,4 +66,14 @@ public class Session
         EndedAt = now;
         CloseReason = reason;
     }
+
+    public void Expire(DateTime now)
+    {
+        if (now < ExpiresAt)
+        {
+            throw new InvalidOperationException("The session has not expired yet.");
+        }
+
+        Close(SessionCloseReason.Expired, ExpiresAt);
+    }
 }

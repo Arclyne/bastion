@@ -82,6 +82,17 @@ public static class LoginTranslator
         return FaultExceptionFactory.Create(fault, rejection);
     }
 
+    public static FaultException<OutdatedClientFault> ToFault(OutdatedClientException rejection)
+    {
+        ArgumentNullException.ThrowIfNull(rejection);
+
+        var fault = new OutdatedClientFault
+        {
+            MinimumVersion = rejection.MinimumVersion.ToString(),
+        };
+        return FaultExceptionFactory.Create(fault, rejection);
+    }
+
     public static FaultException<LoginCodeRejectedFault> ToFault(TwoFactorCodeRejectedException rejection)
     {
         ArgumentNullException.ThrowIfNull(rejection);

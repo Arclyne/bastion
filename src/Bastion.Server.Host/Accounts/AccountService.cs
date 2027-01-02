@@ -8,6 +8,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Host.Common;
 using CoreWCF;
@@ -25,16 +26,23 @@ public sealed class AccountService : IAccountService
 
     private readonly ILoginService _loginService;
     private readonly IGuestEntryService _guestEntryService;
+    private readonly IConcurrentChangeRetry _changeRetry;
     private readonly TimeProvider _timeProvider;
 
-    public AccountService(ILoginService loginService, IGuestEntryService guestEntryService, TimeProvider timeProvider)
+    public AccountService(
+        ILoginService loginService,
+        IGuestEntryService guestEntryService,
+        IConcurrentChangeRetry changeRetry,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(loginService);
         ArgumentNullException.ThrowIfNull(guestEntryService);
+        ArgumentNullException.ThrowIfNull(changeRetry);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _loginService = loginService;
         _guestEntryService = guestEntryService;
+        _changeRetry = changeRetry;
         _timeProvider = timeProvider;
     }
 
@@ -100,7 +108,8 @@ public sealed class AccountService : IAccountService
 
         ClientConnection connection = LoginTranslator.ToConnection(device, CallerAddress.GetCurrent());
         DateTime now = GetUtcNow();
-        _loginService.AbandonLogIn(verificationToken, connection, now);
+        Action abandonLogIn = () => _loginService.AbandonLogIn(verificationToken, connection, now);
+        AbandonQuietly(abandonLogIn);
     }
 
     /// <inheritdoc/>
@@ -131,11 +140,24 @@ public sealed class AccountService : IAccountService
         return connection;
     }
 
-    private static TResult TranslateLoginFailures<TResult>(string operationName, Func<TResult> operation)
+    private void AbandonQuietly(Action abandonLogIn)
+    {
+        Func<bool> completeAbandonment = () => CompleteOperation(abandonLogIn);
+        try
+        {
+            _changeRetry.Run(completeAbandonment);
+        }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Warn("A login abandonment clashed twice with another request.", ex);
+        }
+    }
+
+    private TResult TranslateLoginFailures<TResult>(string operationName, Func<TResult> operation)
     {
         try
         {
-            return operation();
+            return _changeRetry.Run(operation);
         }
         catch (InvalidCredentialsException ex)
         {
@@ -165,6 +187,10 @@ public sealed class AccountService : IAccountService
         {
             throw LoginTranslator.ToFault(ex);
         }
+        catch (OutdatedClientException ex)
+        {
+            throw LoginTranslator.ToFault(ex);
+        }
         catch (FriendCodeUnavailableException ex)
         {
             _logger.Error($"No free friend code was found. Operation={operationName}", ex);
@@ -175,6 +201,11 @@ public sealed class AccountService : IAccountService
             _logger.Error($"An account value is already taken. Operation={operationName}", ex);
             throw new FaultException(ServerFailureReason);
         }
+        catch (ConcurrentChangeException ex)
+        {
+            _logger.Error($"Another request changed the same rows twice. Operation={operationName}", ex);
+            throw new FaultException(ServerFailureReason);
+        }
         catch (CryptographicException ex)
         {
             _logger.Error($"The second-factor key could not be read. Operation={operationName}", ex);
@@ -182,7 +213,7 @@ public sealed class AccountService : IAccountService
         }
     }
 
-    private static void TranslateLoginFailures(string operationName, Action operation)
+    private void TranslateLoginFailures(string operationName, Action operation)
     {
         Func<bool> completeOperation = () => CompleteOperation(operation);
         TranslateLoginFailures(operationName, completeOperation);

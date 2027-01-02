@@ -30,5 +30,7 @@ public interface IAccountRepository
 
     void LockForUpdate(int accountId);
 
+    void LockAndReload(Account account);
+
     void Add(Account account);
 }

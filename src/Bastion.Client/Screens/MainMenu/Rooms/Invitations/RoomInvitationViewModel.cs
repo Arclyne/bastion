@@ -360,7 +360,7 @@ public sealed class RoomInvitationViewModel : ViewModel, IDisposable
 
         bool isShown = IsShowing(endedInvitation.HostNickname);
         _pendingInvitations.RemoveAll(pending => pending.HostNickname == endedInvitation.HostNickname);
-        if (isShown)
+        if (isShown && !IsAnswering)
         {
             ShowGone();
         }

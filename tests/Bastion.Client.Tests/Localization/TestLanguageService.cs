@@ -14,6 +14,7 @@ namespace Bastion.Client.Tests.Localization;
 public sealed class TestLanguageService : IDisposable
 {
     private const string SavedCultureName = "es-MX";
+    private const string UnsupportedCultureName = "fr-FR";
 
     private readonly CultureInfo _originalUiCulture = CultureInfo.CurrentUICulture;
 
@@ -87,6 +88,124 @@ public sealed class TestLanguageService : IDisposable
         await ChangeLanguageAfterAwait(languages, LanguageCatalog.English);
 
         Assert.Equal(LanguageCatalog.English.CultureName, CultureInfo.CurrentCulture.Name);
+    }
+
+    [Fact]
+    public void ShowAccountLanguage_OtherLanguage_ShowsIt()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(LanguageCatalog.English.CultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+
+        languages.ShowAccountLanguage(SavedCultureName);
+
+        Assert.Equal(SavedCultureName, languages.CurrentLanguage.CultureName);
+    }
+
+    [Fact]
+    public void ShowAccountLanguage_OtherLanguage_DoesNotSaveIt()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(LanguageCatalog.English.CultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+
+        languages.ShowAccountLanguage(SavedCultureName);
+
+        preferenceStore.DidNotReceiveWithAnyArgs().SaveCultureName(default!);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(UnsupportedCultureName)]
+    public void ShowAccountLanguage_NoSupportedLanguage_KeepsTheOneOnScreen(string preferredLanguage)
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+
+        languages.ShowAccountLanguage(preferredLanguage);
+
+        Assert.Equal(SavedCultureName, languages.CurrentLanguage.CultureName);
+    }
+
+    [Fact]
+    public void ShowAccountLanguage_SameLanguageOnScreen_DoesNotTranslateAgain()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+        EventHandler languageChanged = Substitute.For<EventHandler>();
+        languages.LanguageChanged += languageChanged;
+
+        languages.ShowAccountLanguage(SavedCultureName);
+
+        languageChanged.DidNotReceiveWithAnyArgs().Invoke(default, default!);
+    }
+
+    [Fact]
+    public void ShowAccountLanguage_Null_Throws()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+
+        Action showMissingLanguage = () => languages.ShowAccountLanguage(null!);
+
+        Assert.Throws<ArgumentNullException>(showMissingLanguage);
+    }
+
+    [Fact]
+    public void RestoreDeviceLanguage_SameLanguageOnScreen_DoesNotTranslateAgain()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+        EventHandler languageChanged = Substitute.For<EventHandler>();
+        languages.LanguageChanged += languageChanged;
+
+        languages.RestoreDeviceLanguage();
+
+        languageChanged.DidNotReceiveWithAnyArgs().Invoke(default, default!);
+    }
+
+    [Fact]
+    public void RestoreDeviceLanguage_AccountInOtherLanguage_ShowsTheSavedLanguage()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+        languages.ShowAccountLanguage(LanguageCatalog.English.CultureName);
+
+        languages.RestoreDeviceLanguage();
+
+        Assert.Equal(SavedCultureName, languages.CurrentLanguage.CultureName);
+    }
+
+    [Fact]
+    public void RestoreDeviceLanguage_NoSavedLanguage_ShowsTheSystemLanguage()
+    {
+        UseEnglishAsSystemLanguage();
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(string.Empty);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+        languages.ShowAccountLanguage(SavedCultureName);
+
+        languages.RestoreDeviceLanguage();
+
+        Assert.Equal(LanguageCatalog.English, languages.CurrentLanguage);
+    }
+
+    [Fact]
+    public void RestoreDeviceLanguage_LanguageChangedByThePlayer_KeepsThatChoice()
+    {
+        ILanguagePreferenceStore preferenceStore = CreatePreferenceStore(SavedCultureName);
+        LanguageService languages = CreateLanguageService(preferenceStore);
+        languages.LoadInitialLanguage();
+        languages.ChangeLanguage(LanguageCatalog.English);
+        languages.ShowAccountLanguage(SavedCultureName);
+
+        languages.RestoreDeviceLanguage();
+
+        Assert.Equal(LanguageCatalog.English, languages.CurrentLanguage);
     }
 
     private static void UseEnglishAsSystemLanguage()

@@ -1,5 +1,6 @@
 using System;
 using System.ServiceModel;
+using System.Threading;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Notifications;
 using Bastion.Client.Networking.Sessions;
@@ -21,20 +22,27 @@ public sealed class TestNotificationClient : IDisposable
 {
     private const string SessionToken = "4f1c9a7e-session";
     private const int KeepAliveSeconds = 60;
+    private const int LaterConnectionWaitSeconds = 10;
 
     private static readonly DateTimeOffset _startedAt = new(2026, 12, 9, 18, 0, 0, TimeSpan.Zero);
     private static readonly DateTime _sentAt = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
+    private static readonly TimeSpan _laterConnectionWait = TimeSpan.FromSeconds(LaterConnectionWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback = new();
     private readonly FakeSessionChannelFactory _channelFactory = new();
     private readonly ManualTimeProvider _timeProvider = new(_startedAt);
+    private readonly FakeSessionChannel _laterChannel = new();
+    private readonly Thread _laterConnection;
     private readonly NotificationClient _notificationClient;
     private EventArgs? _receivedEventArgs;
+    private int _rememberedConnectionNumber;
+    private bool _hasOverlapped;
 
     public TestNotificationClient()
     {
         _notificationClient = new NotificationClient(_notificationCallback, _channelFactory, _timeProvider);
+        _laterConnection = new Thread(ConnectAgain) { IsBackground = true };
     }
 
     public void Dispose()
@@ -225,6 +233,77 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
+    public void Abort_Connected_AbortsTheChannel()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.Abort();
+
+        Assert.True(_channelFactory.Channel.IsAborted);
+    }
+
+    [Fact]
+    public void Abort_Connected_DoesNotCloseTheChannel()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.Abort();
+
+        Assert.False(_channelFactory.Channel.IsClosed);
+    }
+
+    [Fact]
+    public void Abort_Connected_StopsKeepAlive()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.Abort();
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void Abort_Connected_DoesNotAnnounceDisconnection()
+    {
+        _notificationClient.Connect(SessionToken);
+        _notificationClient.Disconnected += RecordEvent;
+
+        _notificationClient.Abort();
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void Abort_WhileConnecting_LeavesTheClientDisconnected()
+    {
+        _channelFactory.Channel.DuringSubscribe = _notificationClient.Abort;
+
+        _notificationClient.Connect(SessionToken);
+
+        Assert.False(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void Abort_WhileConnecting_ReleasesTheNewChannel()
+    {
+        _channelFactory.Channel.DuringSubscribe = _notificationClient.Abort;
+
+        _notificationClient.Connect(SessionToken);
+
+        Assert.True(_channelFactory.Channel.IsClosed || _channelFactory.Channel.IsAborted);
+    }
+
+    [Fact]
+    public void Abort_NotConnected_DoesNotThrow()
+    {
+        Action abort = _notificationClient.Abort;
+
+        Exception? exception = Record.Exception(abort);
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
     public void Dispose_Connected_ClosesTheChannel()
     {
         _notificationClient.Connect(SessionToken);
@@ -329,6 +408,57 @@ public sealed class TestNotificationClient : IDisposable
     }
 
     [Fact]
+    public void Connect_AnotherConnectionInProgress_WaitsForItToFinish()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.False(_hasOverlapped);
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionInProgress_KeepsTheLatestChannel()
+    {
+        FakeSessionChannel earlierChannel = _channelFactory.Channel;
+        earlierChannel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.Equal((true, false), (earlierChannel.IsClosed, _laterChannel.IsClosed));
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionInProgress_LeavesTheClientConnected()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnection;
+
+        ConnectUntilBothFinish();
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void Connect_AnotherConnectionStuck_DoesNotWaitForItToFinish()
+    {
+        _channelFactory.Channel.DuringSubscribe = StayStuckUntilTheLaterConnectionEnds;
+
+        ConnectUntilBothFinish();
+
+        Assert.True(_hasOverlapped);
+    }
+
+    [Fact]
+    public void Connect_DisconnectedWhileWaiting_DoesNotSubscribe()
+    {
+        _channelFactory.Channel.DuringSubscribe = StartLaterConnectionAndDisconnect;
+
+        ConnectUntilBothFinish();
+
+        Assert.Null(_laterChannel.ReceivedSessionToken);
+    }
+
+    [Fact]
     public void Disconnected_FaultAfterDisconnect_IgnoresTheFault()
     {
         _notificationClient.Disconnected += RecordEvent;
@@ -385,6 +515,141 @@ public sealed class TestNotificationClient : IDisposable
         _timeProvider.Advance(_keepAliveInterval);
 
         Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void RequestReconnection_Connected_RaisesDisconnected()
+    {
+        _notificationClient.Connect(SessionToken);
+        _notificationClient.Disconnected += RecordEvent;
+
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
+
+        Assert.Same(EventArgs.Empty, _receivedEventArgs);
+    }
+
+    [Fact]
+    public void RequestReconnection_NeverConnected_RaisesNothing()
+    {
+        _notificationClient.Disconnected += RecordEvent;
+
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void RequestReconnection_AlreadyRequested_RaisesNothing()
+    {
+        _notificationClient.Connect(SessionToken);
+        int connectionNumber = _notificationClient.ConnectionNumber;
+        _notificationClient.RequestReconnection(connectionNumber);
+        _notificationClient.Disconnected += RecordEvent;
+
+        _notificationClient.RequestReconnection(connectionNumber);
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
+    public void RequestReconnection_PreviousConnection_KeepsTheNewChannel()
+    {
+        _notificationClient.Connect(SessionToken);
+        int previousConnectionNumber = _notificationClient.ConnectionNumber;
+        _channelFactory.Channel = new FakeSessionChannel();
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(previousConnectionNumber);
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void RequestReconnection_CallStartedBeforeConnecting_KeepsTheNewChannel()
+    {
+        int connectionNumberBeforeConnecting = _notificationClient.ConnectionNumber;
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(connectionNumberBeforeConnecting);
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void RequestReconnection_CallStartedWhileConnecting_KeepsTheNewChannel()
+    {
+        _channelFactory.Channel.DuringSubscribe = RememberConnectionNumber;
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(_rememberedConnectionNumber);
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void RequestReconnection_Connected_AbortsTheChannel()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
+
+        Assert.True(_channelFactory.Channel.IsAborted);
+    }
+
+    [Fact]
+    public void RequestReconnection_Connected_StopsKeepAlive()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
+
+        Assert.Empty(_timeProvider.ListActiveSchedules());
+    }
+
+    [Fact]
+    public void RequestReconnection_Connected_LeavesTheClientDisconnected()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _notificationClient.RequestReconnection(_notificationClient.ConnectionNumber);
+
+        Assert.False(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void ConnectionNumber_ConnectedAgain_Changes()
+    {
+        _notificationClient.Connect(SessionToken);
+        int previousConnectionNumber = _notificationClient.ConnectionNumber;
+        _channelFactory.Channel = new FakeSessionChannel();
+
+        _notificationClient.Connect(SessionToken);
+
+        Assert.NotEqual(previousConnectionNumber, _notificationClient.ConnectionNumber);
+    }
+
+    [Fact]
+    public void IsConnected_NeverConnected_ReturnsFalse()
+    {
+        Assert.False(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void IsConnected_Subscribed_ReturnsTrue()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        Assert.True(_notificationClient.IsConnected);
+    }
+
+    [Fact]
+    public void IsConnected_ChannelLost_ReturnsFalse()
+    {
+        _notificationClient.Connect(SessionToken);
+
+        _channelFactory.Channel.RaiseFaulted();
+
+        Assert.False(_notificationClient.IsConnected);
     }
 
     [Fact]
@@ -976,6 +1241,54 @@ public sealed class TestNotificationClient : IDisposable
         _notificationCallback.Notify(notification);
 
         Assert.Null(_receivedEventArgs);
+    }
+
+    private void ConnectUntilBothFinish()
+    {
+        _notificationClient.Connect(SessionToken);
+        bool isFinished = _laterConnection.Join(_laterConnectionWait);
+        if (!isFinished)
+        {
+            throw new TimeoutException("The later connection did not finish.");
+        }
+    }
+
+    private void ConnectAgain()
+    {
+        _notificationClient.Connect(SessionToken);
+    }
+
+    private void StartLaterConnection()
+    {
+        _channelFactory.Channel = _laterChannel;
+        _laterConnection.Start();
+        SpinWait.SpinUntil(IsLaterConnectionSettled, _laterConnectionWait);
+        _hasOverlapped = _laterChannel.ReceivedSessionToken is not null;
+    }
+
+    private bool IsLaterConnectionSettled()
+    {
+        bool isWaiting = _laterConnection.ThreadState.HasFlag(ThreadState.WaitSleepJoin);
+        return isWaiting || !_laterConnection.IsAlive;
+    }
+
+    private void StayStuckUntilTheLaterConnectionEnds()
+    {
+        _channelFactory.Channel = _laterChannel;
+        _laterConnection.Start();
+        _laterConnection.Join(_laterConnectionWait);
+        _hasOverlapped = _laterChannel.ReceivedSessionToken is not null;
+    }
+
+    private void StartLaterConnectionAndDisconnect()
+    {
+        StartLaterConnection();
+        _notificationClient.Disconnect();
+    }
+
+    private void RememberConnectionNumber()
+    {
+        _rememberedConnectionNumber = _notificationClient.ConnectionNumber;
     }
 
     private void RecordEvent(object? sender, EventArgs e)

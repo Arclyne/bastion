@@ -4,6 +4,7 @@ using Bastion.Domain.Auditing;
 using Bastion.Domain.Sessions;
 using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Guests;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Application.Tests.Fakes;
 using Xunit;
@@ -29,12 +30,13 @@ public sealed class TestGuestEntryService
 
     private static readonly DateTime _now = new(2026, 11, 30, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _windowStart = _now - GuestPolicy.EntryWindow;
-    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "0.1.0");
+    private static readonly ClientConnection _connection = new("10.0.0.7", "device-1", "1.0.0");
+    private static readonly ClientConnection _outdatedConnection = new("10.0.0.7", "device-1", "0.1.0");
 
     private static readonly ClientConnection _otherConnection = new(
         OtherIpAddress,
         "device-2",
-        "0.1.0");
+        "1.0.0");
 
     private static readonly string[] _freeFriendCodes = ["ZT8M3A", "ZT8M3B", "ZT8M3C", "ZT8M3D", "ZT8M3E"];
 
@@ -55,6 +57,56 @@ public sealed class TestGuestEntryService
         LoggedInPlayer player = _guestEntryService.EnterAsGuest(_connection, _now);
 
         Assert.True(player.IsGuest);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_ThrowsOutdatedClientException()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        Assert.Throws<OutdatedClientException>(enterAsGuest);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClientAtTheAddressLimit_ThrowsOutdatedClientException()
+    {
+        AddEntriesAtTheLimit(_outdatedConnection);
+
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        Assert.Throws<OutdatedClientException>(enterAsGuest);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_DoesNotCreateAnAccount()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        _ = Record.Exception(enterAsGuest);
+
+        Assert.Null(_unitOfWork.AccountRepository.LastAddedAccount);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_RecordsClientOutdated()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        _ = Record.Exception(enterAsGuest);
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(AccessLogResult.ClientOutdated, accessLog.Result);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_RecordsNoIdentifier()
+    {
+        Action enterAsGuest = () => _guestEntryService.EnterAsGuest(_outdatedConnection, _now);
+
+        _ = Record.Exception(enterAsGuest);
+
+        AccessLog accessLog = Assert.Single(_unitOfWork.AccessLogRepository.AccessLogs);
+        Assert.Equal(string.Empty, accessLog.EnteredIdentifier);
     }
 
     [Fact]

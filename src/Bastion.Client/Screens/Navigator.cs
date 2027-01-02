@@ -115,9 +115,10 @@ public sealed class Navigator : INavigator, IDisposable
             identifier,
             _languages,
             _connection.Accounts,
-            this);
+            this,
+            _timeProvider);
         var loginCodeView = new LoginCodeView(loginCodeViewModel);
-        ShowScreen(loginCodeView);
+        ShowScreen(loginCodeView, loginCodeViewModel);
     }
 
     public void ShowMainMenu(LoggedInSession session)
@@ -125,8 +126,7 @@ public sealed class Navigator : INavigator, IDisposable
         ArgumentNullException.ThrowIfNull(session);
 
         MainMenuScreen mainMenu = OpenMainMenu(session);
-        _ = RunSafely(mainMenu.Menu.ConnectNotifications());
-        _ = RunSafely(mainMenu.Menu.ReturnToOngoingMatch());
+        _ = RunSafely(ReturnOnceConnected(mainMenu));
     }
 
     public void ShowRegistration()
@@ -158,6 +158,11 @@ public sealed class Navigator : INavigator, IDisposable
 
         LoginViewModel loginViewModel = OpenLogin(identifier);
         loginViewModel.ShowAccountVerified(identifier);
+    }
+
+    public void ExitGame()
+    {
+        GameExitRequested?.Invoke(this, EventArgs.Empty);
     }
 
     public bool ShouldHoldGameExit()
@@ -198,6 +203,7 @@ public sealed class Navigator : INavigator, IDisposable
 
     private LoginViewModel OpenLogin(string identifier)
     {
+        _languages.RestoreDeviceLanguage();
         var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this, _timeProvider)
         {
             Identifier = identifier,
@@ -238,6 +244,10 @@ public sealed class Navigator : INavigator, IDisposable
             _clipboard,
             profilePhotos,
             _timeProvider);
+        EventHandler endSession = (_, _) => EndExpiredSession(session);
+        EventHandler lockAccount = (_, _) => EndLockedSession(session);
+        EventHandler leaveSession = (_, _) => LeaveSession(session);
+        EventHandler stopNotifications = (_, _) => _connection.Notifications.Abort();
         EventHandler<ChallengeRequestedEventArgs> challengeFriend = (_, e) => ChallengeFriend(privateRoomViewModel, e.Friend);
         var settingsViewModel = new SettingsViewModel(
             session,
@@ -247,15 +257,17 @@ public sealed class Navigator : INavigator, IDisposable
             _photoDrops,
             _photoPreparer,
             _languages);
-        settingsViewModel.LoggedOut += HandleLoggedOut;
-        settingsViewModel.SessionEnded += HandleSessionExpired;
+        settingsViewModel.LogoutStarted += stopNotifications;
+        settingsViewModel.LoggedOut += leaveSession;
+        settingsViewModel.SessionEnded += endSession;
+        settingsViewModel.AccountLocked += lockAccount;
         var ownAvatarViewModel = new OwnAvatarViewModel(
             session,
             _connection.Profiles,
             profilePhotos,
             settingsViewModel.ProfileEdit);
         var leaderboardViewModel = new LeaderboardViewModel(session, _connection.Leaderboard, profilePhotos);
-        leaderboardViewModel.SessionExpired += HandleSessionExpired;
+        leaderboardViewModel.SessionExpired += endSession;
         var playerCardActions = new PlayerCardActionsViewModel(session, _connection.Friends);
         playerCardActions.ChallengeRequested += challengeFriend;
         var playerCardViewModel = new PlayerCardViewModel(
@@ -264,9 +276,9 @@ public sealed class Navigator : INavigator, IDisposable
             settingsViewModel.ProfileEdit,
             playerCardActions,
             new OpenLinkDialogViewModel(_webBrowser));
-        playerCardViewModel.SessionEnded += HandleSessionExpired;
+        playerCardViewModel.SessionEnded += endSession;
         var matchHistoryViewModel = new MatchHistoryViewModel(session, _connection.MatchHistory);
-        matchHistoryViewModel.SessionExpired += HandleSessionExpired;
+        matchHistoryViewModel.SessionExpired += endSession;
         var reportDialogViewModel = new ReportDialogViewModel(session, _connection.Reports);
         var mainMenuViewModel = new MainMenuViewModel(
             session,
@@ -276,7 +288,8 @@ public sealed class Navigator : INavigator, IDisposable
             matchHistoryViewModel,
             _timeProvider);
         mainMenuViewModel.MatchResumed += HandleMatchResumed;
-        mainMenuViewModel.SessionEnded += HandleSessionExpired;
+        mainMenuViewModel.SessionEnded += endSession;
+        mainMenuViewModel.SessionLeft += leaveSession;
         var friendsPanel = new FriendsPanelViewModel(
             session,
             _connection.Friends,
@@ -292,6 +305,8 @@ public sealed class Navigator : INavigator, IDisposable
             _searchChoices,
             _timeProvider);
         matchSearchViewModel.MatchFound += HandleMatchFound;
+        EventHandler reportUnfinishedMatch = (_, _) => ReportUnfinishedMatch(mainMenuViewModel);
+        matchSearchViewModel.UnfinishedMatchReported += reportUnfinishedMatch;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
         settingsViewModel.Language.LanguageChanged += refreshChoiceText;
         var mainMenuView = new MainMenuView(
@@ -319,29 +334,45 @@ public sealed class Navigator : INavigator, IDisposable
         return new MainMenuScreen(mainMenuViewModel, matchSearchViewModel);
     }
 
-    private void HandleSessionExpired(object? sender, EventArgs e)
+    private void EndExpiredSession(LoggedInSession endedSession)
     {
-        if (_loggedInSession is null)
+        if (endedSession != _loggedInSession)
         {
             return;
         }
 
-        string identifier = _loggedInSession.IsGuest ? string.Empty : _loggedInSession.Nickname;
-        _loggedInSession = null;
-        _connection.Notifications.Disconnect();
-        LoginViewModel loginViewModel = OpenLogin(identifier);
+        LoginViewModel loginViewModel = ReturnToLogin(endedSession);
         loginViewModel.ShowSessionEnded();
     }
 
-    private void HandleLoggedOut(object? sender, EventArgs e)
+    private void EndLockedSession(LoggedInSession endedSession)
     {
-        if (_loggedInSession is null)
+        if (endedSession != _loggedInSession)
+        {
+            return;
+        }
+
+        LoginViewModel loginViewModel = ReturnToLogin(endedSession);
+        loginViewModel.ShowTooManyAttempts();
+    }
+
+    private LoginViewModel ReturnToLogin(LoggedInSession endedSession)
+    {
+        string identifier = endedSession.IsGuest ? string.Empty : endedSession.Nickname;
+        _loggedInSession = null;
+        _connection.Notifications.Disconnect();
+        return OpenLogin(identifier);
+    }
+
+    private void LeaveSession(LoggedInSession leftSession)
+    {
+        if (leftSession != _loggedInSession)
         {
             return;
         }
 
         _loggedInSession = null;
-        _connection.Notifications.Disconnect();
+        _connection.Notifications.Abort();
         ShowLogin();
     }
 
@@ -384,6 +415,7 @@ public sealed class Navigator : INavigator, IDisposable
         ShowMatch(joinedMatch, joinedMatchViewModels);
         joinedMatchViewModels.Connection.TrackRejoinedPlayers(rejoinedMatch);
         joinedMatchViewModels.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+        joinedMatchViewModels.Connection.EnsureConnected();
     }
 
     private JoinedMatchViewModelSet CreateJoinedMatchViewModels(JoinedMatch joinedMatch)
@@ -400,7 +432,8 @@ public sealed class Navigator : INavigator, IDisposable
             _connection.Matches,
             _timeProvider);
         matchConnectionViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
-        matchConnectionViewModel.SessionEnded += HandleSessionExpired;
+        EventHandler endSession = (_, _) => EndExpiredSession(joinedMatch.Session);
+        matchConnectionViewModel.SessionEnded += endSession;
         var matchDrawViewModel = new MatchDrawViewModel(
             joinedMatch,
             matchPlayViewModel,
@@ -446,6 +479,7 @@ public sealed class Navigator : INavigator, IDisposable
         _joinedMatch = joinedMatch;
         _joinedMatchViewModels = joinedMatchViewModels;
         _skipVersusCountdown = versusViewModel.SkipCountdown;
+        joinedMatchViewModels.Connection.EnsureConnected();
     }
 
     private void HandleReturnToMenuRequested(object? sender, EventArgs e)
@@ -455,13 +489,14 @@ public sealed class Navigator : INavigator, IDisposable
             return;
         }
 
-        OpenMainMenu(_loggedInSession);
+        MainMenuScreen mainMenu = OpenMainMenu(_loggedInSession);
+        _ = RunSafely(WatchOnceConnected(mainMenu));
     }
 
     private void HandleGameExitRequested(object? sender, EventArgs e)
     {
         _isGameExitConfirmed = true;
-        GameExitRequested?.Invoke(this, EventArgs.Empty);
+        ExitGame();
     }
 
     private void HandleSearchAgainRequested(object? sender, EventArgs e)
@@ -472,7 +507,30 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         MainMenuScreen mainMenu = OpenMainMenu(_loggedInSession);
-        _ = RunSafely(mainMenu.Search.StartSearch());
+        _ = RunSafely(SearchOnceConnected(mainMenu));
+    }
+
+    private static async Task ReturnOnceConnected(MainMenuScreen mainMenu)
+    {
+        await mainMenu.Menu.ConnectNotifications();
+        await mainMenu.Menu.ReturnToOngoingMatch();
+    }
+
+    private static async Task WatchOnceConnected(MainMenuScreen mainMenu)
+    {
+        await mainMenu.Menu.RestoreNotifications();
+        await mainMenu.Menu.WatchOngoingMatch();
+    }
+
+    private static async Task SearchOnceConnected(MainMenuScreen mainMenu)
+    {
+        await mainMenu.Menu.RestoreNotifications();
+        await mainMenu.Search.StartSearch();
+    }
+
+    private static void ReportUnfinishedMatch(MainMenuViewModel mainMenu)
+    {
+        _ = RunSafely(mainMenu.ReportUnfinishedMatch());
     }
 
     private static void ChallengeFriend(PrivateRoomViewModel privateRoom, PlayerTag friend)

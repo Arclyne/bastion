@@ -33,6 +33,8 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
 
     public event EventHandler<SearchEndedEventArgs>? SearchEnded;
 
+    public event EventHandler? MatchTakenOver;
+
     public event EventHandler? Disconnected;
 
     public void StartSearch(string sessionToken, RankedSearchChoice choice)
@@ -76,6 +78,11 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
             return true;
         }
 
+        if (MatchTakenOver is not null)
+        {
+            return true;
+        }
+
         return Disconnected is not null;
     }
 
@@ -95,6 +102,11 @@ public sealed class FakeMatchmakingClient : IMatchmakingClient
     {
         var searchEnd = new SearchEndedEventArgs(reason);
         SearchEnded?.Invoke(this, searchEnd);
+    }
+
+    public void RaiseMatchTakenOver()
+    {
+        MatchTakenOver?.Invoke(this, EventArgs.Empty);
     }
 
     public void RaiseDisconnected()

@@ -13,4 +13,7 @@ public enum RoomInvitationEndReason
 
     [EnumMember]
     Withdrawn,
+
+    [EnumMember]
+    Accepted,
 }

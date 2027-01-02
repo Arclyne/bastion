@@ -17,6 +17,8 @@ public sealed class FakeRoomClient : IRoomClient
 
     public event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
+    public event EventHandler? MatchTakenOver;
+
     public event EventHandler? Disconnected;
 
     public PrivateRoom? NextRoom { get; set; }
@@ -90,6 +92,11 @@ public sealed class FakeRoomClient : IRoomClient
     {
         var closed = new RoomClosedEventArgs(code, reason);
         RoomClosed?.Invoke(this, closed);
+    }
+
+    public void RaiseMatchTakenOver()
+    {
+        MatchTakenOver?.Invoke(this, EventArgs.Empty);
     }
 
     public void RaiseDisconnected()

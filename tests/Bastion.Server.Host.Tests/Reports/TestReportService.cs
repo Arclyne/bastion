@@ -53,6 +53,7 @@ public sealed class TestReportService
     private readonly IRoomKeeper _roomKeeper = Substitute.For<IRoomKeeper>();
     private readonly IMatchmakingPool _matchmakingPool = Substitute.For<IMatchmakingPool>();
     private readonly ISanctionNotifier _sanctionNotifier = Substitute.For<ISanctionNotifier>();
+    private readonly ISessionChannelCloser _sessionChannelCloser = Substitute.For<ISessionChannelCloser>();
     private readonly ReportService _reportService;
 
     public TestReportService()
@@ -66,6 +67,7 @@ public sealed class TestReportService
             _roomKeeper,
             _matchmakingPool,
             _sanctionNotifier,
+            _sessionChannelCloser,
             clock);
     }
 
@@ -295,6 +297,26 @@ public sealed class TestReportService
     }
 
     [Fact]
+    public void ReportPlayer_AccountSanction_ClosesTheChannelsAfterTheNotice()
+    {
+        UseSanction(SanctionScope.Account);
+
+        _reportService.ReportPlayer(SessionToken, _form);
+
+        Received.InOrder(NotifyAndThenCloseChannels);
+    }
+
+    [Fact]
+    public void ReportPlayer_ChatSanction_KeepsTheChannelsOpen()
+    {
+        UseSanction(SanctionScope.Chat);
+
+        _reportService.ReportPlayer(SessionToken, _form);
+
+        _sessionChannelCloser.DidNotReceiveWithAnyArgs().CloseAccountChannels(default);
+    }
+
+    [Fact]
     public void ReportPlayer_AccountSanction_EndsMatchSearchOfSanctionedAccount()
     {
         UseSanction(SanctionScope.Account);
@@ -419,6 +441,12 @@ public sealed class TestReportService
         Exception? exception = Record.Exception(operation);
         var rejection = exception as FaultException<ReportRejectedFault>;
         return rejection?.Detail.RemainingWaitMinutes;
+    }
+
+    private void NotifyAndThenCloseChannels()
+    {
+        _sanctionNotifier.NotifySanctionApplied(Arg.Any<Sanction>());
+        _sessionChannelCloser.CloseAccountChannels(SanctionedAccountId);
     }
 
     private Sanction UseSanction(SanctionScope scope)

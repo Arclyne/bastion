@@ -8,6 +8,7 @@ using Bastion.Server.Application.Accounts;
 using Bastion.Server.Application.Accounts.Guests;
 using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Accounts.TwoFactor;
+using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Friends.Search;
 using Bastion.Server.Host.Accounts;
 using Bastion.Server.Host.Tests.Fakes;
@@ -30,6 +31,7 @@ public sealed class TestAccountService
     private const string GuestNickname = "Guest#3";
     private const string DeviceFingerprint = "test-device";
     private const string ClientVersion = "1.0.0";
+    private const string MinimumVersion = "0.2.0";
     private const string FingerprintWithControlCharacter = "test-\ndevice";
     private const string VersionWithControlCharacter = "1.0\t.0";
     private const string CallerAddressOutsideCall = "0.0.0.0";
@@ -41,6 +43,7 @@ public sealed class TestAccountService
     private const int RemainingAttempts = 2;
     private const int RetryAfterMinutes = 42;
     private const int RetryAfterSeconds = 37;
+    private const int TwoTries = 2;
     private const AccountRestriction UnknownRestriction = (AccountRestriction)99;
     private const TwoFactorCodeRejection UnknownCodeRejection = (TwoFactorCodeRejection)99;
     private const DomainEmailCodeNotSentReason UnknownNotSentReason = (DomainEmailCodeNotSentReason)99;
@@ -48,6 +51,7 @@ public sealed class TestAccountService
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
     private static readonly DateTime _suspensionEnd = new(2026, 12, 16, 18, 0, 0, DateTimeKind.Utc);
+    private static readonly Version _minimumVersion = Version.Parse(MinimumVersion);
     private static readonly ClientDevice _device = new()
     {
         DeviceFingerprint = DeviceFingerprint,
@@ -90,7 +94,8 @@ public sealed class TestAccountService
         _loginService.CompleteLogInWithEmailCode(default!, default!, default).ReturnsForAnyArgs(_noPlayer);
         _guestEntryService.EnterAsGuest(default!, default).ReturnsForAnyArgs(_noPlayer);
         var clock = new FixedTimeProvider(_now);
-        _accountService = new AccountService(_loginService, _guestEntryService, clock);
+        var changeRetry = new ConcurrentChangeRetry(Substitute.For<IUnitOfWork>());
+        _accountService = new AccountService(_loginService, _guestEntryService, changeRetry, clock);
     }
 
     public static TheoryData<AccountRestriction, RestrictionReason> Restrictions => new()
@@ -208,6 +213,28 @@ public sealed class TestAccountService
         Action logIn = () => _accountService.LogIn(_credentials, _device);
 
         Assert.Throws<FaultException<InvalidCredentialsFault>>(logIn);
+    }
+
+    [Fact]
+    public void LogIn_OutdatedClient_ThrowsFaultWithTheMinimumVersion()
+    {
+        _loginService.LogIn(default!, default!).ThrowsForAnyArgs(new OutdatedClientException(_minimumVersion));
+        Action logIn = () => _accountService.LogIn(_credentials, _device);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var fault = exception as FaultException<OutdatedClientFault>;
+        Assert.Equal(MinimumVersion, fault?.Detail.MinimumVersion);
+    }
+
+    [Fact]
+    public void EnterAsGuest_OutdatedClient_ThrowsOutdatedClientFault()
+    {
+        _guestEntryService.EnterAsGuest(default!, default).ThrowsForAnyArgs(new OutdatedClientException(_minimumVersion));
+
+        Action enterAsGuest = () => _accountService.EnterAsGuest(_device);
+
+        Assert.Throws<FaultException<OutdatedClientFault>>(enterAsGuest);
     }
 
     [Theory]
@@ -357,6 +384,37 @@ public sealed class TestAccountService
         Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
 
         Assert.Throws<FaultException<AccountRestrictedFault>>(completeLogIn);
+    }
+
+    [Fact]
+    public void LogIn_ConcurrentChange_TriesOnceMore()
+    {
+        _loginService.LogIn(default!, default!).ReturnsForAnyArgs(_ => throw new ConcurrentChangeException(), _ => _noPlayer);
+
+        _accountService.LogIn(_credentials, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).LogIn(default!, default!);
+    }
+
+    [Fact]
+    public void CompleteLogIn_ConcurrentChange_TriesOnceMore()
+    {
+        _loginService.CompleteLogIn(default!, default!, default)
+            .ReturnsForAnyArgs(_ => throw new ConcurrentChangeException(), _ => _noPlayer);
+
+        _accountService.CompleteLogIn(_answer, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).CompleteLogIn(default!, default!, default);
+    }
+
+    [Fact]
+    public void CompleteLogIn_TwoConcurrentChanges_ThrowsUntypedFault()
+    {
+        _loginService.CompleteLogIn(default!, default!, default).ThrowsForAnyArgs(new ConcurrentChangeException());
+
+        Action completeLogIn = () => _accountService.CompleteLogIn(_answer, _device);
+
+        Assert.Throws<FaultException>(completeLogIn);
     }
 
     [Fact]
@@ -582,6 +640,17 @@ public sealed class TestAccountService
         _accountService.AbandonLogIn(VerificationToken, _device);
 
         _loginService.Received(1).AbandonLogIn(VerificationToken, _connection, _now);
+    }
+
+    [Fact]
+    public void AbandonLogIn_TwoConcurrentChanges_TriesTwiceWithoutFailing()
+    {
+        _loginService.WhenForAnyArgs(service => service.AbandonLogIn(default!, default!, default))
+            .Throw(new ConcurrentChangeException());
+
+        _accountService.AbandonLogIn(VerificationToken, _device);
+
+        _loginService.ReceivedWithAnyArgs(TwoTries).AbandonLogIn(default!, default!, default);
     }
 
     [Fact]

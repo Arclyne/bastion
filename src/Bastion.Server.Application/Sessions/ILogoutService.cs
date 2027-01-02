@@ -9,8 +9,8 @@ namespace Bastion.Server.Application.Sessions;
 public interface ILogoutService
 {
     /// <summary>
-    /// Closes the session of the token as a voluntary logout. The other sessions of the account stay open, and so does
-    /// any match the player is in.
+    /// Closes the session of the token as a voluntary logout, and the notification channel of its device. The other
+    /// sessions of the account stay open, and so does any match the player is in.
     /// </summary>
     /// <param name="attempt">
     /// The session token of the player, the connection it came from and the time of the request.

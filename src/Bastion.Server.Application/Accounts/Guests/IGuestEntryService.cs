@@ -1,5 +1,6 @@
 using System;
 using Bastion.Domain.Sessions;
+using Bastion.Server.Application.Accounts.Login;
 using Bastion.Server.Application.Friends.Search;
 
 namespace Bastion.Server.Application.Accounts.Guests;
@@ -23,6 +24,10 @@ public interface IGuestEntryService
     /// The token of the new session, with the guest nickname, the default language and the mark of a guest account.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="connection"/> is null.</exception>
+    /// <exception cref="OutdatedClientException">
+    /// The client is older than the oldest version the server accepts; the exception says which one that is. The access
+    /// log records the rejection without an account.
+    /// </exception>
     /// <exception cref="GuestEntryRejectedException">
     /// The address reached the limit of guest entries; the exception says how many minutes are left until it can
     /// enter again.

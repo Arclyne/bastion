@@ -280,6 +280,27 @@ public sealed class TestMatchmakingClient
     }
 
     [Fact]
+    public void MatchTakenOver_Subscribed_ReceivesTheNotification()
+    {
+        _matchmakingClient.MatchTakenOver += RecordEvent;
+
+        _notificationClient.RaiseMatchTakenOver();
+
+        Assert.Same(EventArgs.Empty, _receivedEventArgs);
+    }
+
+    [Fact]
+    public void MatchTakenOver_Unsubscribed_IgnoresTheNotification()
+    {
+        _matchmakingClient.MatchTakenOver += RecordEvent;
+        _matchmakingClient.MatchTakenOver -= RecordEvent;
+
+        _notificationClient.RaiseMatchTakenOver();
+
+        Assert.Null(_receivedEventArgs);
+    }
+
+    [Fact]
     public void Disconnected_Subscribed_ReceivesTheNotification()
     {
         _matchmakingClient.Disconnected += RecordEvent;

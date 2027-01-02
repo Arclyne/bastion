@@ -78,21 +78,21 @@ public sealed class ServerConnection : IDisposable
         _sessionChannelFactory = new SessionChannelFactory(notificationCallback);
         _notifications = new NotificationClient(notificationCallback, _sessionChannelFactory, timeProvider);
         Accounts = new AccountClient(_accountChannel);
-        TwoFactor = new TwoFactorClient(_twoFactorChannel);
-        AccountSettings = new AccountSettingsClient(_accountSettingsChannel);
-        Profiles = new ProfileClient(_profileChannel);
-        MatchHistory = new MatchHistoryClient(_matchHistoryChannel);
+        TwoFactor = new TwoFactorClient(Watch(_twoFactorChannel));
+        AccountSettings = new AccountSettingsClient(Watch(_accountSettingsChannel));
+        Profiles = new ProfileClient(Watch(_profileChannel));
+        MatchHistory = new MatchHistoryClient(Watch(_matchHistoryChannel));
         Notifications = _notifications;
-        Chat = new ChatClient(_chatChannel, _notifications);
-        Matchmaking = new MatchmakingClient(_matchmakingChannel, _notifications);
-        Matches = new MatchClient(_matchChannel, _notifications);
-        Friends = new FriendClient(_friendshipChannel);
-        Conversations = new ConversationClient(_conversationChannel);
-        Rooms = new RoomClient(_roomChannel, _notifications);
-        RoomInvitations = new RoomInvitationClient(_roomInvitationChannel, _notifications);
-        Leaderboard = new LeaderboardClient(_leaderboardChannel);
+        Chat = new ChatClient(Watch(_chatChannel), _notifications);
+        Matchmaking = new MatchmakingClient(Watch(_matchmakingChannel), _notifications);
+        Matches = new MatchClient(Watch(_matchChannel), _notifications);
+        Friends = new FriendClient(Watch(_friendshipChannel));
+        Conversations = new ConversationClient(Watch(_conversationChannel));
+        Rooms = new RoomClient(Watch(_roomChannel), _notifications);
+        RoomInvitations = new RoomInvitationClient(Watch(_roomInvitationChannel), _notifications);
+        Leaderboard = new LeaderboardClient(Watch(_leaderboardChannel));
         Registrations = new RegistrationClient(_registrationChannel);
-        Reports = new ReportClient(_reportChannel);
+        Reports = new ReportClient(Watch(_reportChannel));
     }
 
     public IAccountClient Accounts { get; }
@@ -146,5 +146,11 @@ public sealed class ServerConnection : IDisposable
         _registrationChannel.Dispose();
         _reportChannel.Dispose();
         _accountChannel.Dispose();
+    }
+
+    private WatchedServiceChannel<TContract> Watch<TContract>(ServiceChannel<TContract> serviceChannel)
+        where TContract : class
+    {
+        return new WatchedServiceChannel<TContract>(serviceChannel, _notifications);
     }
 }

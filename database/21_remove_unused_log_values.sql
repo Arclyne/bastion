@@ -60,7 +60,9 @@ IF OBJECT_ID(N'dbo.CK_ModerationLog_Action', N'C') IS NULL
     ALTER TABLE dbo.ModerationLog ADD CONSTRAINT CK_ModerationLog_Action CHECK (Action IN ('SANCTION_APPLIED','SUSPENSION_LIFTED'));
 GO
 
-DELETE FROM dbo.AccessLog WHERE Result NOT IN (
+IF OBJECT_ID(N'dbo.CK_AccessLog_Result', N'C') IS NOT NULL
+   AND OBJECT_DEFINITION(OBJECT_ID(N'dbo.CK_AccessLog_Result')) LIKE N'%ACCOUNT[_]DELETED%'
+    DELETE FROM dbo.AccessLog WHERE Result NOT IN (
     'LOGIN_SUCCEEDED',
     'ACCOUNT_NOT_FOUND',
     'ACCOUNT_LOCKED',

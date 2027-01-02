@@ -18,6 +18,8 @@ public sealed class TestSessionVerifier
     private const int GuestNumber = 4821;
     private const string GuestFriendCode = "GST4K2";
     private const byte ChosenIconId = 9;
+    private const int SessionId = 77;
+    private const int MissingSessionId = 78;
 
     private static readonly DateTime _issuedAt = new(2026, 10, 15, 12, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeExpiry = _issuedAt.AddMinutes(MinutesAfterIssue);
@@ -177,18 +179,98 @@ public sealed class TestSessionVerifier
         Assert.Equal(nickname, identity.Nickname);
     }
 
-    private void AddSession(string nickname)
+    [Fact]
+    public void VerifySession_ActiveSession_ReturnsItsSessionId()
     {
-        Account account = AccountSampleFactory.CreatePending(nickname, Email);
-        AddSessionFor(account);
+        AddSession(Nickname);
+
+        PlayerSession playerSession = _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(SessionId, playerSession.SessionId);
     }
 
-    private void AddSessionFor(Account account)
+    [Fact]
+    public void VerifySession_ActiveSession_ReturnsItsAccount()
+    {
+        Session session = AddSession(Nickname);
+
+        PlayerSession playerSession = _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Equal(session.AccountId, playerSession.AccountId);
+    }
+
+    [Fact]
+    public void VerifySession_UnknownToken_ThrowsInvalidSessionException()
+    {
+        AddSession(Nickname);
+        Action verifySession = () => _verifier.VerifySession(UnknownToken, _beforeExpiry);
+
+        Assert.Throws<InvalidSessionException>(verifySession);
+    }
+
+    [Fact]
+    public void VerifySession_ClosedSession_ThrowsInvalidSessionException()
+    {
+        Session session = AddSession(Nickname);
+        session.Close(SessionCloseReason.CredentialsChanged, _issuedAt);
+        Action verifySession = () => _verifier.VerifySession(FakeSessionTokenGenerator.Token, _beforeExpiry);
+
+        Assert.Throws<InvalidSessionException>(verifySession);
+    }
+
+    [Fact]
+    public void VerifySession_NullToken_ThrowsArgumentNullException()
+    {
+        Action verifySession = () => _verifier.VerifySession(null!, _beforeExpiry);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", verifySession);
+    }
+
+    [Fact]
+    public void IsSessionOpen_OpenSession_ReturnsTrue()
+    {
+        AddSession(Nickname);
+
+        bool isOpen = _verifier.IsSessionOpen(SessionId);
+
+        Assert.True(isOpen);
+    }
+
+    [Fact]
+    public void IsSessionOpen_ClosedSession_ReturnsFalse()
+    {
+        Session session = AddSession(Nickname);
+        session.Close(SessionCloseReason.CredentialsChanged, _issuedAt);
+
+        bool isOpen = _verifier.IsSessionOpen(SessionId);
+
+        Assert.False(isOpen);
+    }
+
+    [Fact]
+    public void IsSessionOpen_UnknownSession_ReturnsFalse()
+    {
+        AddSession(Nickname);
+
+        bool isOpen = _verifier.IsSessionOpen(MissingSessionId);
+
+        Assert.False(isOpen);
+    }
+
+    private Session AddSession(string nickname)
+    {
+        Account account = AccountSampleFactory.CreatePending(nickname, Email);
+        return AddSessionFor(account);
+    }
+
+    private Session AddSessionFor(Account account)
     {
         _unitOfWork.AccountRepository.AddAccount(account);
         byte[] tokenHash = _tokenGenerator.Hash(FakeSessionTokenGenerator.Token);
         var session = new Session(account.AccountId, tokenHash, _issuedAt, _connection);
+        FakeSessions.AssignSessionId(session, SessionId);
         _unitOfWork.SessionRepository.Add(session);
+        return session;
     }
 
     private void AddGuestSession()

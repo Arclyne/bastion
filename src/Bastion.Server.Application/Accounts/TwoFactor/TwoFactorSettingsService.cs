@@ -2,9 +2,9 @@ using System;
 using Bastion.Domain.Accounts;
 using Bastion.Domain.Auditing;
 using Bastion.Domain.Common;
+using Bastion.Server.Application.Accounts.Passwords;
 using Bastion.Server.Application.Common;
 using Bastion.Server.Application.Mail;
-using Bastion.Server.Application.Security;
 using Bastion.Server.Application.Sessions;
 using log4net;
 
@@ -17,26 +17,26 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly IPasswordVerifier _passwordVerifier;
     private readonly ITwoFactorVerifier _twoFactorVerifier;
     private readonly IVerificationEmailSender _emailSender;
 
     public TwoFactorSettingsService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
-        IPasswordHasher passwordHasher,
+        IPasswordVerifier passwordVerifier,
         ITwoFactorVerifier twoFactorVerifier,
         IVerificationEmailSender emailSender)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
-        ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(twoFactorVerifier);
         ArgumentNullException.ThrowIfNull(emailSender);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
-        _passwordHasher = passwordHasher;
+        _passwordVerifier = passwordVerifier;
         _twoFactorVerifier = twoFactorVerifier;
         _emailSender = emailSender;
     }
@@ -169,28 +169,11 @@ public sealed class TwoFactorSettingsService : ITwoFactorSettingsService
 
     private void RequirePassword(Account account, AccessAttempt attempt, string password)
     {
-        if (account.IsLockedAt(attempt.OccurredAt))
+        var passwordAttempt = new PasswordAttempt(password, attempt, PasswordUse.AccountSettings);
+        if (!_passwordVerifier.CheckPassword(account, passwordAttempt))
         {
-            RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
+            throw new TwoFactorRejectedException(TwoFactorRejection.WrongPassword);
         }
-
-        if (!_passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt))
-        {
-            throw RejectPassword(account, attempt);
-        }
-    }
-
-    private Exception RejectPassword(Account account, AccessAttempt attempt)
-    {
-        account.RecordFailedLogin(attempt.OccurredAt);
-        RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
-        if (account.IsLockedAt(attempt.OccurredAt))
-        {
-            return AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
-        }
-
-        return new TwoFactorRejectedException(TwoFactorRejection.WrongPassword);
     }
 
     private Account VerifyOwnCode(SessionAttempt attempt, VerificationAnswer answer)

@@ -17,14 +17,20 @@ public sealed class LogoutService : ILogoutService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionTokenGenerator _tokenGenerator;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
 
-    public LogoutService(IUnitOfWork unitOfWork, ISessionTokenGenerator tokenGenerator)
+    public LogoutService(
+        IUnitOfWork unitOfWork,
+        ISessionTokenGenerator tokenGenerator,
+        ISessionChannelCloser sessionChannelCloser)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
 
         _unitOfWork = unitOfWork;
         _tokenGenerator = tokenGenerator;
+        _sessionChannelCloser = sessionChannelCloser;
     }
 
     /// <inheritdoc/>
@@ -46,6 +52,7 @@ public sealed class LogoutService : ILogoutService
         var accessLog = new AccessLog(AccessLogResult.VoluntaryLogout, accessAttempt, account.AccountId);
         _unitOfWork.AccessLogs.Add(accessLog);
         _unitOfWork.SaveChanges();
+        _sessionChannelCloser.CloseSessionChannels([session.SessionId]);
         _logger.Info($"The player logged out. AccountId={account.AccountId}; SessionId={session.SessionId}");
     }
 

@@ -9,6 +9,8 @@ public interface IRoomClient
 
     event EventHandler<RoomClosedEventArgs>? RoomClosed;
 
+    event EventHandler? MatchTakenOver;
+
     event EventHandler? Disconnected;
 
     PrivateRoom CreateRoom(string sessionToken, PrivateRoomOptions options);

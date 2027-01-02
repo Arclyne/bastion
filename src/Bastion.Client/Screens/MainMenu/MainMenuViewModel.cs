@@ -15,6 +15,7 @@ using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens.MainMenu.History;
 using Bastion.Client.Screens.MainMenu.HowToPlay;
 using Bastion.Client.Screens.MainMenu.Leaderboard;
+using Bastion.Domain.Common;
 using Gum.Mvvm;
 using log4net;
 
@@ -23,9 +24,12 @@ namespace Bastion.Client.Screens.MainMenu;
 public sealed class MainMenuViewModel : ViewModel, IDisposable
 {
     private const string RivalSeparator = ", ";
+    private const string OngoingMatchKey = "OngoingMatch";
+    private const int OngoingMatchCheckSeconds = 30;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuViewModel));
     private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 20, 30];
+    private static readonly TimeSpan _ongoingMatchCheckInterval = TimeSpan.FromSeconds(OngoingMatchCheckSeconds);
 
     private readonly LoggedInSession _session;
     private readonly INotificationClient _notifications;
@@ -36,6 +40,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _retryTimer;
     private int _attemptNumber;
+    private bool _isWatchingMatch;
     private bool _isClosed;
 
     public MainMenuViewModel(
@@ -65,6 +70,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         IsGuest = session.IsGuest;
         HowToPlay = new HowToPlayViewModel();
         ReturningDetailText = string.Empty;
+        NoticeText = string.Empty;
         _notifications.Disconnected += HandleDisconnected;
     }
 
@@ -76,6 +82,9 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public string IdentityDetailKey =>
         IsGuest ? nameof(Strings.MainMenuGuestMark) : nameof(Strings.MainMenuClassicMode);
+
+    public string LeaveSessionKey =>
+        IsGuest ? nameof(Strings.CommonExitButton) : nameof(Strings.SettingsLogoutButton);
 
     public bool IsReturningToMatch
     {
@@ -89,30 +98,64 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    [DependsOn(nameof(ReturningDetailText))]
+    public bool HasReturningDetail => ReturningDetailText.Length > 0;
+
     public bool IsOffline
     {
         get => Get<bool>();
         private set => Set(value);
     }
 
+    public bool HasOngoingMatch
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public bool IsOngoingMatchDialogOpen
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
+    public string NoticeText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
+
+    [DependsOn(nameof(NoticeText))]
+    public bool HasNotice => NoticeText.Length > 0;
+
     public event EventHandler<MatchResumedEventArgs>? MatchResumed;
 
     public event EventHandler? SessionEnded;
+
+    public event EventHandler? SessionLeft;
+
+    public Task RestoreNotifications()
+    {
+        if (_notifications.IsConnected)
+        {
+            return Task.CompletedTask;
+        }
+
+        return ConnectNotifications();
+    }
 
     public async Task ConnectNotifications()
     {
         try
         {
             await Task.Run(() => _notifications.Connect(_session.Token));
-            _attemptNumber = 0;
-            IsOffline = false;
-            await ReloadPanelsUnlessClosed();
+            await FinishConnecting();
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The notification channel could not be connected because the session is no longer valid.", ex);
             IsOffline = false;
-            SessionEnded?.Invoke(this, EventArgs.Empty);
+            EndSessionUnlessClosed();
         }
         catch (ServerUnreachableException ex)
         {
@@ -130,23 +173,69 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public async Task ReturnToOngoingMatch()
     {
-        FoundOngoingMatch foundMatch = await LookForOngoingMatch();
-        if (foundMatch.Match is null)
+        FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
+        if (ongoingMatch.Match is null)
         {
             return;
         }
 
-        string rivals = ListRivals(foundMatch.Match.FoundMatch);
-        ReturningDetailText = string.Format(CultureInfo.CurrentCulture, Strings.ReturningToMatchDetailFormat, rivals);
+        await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
+    }
+
+    public async Task WatchOngoingMatch()
+    {
+        await RefreshOngoingMatch();
+        await RefreshWhileInProgress();
+    }
+
+    public async Task ReportUnfinishedMatch()
+    {
+        IsOngoingMatchDialogOpen = true;
+        HasOngoingMatch = true;
+        await RefreshWhileInProgress();
+    }
+
+    public void CloseOngoingMatchDialog()
+    {
+        IsOngoingMatchDialogOpen = false;
+    }
+
+    public async Task ReturnFromMenu()
+    {
+        CloseOngoingMatchDialog();
+        if (IsReturningToMatch)
+        {
+            return;
+        }
+
+        DismissNotice();
+        ReturningDetailText = string.Empty;
         IsReturningToMatch = true;
         try
         {
-            await RejoinUntilBack(foundMatch.Match.FoundMatch.MatchId);
+            await OpenOngoingMatch();
         }
         finally
         {
             IsReturningToMatch = false;
         }
+    }
+
+    public void DismissNotice()
+    {
+        NoticeText = string.Empty;
+    }
+
+    public void LeaveSession()
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        _logger.Warn("The player left without the server; it keeps the session open until it expires.");
+        _isClosed = true;
+        SessionLeft?.Invoke(this, EventArgs.Empty);
     }
 
     public void Dispose()
@@ -181,8 +270,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        int delayIndex = Math.Min(_attemptNumber, _retryDelaysInSeconds.Length - 1);
-        var delay = TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
+        TimeSpan delay = GetRetryDelay(_attemptNumber);
         _attemptNumber++;
         _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
@@ -194,7 +282,25 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     private void StartAttempt()
     {
+        if (_isClosed)
+        {
+            return;
+        }
+
         _ = ConnectNotifications();
+    }
+
+    private async Task FinishConnecting()
+    {
+        _attemptNumber = 0;
+        IsOffline = false;
+        if (!_notifications.IsConnected)
+        {
+            StartReconnecting();
+            return;
+        }
+
+        await ReloadPanelsUnlessClosed();
     }
 
     private async Task ReloadPanelsUnlessClosed()
@@ -208,6 +314,17 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         await _matchHistory.ReloadAfterReconnection();
     }
 
+    private void EndSessionUnlessClosed()
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        _isClosed = true;
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
     private void ReportConnectFailure(Exception cause)
     {
         _logger.Warn(
@@ -217,15 +334,109 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         ScheduleAttempt();
     }
 
-    private async Task<FoundOngoingMatch> LookForOngoingMatch()
+    private async Task RefreshOngoingMatch()
+    {
+        FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
+        HasOngoingMatch = ongoingMatch.Match is not null;
+    }
+
+    private async Task RefreshWhileInProgress()
+    {
+        if (_isWatchingMatch)
+        {
+            return;
+        }
+
+        _isWatchingMatch = true;
+        try
+        {
+            await RefreshUntilOver();
+        }
+        finally
+        {
+            _isWatchingMatch = false;
+        }
+    }
+
+    private async Task RefreshUntilOver()
+    {
+        while (HasOngoingMatch)
+        {
+            await Task.Delay(_ongoingMatchCheckInterval, _timeProvider);
+            await RefreshOngoingMatch();
+        }
+    }
+
+    private async Task OpenOngoingMatch()
+    {
+        FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
+        if (ongoingMatch.Match is null)
+        {
+            ReportMatchOver();
+            return;
+        }
+
+        RejoinOutcome outcome = await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
+        if (outcome == RejoinOutcome.MatchOver)
+        {
+            ReportMatchOver();
+        }
+    }
+
+    private void ReportMatchOver()
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        HasOngoingMatch = false;
+        NoticeText = Strings.OngoingMatchEnded;
+    }
+
+    private async Task<RejoinOutcome> RejoinWithRivals(MatchFoundEventArgs foundMatch)
+    {
+        string rivals = ListRivals(foundMatch);
+        ReturningDetailText = string.Format(CultureInfo.CurrentCulture, Strings.ReturningToMatchDetailFormat, rivals);
+        IsReturningToMatch = true;
+        try
+        {
+            return await RejoinUntilBack(foundMatch.MatchId);
+        }
+        finally
+        {
+            IsReturningToMatch = false;
+        }
+    }
+
+    private async Task<FoundOngoingMatch> LookUntilAnswered()
+    {
+        for (int attempt = 0; !_isClosed; attempt++)
+        {
+            Lookup<FoundOngoingMatch> answer = await TryLookForOngoingMatch();
+            if (answer.IsFound)
+            {
+                return answer.GetValue();
+            }
+
+            await WaitBeforeNextAttempt(attempt);
+        }
+
+        return FoundOngoingMatch.None;
+    }
+
+    private async Task<Lookup<FoundOngoingMatch>> TryLookForOngoingMatch()
     {
         try
         {
-            return await Task.Run(FindOngoingMatch);
+            FoundOngoingMatch ongoingMatch = await Task.Run(FindOngoingMatch);
+            return Lookup.Found(ongoingMatch);
         }
         catch (InvalidSessionException ex)
         {
-            ReportLookupFailure(ex);
+            _logger.Warn("The match in progress could not be looked up because the session was closed.", ex);
+            EndSessionUnlessClosed();
+            return Lookup.Found(FoundOngoingMatch.None);
         }
         catch (ServerUnreachableException ex)
         {
@@ -240,7 +451,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             ReportLookupFailure(ex);
         }
 
-        return FoundOngoingMatch.None;
+        return Lookup.Missing<FoundOngoingMatch>(OngoingMatchKey);
     }
 
     private FoundOngoingMatch FindOngoingMatch()
@@ -250,7 +461,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     private static void ReportLookupFailure(Exception cause)
     {
-        _logger.Warn("The match in progress could not be looked up.", cause);
+        _logger.Warn("The match in progress could not be looked up; it is tried again.", cause);
     }
 
     private string ListRivals(MatchFoundEventArgs foundMatch)
@@ -261,40 +472,52 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         return string.Join(RivalSeparator, rivalNames);
     }
 
-    private async Task RejoinUntilBack(int matchId)
+    private async Task<RejoinOutcome> RejoinUntilBack(int matchId)
     {
-        for (int attempt = 0; ; attempt++)
+        for (int attempt = 0; !_isClosed; attempt++)
         {
-            bool hasReturned = await TryRejoin(matchId);
-            if (hasReturned)
+            RejoinOutcome outcome = await TryRejoin(matchId);
+            if (outcome != RejoinOutcome.Unanswered)
             {
-                return;
+                return outcome;
             }
 
-            int delayIndex = Math.Min(attempt, _retryDelaysInSeconds.Length - 1);
-            var delay = TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
-            await Task.Delay(delay, _timeProvider);
+            await WaitBeforeNextAttempt(attempt);
         }
+
+        return RejoinOutcome.Unanswered;
     }
 
-    private async Task<bool> TryRejoin(int matchId)
+    private Task WaitBeforeNextAttempt(int attempt)
+    {
+        TimeSpan delay = GetRetryDelay(attempt);
+        return Task.Delay(delay, _timeProvider);
+    }
+
+    private static TimeSpan GetRetryDelay(int attempt)
+    {
+        int delayIndex = Math.Min(attempt, _retryDelaysInSeconds.Length - 1);
+        return TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
+    }
+
+    private async Task<RejoinOutcome> TryRejoin(int matchId)
     {
         try
         {
             RejoinedMatch rejoinedMatch = await Task.Run(() => _matches.RejoinMatch(_session.Token, matchId));
-            MatchResumed?.Invoke(this, new MatchResumedEventArgs(rejoinedMatch));
-            return true;
+            ResumeMatchUnlessClosed(rejoinedMatch);
+            return RejoinOutcome.Resumed;
         }
         catch (MatchNotJoinedException ex)
         {
             _logger.Warn("The match in progress was over before the player came back.", ex);
-            return true;
+            return RejoinOutcome.MatchOver;
         }
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The match in progress could not be rejoined because the session was closed.", ex);
-            SessionEnded?.Invoke(this, EventArgs.Empty);
-            return true;
+            EndSessionUnlessClosed();
+            return RejoinOutcome.SessionEnded;
         }
         catch (ServerUnreachableException ex)
         {
@@ -309,7 +532,17 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             ReportRejoinFailure(ex);
         }
 
-        return false;
+        return RejoinOutcome.Unanswered;
+    }
+
+    private void ResumeMatchUnlessClosed(RejoinedMatch rejoinedMatch)
+    {
+        if (_isClosed)
+        {
+            return;
+        }
+
+        MatchResumed?.Invoke(this, new MatchResumedEventArgs(rejoinedMatch));
     }
 
     private static void ReportRejoinFailure(Exception cause)

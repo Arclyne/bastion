@@ -35,6 +35,8 @@ public sealed class PasswordChangeViewModel : ViewModel
 
     public event EventHandler? SessionEnded;
 
+    public event EventHandler? AccountLocked;
+
     public bool IsOpen
     {
         get => Get<bool>();
@@ -199,7 +201,7 @@ public sealed class PasswordChangeViewModel : ViewModel
         catch (AccountRestrictedException ex)
         {
             _logger.Warn($"The account was locked during the password change. Restriction={ex.Restriction}", ex);
-            EndSession();
+            ShowLock(ex);
         }
         catch (InvalidSessionException ex)
         {
@@ -292,6 +294,19 @@ public sealed class PasswordChangeViewModel : ViewModel
     {
         ClearPasswords();
         ShowNotice(NoticeTone.Error, message);
+    }
+
+    private void ShowLock(AccountRestrictedException rejection)
+    {
+        if (rejection.Restriction == AccountRestriction.TooManyAttempts)
+        {
+            CloseDialog();
+            AccountLocked?.Invoke(this, EventArgs.Empty);
+            return;
+        }
+
+        string lockedMessage = AccountLockText.DescribeWait(rejection.LockMinutes);
+        ShowFailure(lockedMessage);
     }
 
     private void EndSession()

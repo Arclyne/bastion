@@ -16,25 +16,29 @@ public sealed class MatchSearchService : IMatchSearchService
     private readonly IMatchmakingPool _matchmakingPool;
     private readonly IMatchmakingNotifier _matchmakingNotifier;
     private readonly IMatchRepository _matchRepository;
+    private readonly IPlayingDevice _playingDevice;
 
     public MatchSearchService(
         ISessionVerifier sessionVerifier,
         IMatchmakingPlayerVerifier playerVerifier,
         IMatchmakingPool matchmakingPool,
         IMatchmakingNotifier matchmakingNotifier,
-        IMatchRepository matchRepository)
+        IMatchRepository matchRepository,
+        IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(matchmakingPool);
         ArgumentNullException.ThrowIfNull(matchmakingNotifier);
         ArgumentNullException.ThrowIfNull(matchRepository);
+        ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _matchmakingPool = matchmakingPool;
         _matchmakingNotifier = matchmakingNotifier;
         _matchRepository = matchRepository;
+        _playingDevice = playingDevice;
     }
 
     /// <inheritdoc/>
@@ -50,6 +54,8 @@ public sealed class MatchSearchService : IMatchSearchService
         {
             Avatar = player.Avatar,
         };
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        _playingDevice.MoveTo(session);
         _matchmakingPool.TryAdd(matchSearch);
     }
 

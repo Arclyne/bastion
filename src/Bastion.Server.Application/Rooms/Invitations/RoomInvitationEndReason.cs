@@ -5,4 +5,5 @@ public enum RoomInvitationEndReason
     Declined,
     Expired,
     Withdrawn,
+    Accepted,
 }

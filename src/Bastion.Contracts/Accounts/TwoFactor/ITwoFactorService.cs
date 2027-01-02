@@ -45,7 +45,8 @@ public interface ITwoFactorService
     /// password is wrong.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it.
+    /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it and closed
+    /// all its sessions; the reason says which.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]
@@ -107,7 +108,8 @@ public interface ITwoFactorService
     /// password is wrong.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it.
+    /// With <see cref="AccountRestrictedFault"/>: the account is locked, or this wrong password locked it and closed
+    /// all its sessions; the reason says which.
     /// </exception>
     /// <exception cref="FaultException">The server could not read or write the database.</exception>
     [OperationContract]

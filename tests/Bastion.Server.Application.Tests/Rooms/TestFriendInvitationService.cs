@@ -56,6 +56,7 @@ public sealed class TestFriendInvitationService
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeSessionVerifier _sessionVerifier = new();
     private readonly FakeMatchmakingNotifier _matchmakingNotifier = new();
+    private readonly FakePlayingDevice _playingDevice = new();
     private readonly MatchmakingPool _matchmakingPool = new();
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeRoomCodeGenerator _codeGenerator = new();
@@ -74,13 +75,15 @@ public sealed class TestFriendInvitationService
             _matchRepository,
             _matchmakingNotifier,
             _matchmakingPool,
-            _roomRegistry);
+            _roomRegistry,
+            _playingDevice);
         var matchCreator = new PrivateMatchCreator(_matchRepository, _roomRepository, new FakeTurnOrderShuffler());
         _roomKeeper = new RoomKeeper(_roomRegistry, _roomRepository, _roomNotifier, matchCreator, _matchmakingNotifier);
         var settingsValidator = new RoomSettingsValidator(_matchRepository);
-        _privateRoomService = new PrivateRoomService(_sessionVerifier, playerVerifier, settingsValidator, _roomKeeper);
+        _privateRoomService = new PrivateRoomService(
+            _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper, _playingDevice);
         _invitationService = new FriendInvitationService(
-            _unitOfWork, _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper);
+            _unitOfWork, _sessionVerifier, playerVerifier, settingsValidator, _roomKeeper, _playingDevice);
         _codeGenerator.Codes.Enqueue(RoomCode);
         _codeGenerator.Codes.Enqueue(OtherRoomCode);
     }
@@ -318,7 +321,48 @@ public sealed class TestFriendInvitationService
 
         _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
 
-        Assert.Equal(OtherFriendNickname, Assert.Single(_roomNotifier.EndedInvitations).Room.GetHost().Nickname);
+        Assert.Equal(OtherFriendNickname, _roomNotifier.EndedInvitations[^1].Room.GetHost().Nickname);
+    }
+
+    [Fact]
+    public void AcceptInvitation_PendingInvitation_AnnouncesItWasAccepted()
+    {
+        InviteFriend();
+
+        _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
+
+        Assert.Equal(RoomInvitationEndReason.Accepted, _roomNotifier.EndedInvitations[0].Reason);
+    }
+
+    [Fact]
+    public void AcceptInvitation_PendingInvitation_PlaysFromThatDevice()
+    {
+        InviteFriend();
+
+        _invitationService.AcceptInvitation(FriendToken, HostNickname, _halfLifetime);
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, FriendAccountId);
+        Assert.Equal(expectedSession, _playingDevice.TakenBySessions[^1]);
+    }
+
+    [Fact]
+    public void InviteFriend_OnlineFriend_PlaysFromThatDevice()
+    {
+        InviteFriend();
+
+        var expectedSession = new PlayerSession(FakeSessionVerifier.OnlySessionId, HostAccountId);
+        Assert.Equal([expectedSession], _playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void InviteFriend_AlreadyInvitedFriend_KeepsThePlayingDevice()
+    {
+        InviteFriend();
+        _playingDevice.TakenBySessions.Clear();
+
+        RecordInvitationRejection(HostToken, CreateInvitation(FriendCode));
+
+        Assert.Empty(_playingDevice.TakenBySessions);
     }
 
     [Fact]
@@ -565,6 +609,7 @@ public sealed class TestFriendInvitationService
     {
         _sessionVerifier.Add(sessionToken, player);
         _matchmakingNotifier.SubscribedAccountIds.Add(player.AccountId);
+        _playingDevice.Connect(player.AccountId);
     }
 
     private static RequestedInvitation CreateInvitation(string friendCode)

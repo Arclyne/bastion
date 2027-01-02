@@ -9,6 +9,7 @@ namespace Bastion.Client.Tests.Fakes;
 
 public sealed class ManualTimeProvider : TimeProvider
 {
+    private readonly Lock _timersLock = new();
     private readonly List<ManualTimer> _timers = [];
     private DateTimeOffset _utcNow;
 
@@ -17,23 +18,34 @@ public sealed class ManualTimeProvider : TimeProvider
         _utcNow = utcNow;
     }
 
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         return _utcNow;
+    }
+
+    public override long GetTimestamp()
+    {
+        return _utcNow.UtcTicks;
     }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new ManualTimer(callback, state);
         timer.Change(dueTime, period);
-        _timers.Add(timer);
+        lock (_timersLock)
+        {
+            _timers.Add(timer);
+        }
+
         return timer;
     }
 
     public void Advance(TimeSpan duration)
     {
         _utcNow += duration;
-        List<ManualTimer> timersToFire = [.. _timers];
+        IReadOnlyList<ManualTimer> timersToFire = ListTimers();
         foreach (ManualTimer timer in timersToFire)
         {
             timer.Fire();
@@ -42,12 +54,12 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public int CountActiveTimers()
     {
-        return _timers.Count(timer => timer.IsRunning);
+        return ListTimers().Count(timer => timer.IsRunning);
     }
 
     public IReadOnlyList<TimerSchedule> ListActiveSchedules()
     {
-        IEnumerable<TimerSchedule> schedules = _timers
+        IEnumerable<TimerSchedule> schedules = ListTimers()
             .Where(timer => timer.IsRunning)
             .Select(timer => timer.Schedule);
         return [.. schedules];
@@ -55,7 +67,15 @@ public sealed class ManualTimeProvider : TimeProvider
 
     public bool HasUndisposedTimers()
     {
-        return _timers.Exists(timer => !timer.IsDisposed);
+        return ListTimers().Any(timer => !timer.IsDisposed);
+    }
+
+    private IReadOnlyList<ManualTimer> ListTimers()
+    {
+        lock (_timersLock)
+        {
+            return [.. _timers];
+        }
     }
 
     private sealed class ManualTimer : ITimer

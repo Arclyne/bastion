@@ -172,10 +172,11 @@ public sealed class RoomKeeper : IRoomKeeper
     {
         ArgumentNullException.ThrowIfNull(hostNickname);
 
-        RoomSnapshot room = _roomRegistry.AdmitInvitee(hostNickname, inviteeAccountId, now);
-        _roomNotifier.NotifyRoomUpdated(room, inviteeAccountId);
+        EndedInvitation acceptedInvitation = _roomRegistry.AdmitInvitee(hostNickname, inviteeAccountId, now);
+        _roomNotifier.NotifyInvitationEnded(acceptedInvitation);
+        _roomNotifier.NotifyRoomUpdated(acceptedInvitation.Room, inviteeAccountId);
         EndInvitationsTo(inviteeAccountId);
-        return room;
+        return acceptedInvitation.Room;
     }
 
     public void DeclineInvitation(string hostNickname, int inviteeAccountId)

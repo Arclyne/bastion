@@ -20,6 +20,8 @@ public sealed class ConnectionBadge : Panel
     private const float IconDiscSize = 76;
     private const float IconSize = 44;
 
+    private readonly StackPanel _contentStackPanel;
+
     public ConnectionBadge(Texture2D icon, Color iconFill, IReadOnlyList<Label> lines)
     {
         ArgumentNullException.ThrowIfNull(icon);
@@ -29,7 +31,7 @@ public sealed class ConnectionBadge : Panel
         WidthUnits = DimensionUnitType.Absolute;
         Height = PaddingBottom;
         HeightUnits = DimensionUnitType.RelativeToChildren;
-        var contentStackPanel = new StackPanel
+        _contentStackPanel = new StackPanel
         {
             Width = BadgeWidth,
             WidthUnits = DimensionUnitType.Absolute,
@@ -38,15 +40,23 @@ public sealed class ConnectionBadge : Panel
         };
         Panel iconPanel = CreateIcon(icon, iconFill);
         ViewFactory.CenterHorizontally(iconPanel);
-        contentStackPanel.AddChild(iconPanel);
+        _contentStackPanel.AddChild(iconPanel);
         foreach (Label line in lines)
         {
             ViewFactory.CenterHorizontally(line);
-            contentStackPanel.AddChild(line);
+            _contentStackPanel.AddChild(line);
         }
 
-        AddChild(contentStackPanel);
+        AddChild(_contentStackPanel);
         CardSkin.Apply(Visual);
+    }
+
+    public void AddFooter(FrameworkElement footer)
+    {
+        ArgumentNullException.ThrowIfNull(footer);
+
+        ViewFactory.CenterHorizontally(footer);
+        _contentStackPanel.AddChild(footer);
     }
 
     private static Panel CreateIcon(Texture2D icon, Color iconFill)

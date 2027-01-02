@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Contracts.Notifications;
+using Bastion.Server.Application.Sessions;
 using CoreWCF;
 using log4net;
 
@@ -17,27 +18,35 @@ public sealed class NotificationSubscription
 
     private readonly ConcurrentQueue<Notification> _pendingNotifications = new();
     private readonly TaskScheduler _deliveryScheduler;
+    private readonly Action<NotificationSubscription> _closeChannel;
     private readonly Action<NotificationSubscription, Exception> _reportFailedDelivery;
     private int _drainState = Idle;
     private bool _hasFailed;
+    private bool _isClosing;
 
     public NotificationSubscription(
-        int accountId,
+        PlayerSession session,
         INotificationCallback callback,
         TaskScheduler deliveryScheduler,
+        Action<NotificationSubscription> closeChannel,
         Action<NotificationSubscription, Exception> reportFailedDelivery)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(callback);
         ArgumentNullException.ThrowIfNull(deliveryScheduler);
+        ArgumentNullException.ThrowIfNull(closeChannel);
         ArgumentNullException.ThrowIfNull(reportFailedDelivery);
 
-        AccountId = accountId;
+        Session = session;
         Callback = callback;
         _deliveryScheduler = deliveryScheduler;
+        _closeChannel = closeChannel;
         _reportFailedDelivery = reportFailedDelivery;
     }
 
-    public int AccountId { get; }
+    public PlayerSession Session { get; }
+
+    public int AccountId => Session.AccountId;
 
     public INotificationCallback Callback { get; }
 
@@ -45,12 +54,18 @@ public sealed class NotificationSubscription
     {
         ArgumentNullException.ThrowIfNull(notification);
 
-        if (Volatile.Read(ref _hasFailed))
+        if (Volatile.Read(ref _hasFailed) || Volatile.Read(ref _isClosing))
         {
             return;
         }
 
         _pendingNotifications.Enqueue(notification);
+        StartDrainIfIdle();
+    }
+
+    public void CloseAfterPending()
+    {
+        Volatile.Write(ref _isClosing, true);
         StartDrainIfIdle();
     }
 
@@ -86,19 +101,36 @@ public sealed class NotificationSubscription
 
     private void Drain()
     {
+        bool wasClosing = Volatile.Read(ref _isClosing);
+        if (!TryDeliverPending())
+        {
+            return;
+        }
+
+        if (wasClosing)
+        {
+            _closeChannel(this);
+            return;
+        }
+
+        Volatile.Write(ref _drainState, Idle);
+        if (!_pendingNotifications.IsEmpty || Volatile.Read(ref _isClosing))
+        {
+            StartDrainIfIdle();
+        }
+    }
+
+    private bool TryDeliverPending()
+    {
         while (_pendingNotifications.TryDequeue(out Notification? notification))
         {
             if (!TryDeliver(notification))
             {
-                return;
+                return false;
             }
         }
 
-        Volatile.Write(ref _drainState, Idle);
-        if (!_pendingNotifications.IsEmpty)
-        {
-            StartDrainIfIdle();
-        }
+        return true;
     }
 
     private bool TryDeliver(Notification notification)

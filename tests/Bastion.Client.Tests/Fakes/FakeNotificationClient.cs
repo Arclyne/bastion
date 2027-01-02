@@ -64,22 +64,41 @@ public sealed class FakeNotificationClient : INotificationClient
 
     public int ConnectCount { get; private set; }
 
+    public Action? ConnectStarted { get; set; }
+
+    public Action? ConnectFinished { get; set; }
+
+    public bool IsConnected { get; set; }
+
     public void Connect(string sessionToken)
     {
+        ConnectStarted?.Invoke();
         if (ConnectFailure is not null)
         {
             throw ConnectFailure;
         }
 
         ConnectCount++;
+        IsConnected = true;
+        ConnectFinished?.Invoke();
+    }
+
+    public void LoseChannelSilently()
+    {
+        IsConnected = false;
     }
 
     public void Disconnect()
     {
     }
 
+    public void Abort()
+    {
+    }
+
     public void RaiseDisconnected()
     {
+        IsConnected = false;
         Disconnected?.Invoke(this, EventArgs.Empty);
     }
 

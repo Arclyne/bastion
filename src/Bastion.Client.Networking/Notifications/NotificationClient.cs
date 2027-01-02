@@ -12,16 +12,20 @@ using log4net;
 
 namespace Bastion.Client.Networking.Notifications;
 
-public sealed class NotificationClient : INotificationClient, IDisposable
+public sealed class NotificationClient : INotificationClient, IReconnectionRequester, IDisposable
 {
     private const int KeepAliveSeconds = 60;
+    private const int ConnectionTurnWaitSeconds = 3;
+    private const int NoConnection = 0;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(NotificationClient));
     private static readonly TimeSpan _keepAliveInterval = TimeSpan.FromSeconds(KeepAliveSeconds);
+    private static readonly TimeSpan _connectionTurnWait = TimeSpan.FromSeconds(ConnectionTurnWaitSeconds);
 
     private readonly NotificationCallback _notificationCallback;
     private readonly ISessionChannelFactory _sessionChannelFactory;
     private readonly ITimer _keepAliveTimer;
+    private readonly Lock _connectionLock = new();
     private readonly Lock _channelLock = new();
     private ISessionService? _sessionChannel;
     private int _connectionNumber;
@@ -39,6 +43,20 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         _notificationCallback = notificationCallback;
         _sessionChannelFactory = sessionChannelFactory;
         _keepAliveTimer = timeProvider.CreateTimer(SendKeepAlive, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    public bool IsConnected => Volatile.Read(ref _isKeepingAlive);
+
+    public int ConnectionNumber
+    {
+        get
+        {
+            lock (_channelLock)
+            {
+                int connectionNumber = IsConnected ? _connectionNumber : NoConnection;
+                return connectionNumber;
+            }
+        }
     }
 
     public event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted
@@ -192,6 +210,75 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         ArgumentNullException.ThrowIfNull(sessionToken);
 
         int connectionNumber = ReleaseCurrentChannel();
+        bool hasTurn = _connectionLock.TryEnter(_connectionTurnWait);
+        try
+        {
+            OpenLatestChannel(sessionToken, connectionNumber);
+        }
+        finally
+        {
+            if (hasTurn)
+            {
+                _connectionLock.Exit();
+            }
+        }
+    }
+
+    public void Disconnect()
+    {
+        ReleaseCurrentChannel();
+    }
+
+    public void Abort()
+    {
+        lock (_channelLock)
+        {
+            _connectionNumber++;
+        }
+
+        TryStopKeepAlive();
+        AbortCurrentChannel();
+    }
+
+    public void RequestReconnection(int connectionNumber)
+    {
+        if (connectionNumber == NoConnection || connectionNumber != ConnectionNumber)
+        {
+            return;
+        }
+
+        _logger.Warn("A call to the server failed; the notification channel has to be connected again.");
+        AbortCurrentChannel();
+        OnDisconnected();
+    }
+
+    public void Dispose()
+    {
+        Disconnect();
+        _keepAliveTimer.Dispose();
+    }
+
+    private bool IsLatestConnection(int connectionNumber)
+    {
+        lock (_channelLock)
+        {
+            return connectionNumber == _connectionNumber;
+        }
+    }
+
+    private void OpenLatestChannel(string sessionToken, int connectionNumber)
+    {
+        if (!IsLatestConnection(connectionNumber))
+        {
+            _logger.Info("A connection to the notification channel was skipped; a newer request replaced it.");
+            return;
+        }
+
+        OpenChannel(sessionToken, connectionNumber);
+    }
+
+    private void OpenChannel(string sessionToken, int connectionNumber)
+    {
         ISessionService channel = _sessionChannelFactory.CreateChannel();
         var communicationObject = (ICommunicationObject)channel;
         communicationObject.Faulted += HandleChannelLost;
@@ -216,15 +303,23 @@ public sealed class NotificationClient : INotificationClient, IDisposable
         }
     }
 
-    public void Disconnect()
+    private void AbortCurrentChannel()
     {
-        ReleaseCurrentChannel();
-    }
+        ISessionService? channel;
+        lock (_channelLock)
+        {
+            channel = _sessionChannel;
+            _sessionChannel = null;
+        }
 
-    public void Dispose()
-    {
-        Disconnect();
-        _keepAliveTimer.Dispose();
+        if (channel is null)
+        {
+            return;
+        }
+
+        var communicationObject = (ICommunicationObject)channel;
+        StopWatching(communicationObject);
+        communicationObject.Abort();
     }
 
     private bool TryStopKeepAlive()

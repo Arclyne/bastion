@@ -30,11 +30,16 @@ public interface IAccountService
     /// With <see cref="TwoFactorRequiredFault"/>: the password is right and the account asks for the code of its
     /// authenticator app; the detail carries the verification token and the moment it expires.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="OutdatedClientFault"/>: the client is older than the oldest version the server accepts; the
+    /// detail says which one that is.
+    /// </exception>
     /// <exception cref="FaultException">The server could not record the login or read the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidCredentialsFault))]
     [FaultContract(typeof(AccountRestrictedFault))]
     [FaultContract(typeof(TwoFactorRequiredFault))]
+    [FaultContract(typeof(OutdatedClientFault))]
     PlayerSession LogIn(PlayerCredentials? credentials, ClientDevice? device);
 
     /// <summary>
@@ -145,9 +150,14 @@ public interface IAccountService
     /// With <see cref="GuestEntryRejectedFault"/>: the address reached the limit of guest entries; the detail says how
     /// many minutes are left until it can enter again.
     /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="OutdatedClientFault"/>: the client is older than the oldest version the server accepts; the
+    /// detail says which one that is.
+    /// </exception>
     /// <exception cref="FaultException">The server could not create the guest account or read the database.</exception>
     [OperationContract]
     [FaultContract(typeof(InvalidCredentialsFault))]
     [FaultContract(typeof(GuestEntryRejectedFault))]
+    [FaultContract(typeof(OutdatedClientFault))]
     PlayerSession EnterAsGuest(ClientDevice? device);
 }

@@ -18,4 +18,6 @@ public interface INavigator
     void ShowEmailVerification(PendingAccount pendingAccount);
 
     void ShowLoginAfterVerification(string identifier);
+
+    void ExitGame();
 }

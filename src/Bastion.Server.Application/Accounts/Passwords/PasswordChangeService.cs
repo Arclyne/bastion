@@ -20,23 +20,31 @@ public sealed class PasswordChangeService : IPasswordChangeService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ISessionVerifier _sessionVerifier;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly IPasswordVerifier _passwordVerifier;
     private readonly ISessionTokenGenerator _tokenGenerator;
+    private readonly ISessionChannelCloser _sessionChannelCloser;
 
     public PasswordChangeService(
         IUnitOfWork unitOfWork,
         ISessionVerifier sessionVerifier,
         IPasswordHasher passwordHasher,
-        ISessionTokenGenerator tokenGenerator)
+        IPasswordVerifier passwordVerifier,
+        ISessionTokenGenerator tokenGenerator,
+        ISessionChannelCloser sessionChannelCloser)
     {
         ArgumentNullException.ThrowIfNull(unitOfWork);
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(passwordHasher);
+        ArgumentNullException.ThrowIfNull(passwordVerifier);
         ArgumentNullException.ThrowIfNull(tokenGenerator);
+        ArgumentNullException.ThrowIfNull(sessionChannelCloser);
 
         _unitOfWork = unitOfWork;
         _sessionVerifier = sessionVerifier;
         _passwordHasher = passwordHasher;
+        _passwordVerifier = passwordVerifier;
         _tokenGenerator = tokenGenerator;
+        _sessionChannelCloser = sessionChannelCloser;
     }
 
     /// <inheritdoc/>
@@ -53,12 +61,18 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         var accessAttempt = new AccessAttempt(player.Nickname, attempt.Connection, attempt.OccurredAt);
-        RequireCurrentPassword(account, accessAttempt, change.CurrentPassword);
+        var passwordAttempt = new PasswordAttempt(change.CurrentPassword, accessAttempt, PasswordUse.AccountSettings);
+        if (!_passwordVerifier.CheckPassword(account, passwordAttempt))
+        {
+            throw new PasswordChangeRejectedException(PasswordChangeRejection.WrongPassword);
+        }
+
         RequireNewPassword(account, change);
         Session currentSession = FindSession(attempt.SessionToken);
         IReadOnlyList<Session> otherSessions = ListOtherOpenSessions(account, currentSession, attempt.OccurredAt);
         CloseSessions(otherSessions, attempt.OccurredAt);
         SaveNewPassword(account, change.NewPassword);
+        CloseChannels(otherSessions);
         RecordAccessLog(AccessLogResult.PasswordChanged, accessAttempt, account.AccountId);
         return otherSessions.Count;
     }
@@ -69,42 +83,9 @@ public sealed class PasswordChangeService : IPasswordChangeService
         return foundAccount.GetValue();
     }
 
-    private void RequireCurrentPassword(Account account, AccessAttempt attempt, string currentPassword)
-    {
-        if (account.IsLockedAt(attempt.OccurredAt))
-        {
-            RecordAccessLog(AccessLogResult.AccountLocked, attempt, account.AccountId);
-            throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
-        }
-
-        if (!IsCurrentPassword(account, currentPassword))
-        {
-            throw RejectCurrentPassword(account, attempt);
-        }
-    }
-
     private bool IsCurrentPassword(Account account, string password)
     {
         return _passwordHasher.IsPasswordCorrect(password, account.PasswordHash, account.PasswordSalt);
-    }
-
-    private Exception RejectCurrentPassword(Account account, AccessAttempt attempt)
-    {
-        account.RecordFailedLogin(attempt.OccurredAt);
-        bool isAccountLocked = account.IsLockedAt(attempt.OccurredAt);
-        if (isAccountLocked)
-        {
-            IReadOnlyList<Session> activeSessions = ListActiveSessions(account.AccountId, attempt.OccurredAt);
-            CloseSessions(activeSessions, attempt.OccurredAt);
-        }
-
-        RecordAccessLog(AccessLogResult.WrongPassword, attempt, account.AccountId);
-        if (isAccountLocked)
-        {
-            return AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
-        }
-
-        return new PasswordChangeRejectedException(PasswordChangeRejection.WrongPassword);
     }
 
     private void RequireNewPassword(Account account, PasswordChange change)
@@ -162,6 +143,12 @@ public sealed class PasswordChangeService : IPasswordChangeService
         {
             session.Close(SessionCloseReason.CredentialsChanged, now);
         }
+    }
+
+    private void CloseChannels(IReadOnlyList<Session> closedSessions)
+    {
+        IEnumerable<int> closedSessionIds = closedSessions.Select(session => session.SessionId);
+        _sessionChannelCloser.CloseSessionChannels([.. closedSessionIds]);
     }
 
     private void InvalidatePendingCodes(int accountId)

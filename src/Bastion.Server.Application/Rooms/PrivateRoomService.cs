@@ -12,22 +12,26 @@ public sealed class PrivateRoomService : IPrivateRoomService
     private readonly IRoomPlayerVerifier _playerVerifier;
     private readonly IRoomSettingsValidator _settingsValidator;
     private readonly IRoomKeeper _roomKeeper;
+    private readonly IPlayingDevice _playingDevice;
 
     public PrivateRoomService(
         ISessionVerifier sessionVerifier,
         IRoomPlayerVerifier playerVerifier,
         IRoomSettingsValidator settingsValidator,
-        IRoomKeeper roomKeeper)
+        IRoomKeeper roomKeeper,
+        IPlayingDevice playingDevice)
     {
         ArgumentNullException.ThrowIfNull(sessionVerifier);
         ArgumentNullException.ThrowIfNull(playerVerifier);
         ArgumentNullException.ThrowIfNull(settingsValidator);
         ArgumentNullException.ThrowIfNull(roomKeeper);
+        ArgumentNullException.ThrowIfNull(playingDevice);
 
         _sessionVerifier = sessionVerifier;
         _playerVerifier = playerVerifier;
         _settingsValidator = settingsValidator;
         _roomKeeper = roomKeeper;
+        _playingDevice = playingDevice;
     }
 
     /// <inheritdoc/>
@@ -38,6 +42,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
 
         ConnectedPlayer host = _playerVerifier.VerifyRegisteredPlayerCanEnterRoom(sessionToken, now);
         RoomSettings settings = _settingsValidator.Validate(requestedSettings);
+        PlayFromThisDevice(sessionToken, now);
         return _roomKeeper.Open(host, settings, now);
     }
 
@@ -49,6 +54,7 @@ public sealed class PrivateRoomService : IPrivateRoomService
 
         ConnectedPlayer player = _playerVerifier.VerifyPlayerCanEnterRoom(sessionToken, now);
         string normalizedCode = RoomPolicy.NormalizeCode(code);
+        PlayFromThisDevice(sessionToken, now);
         return _roomKeeper.Join(player, normalizedCode, now);
     }
 
@@ -104,7 +110,19 @@ public sealed class PrivateRoomService : IPrivateRoomService
     {
         ArgumentNullException.ThrowIfNull(sessionToken);
 
-        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
-        return _roomKeeper.FindRoomOf(player.AccountId);
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        Lookup<RoomSnapshot> foundRoom = _roomKeeper.FindRoomOf(session.AccountId);
+        if (foundRoom.IsFound)
+        {
+            _playingDevice.MoveTo(session);
+        }
+
+        return foundRoom;
+    }
+
+    private void PlayFromThisDevice(string sessionToken, DateTime now)
+    {
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        _playingDevice.MoveTo(session);
     }
 }

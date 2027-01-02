@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
@@ -26,6 +28,7 @@ public sealed class TestRoomInvitationViewModel : IDisposable
 
     private readonly FakeRoomInvitationClient _invitationClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
+    private readonly List<string> _shownTitles = [];
     private readonly RoomInvitationViewModel _invitation;
 
     public TestRoomInvitationViewModel()
@@ -100,6 +103,43 @@ public sealed class TestRoomInvitationViewModel : IDisposable
             InvitationEndReason.Withdrawn);
 
         Assert.Equal(Strings.RoomChallengeNoLongerValid, _invitation.TitleText);
+    }
+
+    [Fact]
+    public void InvitationEnded_AcceptedOnOtherDevice_ShowsItIsGone()
+    {
+        InviteByHost(PrivateRoomSampleFactory.HostNickname);
+
+        _invitationClient.RaiseInvitationEnded(
+            PrivateRoomSampleFactory.HostNickname,
+            PrivateRoomSampleFactory.GuestNickname,
+            InvitationEndReason.Accepted);
+
+        Assert.True(_invitation.IsGone);
+    }
+
+    [Fact]
+    public async Task Decline_EndArrivesDuringTheAnswer_HidesTheToast()
+    {
+        InviteByHost(PrivateRoomSampleFactory.HostNickname);
+        _invitationClient.InviteeEndedDuringAnswer = PrivateRoomSampleFactory.GuestNickname;
+
+        await _invitation.Decline();
+
+        Assert.False(_invitation.IsToastVisible);
+    }
+
+    [Fact]
+    public async Task Accept_EndArrivesDuringTheAnswer_NeverSaysItIsGone()
+    {
+        InviteByHost(PrivateRoomSampleFactory.HostNickname);
+        _invitationClient.InviteeEndedDuringAnswer = PrivateRoomSampleFactory.GuestNickname;
+        _invitationClient.NextRoom = PrivateRoomSampleFactory.CreateWithGuest(isGuestReady: false);
+        _invitation.PropertyChanged += RecordTitle;
+
+        await _invitation.Accept();
+
+        Assert.DoesNotContain(Strings.RoomChallengeNoLongerValid, _shownTitles);
     }
 
     [Fact]
@@ -197,5 +237,10 @@ public sealed class TestRoomInvitationViewModel : IDisposable
     {
         PrivateRoomOptions options = PrivateRoomSampleFactory.ClassicOptions;
         _invitationClient.RaiseInvitationStarted(hostNickname, options, _invitationTime);
+    }
+
+    private void RecordTitle(object? sender, PropertyChangedEventArgs e)
+    {
+        _shownTitles.Add(_invitation.TitleText);
     }
 }

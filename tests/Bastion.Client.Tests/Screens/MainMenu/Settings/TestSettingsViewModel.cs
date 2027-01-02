@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
@@ -9,6 +11,8 @@ using Bastion.Client.Screens;
 using Bastion.Client.Screens.MainMenu.Settings;
 using Bastion.Client.Tests.Fakes;
 using NSubstitute;
+using NSubstitute.Core;
+using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.MainMenu.Settings;
@@ -21,11 +25,15 @@ public sealed class TestSettingsViewModel : IDisposable
     private const string CurrentPassword = "Secret#2026";
     private const string NewPassword = "Laberinto#77";
     private const int TwoClosedSessions = 2;
+    private const int LockMinutes = 5;
+    private const int UnknownCount = -1;
+    private const int NoCalls = 0;
 
     private readonly IAccountSettingsClient _accountSettings = Substitute.For<IAccountSettingsClient>();
     private readonly FakeTwoFactorClient _twoFactor = new();
     private readonly FakeProfileClient _profiles = new();
     private readonly SettingsViewModel _viewModel;
+    private int _logoutsAskedAtStart = UnknownCount;
 
     public TestSettingsViewModel()
     {
@@ -87,6 +95,43 @@ public sealed class TestSettingsViewModel : IDisposable
     }
 
     [Fact]
+    public async Task SavePasswordChange_LockStarted_RaisesAccountLocked()
+    {
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(AccountRestriction.TooManyAttempts, LockMinutes, cause);
+        _accountSettings.ChangePassword(default!, default!, default!).ThrowsForAnyArgs(rejection);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+        _viewModel.PasswordChange.Open();
+        _viewModel.PasswordChange.CurrentPassword = CurrentPassword;
+        _viewModel.PasswordChange.NewPassword = NewPassword;
+        _viewModel.PasswordChange.NewPasswordConfirmation = NewPassword;
+
+        await _viewModel.PasswordChange.Save();
+
+        Assert.True(isAccountLocked);
+    }
+
+    [Fact]
+    public async Task ConfirmTwoFactorPassword_LockStarted_RaisesAccountLocked()
+    {
+        var cause = new InvalidOperationException();
+        _twoFactor.PasswordFailure = new AccountRestrictedException(
+            AccountRestriction.TooManyAttempts,
+            LockMinutes,
+            cause);
+        bool isAccountLocked = false;
+        _viewModel.AccountLocked += (_, _) => isAccountLocked = true;
+        await _viewModel.TwoFactor.Open();
+        _viewModel.TwoFactor.BeginChange();
+        _viewModel.TwoFactor.Password = CurrentPassword;
+
+        await _viewModel.TwoFactor.ConfirmPassword();
+
+        Assert.True(isAccountLocked);
+    }
+
+    [Fact]
     public async Task ConfirmLogOut_AskedFirst_ClosesTheSessionOnTheServer()
     {
         await _viewModel.Open();
@@ -95,6 +140,18 @@ public sealed class TestSettingsViewModel : IDisposable
         await _viewModel.ConfirmLogOut();
 
         _accountSettings.ReceivedWithAnyArgs(1).LogOut(default!);
+    }
+
+    [Fact]
+    public async Task ConfirmLogOut_AskedFirst_WarnsBeforeAskingTheServer()
+    {
+        _viewModel.LogoutStarted += RecordLogoutsAsked;
+        await _viewModel.Open();
+        _viewModel.AskToLogOut();
+
+        await _viewModel.ConfirmLogOut();
+
+        Assert.Equal(NoCalls, _logoutsAskedAtStart);
     }
 
     [Fact]
@@ -172,5 +229,12 @@ public sealed class TestSettingsViewModel : IDisposable
         _viewModel.Close();
 
         Assert.False(_viewModel.PasswordChange.IsOpen);
+    }
+
+    private void RecordLogoutsAsked(object? sender, EventArgs e)
+    {
+        IEnumerable<ICall> logoutCalls = _accountSettings.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == nameof(IAccountSettingsClient.LogOut));
+        _logoutsAskedAtStart = logoutCalls.Count();
     }
 }

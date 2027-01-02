@@ -9,6 +9,8 @@ namespace Bastion.Client.Networking.Notifications;
 
 public interface INotificationClient
 {
+    bool IsConnected { get; }
+
     event EventHandler<ChatMessagePostedEventArgs>? ChatMessagePosted;
 
     event EventHandler<MatchChatMessagePostedEventArgs>? MatchChatMessagePosted;
@@ -62,4 +64,6 @@ public interface INotificationClient
     void Connect(string sessionToken);
 
     void Disconnect();
+
+    void Abort();
 }

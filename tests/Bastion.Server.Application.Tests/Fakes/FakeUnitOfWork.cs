@@ -68,6 +68,10 @@ public sealed class FakeUnitOfWork : IUnitOfWork
 
     public int TransactionCount { get; private set; }
 
+    public int CompletedTransactionCount { get; private set; }
+
+    public int DiscardCount { get; private set; }
+
     public Exception? TransactionFailure { get; set; }
 
     public ConcurrentChangeException? SaveFailure { get; set; }
@@ -112,6 +116,11 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         SaveCount++;
     }
 
+    public void DiscardChanges()
+    {
+        DiscardCount++;
+    }
+
     public void RunInTransaction(Action transactionalWork)
     {
         TransactionCount++;
@@ -121,5 +130,18 @@ public sealed class FakeUnitOfWork : IUnitOfWork
         }
 
         transactionalWork();
+    }
+
+    public TResult RunInTransaction<TResult>(Func<TResult> transactionalWork)
+    {
+        TransactionCount++;
+        if (TransactionFailure is not null)
+        {
+            throw TransactionFailure;
+        }
+
+        TResult result = transactionalWork();
+        CompletedTransactionCount++;
+        return result;
     }
 }

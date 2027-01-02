@@ -35,6 +35,7 @@ public sealed class TestPlayerReportService
     private const string RoomCode = "K7P2QX";
     private const int PrivateRoomClockMinutes = 5;
     private const int MinutesBetweenReports = 10;
+    private const int ExpiredSessionAgeDays = 2;
     private const string Description = "Me insultó en el chat.";
     private const ReportReason UndefinedReason = (ReportReason)99;
 
@@ -297,6 +298,17 @@ public sealed class TestPlayerReportService
     }
 
     [Fact]
+    public void ReportPlayer_SecondStrikeWithExpiredSession_LeavesItForTheExpiryReview()
+    {
+        AddEarlierSanction();
+        Session expiredSession = AddSession(_now.AddDays(-ExpiredSessionAgeDays));
+
+        ReportFromThreePlayers();
+
+        Assert.Null(expiredSession.EndedAt);
+    }
+
+    [Fact]
     public void ReportPlayer_SecondStrike_ReturnsAccountSanction()
     {
         AddEarlierSanction();
@@ -390,7 +402,12 @@ public sealed class TestPlayerReportService
 
     private Session AddOpenSession()
     {
-        var session = new Session(ReportedId, [1, 2, 3], _now.AddHours(-1), _connection);
+        return AddSession(_now.AddHours(-1));
+    }
+
+    private Session AddSession(DateTime startedAt)
+    {
+        var session = new Session(ReportedId, [1, 2, 3], startedAt, _connection);
         _unitOfWork.SessionRepository.Add(session);
         return session;
     }

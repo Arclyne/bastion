@@ -36,4 +36,17 @@ public interface ILanguageService
     /// <exception cref="ArgumentNullException"><paramref name="language"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="language"/> is not one of <see cref="Languages"/>.</exception>
     void ChangeLanguage(SupportedLanguage language);
+
+    /// <summary>
+    /// Shows the game in the language of an account without saving it as the choice of this device. When the game does
+    /// not offer that language, it keeps the one on screen.
+    /// </summary>
+    /// <param name="preferredLanguage">The language the account prefers, or an empty text when it has none.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="preferredLanguage"/> is null.</exception>
+    void ShowAccountLanguage(string preferredLanguage);
+
+    /// <summary>
+    /// Shows the game again in the language of this device, once no account is in use.
+    /// </summary>
+    void RestoreDeviceLanguage();
 }

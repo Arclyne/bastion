@@ -57,6 +57,19 @@ public sealed class SessionVerifier : ISessionVerifier
         return PlayerIdentity.FromAccount(account);
     }
 
+    public PlayerSession VerifySession(string sessionToken, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        Session session = FindActiveSession(sessionToken, now);
+        return new PlayerSession(session.SessionId, session.AccountId);
+    }
+
+    public bool IsSessionOpen(int sessionId)
+    {
+        return _unitOfWork.Sessions.IsOpen(sessionId);
+    }
+
     private static ConnectedPlayer ToConnectedPlayer(Account account)
     {
         return new ConnectedPlayer(account.AccountId, account.Nickname)
@@ -65,7 +78,7 @@ public sealed class SessionVerifier : ISessionVerifier
         };
     }
 
-    private Account FindSessionAccount(string sessionToken, DateTime now)
+    private Session FindActiveSession(string sessionToken, DateTime now)
     {
         byte[] tokenHash = _tokenGenerator.Hash(sessionToken);
         Lookup<Session> foundSession = _unitOfWork.Sessions.FindByTokenHash(tokenHash);
@@ -74,7 +87,12 @@ public sealed class SessionVerifier : ISessionVerifier
             throw new InvalidSessionException();
         }
 
-        Session session = foundSession.GetValue();
+        return foundSession.GetValue();
+    }
+
+    private Account FindSessionAccount(string sessionToken, DateTime now)
+    {
+        Session session = FindActiveSession(sessionToken, now);
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindById(session.AccountId);
         if (!foundAccount.IsFound)
         {

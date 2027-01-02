@@ -1,19 +1,23 @@
 using System;
 using System.Globalization;
+using System.Threading;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
 using Bastion.Domain.Accounts;
-using Bastion.Domain.Common;
 using Gum.Mvvm;
 using log4net;
 
 namespace Bastion.Client.Screens.Login;
 
-public sealed class LoginCodeViewModel : ViewModel
+public sealed class LoginCodeViewModel : ViewModel, IDisposable
 {
+    private const int CountdownTickSeconds = 1;
+    private const string TimeLeftFormat = @"m\:ss";
+
+    private static readonly TimeSpan _countdownTick = TimeSpan.FromSeconds(CountdownTickSeconds);
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
@@ -21,35 +25,48 @@ public sealed class LoginCodeViewModel : ViewModel
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
-    private bool _hasSentEmailCode;
+    private readonly TimeProvider _timeProvider;
+    private readonly SynchronizationContext? _uiContext;
+    private readonly ITimer _countdownTimer;
+    private readonly long _startedAt;
+    private bool _isCountingDown = true;
+    private bool _canHaveEmailCode;
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
         string identifier,
         ILanguageService languages,
         IAccountClient accounts,
-        INavigator navigator)
+        INavigator navigator,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
         ArgumentNullException.ThrowIfNull(identifier);
         ArgumentNullException.ThrowIfNull(languages);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(navigator);
+        ArgumentNullException.ThrowIfNull(timeProvider);
 
         _pendingVerification = pendingVerification;
         _identifier = identifier;
         _languages = languages;
         _accounts = accounts;
         _navigator = navigator;
-        DateTime expiresAt = pendingVerification.ExpiresAt;
-        DateTime localExpiry = expiresAt.ToLocalTime();
-        ExpiryText = FormatWithCurrentCulture(Strings.TwoFactorExpiryFormat, localExpiry);
+        _timeProvider = timeProvider;
+        _uiContext = SynchronizationContext.Current;
         Code = string.Empty;
         NoticeTitle = string.Empty;
         NoticeMessage = string.Empty;
+        _startedAt = timeProvider.GetTimestamp();
+        TimeLeftText = DescribeTimeLeft(VerificationCodePolicy.TwoFactorValidity);
+        _countdownTimer = timeProvider.CreateTimer(HandleCountdownTick, state: null, _countdownTick, _countdownTick);
     }
 
-    public string ExpiryText { get; }
+    public string TimeLeftText
+    {
+        get => Get<string>();
+        private set => Set(value);
+    }
 
     public string Code
     {
@@ -127,6 +144,16 @@ public sealed class LoginCodeViewModel : ViewModel
     {
         get => Get<bool>();
         private set => Set(value);
+    }
+
+    [DependsOn(nameof(HasEnded))]
+    public bool IsInProgress
+    {
+        get
+        {
+            bool isInProgress = !HasEnded;
+            return isInProgress;
+        }
     }
 
     private bool IsBusy
@@ -218,6 +245,7 @@ public sealed class LoginCodeViewModel : ViewModel
         finally
         {
             IsBusy = false;
+            UpdateTimeLeft();
         }
     }
 
@@ -237,6 +265,7 @@ public sealed class LoginCodeViewModel : ViewModel
         finally
         {
             IsSendingEmailCode = false;
+            UpdateTimeLeft();
         }
     }
 
@@ -262,9 +291,64 @@ public sealed class LoginCodeViewModel : ViewModel
         _navigator.ReturnToLogin(_identifier);
     }
 
-    private static string FormatWithCurrentCulture(string format, object? argument)
+    public void Dispose()
     {
-        return string.Format(CultureInfo.CurrentCulture, format, argument);
+        StopCountdown();
+        _countdownTimer.Dispose();
+    }
+
+    private static string DescribeTimeLeft(TimeSpan timeLeft)
+    {
+        double roundedUpSeconds = Math.Ceiling(timeLeft.TotalSeconds);
+        var shownTime = TimeSpan.FromSeconds(roundedUpSeconds);
+        string timeText = shownTime.ToString(TimeLeftFormat, CultureInfo.InvariantCulture);
+        return string.Format(CultureInfo.CurrentCulture, Strings.LoginCodeTimeLeftFormat, timeText);
+    }
+
+    private void HandleCountdownTick(object? state)
+    {
+        UiThread.Run(_uiContext, UpdateTimeLeft);
+    }
+
+    private void UpdateTimeLeft()
+    {
+        if (!_isCountingDown)
+        {
+            return;
+        }
+
+        TimeSpan timeLeft = MeasureTimeLeft();
+        if (timeLeft > TimeSpan.Zero)
+        {
+            TimeLeftText = DescribeTimeLeft(timeLeft);
+            return;
+        }
+
+        TimeLeftText = DescribeTimeLeft(TimeSpan.Zero);
+        if (IsIdle)
+        {
+            EndByTime();
+        }
+    }
+
+    private TimeSpan MeasureTimeLeft()
+    {
+        TimeSpan elapsedTime = _timeProvider.GetElapsedTime(_startedAt);
+        TimeSpan timeLeft = VerificationCodePolicy.TwoFactorValidity - elapsedTime;
+        return timeLeft;
+    }
+
+    private void EndByTime()
+    {
+        _logger.Info("The time to enter the second-factor code ran out.");
+        EndVerification(Strings.LoginCodeTimeUp);
+        _ = Task.Run(AbandonLogIn);
+    }
+
+    private void StopCountdown()
+    {
+        _isCountingDown = false;
+        _countdownTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
     }
 
     private void ClearNotice()
@@ -298,7 +382,7 @@ public sealed class LoginCodeViewModel : ViewModel
         catch (InvalidVerificationException ex)
         {
             _logger.Warn("The verification of the login is no longer valid.", ex);
-            EndVerification(Strings.TwoFactorVerificationExpired);
+            EndInvalidVerification();
         }
         catch (AccountRestrictedException ex)
         {
@@ -341,7 +425,16 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private async Task RequestEmailCode()
     {
-        await Task.Run(SendLoginEmailCode);
+        try
+        {
+            await Task.Run(SendLoginEmailCode);
+        }
+        catch (ConnectionLostException)
+        {
+            _canHaveEmailCode = true;
+            throw;
+        }
+
         ShowEmailCodeSent();
     }
 
@@ -357,14 +450,14 @@ public sealed class LoginCodeViewModel : ViewModel
             ShowNotice(NoticeTone.Success, Strings.VerificationResent);
         }
 
-        _hasSentEmailCode = true;
+        _canHaveEmailCode = true;
         CodeSource = TwoFactorCodeSource.Email;
         Code = string.Empty;
     }
 
     private void ShowEmailCodeNotSent(EmailCodeNotSentException notSent)
     {
-        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _hasSentEmailCode, notSent))
+        if (TwoFactorCodeEntry.CanReturnToEmail(CodeSource, _canHaveEmailCode, notSent))
         {
             CodeSource = TwoFactorCodeSource.Email;
             Code = string.Empty;
@@ -375,13 +468,8 @@ public sealed class LoginCodeViewModel : ViewModel
 
     private void EnterMainMenu(LoggedInSession session)
     {
-        Lookup<SupportedLanguage> foundLanguage = LanguageCatalog.FindPreferred(session.PreferredLanguage);
-        if (foundLanguage.IsFound)
-        {
-            SupportedLanguage preferredLanguage = foundLanguage.GetValue();
-            _languages.ChangeLanguage(preferredLanguage);
-        }
-
+        StopCountdown();
+        _languages.ShowAccountLanguage(session.PreferredLanguage);
         _navigator.ShowMainMenu(session);
     }
 
@@ -396,7 +484,7 @@ public sealed class LoginCodeViewModel : ViewModel
                 ShowRejectedCode(Strings.TwoFactorCodeAlreadyUsed);
                 break;
             case LoginCodeRejection.AttemptsExhausted:
-                EndVerification(Strings.TwoFactorAttemptsExhausted);
+                EndVerification(Strings.LoginCodeAttemptsExhausted);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(rejection), rejection, "Unsupported login rejection.");
@@ -409,26 +497,54 @@ public sealed class LoginCodeViewModel : ViewModel
         ShowNotice(NoticeTone.Warning, message);
     }
 
+    private void EndInvalidVerification()
+    {
+        TimeSpan timeLeft = MeasureTimeLeft();
+        string message = timeLeft > _countdownTick
+            ? Strings.LoginCodeVerificationEnded
+            : Strings.LoginCodeTimeUp;
+        EndVerification(message);
+    }
+
     private void EndRestrictedVerification(AccountRestrictedException rejection)
     {
         if (rejection.Restriction == AccountRestriction.Banned)
         {
-            EndVerification(Strings.SanctionBannedMessage);
+            EndSanctionedVerification(Strings.SanctionBannedTitle, Strings.SanctionBannedMessage);
             return;
         }
 
         if (rejection.Restriction == AccountRestriction.Suspended)
         {
+            EndSuspendedVerification(rejection.SuspendedUntil);
+            return;
+        }
+
+        string lockedMessage = AccountLockText.DescribeWait(rejection.LockMinutes);
+        EndVerification(lockedMessage);
+    }
+
+    private void EndSuspendedVerification(DateTime? suspendedUntil)
+    {
+        if (suspendedUntil is null)
+        {
             EndVerification(Strings.LoginAccountSanctioned);
             return;
         }
 
-        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, rejection.LockMinutes);
-        EndVerification(lockedMessage);
+        string message = SuspensionText.DescribeEnd(suspendedUntil.Value, _timeProvider);
+        EndSanctionedVerification(Strings.SanctionSuspendedTitle, message);
+    }
+
+    private void EndSanctionedVerification(string title, string message)
+    {
+        EndVerification(message);
+        NoticeTitle = title;
     }
 
     private void EndVerification(string message)
     {
+        StopCountdown();
         HasEnded = true;
         Code = string.Empty;
         ShowNotice(NoticeTone.Error, message);

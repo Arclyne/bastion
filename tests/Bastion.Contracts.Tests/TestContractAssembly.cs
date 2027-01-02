@@ -22,8 +22,23 @@ public sealed class TestContractAssembly
 
     private static readonly IReadOnlyList<Type> _dataContracts = ListDataContracts();
 
-    public static TheoryData<Type, string, Type[]> EmailCodeOperations => new()
+    public static TheoryData<Type, string, Type[]> DocumentedOperations => new()
     {
+        {
+            typeof(IAccountService),
+            nameof(IAccountService.LogIn),
+            [
+                typeof(InvalidCredentialsFault),
+                typeof(AccountRestrictedFault),
+                typeof(TwoFactorRequiredFault),
+                typeof(OutdatedClientFault),
+            ]
+        },
+        {
+            typeof(IAccountService),
+            nameof(IAccountService.EnterAsGuest),
+            [typeof(InvalidCredentialsFault), typeof(GuestEntryRejectedFault), typeof(OutdatedClientFault)]
+        },
         {
             typeof(IAccountService),
             nameof(IAccountService.SendLoginEmailCode),
@@ -110,8 +125,8 @@ public sealed class TestContractAssembly
     }
 
     [Theory]
-    [MemberData(nameof(EmailCodeOperations))]
-    public void FaultContracts_EmailCodeOperation_MatchTheDocumentedFaults(
+    [MemberData(nameof(DocumentedOperations))]
+    public void FaultContracts_DocumentedOperation_MatchTheDocumentedFaults(
         Type serviceContract,
         string operationName,
         Type[] documentedFaults)

@@ -38,7 +38,7 @@ using ChatSummary = (long MessageId, string? SenderNickname, string? Text, Syste
 using ClosedRoomSummary = (string? Code, Bastion.Contracts.Notifications.Rooms.RoomClosedReason Reason, System.DateTime OccurredAt);
 using ContractInvitationEndReason = Bastion.Contracts.Notifications.Rooms.RoomInvitationEndReason;
 using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
-using DisconnectionSummary = (object? Sender, int AccountId);
+using DisconnectionSummary = (object? Sender, int AccountId, bool HasOtherDevices);
 using InvitationEndReason = Bastion.Server.Application.Rooms.Invitations.RoomInvitationEndReason;
 using InvitationSummary = (string? HostNickname, byte? WallsPerPlayer, int RemainingSeconds, System.DateTime OccurredAt);
 using MatchChatSummary = (int MatchId, long MessageId, string? SenderNickname, string? Text, System.DateTime OccurredAt);
@@ -57,6 +57,11 @@ public sealed class TestNotificationChannelRegistry
     private const int PlayerAccountId = 4;
     private const int FriendAccountId = 5;
     private const int MissingAccountId = 9;
+    private const int PlayerSessionId = 77;
+    private const int FriendSessionId = 78;
+    private const int SecondDeviceSessionId = 79;
+    private const int FriendIdleSessionId = 81;
+    private const int MissingSessionId = 80;
     private const string PlayerNickname = "marta_muros";
     private const string FriendNickname = "pedro_paredes";
     private const byte FriendIconId = 14;
@@ -90,6 +95,8 @@ public sealed class TestNotificationChannelRegistry
     private const int RequestDays = 7;
     private const int HoursSinceLastSeen = 2;
     private const int SanctionDays = 3;
+    private const int NoListeners = 0;
+    private const int OneListener = 1;
     private const int TwoListeners = 2;
     private const int NoNotifications = 0;
     private const int OneNotification = 1;
@@ -108,6 +115,45 @@ public sealed class TestNotificationChannelRegistry
     private static readonly DateTime _sanctionEndsAt = _now.AddDays(SanctionDays);
     private static readonly DateTime _invitationExpiresAt = _now.AddSeconds(InvitationSeconds);
     private static readonly int[] _playerOnly = [PlayerAccountId];
+    private static readonly int[] _playerSessionOnly = [PlayerSessionId];
+    private static readonly int[] _secondDeviceSessionOnly = [SecondDeviceSessionId];
+    private static readonly int[] _missingSessionOnly = [MissingSessionId];
+    private static readonly PlayerSession _playerSession = new(PlayerSessionId, PlayerAccountId);
+    private static readonly PlayerSession _secondDeviceSession = new(SecondDeviceSessionId, PlayerAccountId);
+    private static readonly PlayerSession _friendSession = new(FriendSessionId, FriendAccountId);
+    private static readonly Type[] _personalNotificationTypes =
+    [
+        typeof(ChatMessageNotification),
+        typeof(FriendRequestNotification),
+        typeof(FriendshipStartedNotification),
+        typeof(FriendPresenceNotification),
+        typeof(PrivateMessageNotification),
+        typeof(RoomInvitationNotification),
+        typeof(RoomInvitationEndedNotification),
+        typeof(SanctionAppliedNotification),
+    ];
+
+    private static readonly Type[] _gameNotificationTypes =
+    [
+        typeof(MatchFoundNotification),
+        typeof(MatchChatMessageNotification),
+        typeof(ParticipationEndedNotification),
+        typeof(MatchEndedNotification),
+        typeof(PawnMovedNotification),
+        typeof(WallPlacedNotification),
+        typeof(OpponentDisconnectedNotification),
+        typeof(OpponentReconnectedNotification),
+        typeof(DrawOfferedNotification),
+        typeof(DrawRejectedNotification),
+        typeof(DrawOfferExpiredNotification),
+        typeof(PresenceRequestedNotification),
+        typeof(SearchEndedNotification),
+        typeof(RoomUpdatedNotification),
+        typeof(RoomClosedNotification),
+        typeof(RoomClosedNotification),
+    ];
+
+    private static readonly PlayerSession _friendIdleSession = new(FriendIdleSessionId, FriendAccountId);
     private static readonly int[] _bothPlayers = [PlayerAccountId, FriendAccountId];
     private static readonly ParticipantSummary[] _participants =
     [
@@ -118,6 +164,7 @@ public sealed class TestNotificationChannelRegistry
     private readonly IMatchmakingPool _matchmakingPool = Substitute.For<IMatchmakingPool>();
     private readonly IFriendPresenceReporter _presenceReporter = Substitute.For<IFriendPresenceReporter>();
     private readonly FakeNotificationCallback _playerCallback = new();
+    private readonly FakeNotificationCallback _secondDeviceCallback = new();
     private readonly FakeNotificationCallback _friendCallback = new();
     private readonly ConnectedPlayer _player = new(PlayerAccountId, PlayerNickname);
     private readonly ConnectedPlayer _friend = new(FriendAccountId, FriendNickname)
@@ -158,6 +205,7 @@ public sealed class TestNotificationChannelRegistry
         { InvitationEndReason.Declined, ContractInvitationEndReason.Declined },
         { InvitationEndReason.Expired, ContractInvitationEndReason.Expired },
         { InvitationEndReason.Withdrawn, ContractInvitationEndReason.Withdrawn },
+        { InvitationEndReason.Accepted, ContractInvitationEndReason.Accepted },
     };
 
     public static TheoryData<InvitationEndReason, int> HostNotificationsByEndReason => new()
@@ -165,13 +213,7 @@ public sealed class TestNotificationChannelRegistry
         { InvitationEndReason.Declined, OneNotification },
         { InvitationEndReason.Expired, OneNotification },
         { InvitationEndReason.Withdrawn, NoNotifications },
-    };
-
-    public static TheoryData<InvitationEndReason, int> InviteeNotificationsByEndReason => new()
-    {
-        { InvitationEndReason.Declined, NoNotifications },
-        { InvitationEndReason.Expired, OneNotification },
-        { InvitationEndReason.Withdrawn, OneNotification },
+        { InvitationEndReason.Accepted, NoNotifications },
     };
 
     public static TheoryData<SanctionScope, SanctionAppliedScope> SanctionScopes => new()
@@ -181,17 +223,17 @@ public sealed class TestNotificationChannelRegistry
     };
 
     [Fact]
-    public void RegisterChannel_NullPlayer_ThrowsArgumentNullException()
+    public void RegisterChannel_NullSession_ThrowsArgumentNullException()
     {
         Action registerChannel = () => _registry.RegisterChannel(null!, _playerCallback);
 
-        Assert.Throws<ArgumentNullException>("player", registerChannel);
+        Assert.Throws<ArgumentNullException>("session", registerChannel);
     }
 
     [Fact]
     public void RegisterChannel_NullCallback_ThrowsArgumentNullException()
     {
-        Action registerChannel = () => _registry.RegisterChannel(_player, null!);
+        Action registerChannel = () => _registry.RegisterChannel(_playerSession, null!);
 
         Assert.Throws<ArgumentNullException>("callback", registerChannel);
     }
@@ -199,7 +241,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void RegisterChannel_NewPlayer_KeepsPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         Assert.True(_registry.HasNotificationChannel(PlayerAccountId));
     }
@@ -215,54 +257,282 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
-    public void RegisterChannel_SecondDevice_TellsFirstDeviceItWasTakenOver()
+    public void RegisterChannel_TwoDevices_CountsOneListener()
     {
-        var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
+        RegisterBothDevices();
 
-        _registry.RegisterChannel(_player, secondDevice);
+        int listenerCount = _registry.CountListeners();
 
-        Assert.Equal(_now, ReadNotification<MatchTakenOverNotification>(_playerCallback).OccurredAt);
+        Assert.Equal(OneListener, listenerCount);
     }
 
     [Fact]
-    public void RegisterChannel_SecondDevice_SendsLaterNotificationsToSecondDevice()
+    public void RegisterChannel_SecondDevice_SendsNoTakeover()
     {
-        var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_player, secondDevice);
+        RegisterBothDevices();
+
+        Assert.Empty(_playerCallback.Notifications);
+    }
+
+    [Fact]
+    public void RegisterChannel_SecondDevice_KeepsPlayOnFirstDevice()
+    {
+        RegisterBothDevices();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
 
-        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(secondDevice).MatchId);
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_playerCallback).MatchId);
+    }
+
+    [Fact]
+    public void RegisterChannel_SecondDeviceAlreadyClosed_KeepsPlayOnFirstDevice()
+    {
+        _secondDeviceCallback.State = CommunicationState.Closed;
+        RegisterBothDevices();
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_playerCallback).MatchId);
+    }
+
+    [Fact]
+    public void RegisterChannel_SessionReconnects_SendsLaterNotificationsToNewChannel()
+    {
+        var newCallback = new FakeNotificationCallback();
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, newCallback);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(newCallback).MatchId);
+    }
+
+    [Fact]
+    public void RegisterChannel_SessionReconnects_SendsNoTakeover()
+    {
+        var newCallback = new FakeNotificationCallback();
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_playerSession, newCallback);
+
+        Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
     public void RegisterChannel_SameChannelAgain_SendsNoTakeover()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         Assert.Empty(_playerCallback.Notifications);
     }
 
     [Fact]
-    public void RegisterChannel_FirstDeviceNoLongerOpen_SendsNoTakeover()
+    public void RegisterChannel_SecondDevice_KeepsFirstSessionConnected()
     {
-        var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback);
+
+        Assert.True(_registry.IsConnected(_playerSession));
+    }
+
+    [Fact]
+    public void RegisterChannel_OtherDeviceAfterLastOneClosed_PlaysThere()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _playerCallback.RaiseClosed();
+        _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_secondDeviceCallback).MatchId);
+    }
+
+    [Fact]
+    public void RegisterChannel_OtherDeviceThanTheOneMovedTo_PlaysThere()
+    {
+        _registry.MoveTo(_playerSession);
+        _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_secondDeviceCallback).MatchId);
+    }
+
+    [Fact]
+    public void RegisterChannel_OpenChannel_ReturnsTrue()
+    {
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.True(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_SameChannelAgain_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.True(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_ChannelAlreadyClosed_ReturnsFalse()
+    {
         _playerCallback.State = CommunicationState.Closed;
 
-        _registry.RegisterChannel(_player, secondDevice);
+        bool isRegistered = _registry.RegisterChannel(_playerSession, _playerCallback);
 
-        Assert.Empty(_playerCallback.Notifications);
+        Assert.False(isRegistered);
+    }
+
+    [Fact]
+    public void RegisterChannel_LateChannelAlreadyClosed_KeepsTheOpenChannel()
+    {
+        var lateCallback = new FakeNotificationCallback { State = CommunicationState.Closed };
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        _registry.RegisterChannel(_playerSession, lateCallback);
+
+        Assert.True(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
+    public void RegisterChannel_ChannelAlreadyClosed_KeepsNoChannel()
+    {
+        _playerCallback.State = CommunicationState.Closed;
+
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        Assert.False(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_AbortsItsChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_RemovesItsPlayer()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(_registry.HasNotificationChannel(PlayerAccountId));
+    }
+
+    [Fact]
+    public void CloseSessionChannels_ClosedSession_ReportsPlayerDisconnected()
+    {
+        RegisterBothPlayers();
+        _registry.PlayerDisconnected += RecordDisconnection;
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_SessionOfOtherPlayer_KeepsTheChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(_friendCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_UnknownSession_KeepsEveryChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseSessionChannels(_missingSessionOnly);
+
+        Assert.Equal(TwoListeners, _registry.CountListeners());
+    }
+
+    [Fact]
+    public void CloseSessionChannels_OneOfTwoDevices_KeepsTheOtherDevice()
+    {
+        RegisterBothDevices();
+
+        _registry.CloseSessionChannels(_playerSessionOnly);
+
+        Assert.False(_secondDeviceCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_IdleDevice_AbortsItsChannel()
+    {
+        RegisterBothDevices();
+
+        _registry.CloseSessionChannels(_secondDeviceSessionOnly);
+
+        Assert.True(_secondDeviceCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseSessionChannels_NullSessionIds_ThrowsArgumentNullException()
+    {
+        Action closeSessionChannels = () => _registry.CloseSessionChannels(null!);
+
+        Assert.Throws<ArgumentNullException>("sessionIds", closeSessionChannels);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_ConnectedPlayer_AbortsTheirChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.True(_playerCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_TwoDevices_AbortsTheIdleOneToo()
+    {
+        RegisterBothDevices();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.True(_secondDeviceCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_OtherPlayer_KeepsTheChannel()
+    {
+        RegisterBothPlayers();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        Assert.False(_friendCallback.IsAborted);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_PlayerWithoutChannel_DoesNotThrow()
+    {
+        Action closeAccountChannels = () => _registry.CloseAccountChannels(MissingAccountId);
+
+        Exception? exception = Record.Exception(closeAccountChannels);
+
+        Assert.Null(exception);
     }
 
     [Fact]
     public void IsPlayerConnected_RegisteredPlayer_ReturnsTrue()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         bool isConnected = _registry.IsPlayerConnected(PlayerAccountId);
 
@@ -272,7 +542,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void IsPlayerConnected_UnknownPlayer_ReturnsFalse()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         bool isConnected = _registry.IsPlayerConnected(MissingAccountId);
 
@@ -280,9 +550,322 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void IsConnected_RegisteredSession_ReturnsTrue()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        bool isConnected = _registry.IsConnected(_playerSession);
+
+        Assert.True(isConnected);
+    }
+
+    [Fact]
+    public void IsConnected_OtherSessionOfSamePlayer_ReturnsFalse()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+
+        bool isConnected = _registry.IsConnected(_secondDeviceSession);
+
+        Assert.False(isConnected);
+    }
+
+    [Fact]
+    public void IsConnected_NullSession_ThrowsArgumentNullException()
+    {
+        Action isConnected = () => _registry.IsConnected(null!);
+
+        Assert.Throws<ArgumentNullException>("session", isConnected);
+    }
+
+    [Fact]
+    public void MoveTo_NullSession_ThrowsArgumentNullException()
+    {
+        Action moveTo = () => _registry.MoveTo(null!);
+
+        Assert.Throws<ArgumentNullException>("session", moveTo);
+    }
+
+    [Fact]
+    public void MoveTo_OtherDevice_TellsPreviousDeviceItWasTakenOver()
+    {
+        RegisterBothDevices();
+
+        _registry.MoveTo(_secondDeviceSession);
+
+        Assert.Equal(_now, ReadNotification<MatchTakenOverNotification>(_playerCallback).OccurredAt);
+    }
+
+    [Fact]
+    public void MoveTo_OtherDevice_SendsItNoTakeover()
+    {
+        RegisterBothDevices();
+
+        _registry.MoveTo(_secondDeviceSession);
+
+        Assert.Empty(_secondDeviceCallback.Notifications);
+    }
+
+    [Fact]
+    public void MoveTo_OtherDevice_SendsLaterGameNotificationsToIt()
+    {
+        RegisterBothDevices();
+        _registry.MoveTo(_secondDeviceSession);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_secondDeviceCallback).MatchId);
+    }
+
+    [Fact]
+    public void MoveTo_OtherDevice_EndsPlayerSearch()
+    {
+        RegisterBothDevices();
+
+        _registry.MoveTo(_secondDeviceSession);
+
+        _matchmakingPool.Received(1).TryRemove(PlayerAccountId);
+    }
+
+    [Fact]
+    public void MoveTo_PlayingDevice_SendsNoTakeover()
+    {
+        RegisterBothDevices();
+
+        _registry.MoveTo(_playerSession);
+
+        Assert.Empty(_playerCallback.Notifications);
+    }
+
+    [Fact]
+    public void MoveTo_PlayingDevice_KeepsPlayerSearch()
+    {
+        RegisterBothDevices();
+
+        _registry.MoveTo(_playerSession);
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void MoveTo_DeviceNotConnectedYet_PlaysThereOnceConnected()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.MoveTo(_secondDeviceSession);
+        _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(_secondDeviceCallback).MatchId);
+    }
+
+    [Fact]
+    public void MoveTo_PreviousDeviceAlreadyClosed_KeepsPlayerSearch()
+    {
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+        _matchmakingPool.ClearReceivedCalls();
+
+        _registry.MoveTo(_secondDeviceSession);
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void MoveTo_PlayerWithoutDevices_KeepsPlayerDisconnected()
+    {
+        _registry.MoveTo(_playerSession);
+
+        Assert.Equal(NoListeners, _registry.CountListeners());
+    }
+
+    [Fact]
+    public void SendPersonalNotifications_TwoDevices_ReachTheIdleOne()
+    {
+        RegisterFriendDevices();
+
+        SendPersonalNotifications();
+
+        Assert.Equal(_personalNotificationTypes, ListReceivedTypes(_secondDeviceCallback));
+    }
+
+    [Fact]
+    public void SendPersonalNotifications_TwoDevices_ReachThePlayingOne()
+    {
+        RegisterFriendDevices();
+
+        SendPersonalNotifications();
+
+        Assert.Equal(_personalNotificationTypes, ListReceivedTypes(_friendCallback));
+    }
+
+    [Fact]
+    public void SendGameNotifications_TwoDevices_ReachThePlayingOne()
+    {
+        RegisterFriendDevices();
+
+        SendGameNotifications();
+
+        Assert.Equal(_gameNotificationTypes, ListReceivedTypes(_friendCallback));
+    }
+
+    [Fact]
+    public void SendGameNotifications_TwoDevices_SkipTheIdleOne()
+    {
+        RegisterFriendDevices();
+
+        SendGameNotifications();
+
+        Assert.Empty(_secondDeviceCallback.Notifications);
+    }
+
+    [Fact]
+    public void Broadcast_SenderWithTwoDevices_SkipsBoth()
+    {
+        RegisterBothDevices();
+
+        _registry.Broadcast(CreatePostedLine());
+
+        Assert.Empty(_playerCallback.Notifications.Concat(_secondDeviceCallback.Notifications));
+    }
+
+    [Fact]
+    public void ChannelClosed_IdleDevice_KeepsPlayerSearch()
+    {
+        RegisterBothDevices();
+
+        _secondDeviceCallback.RaiseClosed();
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void ChannelClosed_IdleDevice_RaisesNoDisconnection()
+    {
+        _registry.PlayerDisconnected += RecordDisconnection;
+        RegisterBothDevices();
+
+        _secondDeviceCallback.RaiseClosed();
+
+        Assert.Equal(default, _disconnection);
+    }
+
+    [Fact]
+    public void ChannelClosed_PlayingDeviceOfTwo_RaisesDisconnectionWithOtherDevices()
+    {
+        _registry.PlayerDisconnected += RecordDisconnection;
+        RegisterBothDevices();
+
+        _playerCallback.RaiseClosed();
+
+        Assert.Equal((_registry, PlayerAccountId, true), _disconnection);
+    }
+
+    [Fact]
+    public void ChannelClosed_PlayingDeviceOfTwo_EndsPlayerSearch()
+    {
+        RegisterBothDevices();
+
+        _playerCallback.RaiseClosed();
+
+        _matchmakingPool.Received(1).TryRemove(PlayerAccountId);
+    }
+
+    [Fact]
+    public void ChannelClosed_PlayingDeviceOfTwo_KeepsPlayerPresent()
+    {
+        RegisterBothDevices();
+
+        _playerCallback.RaiseClosed();
+
+        _presenceReporter.DidNotReceiveWithAnyArgs().ReportDisconnected(default);
+    }
+
+    [Fact]
+    public void ChannelClosed_PlayingDeviceOfTwo_SendsNoGameNotificationToIdleDevice()
+    {
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Empty(_secondDeviceCallback.Notifications);
+    }
+
+    [Fact]
+    public void ChannelClosed_LastDeviceNotPlaying_RaisesDisconnectionWithoutOtherDevices()
+    {
+        _registry.PlayerDisconnected += RecordDisconnection;
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+
+        _secondDeviceCallback.RaiseClosed();
+
+        Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
+    }
+
+    [Fact]
+    public void ChannelClosed_PlayMovedToDeviceNotConnectedYet_RaisesNoDisconnection()
+    {
+        _registry.PlayerDisconnected += RecordDisconnection;
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.MoveTo(_secondDeviceSession);
+
+        _playerCallback.RaiseClosed();
+
+        Assert.Equal(default, _disconnection);
+    }
+
+    [Fact]
+    public void ChannelClosed_OtherDeviceTakesPlayMeanwhile_KeepsItsSearch()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _presenceReporter
+            .When(reporter => reporter.ReportDisconnected(PlayerAccountId))
+            .Do(_ => _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback));
+
+        _playerCallback.RaiseClosed();
+
+        _matchmakingPool.DidNotReceiveWithAnyArgs().TryRemove(default);
+    }
+
+    [Fact]
+    public void CloseAccountChannels_TwoDevices_ReportsPlayerDisconnectedOnce()
+    {
+        RegisterBothDevices();
+
+        _registry.CloseAccountChannels(PlayerAccountId);
+
+        _presenceReporter.Received(1).ReportDisconnected(PlayerAccountId);
+    }
+
+    [Fact]
+    public void ChannelClosed_LastDevice_ReportsPlayerDisconnected()
+    {
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+
+        _secondDeviceCallback.RaiseClosed();
+
+        _presenceReporter.Received(1).ReportDisconnected(PlayerAccountId);
+    }
+
+    [Fact]
+    public void RegisterChannel_PlayingDeviceComesBack_PlaysThereAgain()
+    {
+        var newCallback = new FakeNotificationCallback();
+        RegisterBothDevices();
+        _playerCallback.RaiseClosed();
+        _registry.RegisterChannel(_playerSession, newCallback);
+
+        _registry.NotifyDrawRejected(MatchId, _playerOnly);
+
+        Assert.Equal(MatchId, ReadNotification<DrawRejectedNotification>(newCallback).MatchId);
+    }
+
+    [Fact]
     public void ChannelClosed_RegisteredPlayer_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -292,7 +875,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelFaulted_RegisteredPlayer_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseFaulted();
 
@@ -300,11 +883,11 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
-    public void ChannelClosed_ReplacedDevice_KeepsSecondDeviceChannel()
+    public void ChannelClosed_ReplacedChannel_KeepsNewChannel()
     {
-        var secondDevice = new FakeNotificationCallback();
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_player, secondDevice);
+        var newCallback = new FakeNotificationCallback();
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_playerSession, newCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -314,7 +897,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelClosed_RegisteredPlayer_ReportsPlayerDisconnected()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -324,7 +907,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void ChannelClosed_RegisteredPlayer_EndsPlayerSearch()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
@@ -335,17 +918,17 @@ public sealed class TestNotificationChannelRegistry
     public void ChannelClosed_RegisteredPlayer_RaisesPlayerDisconnectedFromRegistry()
     {
         _registry.PlayerDisconnected += RecordDisconnection;
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
 
         _playerCallback.RaiseClosed();
 
-        Assert.Equal((_registry, PlayerAccountId), _disconnection);
+        Assert.Equal((_registry, PlayerAccountId, false), _disconnection);
     }
 
     [Fact]
     public void ChannelFaulted_AfterChannelClosed_ReportsDisconnectionOnce()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.RaiseClosed();
 
         _playerCallback.RaiseFaulted();
@@ -356,7 +939,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelCommunicationFails_AbortsChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new CommunicationException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -367,7 +950,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelCommunicationFails_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new CommunicationException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -378,7 +961,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelTimesOut_AbortsChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new TimeoutException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -389,7 +972,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelTimesOut_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new TimeoutException();
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -400,7 +983,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelAlreadyDisposed_RemovesPlayerChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new ObjectDisposedException(ChannelName);
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -411,7 +994,7 @@ public sealed class TestNotificationChannelRegistry
     [Fact]
     public void NotifyDrawRejected_ChannelAlreadyDisposed_DoesNotAbortChannel()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
         _playerCallback.Failure = new ObjectDisposedException(ChannelName);
 
         _registry.NotifyDrawRejected(MatchId, _playerOnly);
@@ -1108,16 +1691,27 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Theory]
-    [MemberData(nameof(InviteeNotificationsByEndReason))]
-    public void NotifyInvitationEnded_AnyReason_TellsInviteeOnlyWhenHostEndedIt(
-        InvitationEndReason reason,
-        int expectedNotificationCount)
+    [InlineData(InvitationEndReason.Declined)]
+    [InlineData(InvitationEndReason.Expired)]
+    [InlineData(InvitationEndReason.Withdrawn)]
+    [InlineData(InvitationEndReason.Accepted)]
+    public void NotifyInvitationEnded_AnyReason_TellsInvitee(InvitationEndReason reason)
     {
         RegisterBothPlayers();
 
         _registry.NotifyInvitationEnded(CreateEndedInvitation(reason));
 
-        Assert.Equal(expectedNotificationCount, _friendCallback.Notifications.Count);
+        Assert.Single(_friendCallback.Notifications);
+    }
+
+    [Fact]
+    public void NotifyInvitationEnded_Declined_SkipsTheIdleDeviceOfTheHost()
+    {
+        RegisterBothDevices();
+
+        _registry.NotifyInvitationEnded(CreateEndedInvitation(InvitationEndReason.Declined));
+
+        Assert.Empty(_secondDeviceCallback.Notifications);
     }
 
     [Theory]
@@ -1405,12 +1999,65 @@ public sealed class TestNotificationChannelRegistry
 
     private void RecordDisconnection(object? sender, PlayerDisconnectedEventArgs e)
     {
-        _disconnection = (sender, e.AccountId);
+        _disconnection = (sender, e.AccountId, e.HasOtherDevices);
     }
 
     private void RegisterBothPlayers()
     {
-        _registry.RegisterChannel(_player, _playerCallback);
-        _registry.RegisterChannel(_friend, _friendCallback);
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+    }
+
+    private void RegisterBothDevices()
+    {
+        _registry.RegisterChannel(_playerSession, _playerCallback);
+        _registry.RegisterChannel(_secondDeviceSession, _secondDeviceCallback);
+    }
+
+    private void RegisterFriendDevices()
+    {
+        _registry.RegisterChannel(_friendSession, _friendCallback);
+        _registry.RegisterChannel(_friendIdleSession, _secondDeviceCallback);
+    }
+
+    private static IEnumerable<Type> ListReceivedTypes(FakeNotificationCallback callback)
+    {
+        return callback.Notifications.Select(notification => notification.GetType());
+    }
+
+    private void SendPersonalNotifications()
+    {
+        PlayerIdentity player = CreatePlayerIdentity();
+        var request = new FriendRequestSummary(player, _now, _requestExpiresAt);
+        var route = new MessageRoute(PlayerAccountId, FriendAccountId);
+        Message message = FakeMessages.CreateStoredPrivate(MessageId, route, MessageText, _sentAt);
+        _registry.Broadcast(CreatePostedLine());
+        _registry.NotifyFriendshipRequested(FriendAccountId, request);
+        _registry.NotifyFriendshipStarted(FriendAccountId, player);
+        _registry.NotifyPresenceChanged(_bothPlayers, CreatePresenceChange(FriendPresence.Connected));
+        _registry.NotifyPrivateMessage(new PrivateMessageDelivery(player, message));
+        _registry.NotifyInvited(CreateRoom(), CreateInvitation());
+        _registry.NotifyInvitationEnded(CreateEndedInvitation(InvitationEndReason.Withdrawn));
+        _registry.NotifySanctionApplied(new Sanction(FriendAccountId, SanctionScope.Chat, _sanctionEndsAt));
+    }
+
+    private void SendGameNotifications()
+    {
+        _registry.NotifyMatchFound(CreateMatch());
+        _registry.NotifyMatchChatMessage(MatchId, _bothPlayers, CreatePostedLine());
+        _registry.NotifyParticipationEnded(MatchId, _bothPlayers, CreateParticipationEndNotice());
+        _registry.NotifyMatchEnded(MatchId, _bothPlayers, CreateMatchEndNotice());
+        _registry.NotifyPawnMoved(MatchId, _bothPlayers, CreatePawnMoveNotice());
+        _registry.NotifyWallPlaced(MatchId, _bothPlayers, CreateWallNotice(WallOrientation.Vertical));
+        _registry.NotifyOpponentDisconnected(MatchId, _bothPlayers, new OpponentDisconnection(FirstTurnOrder, _now));
+        _registry.NotifyOpponentReconnected(MatchId, _bothPlayers, FirstTurnOrder);
+        _registry.NotifyDrawOffered(MatchId, _bothPlayers, FirstTurnOrder);
+        _registry.NotifyDrawRejected(MatchId, _bothPlayers);
+        _registry.NotifyDrawExpired(MatchId, _bothPlayers);
+        _registry.NotifyPresenceRequested(new PresenceRequest(FriendAccountId, _deadline));
+        _registry.NotifySearchEnded(FriendAccountId, SearchEndReason.Cancelled);
+        _registry.NotifyRoomUpdated(CreateRoom(), PlayerAccountId);
+        _registry.NotifyRoomClosed(CreateRoom(), PlayerAccountId);
+        _registry.NotifyKicked(CreateRoom(), FriendAccountId);
     }
 }
