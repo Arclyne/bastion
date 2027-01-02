@@ -323,6 +323,62 @@ public sealed class TestMatchDisconnection
     }
 
     [Fact]
+    public void ForgivePause_MatchInProgress_StartsTheTurnWhenItResumes()
+    {
+        Match match = StartRankedFourPlayerMatch();
+
+        match.ForgivePause(_checkedLateAt);
+
+        Assert.Equal(_checkedLateAt, match.TurnStartedAt);
+    }
+
+    [Fact]
+    public void ForgivePause_TurnNotOpenYet_KeepsItsStart()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        DateTime turnStartedAt = match.TurnStartedAt;
+
+        match.ForgivePause(_startedAt);
+
+        Assert.Equal(turnStartedAt, match.TurnStartedAt);
+    }
+
+    [Fact]
+    public void ForgivePause_AwayPlayer_WaitsTheWholeDelayAgain()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+
+        match.ForgivePause(_checkedLateAt);
+
+        Assert.False(match.HasAbsenceToResolve(_checkedLateAt));
+    }
+
+    [Fact]
+    public void ForgivePause_ConnectedPlayer_StaysConnected()
+    {
+        Match match = StartRankedFourPlayerMatch();
+
+        match.ForgivePause(_checkedLateAt);
+
+        Assert.True(match.GetParticipation(FirstAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void ForgivePause_FinishedMatch_ChangesNothing()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Abandon(FirstAccountId, _abandonedAt);
+        match.Abandon(SecondAccountId, _abandonedAt);
+        match.Abandon(ThirdAccountId, _abandonedAt);
+        DateTime turnStartedAt = match.TurnStartedAt;
+
+        match.ForgivePause(_checkedLateAt);
+
+        Assert.Equal(turnStartedAt, match.TurnStartedAt);
+    }
+
+    [Fact]
     public void ResolveAbsence_TurnOfTheAbsentCheckedLate_OpensNextTurnWhenItIsChecked()
     {
         Match match = StartRankedFourPlayerMatch();

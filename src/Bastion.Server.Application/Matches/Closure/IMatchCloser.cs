@@ -17,6 +17,8 @@ public interface IMatchCloser
 
     void SettleOverdue(Match match, DateTime now);
 
+    void ExpireOverdueClock(Match match, DateTime now);
+
     void ExpireClock(Match match, DateTime now);
 
     void ResolveAbsence(Match match, DateTime now);

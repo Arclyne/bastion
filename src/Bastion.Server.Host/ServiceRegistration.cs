@@ -128,6 +128,7 @@ public static class ServiceRegistration
         services.AddSingleton<IMatchmakingDispatcher, MatchmakingDispatcher>();
         services.AddSingleton<IMatchGate, MatchGate>();
         services.AddSingleton<IMatchClosureStore, MatchClosureStore>();
+        services.AddSingleton<IMatchReviewLog, MatchReviewLog>();
         return services;
     }
 

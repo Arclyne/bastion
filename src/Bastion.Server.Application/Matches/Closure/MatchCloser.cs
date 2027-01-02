@@ -4,6 +4,7 @@ using System.Linq;
 using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Statistics;
+using Bastion.Server.Application.Matches.Clock;
 using log4net;
 
 namespace Bastion.Server.Application.Matches.Closure;
@@ -17,20 +18,24 @@ public sealed class MatchCloser : IMatchCloser
     private readonly IMatchRepository _matchRepository;
     private readonly IMatchEndNotifier _matchEndNotifier;
     private readonly IMatchClosureStore _closureStore;
+    private readonly IMatchReviewLog _reviewLog;
     private readonly ConfirmedMatchSave _confirmedSave;
 
     public MatchCloser(
         IMatchRepository matchRepository,
         IMatchEndNotifier matchEndNotifier,
-        IMatchClosureStore closureStore)
+        IMatchClosureStore closureStore,
+        IMatchReviewLog reviewLog)
     {
         ArgumentNullException.ThrowIfNull(matchRepository);
         ArgumentNullException.ThrowIfNull(matchEndNotifier);
         ArgumentNullException.ThrowIfNull(closureStore);
+        ArgumentNullException.ThrowIfNull(reviewLog);
 
         _matchRepository = matchRepository;
         _matchEndNotifier = matchEndNotifier;
         _closureStore = closureStore;
+        _reviewLog = reviewLog;
         _confirmedSave = new ConfirmedMatchSave(matchRepository);
     }
 
@@ -80,16 +85,25 @@ public sealed class MatchCloser : IMatchCloser
 
     public void SettleOverdue(Match match, DateTime now)
     {
+        ExpireOverdueClock(match, now);
+        if (match.HasAbsenceToResolve(now))
+        {
+            ResolveAbsence(match, now);
+        }
+    }
+
+    public void ExpireOverdueClock(Match match, DateTime now)
+    {
         ArgumentNullException.ThrowIfNull(match);
+
+        if (_reviewLog.HasFallenBehind(now))
+        {
+            match.ForgivePause(now);
+        }
 
         if (match.HasClockRunOut(now))
         {
             ExpireClock(match, now);
-        }
-
-        if (match.HasAbsenceToResolve(now))
-        {
-            ResolveAbsence(match, now);
         }
     }
 

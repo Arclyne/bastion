@@ -3,6 +3,7 @@ using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Draws;
 using Bastion.Server.Application.Sessions;
@@ -34,12 +35,13 @@ public sealed class TestMatchDrawService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchDrawNotifier _drawNotifier = new();
     private readonly MatchDrawService _drawService;
 
     public TestMatchDrawService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         _drawService = new MatchDrawService(_sessionVerifier, _matchRepository, matchCloser, _drawNotifier);
         _sessionVerifier.Add(FirstToken, new ConnectedPlayer(FirstAccountId, "marta_muros"));
         _sessionVerifier.Add(SecondToken, new ConnectedPlayer(SecondAccountId, "pedro_peon"));

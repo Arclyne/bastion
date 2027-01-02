@@ -46,6 +46,7 @@ public sealed class MatchFlowServer : IDisposable
         playingDevice.IsConnected(Arg.Any<PlayerSession>()).Returns(true);
         _services = database.CreateAdapterServices()
             .AddBastionApplication()
+            .AddSingleton(TimeProvider.System)
             .AddSingleton(matchmakingNotifier)
             .AddSingleton(playingDevice)
             .AddSingleton(Substitute.For<IMatchMoveNotifier>())

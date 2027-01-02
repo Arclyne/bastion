@@ -4,6 +4,7 @@ using Bastion.Domain.Common;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Matches.Connection;
 using Bastion.Server.Application.Sessions;
@@ -43,13 +44,14 @@ public sealed class TestMatchConnectionService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly FakeMatchConnectionNotifier _connectionNotifier = new();
     private readonly FakePlayingDevice _playingDevice = new();
     private readonly MatchConnectionService _connectionService;
 
     public TestMatchConnectionService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         var matchGate = new MatchGate(_closureStore);
         _connectionService = new MatchConnectionService(
             _sessionVerifier, _matchRepository, matchCloser, _connectionNotifier, matchGate, _playingDevice);
@@ -248,6 +250,17 @@ public sealed class TestMatchConnectionService
         MatchSnapshot snapshot = _connectionService.RejoinMatch(FirstToken, MatchId, _afterClockRanOut);
 
         Assert.Equal(MatchEndReason.Timeout, snapshot.Ending?.EndReason);
+    }
+
+    [Fact]
+    public void RejoinMatch_ClockRanOutDuringAPause_ReturnsTheMatchStillPlayed()
+    {
+        AddMatch();
+        _reviewLog.RecordReview(_disconnectedAt);
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(FirstToken, MatchId, _afterClockRanOut);
+
+        Assert.Null(snapshot.Ending);
     }
 
     [Fact]

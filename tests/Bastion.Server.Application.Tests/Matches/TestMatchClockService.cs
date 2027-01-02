@@ -24,16 +24,19 @@ public sealed class TestMatchClockService
     private static readonly DateTime _startedAt = new(2026, 11, 19, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _beforeClockRanOut = new(2026, 11, 19, 18, 4, 0, DateTimeKind.Utc);
     private static readonly DateTime _afterClockRanOut = new(2026, 11, 19, 18, 6, 0, DateTimeKind.Utc);
+    private static readonly DateTime _reviewFinishedAt = new(2026, 11, 19, 18, 6, 7, DateTimeKind.Utc);
+    private static readonly DateTime _nextReviewAt = new(2026, 11, 19, 18, 6, 8, DateTimeKind.Utc);
 
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchClockService _matchClockService;
 
     public TestMatchClockService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
-        _matchClockService = new MatchClockService(_matchRepository, matchCloser, new MatchGate(_closureStore));
+        var matchGate = new MatchGate(_closureStore);
+        _matchClockService = CreateClockService(matchGate);
     }
 
     [Fact]
@@ -124,6 +127,138 @@ public sealed class TestMatchClockService
     }
 
     [Fact]
+    public void ExpireRunOutClocks_AfterAPause_KeepsTheMatchGoing()
+    {
+        Match match = AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.False(match.IsFinished());
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_AfterAPause_SavesTheTurnFromNow()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Match savedMatch = _matchRepository.MatchesSavedWithConnection.Single();
+        Assert.Equal(_afterClockRanOut, savedMatch.TurnStartedAt);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_ReviewedRecently_ForgivesNothing()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_afterClockRanOut - MatchReviewLog.LongestGap);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_AfterAPause_CountsAgainAsReviewed()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.False(_reviewLog.HasFallenBehind(_afterClockRanOut));
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_ReviewLongerThanTheGap_IsNotAPause()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.False(_reviewLog.HasFallenBehind(_nextReviewAt));
+    }
+
+    [Fact]
+    public void ResolveAbsences_LongerThanTheGap_IsNotAPause()
+    {
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(UnknownMatchId);
+        _reviewLog.RecordReview(_afterClockRanOut);
+
+        _matchClockService.ResolveAbsences(_afterClockRanOut);
+
+        Assert.False(_reviewLog.HasFallenBehind(_nextReviewAt));
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_MatchEndsWhileItsPauseIsForgiven_StillReviewsTheClocks()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        var closingGate = new ClosingMatchGate(IncidentId);
+        MatchClockService matchClockService = CreateClockService(closingGate);
+
+        matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.False(_reviewLog.HasFallenBehind(_nextReviewAt));
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_PauseNotSaved_StaysBehind()
+    {
+        AddRankedMatchInProgress();
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+        Action expireRunOutClocks = () => _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        _ = Record.Exception(expireRunOutClocks);
+
+        Assert.True(_reviewLog.HasFallenBehind(_afterClockRanOut));
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_AfterAPauseWithAPendingClosure_LeavesTheMatchAlone()
+    {
+        Match match = AddRankedMatchInProgress();
+        KeepPendingClosure(match);
+        _reviewLog.RecordReview(_beforeClockRanOut);
+
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        Assert.Empty(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void ExpireRunOutClocks_ClocksCannotBeListed_IsNotAReview()
+    {
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        _matchRepository.RunOutClockListFailure = new MatchRepositoryException();
+        Action expireRunOutClocks = () => _matchClockService.ExpireRunOutClocks(
+            _beforeClockRanOut + MatchReviewLog.LongestGap);
+
+        _ = Record.Exception(expireRunOutClocks);
+
+        Assert.True(_reviewLog.HasFallenBehind(_afterClockRanOut));
+    }
+
+    [Fact]
+    public void ResolveAbsences_AfterAPause_WaitsTheWholeDelayAgain()
+    {
+        Match match = AddRankedMatchInProgress();
+        match.Disconnect(SecondAccountId, _beforeClockRanOut);
+        _matchRepository.MatchIdsWithAbsentPlayer.Add(match.MatchId);
+        _reviewLog.RecordReview(_beforeClockRanOut);
+        _matchClockService.ExpireRunOutClocks(_afterClockRanOut);
+
+        _matchClockService.ResolveAbsences(_afterClockRanOut);
+
+        Assert.Empty(_matchRepository.ClosuresSavedWithoutMove);
+    }
+
+    [Fact]
     public void ResolveAbsences_AwayTheWholeDelay_SavesTheClosure()
     {
         Match match = AddRankedMatch();
@@ -187,6 +322,17 @@ public sealed class TestMatchClockService
         Assert.Single(_matchRepository.ClosuresSavedWithoutMove);
     }
 
+    private MatchClockService CreateClockService(IMatchGate matchGate)
+    {
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
+        return new MatchClockService(
+            _matchRepository,
+            matchCloser,
+            matchGate,
+            _reviewLog,
+            new FixedTimeProvider(_reviewFinishedAt));
+    }
+
     private Match AddRankedMatch()
     {
         GameMode classicMode = GameModeSampleFactory.CreateClassic();
@@ -199,6 +345,13 @@ public sealed class TestMatchClockService
         var match = Match.StartRanked(format, entrants, _startedAt);
         _matchRepository.MatchesById[MatchId] = match;
         _matchRepository.MatchIdsWithRunOutClock.Add(MatchId);
+        return match;
+    }
+
+    private Match AddRankedMatchInProgress()
+    {
+        Match match = AddRankedMatchUnderItsOwnId();
+        _matchRepository.MatchesInProgress.Add(match);
         return match;
     }
 

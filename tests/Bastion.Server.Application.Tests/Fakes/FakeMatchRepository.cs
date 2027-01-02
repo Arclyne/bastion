@@ -77,6 +77,8 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public List<int> MatchIdsWithRunOutClock { get; }
 
+    public MatchRepositoryException? RunOutClockListFailure { get; set; }
+
     public List<int> MatchIdsWithAbsentPlayer { get; }
 
     public MatchRepositoryException? MatchReadFailure { get; set; }
@@ -227,6 +229,11 @@ public sealed class FakeMatchRepository : IMatchRepository
 
     public IReadOnlyList<int> FindMatchIdsWithRunOutClock(DateTime now)
     {
+        if (RunOutClockListFailure is not null)
+        {
+            throw RunOutClockListFailure;
+        }
+
         return MatchIdsWithRunOutClock;
     }
 

@@ -95,11 +95,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
         Match match = FindParticipatedMatch(player, matchId);
-        if (match.HasClockRunOut(now))
-        {
-            _matchCloser.ExpireClock(match, now);
-        }
-
+        _matchCloser.ExpireOverdueClock(match, now);
         if (match.IsFinished())
         {
             int decidingAccountId = MatchDecider.FindAccountId(match);

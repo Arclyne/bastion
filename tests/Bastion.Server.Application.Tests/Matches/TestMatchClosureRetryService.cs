@@ -3,6 +3,7 @@ using System.Linq;
 using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
@@ -26,12 +27,13 @@ public sealed class TestMatchClosureRetryService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchCloser _matchCloser;
     private readonly MatchClosureRetryService _retryService;
 
     public TestMatchClosureRetryService()
     {
-        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         _retryService = new MatchClosureRetryService(_matchCloser, _closureStore);
     }
 

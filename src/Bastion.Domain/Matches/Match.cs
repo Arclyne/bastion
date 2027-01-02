@@ -238,6 +238,23 @@ public class Match
         StartTurnNoEarlierThan(restartedAt);
     }
 
+    public void ForgivePause(DateTime resumedAt)
+    {
+        if (Status != MatchStatus.InProgress)
+        {
+            return;
+        }
+
+        IEnumerable<Participation> awayParticipations = ListActiveParticipations()
+            .Where(participation => !participation.IsConnected);
+        foreach (Participation participation in awayParticipations)
+        {
+            participation.Disconnect(resumedAt);
+        }
+
+        StartTurnNoEarlierThan(resumedAt);
+    }
+
     public Lookup<DrawOfferRejection> FindDrawOfferRejection(int accountId)
     {
         if (!IsPlayedBy(accountId))

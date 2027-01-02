@@ -4,6 +4,7 @@ using Bastion.Domain.GameModes;
 using Bastion.Domain.Matches;
 using Bastion.Server.Application.Matches;
 using Bastion.Server.Application.Matches.Abandonment;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Sessions;
 using Bastion.Server.Application.Tests.Fakes;
@@ -48,11 +49,12 @@ public sealed class TestMatchAbandonmentService
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchAbandonmentService _abandonmentService;
 
     public TestMatchAbandonmentService()
     {
-        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        var matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
         var matchGate = new MatchGate(_closureStore);
         _abandonmentService = new MatchAbandonmentService(_sessionVerifier, _matchRepository, matchCloser, matchGate);
     }

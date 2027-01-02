@@ -7,6 +7,7 @@ using Bastion.Domain.Matches.Boards;
 using Bastion.Domain.Matches.Moves;
 using Bastion.Domain.Statistics;
 using Bastion.Server.Application.Matches;
+using Bastion.Server.Application.Matches.Clock;
 using Bastion.Server.Application.Matches.Closure;
 using Bastion.Server.Application.Tests.Fakes;
 using Bastion.Server.Application.Tests.GameModes;
@@ -53,11 +54,12 @@ public sealed class TestMatchCloser
     private readonly FakeMatchRepository _matchRepository = new();
     private readonly FakeMatchEndNotifier _matchEndNotifier = new();
     private readonly MatchClosureStore _closureStore = new();
+    private readonly MatchReviewLog _reviewLog = new();
     private readonly MatchCloser _matchCloser;
 
     public TestMatchCloser()
     {
-        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore);
+        _matchCloser = new MatchCloser(_matchRepository, _matchEndNotifier, _closureStore, _reviewLog);
     }
 
     [Fact]
