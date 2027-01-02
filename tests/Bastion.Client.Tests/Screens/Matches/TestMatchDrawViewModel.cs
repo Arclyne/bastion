@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Bastion.Client.Localization;
 using Bastion.Client.Networking.Channels;
+using Bastion.Client.Networking.Matches;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Matches.Draws;
 using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Networking.Sessions;
 using Bastion.Client.Screens;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Draws;
@@ -19,8 +22,12 @@ public sealed class TestMatchDrawViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
     private const int ThreeMovesLeft = 3;
+    private const int OneRequest = 1;
+    private const int NoRequests = 0;
 
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
+
+    private static readonly TimeSpan _toastDuration = TimeSpan.FromSeconds(3);
 
     private readonly FakeMatchClient _matchClient = new();
     private readonly ManualTimeProvider _timeProvider = new(_now);
@@ -28,6 +35,8 @@ public sealed class TestMatchDrawViewModel : IDisposable
     private readonly JoinedMatch _joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(Match.FirstTurnOrder);
     private readonly MatchPlayViewModel _matchPlay;
     private readonly MatchDrawViewModel _draw;
+    private int _stateRequestCount;
+    private int _sessionEndCount;
 
     public TestMatchDrawViewModel()
     {
@@ -42,7 +51,15 @@ public sealed class TestMatchDrawViewModel : IDisposable
             _matchClient,
             _timeProvider);
         _draw = InlineUiContext.CreateViewModel(createDraw);
+        _matchPlay.StateRequested += HandleStateRequested;
+        _matchPlay.SessionEnded += HandleSessionEnded;
     }
+
+    public static TheoryData<Exception> UnclearAnswers { get; } =
+    [
+        new ConnectionLostException(),
+        new ServerErrorException(),
+    ];
 
     public void Dispose()
     {
@@ -143,8 +160,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public async Task AcceptDraw_RivalOffer_SendsTheAcceptance()
     {
-        RaiseRivalOffer();
-        _timeProvider.Advance(AnswerPause.Duration);
+        RaiseAnswerableRivalOffer();
 
         await _draw.AcceptDraw();
 
@@ -164,8 +180,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public async Task RejectDraw_RivalOffer_HidesTheOffer()
     {
-        RaiseRivalOffer();
-        _timeProvider.Advance(AnswerPause.Duration);
+        RaiseAnswerableRivalOffer();
 
         await _draw.RejectDraw();
 
@@ -175,8 +190,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public async Task RejectDraw_OfferExpiredMeanwhile_HidesTheOffer()
     {
-        RaiseRivalOffer();
-        _timeProvider.Advance(AnswerPause.Duration);
+        RaiseAnswerableRivalOffer();
         _matchClient.DrawAnswerFailure = new DrawNotPendingException();
 
         await _draw.RejectDraw();
@@ -251,6 +265,223 @@ public sealed class TestMatchDrawViewModel : IDisposable
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
 
         Assert.True(_draw.HasRivalOffer);
+    }
+
+    [Fact]
+    public async Task OfferDraw_SessionOver_EndsTheSession()
+    {
+        _matchClient.DrawOfferFailure = new InvalidSessionException();
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(OneRequest, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task OfferDraw_MatchAlreadyOver_AsksForTheResult()
+    {
+        _matchClient.DrawOfferFailure = new MatchNotJoinedException();
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(OneRequest, _stateRequestCount);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnclearAnswers))]
+    public async Task OfferDraw_NoClearAnswer_AsksForTheState(Exception failure)
+    {
+        _matchClient.DrawOfferFailure = failure;
+
+        await _draw.OfferDraw();
+
+        Assert.Equal(OneRequest, _stateRequestCount);
+    }
+
+    [Fact]
+    public async Task OfferDraw_NoClearAnswer_ShowsNoFailureYet()
+    {
+        _matchClient.DrawOfferFailure = new ConnectionLostException();
+
+        await _draw.OfferDraw();
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredOfferWasLost_ShowsTheFailure()
+    {
+        _matchClient.DrawOfferFailure = new ConnectionLostException();
+        await _draw.OfferDraw();
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.Equal(Strings.DrawOfferFailed, _draw.ToastText);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredOfferArrived_ShowsNoFailure()
+    {
+        _matchClient.DrawOfferFailure = new ConnectionLostException();
+        await _draw.OfferDraw();
+
+        _matchPlay.ApplyRejoinedMatch(CreateRejoinedMatchWithOffer(Match.FirstTurnOrder));
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredOfferAlreadyRejected_ShowsNoFailure()
+    {
+        _matchClient.DrawOfferFailure = new ConnectionLostException();
+        await _draw.OfferDraw();
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch) with
+        {
+            DrawMovesLeft = MatchDrawPolicy.OwnMovesBetweenOffers,
+        };
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public void ApplyRejoinedMatch_NothingUnanswered_ShowsNoFailure()
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredOfferSettled_SaysItOnlyOnce()
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+        _matchClient.DrawOfferFailure = new ConnectionLostException();
+        await _draw.OfferDraw();
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+        _timeProvider.Advance(_toastDuration);
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_ServerUp_AsksForTheResult()
+    {
+        RaiseAnswerableRivalOffer();
+
+        await _draw.AcceptDraw();
+
+        Assert.Equal(OneRequest, _stateRequestCount);
+    }
+
+    [Fact]
+    public async Task RejectDraw_ServerUp_AsksNothing()
+    {
+        RaiseAnswerableRivalOffer();
+
+        await _draw.RejectDraw();
+
+        Assert.Equal(NoRequests, _stateRequestCount);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_SessionOver_EndsTheSession()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new InvalidSessionException();
+
+        await _draw.AcceptDraw();
+
+        Assert.Equal(OneRequest, _sessionEndCount);
+    }
+
+    [Fact]
+    public async Task AcceptDraw_MatchAlreadyOver_AsksForTheResult()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new MatchNotJoinedException();
+
+        await _draw.AcceptDraw();
+
+        Assert.Equal(OneRequest, _stateRequestCount);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnclearAnswers))]
+    public async Task AcceptDraw_NoClearAnswer_AsksForTheState(Exception failure)
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = failure;
+
+        await _draw.AcceptDraw();
+
+        Assert.Equal(OneRequest, _stateRequestCount);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredAnswerWasLost_ShowsTheFailure()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new ConnectionLostException();
+        await _draw.AcceptDraw();
+
+        _matchPlay.ApplyRejoinedMatch(CreateRejoinedMatchWithOffer(Match.SecondTurnOrder));
+
+        Assert.Equal(Strings.DrawAnswerFailed, _draw.ToastText);
+    }
+
+    [Fact]
+    public async Task ApplyRejoinedMatch_UnansweredRejectionArrived_ShowsNoFailure()
+    {
+        RaiseAnswerableRivalOffer();
+        _matchClient.DrawAnswerFailure = new ConnectionLostException();
+        await _draw.RejectDraw();
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch);
+
+        _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.False(_draw.HasToast);
+    }
+
+    [Fact]
+    public async Task MatchEnded_FailureShown_HidesTheFailure()
+    {
+        _matchClient.DrawOfferFailure = new ServerUnreachableException();
+        await _draw.OfferDraw();
+
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder));
+
+        Assert.False(_draw.HasToast);
+    }
+
+    private RejoinedMatch CreateRejoinedMatchWithOffer(byte offererTurnOrder)
+    {
+        return RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(_joinedMatch) with
+        {
+            PendingDrawOffererTurnOrder = offererTurnOrder,
+        };
+    }
+
+    private void RaiseAnswerableRivalOffer()
+    {
+        RaiseRivalOffer();
+        _timeProvider.Advance(AnswerPause.Duration);
+    }
+
+    private void HandleStateRequested(object? sender, EventArgs e)
+    {
+        _stateRequestCount++;
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        _sessionEndCount++;
     }
 
     private void RaiseRivalOffer()

@@ -129,8 +129,6 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     public IReadOnlyList<PlayerLeftEventArgs> Departures => _departures;
 
-    public event EventHandler? ReturnToMenuRequested;
-
     public event EventHandler? GameExitRequested;
 
     public event EventHandler<PlayerLeftEventArgs>? PlayerLeft;
@@ -297,11 +295,13 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         }
         catch (MatchNotJoinedException ex)
         {
-            ReportPreviewFailure(ex, requestNumber);
+            _logger.Warn("The server says the match is over for the player.", ex);
+            CancelConfirmation();
+            _matchPlay.RequestState();
         }
         catch (InvalidSessionException ex)
         {
-            ReportPreviewFailure(ex, requestNumber);
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -363,16 +363,16 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         try
         {
             await Task.Run(AbandonJoinedMatch);
+            AskForResult();
         }
         catch (MatchNotJoinedException ex)
         {
-            _logger.Warn("The server says the player is not in that match.", ex);
-            ReturnToMenuUnlessClosingGame();
+            _logger.Warn("The server says the match is over for the player.", ex);
+            AskForResult();
         }
         catch (InvalidSessionException ex)
         {
-            _logger.Warn("The player could not leave the match because the session is no longer valid.", ex);
-            ShowAbandonFailure();
+            EndSession(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -381,10 +381,12 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         catch (ConnectionLostException ex)
         {
             ReportAbandonFailure(ex);
+            AskForResult();
         }
         catch (ServerErrorException ex)
         {
             ReportAbandonFailure(ex);
+            AskForResult();
         }
     }
 
@@ -396,11 +398,6 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     private void ReportAbandonFailure(Exception cause)
     {
         _logger.Error("The player could not leave the match.", cause);
-        ShowAbandonFailure();
-    }
-
-    private void ShowAbandonFailure()
-    {
         if (_matchPlay.IsMatchOver)
         {
             return;
@@ -409,14 +406,26 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         StatusText = Strings.MatchAbandonFailed;
     }
 
-    private void ReturnToMenuUnlessClosingGame()
+    private void AskForResult()
     {
         if (_isGameExitConfirmed)
         {
             return;
         }
 
-        ReturnToMenuRequested?.Invoke(this, EventArgs.Empty);
+        _matchPlay.RequestState();
+    }
+
+    private void EndSession(InvalidSessionException cause)
+    {
+        _logger.Warn("The player could not leave the match because the session is no longer valid.", cause);
+        if (_isGameExitConfirmed)
+        {
+            return;
+        }
+
+        CancelConfirmation();
+        _matchPlay.EndSession();
     }
 
     private void FinishClosingGame()

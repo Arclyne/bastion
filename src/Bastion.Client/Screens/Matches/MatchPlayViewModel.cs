@@ -304,6 +304,24 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         FinishRejoin(rejoinedMatch);
     }
 
+    public void RequestState()
+    {
+        if (IsMatchOver || IsOffline || _isAwaitingState)
+        {
+            return;
+        }
+
+        _isAwaitingState = true;
+        ClearSelection();
+        OnStateChanged();
+        StateRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void EndSession()
+    {
+        SessionEnded?.Invoke(this, EventArgs.Empty);
+    }
+
     public void Dispose()
     {
         StopClocks();
@@ -367,19 +385,6 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
         NextMoveNumber = nextMoveNumber;
         _latestAnnouncedMoveNumber = Math.Max(_latestAnnouncedMoveNumber, nextMoveNumber);
-    }
-
-    private void RequestState()
-    {
-        if (IsMatchOver || IsOffline || _isAwaitingState)
-        {
-            return;
-        }
-
-        _isAwaitingState = true;
-        ClearSelection();
-        OnStateChanged();
-        StateRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void PlacePawnsAtStart(IReadOnlyList<FoundMatchParticipant> participants, FoundMatchFormat format)
@@ -688,6 +693,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private void ApplyMatchEnd(MatchEndedEventArgs matchEnd)
     {
+        if (FinalResult is not null)
+        {
+            return;
+        }
+
         string winnerNickname = FindWinnerNickname(matchEnd.Standings);
         EndMatch(winnerNickname);
         FinalResult = matchEnd;
@@ -791,7 +801,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The move could not be sent because the session is no longer valid.", ex);
-            SessionEnded?.Invoke(this, EventArgs.Empty);
+            EndSession();
         }
         catch (ServerUnreachableException ex)
         {

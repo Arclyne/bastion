@@ -461,7 +461,6 @@ public sealed class Navigator : INavigator, IDisposable
             matchPlayViewModel,
             _connection.Matches,
             _timeProvider);
-        matchAbandonmentViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
         matchAbandonmentViewModel.GameExitRequested += HandleGameExitRequested;
         var matchConnectionViewModel = new MatchConnectionViewModel(
             joinedMatch,

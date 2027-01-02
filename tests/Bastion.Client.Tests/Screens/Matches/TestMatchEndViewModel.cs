@@ -582,6 +582,20 @@ public sealed class TestMatchEndViewModel : IDisposable
     }
 
     [Fact]
+    public void RequestReturnToMenu_SameEndArrivesAgain_StillAnswers()
+    {
+        MatchEndViewModel viewModel = CreateTwoPlayerViewModel(Match.FirstTurnOrder);
+        viewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+        _timeProvider.Advance(AnswerPause.Duration);
+        _matchClient.RaiseMatchEnded(MatchEndSampleFactory.CreateOwnGoalWin(Match.FirstTurnOrder));
+
+        viewModel.RequestReturnToMenu();
+
+        Assert.Equal(OneRequest, _returnToMenuRequestCount);
+    }
+
+    [Fact]
     public void Constructor_GuestSession_CannotSearchAgain()
     {
         MatchEndViewModel viewModel = CreateGuestViewModel();
