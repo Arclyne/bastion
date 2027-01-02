@@ -59,7 +59,7 @@ public sealed class TestMatchViewModel : IDisposable
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
         byte[] expectedTurnOrders = [Match.FirstTurnOrder, Match.SecondTurnOrder];
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         IEnumerable<byte> turnOrders = viewModel.Players.Select(player => player.TurnOrder);
         Assert.Equal(expectedTurnOrders, turnOrders);
@@ -70,7 +70,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         MatchPlayerViewModel ownPlayer = viewModel.Players.Single(player => player.IsOwn);
         Assert.Equal(JoinedMatchSampleFactory.OwnNickname, ownPlayer.Nickname);
@@ -81,7 +81,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.SecondTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(Match.SecondTurnOrder, viewModel.OwnTurnOrder);
     }
@@ -91,7 +91,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(Strings.MatchYourTurn, viewModel.TurnText);
     }
@@ -101,7 +101,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.SecondTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(Strings.MatchRivalTurn, viewModel.TurnText);
     }
@@ -111,7 +111,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.SecondTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         MatchPlayerViewModel firstPlayer = viewModel.Players[FirstPlayerIndex];
         Assert.True(firstPlayer.HasTurn);
@@ -158,7 +158,7 @@ public sealed class TestMatchViewModel : IDisposable
         PawnMovedEventArgs rivalMove = CreateRivalFirstMove();
         _matchClient.RaisePawnMoved(rivalMove);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Contains(_movedRivalPawn, viewModel.Pawns);
     }
@@ -217,7 +217,7 @@ public sealed class TestMatchViewModel : IDisposable
         BoardPawn[] expectedPawns = [bluePawn, redPawn];
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(expectedPawns, viewModel.Pawns);
     }
@@ -231,7 +231,7 @@ public sealed class TestMatchViewModel : IDisposable
             JoinedMatchSampleFactory.WallsPerPlayer);
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         MatchPlayerViewModel firstPlayer = viewModel.Players[FirstPlayerIndex];
         Assert.Equal(expectedText, firstPlayer.WallsText);
@@ -242,7 +242,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         MatchPlayerViewModel firstPlayer = viewModel.Players[FirstPlayerIndex];
         Assert.Equal(FiveMinuteClockText, firstPlayer.ClockText);
@@ -257,7 +257,7 @@ public sealed class TestMatchViewModel : IDisposable
             JoinedMatchSampleFactory.RivalNickname);
         MatchViewModelParts parts = CreateFourPlayerParts();
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(expectedText, viewModel.TurnText);
     }
@@ -267,7 +267,7 @@ public sealed class TestMatchViewModel : IDisposable
     {
         MatchViewModelParts parts = CreateFourPlayerParts();
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         Assert.Equal(FourPlayers, viewModel.Pawns.Count);
     }
@@ -322,7 +322,7 @@ public sealed class TestMatchViewModel : IDisposable
         MatchViewModelParts parts = CreateFourPlayerParts();
         RaiseFourthPlayerDeparture(EndedMatchReason.Abandonment);
 
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         IEnumerable<PawnSymbol> symbols = viewModel.Pawns.Select(pawn => pawn.Symbol);
         Assert.Equal(_symbolsWithoutFourthPlayer, symbols);
@@ -408,7 +408,7 @@ public sealed class TestMatchViewModel : IDisposable
     public void ClockTick_ThirtySecondsLeft_MarksTheClockLow()
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         _timeProvider.Advance(_untilThirtySecondsLeft);
 
@@ -420,7 +420,7 @@ public sealed class TestMatchViewModel : IDisposable
     public void ClockTick_OneMinuteAfterOpening_ShowsTheClockCountedDown()
     {
         MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
-        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        using var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
 
         _timeProvider.Advance(_oneMinuteAfterOpening);
 
@@ -436,15 +436,18 @@ public sealed class TestMatchViewModel : IDisposable
 
     private MatchViewModelParts CreateParts(JoinedMatch joinedMatch)
     {
-        MatchAbandonmentViewModel abandonment = CreateAbandonmentViewModel(joinedMatch);
         MatchPlayViewModel matchPlayViewModel = CreatePlayViewModel(joinedMatch);
+        MatchAbandonmentViewModel abandonment = CreateAbandonmentViewModel(joinedMatch, matchPlayViewModel);
         return new MatchViewModelParts(joinedMatch, abandonment, matchPlayViewModel);
     }
 
-    private MatchAbandonmentViewModel CreateAbandonmentViewModel(JoinedMatch joinedMatch)
+    private MatchAbandonmentViewModel CreateAbandonmentViewModel(
+        JoinedMatch joinedMatch,
+        MatchPlayViewModel matchPlayViewModel)
     {
         Func<MatchAbandonmentViewModel> createViewModel = () => new MatchAbandonmentViewModel(
             joinedMatch,
+            matchPlayViewModel,
             _matchClient,
             _timeProvider);
         MatchAbandonmentViewModel viewModel = InlineUiContext.CreateViewModel(createViewModel);
@@ -465,7 +468,7 @@ public sealed class TestMatchViewModel : IDisposable
 
     private MatchViewModel CreateRegisteredViewModel(MatchViewModelParts parts)
     {
-        var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay);
+        var viewModel = new MatchViewModel(parts.JoinedMatch, parts.Abandonment, parts.MatchPlay, _timeProvider);
         _createdViewModels.Add(viewModel);
         return viewModel;
     }

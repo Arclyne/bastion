@@ -29,6 +29,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
     private readonly IMatchClient _matches;
+    private readonly AnswerPause _answerPause;
     private readonly SynchronizationContext? _uiContext;
     private readonly byte _ownTurnOrder;
     private readonly string _ownNickname;
@@ -48,6 +49,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
         _joinedMatch = joinedMatch;
         _matchPlay = matchPlayViewModel;
         _matches = matches;
+        _answerPause = new AnswerPause(timeProvider);
         _toastTimer = timeProvider.CreateTimer(HandleToastTimer, state: null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _uiContext = SynchronizationContext.Current;
         _ownTurnOrder = joinedMatch.GetOwnTurnOrder();
@@ -274,7 +276,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
 
     private async Task AnswerDraw(bool isAccepted)
     {
-        if (!HasRivalOffer || IsSending)
+        if (!HasRivalOffer || IsSending || !_answerPause.IsOver())
         {
             return;
         }
@@ -337,6 +339,7 @@ public sealed class MatchDrawViewModel : ViewModel, IDisposable
     {
         string offererName = PlayerNameText.Show(FindNickname(offererTurnOrder));
         RivalOfferTitleText = string.Format(CultureInfo.CurrentCulture, Strings.DrawOfferTitleFormat, offererName);
+        _answerPause.Start();
         HasRivalOffer = true;
     }
 

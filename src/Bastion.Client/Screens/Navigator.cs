@@ -455,10 +455,14 @@ public sealed class Navigator : INavigator, IDisposable
     private JoinedMatchViewModelSet CreateJoinedMatchViewModels(JoinedMatch joinedMatch)
     {
         var matchChatViewModel = new MatchChatViewModel(joinedMatch, _connection.Chat, _timeProvider);
-        var matchAbandonmentViewModel = new MatchAbandonmentViewModel(joinedMatch, _connection.Matches, _timeProvider);
+        var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _timeProvider);
+        var matchAbandonmentViewModel = new MatchAbandonmentViewModel(
+            joinedMatch,
+            matchPlayViewModel,
+            _connection.Matches,
+            _timeProvider);
         matchAbandonmentViewModel.ReturnToMenuRequested += HandleReturnToMenuRequested;
         matchAbandonmentViewModel.GameExitRequested += HandleGameExitRequested;
-        var matchPlayViewModel = new MatchPlayViewModel(joinedMatch, _connection.Matches, _timeProvider);
         var matchConnectionViewModel = new MatchConnectionViewModel(
             joinedMatch,
             matchPlayViewModel,
@@ -628,7 +632,8 @@ public sealed class Navigator : INavigator, IDisposable
         var matchViewModel = new MatchViewModel(
             joinedMatch,
             joinedMatchViewModels.Abandonment,
-            joinedMatchViewModels.MatchPlay);
+            joinedMatchViewModels.MatchPlay,
+            _timeProvider);
         matchViewModel.MatchEnd.ReturnToMenuRequested += HandleReturnToMenuRequested;
         matchViewModel.MatchEnd.SearchAgainRequested += HandleSearchAgainRequested;
         matchViewModel.FollowConnection(joinedMatchViewModels.Connection);

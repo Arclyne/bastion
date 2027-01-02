@@ -77,8 +77,17 @@ public sealed class FakeMatchClient : IMatchClient
 
     public Action? MoveStarted { get; set; }
 
+    public Action? AbandonStarted { get; set; }
+
+    public Action? DrawOfferStarted { get; set; }
+
+    public Action? PreviewStarted { get; set; }
+
+    public int PreviewCount { get; private set; }
+
     public void AbandonMatch(string sessionToken, int matchId)
     {
+        AbandonStarted?.Invoke();
         if (AbandonFailure is not null)
         {
             throw AbandonFailure;
@@ -89,6 +98,8 @@ public sealed class FakeMatchClient : IMatchClient
 
     public PreviewedAbandonment PreviewAbandonment(string sessionToken, int matchId)
     {
+        PreviewCount++;
+        PreviewStarted?.Invoke();
         if (PreviewFailure is not null)
         {
             throw PreviewFailure;
@@ -144,6 +155,7 @@ public sealed class FakeMatchClient : IMatchClient
 
     public void OfferDraw(string sessionToken, int matchId)
     {
+        DrawOfferStarted?.Invoke();
         if (DrawOfferFailure is not null)
         {
             throw DrawOfferFailure;

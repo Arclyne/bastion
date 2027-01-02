@@ -100,7 +100,7 @@ public sealed class MatchConnectionService : IMatchConnectionService
 
         if (match.IsFinished())
         {
-            int decidingAccountId = FindDecidingAccountId(match);
+            int decidingAccountId = MatchDecider.FindAccountId(match);
             MatchEndNotice ending = _matchCloser.DescribeEnd(match, decidingAccountId);
             MatchSnapshot endedSnapshot = TakeSnapshot(match, player.AccountId, now) with { Ending = ending };
             return endedSnapshot;
@@ -201,22 +201,6 @@ public sealed class MatchConnectionService : IMatchConnectionService
         return match.Participations.Any(participation => participation.AccountId == accountId);
     }
 
-    private static int FindDecidingAccountId(Match finishedMatch)
-    {
-        if (finishedMatch.EndReason == MatchEndReason.Goal)
-        {
-            Participation winner = finishedMatch.Participations.First(
-                participation => participation.Result == ParticipationResult.Won);
-            return winner.AccountId;
-        }
-
-        Participation? decidingLoser = finishedMatch.Participations.FirstOrDefault(
-            participation => participation.EndReason == finishedMatch.EndReason);
-        Participation loser = decidingLoser ?? finishedMatch.Participations.First(
-            participation => participation.Result == ParticipationResult.Lost);
-        return loser.AccountId;
-    }
-
     private void ReconnectToMatch(Match match, int accountId)
     {
         Participation returning = match.GetParticipation(accountId);
@@ -231,5 +215,4 @@ public sealed class MatchConnectionService : IMatchConnectionService
         List<int> recipientAccountIds = ListOtherAccountIds(match, accountId);
         _connectionNotifier.NotifyOpponentReconnected(match.MatchId, recipientAccountIds, returning.TurnOrder);
     }
-
 }

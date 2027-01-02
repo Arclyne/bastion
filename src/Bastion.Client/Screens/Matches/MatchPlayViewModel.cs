@@ -102,6 +102,10 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public bool HasWinner => WinnerNickname.Length > 0;
 
+    public MatchEndedEventArgs? FinalResult { get; private set; }
+
+    public ParticipationEndedEventArgs? OwnDeparture { get; private set; }
+
     public bool IsSending { get; private set; }
 
     public bool IsOffline { get; private set; }
@@ -663,6 +667,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         {
             StopClocks();
             IsMatchOver = true;
+            OwnDeparture = participationEnd;
             OwnParticipationEnded?.Invoke(this, participationEnd);
         }
 
@@ -685,6 +690,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
     {
         string winnerNickname = FindWinnerNickname(matchEnd.Standings);
         EndMatch(winnerNickname);
+        FinalResult = matchEnd;
         MatchEnded?.Invoke(this, matchEnd);
     }
 

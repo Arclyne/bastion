@@ -24,18 +24,27 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     private static readonly TimeSpan _departureNoticeDuration = TimeSpan.FromSeconds(DepartureNoticeSeconds);
 
     private readonly JoinedMatch _joinedMatch;
+    private readonly MatchPlayViewModel _matchPlay;
     private readonly IMatchClient _matches;
     private readonly SynchronizationContext? _uiContext;
     private readonly List<PlayerLeftEventArgs> _departures = [];
     private readonly ITimer _departureNoticeTimer;
+    private bool _isGameExitConfirmed;
+    private int _previewRequestNumber;
 
-    public MatchAbandonmentViewModel(JoinedMatch joinedMatch, IMatchClient matches, TimeProvider timeProvider)
+    public MatchAbandonmentViewModel(
+        JoinedMatch joinedMatch,
+        MatchPlayViewModel matchPlayViewModel,
+        IMatchClient matches,
+        TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(joinedMatch);
+        ArgumentNullException.ThrowIfNull(matchPlayViewModel);
         ArgumentNullException.ThrowIfNull(matches);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _joinedMatch = joinedMatch;
+        _matchPlay = matchPlayViewModel;
         _matches = matches;
         _uiContext = SynchronizationContext.Current;
         _departureNoticeTimer = timeProvider.CreateTimer(
@@ -48,6 +57,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         ConsequenceText = string.Empty;
         PreviewText = string.Empty;
         _matches.ParticipationEnded += HandleParticipationEnded;
+        _matchPlay.MatchEnded += HandleMatchEnded;
+        _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
     }
 
     private bool IsAbandoning
@@ -126,7 +137,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     public async Task OpenConfirmation()
     {
-        if (IsConfirming || IsAbandoning)
+        if (IsConfirming || IsAbandoning || _matchPlay.IsMatchOver)
         {
             return;
         }
@@ -152,7 +163,8 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     public async Task ConfirmAbandonment()
     {
-        IsConfirming = false;
+        _isGameExitConfirmed = IsClosingGame;
+        CancelConfirmation();
         await AbandonMatch();
         FinishClosingGame();
     }
@@ -180,6 +192,24 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     {
         _departureNoticeTimer.Dispose();
         _matches.ParticipationEnded -= HandleParticipationEnded;
+        _matchPlay.MatchEnded -= HandleMatchEnded;
+        _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
+    }
+
+    private void HandleMatchEnded(object? sender, MatchEndedEventArgs e)
+    {
+        CloseEverything();
+    }
+
+    private void CloseEverything()
+    {
+        CancelConfirmation();
+        StatusText = string.Empty;
+    }
+
+    private void HandleOwnParticipationEnded(object? sender, ParticipationEndedEventArgs e)
+    {
+        CloseEverything();
     }
 
     private void HandleParticipationEnded(object? sender, ParticipationEndedEventArgs e)
@@ -208,6 +238,10 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         PlayerLeftText = string.Format(CultureInfo.CurrentCulture, departureFormat, playerName);
         _departureNoticeTimer.Change(_departureNoticeDuration, Timeout.InfiniteTimeSpan);
         OnPlayerLeft(departure);
+        if (IsConfirming)
+        {
+            _ = LoadPreview();
+        }
     }
 
     private void HandleDepartureNoticeTimer(object? state)
@@ -254,30 +288,32 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     private async Task LoadPreview()
     {
+        _previewRequestNumber++;
+        int requestNumber = _previewRequestNumber;
         try
         {
             PreviewedAbandonment preview = await Task.Run(PreviewJoinedMatch);
-            ShowPreview(preview);
+            ShowPreview(preview, requestNumber);
         }
         catch (MatchNotJoinedException ex)
         {
-            ReportPreviewFailure(ex);
+            ReportPreviewFailure(ex, requestNumber);
         }
         catch (InvalidSessionException ex)
         {
-            ReportPreviewFailure(ex);
+            ReportPreviewFailure(ex, requestNumber);
         }
         catch (ServerUnreachableException ex)
         {
-            ReportPreviewFailure(ex);
+            ReportPreviewFailure(ex, requestNumber);
         }
         catch (ConnectionLostException ex)
         {
-            ReportPreviewFailure(ex);
+            ReportPreviewFailure(ex, requestNumber);
         }
         catch (ServerErrorException ex)
         {
-            ReportPreviewFailure(ex);
+            ReportPreviewFailure(ex, requestNumber);
         }
     }
 
@@ -286,8 +322,13 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         return _matches.PreviewAbandonment(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
     }
 
-    private void ShowPreview(PreviewedAbandonment preview)
+    private void ShowPreview(PreviewedAbandonment preview, int requestNumber)
     {
+        if (requestNumber != _previewRequestNumber)
+        {
+            return;
+        }
+
         ConsequenceText = AbandonmentText.DescribeConsequence(_joinedMatch, preview);
         if (!preview.IsRanked)
         {
@@ -306,9 +347,14 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         ShowPreviewNotice(eloChangeText, tone);
     }
 
-    private void ReportPreviewFailure(Exception cause)
+    private void ReportPreviewFailure(Exception cause, int requestNumber)
     {
         _logger.Warn("The cost of leaving the match could not be worked out.", cause);
+        if (requestNumber != _previewRequestNumber)
+        {
+            return;
+        }
+
         ShowPreviewNotice(Strings.MatchAbandonEloUnknown, AbandonmentPreviewTone.Loss);
     }
 
@@ -326,7 +372,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The player could not leave the match because the session is no longer valid.", ex);
-            StatusText = Strings.MatchAbandonFailed;
+            ShowAbandonFailure();
         }
         catch (ServerUnreachableException ex)
         {
@@ -350,12 +396,22 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
     private void ReportAbandonFailure(Exception cause)
     {
         _logger.Error("The player could not leave the match.", cause);
+        ShowAbandonFailure();
+    }
+
+    private void ShowAbandonFailure()
+    {
+        if (_matchPlay.IsMatchOver)
+        {
+            return;
+        }
+
         StatusText = Strings.MatchAbandonFailed;
     }
 
     private void ReturnToMenuUnlessClosingGame()
     {
-        if (IsClosingGame)
+        if (_isGameExitConfirmed)
         {
             return;
         }
@@ -365,7 +421,7 @@ public sealed class MatchAbandonmentViewModel : ViewModel, IDisposable
 
     private void FinishClosingGame()
     {
-        if (!IsClosingGame)
+        if (!_isGameExitConfirmed)
         {
             return;
         }

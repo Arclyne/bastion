@@ -5,6 +5,7 @@ using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Matches.Draws;
 using Bastion.Client.Networking.Notifications.Matches;
+using Bastion.Client.Screens;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Draws;
 using Bastion.Client.Tests.Fakes;
@@ -126,7 +127,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public void DrawOffered_ByTheRival_ShowsTheOffer()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
 
         Assert.True(_draw.HasRivalOffer);
     }
@@ -142,7 +143,8 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public async Task AcceptDraw_RivalOffer_SendsTheAcceptance()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
+        _timeProvider.Advance(AnswerPause.Duration);
 
         await _draw.AcceptDraw();
 
@@ -150,9 +152,20 @@ public sealed class TestMatchDrawViewModel : IDisposable
     }
 
     [Fact]
+    public async Task AcceptDraw_OfferJustShown_IgnoresTheClick()
+    {
+        RaiseRivalOffer();
+
+        await _draw.AcceptDraw();
+
+        Assert.Null(_matchClient.LastDrawAnswer);
+    }
+
+    [Fact]
     public async Task RejectDraw_RivalOffer_HidesTheOffer()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
+        _timeProvider.Advance(AnswerPause.Duration);
 
         await _draw.RejectDraw();
 
@@ -162,7 +175,8 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public async Task RejectDraw_OfferExpiredMeanwhile_HidesTheOffer()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
+        _timeProvider.Advance(AnswerPause.Duration);
         _matchClient.DrawAnswerFailure = new DrawNotPendingException();
 
         await _draw.RejectDraw();
@@ -193,7 +207,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public void DrawOfferExpired_RivalOffer_HidesTheOffer()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
 
         _matchClient.RaiseDrawOfferExpired(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
 
@@ -218,7 +232,7 @@ public sealed class TestMatchDrawViewModel : IDisposable
     [Fact]
     public void MatchEnded_RivalOffer_HidesTheOffer()
     {
-        _matchClient.RaiseDrawOffered(CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder));
+        RaiseRivalOffer();
         MatchEndedEventArgs matchEnd = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
 
         _matchClient.RaiseMatchEnded(matchEnd);
@@ -237,6 +251,12 @@ public sealed class TestMatchDrawViewModel : IDisposable
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
 
         Assert.True(_draw.HasRivalOffer);
+    }
+
+    private void RaiseRivalOffer()
+    {
+        DrawEventArgs rivalOffer = CreateDraw(JoinedMatchSampleFactory.MatchId, Match.SecondTurnOrder);
+        _matchClient.RaiseDrawOffered(rivalOffer);
     }
 
     private static DrawEventArgs CreateDraw(int matchId, byte offererTurnOrder)

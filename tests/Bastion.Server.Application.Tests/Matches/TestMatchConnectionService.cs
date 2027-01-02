@@ -271,6 +271,18 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void RejoinMatch_DrawAgreedWhileAway_ReturnsTheDrawEnd()
+    {
+        Match match = AddMatch();
+        match.OfferDraw(FirstAccountId, _disconnectedAt);
+        match.AcceptDraw(SecondAccountId, _halfMinuteLater);
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(FirstToken, MatchId, _fullDelayLater);
+
+        Assert.Equal(MatchEndReason.Draw, snapshot.Ending?.EndReason);
+    }
+
+    [Fact]
     public void RejoinMatch_Outsider_ThrowsMatchNotJoinedException()
     {
         AddMatch();
