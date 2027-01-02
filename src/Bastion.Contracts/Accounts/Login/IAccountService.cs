@@ -136,7 +136,7 @@ public interface IAccountService
     /// <summary>
     /// Lets a person play without registering: creates a guest account named Guest# followed by the next guest number,
     /// opens its session and records the entry in the access log. A guest can only join a private room by its code. An
-    /// address can enter as a guest five times in sixty minutes.
+    /// address can enter as a guest twenty times in sixty minutes.
     /// </summary>
     /// <param name="device">The fingerprint and the version of the client the guest enters from.</param>
     /// <returns>

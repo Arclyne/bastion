@@ -21,6 +21,8 @@ public sealed class TestWaitingRoom
     private const string RoomCode = "K7MTQ3";
     private const int SeatedHostAccountId = 7;
     private const string HostNickname = "marta_muros";
+    private const string UnregisteredNickname = "Guest#4821";
+    private const string OtherUnregisteredNickname = "Guest#4822";
 
     [Fact]
     public void Constructor_Host_SitsReadyInFirstSeat()
@@ -205,6 +207,31 @@ public sealed class TestWaitingRoom
     }
 
     [Fact]
+    public void PassHostToNextMember_UnregisteredPlayerInLowestSeat_PassesToRegisteredPlayer()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateFourPlayerRoom();
+        room.Admit(CreateUnregisteredPlayer());
+        AdmitThird(room);
+
+        room.PassHostToNextMember();
+
+        Assert.Equal(ThirdAccountId, room.HostAccountId);
+    }
+
+    [Fact]
+    public void PassHostToNextMember_OnlyUnregisteredPlayersLeft_PassesToLowestSeat()
+    {
+        WaitingRoom room = RoomSampleFactory.CreateFourPlayerRoom();
+        var laterPlayer = new RoomMember(ThirdAccountId, OtherUnregisteredNickname);
+        room.Admit(CreateUnregisteredPlayer());
+        room.Admit(laterPlayer);
+
+        room.PassHostToNextMember();
+
+        Assert.Equal(FourthAccountId, room.HostAccountId);
+    }
+
+    [Fact]
     public void PassHostToNextMember_HostAlone_ThrowsInvalidOperationException()
     {
         WaitingRoom room = RoomSampleFactory.CreateTwoPlayerRoom();
@@ -306,6 +333,11 @@ public sealed class TestWaitingRoom
     private static RoomMember CreateGuest()
     {
         return new RoomMember(GuestAccountId, GuestNickname);
+    }
+
+    private static RoomMember CreateUnregisteredPlayer()
+    {
+        return new RoomMember(FourthAccountId, UnregisteredNickname);
     }
 
     private static void AdmitThird(WaitingRoom room)

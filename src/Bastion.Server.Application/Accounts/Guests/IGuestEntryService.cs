@@ -14,7 +14,7 @@ public interface IGuestEntryService
 {
     /// <summary>
     /// Creates a guest account and opens its session in one transaction, so neither exists without the other. An
-    /// address can enter as a guest five times in sixty minutes; entries are handled one at a time so that requests
+    /// address can enter as a guest twenty times in sixty minutes; entries are handled one at a time so that requests
     /// sent together cannot go past that limit. The guest number is taken only after that check, and a number taken by
     /// an entry that fails is not used again.
     /// </summary>

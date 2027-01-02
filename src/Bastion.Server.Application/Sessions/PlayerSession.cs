@@ -11,4 +11,6 @@ public sealed record PlayerSession
     public int SessionId { get; }
 
     public int AccountId { get; }
+
+    public bool IsGuest { get; init; }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 
 namespace Bastion.Domain.Rooms;
@@ -198,7 +199,7 @@ public sealed class WaitingRoom
         }
 
         _members.Remove(GetMember(HostAccountId));
-        RoomMember nextHost = _members[FirstSeatIndex];
+        RoomMember nextHost = FindNextHost();
         HostAccountId = nextHost.AccountId;
         nextHost.SetReady(isReady: true);
         _invitations.Clear();
@@ -233,6 +234,13 @@ public sealed class WaitingRoom
     private bool HasMember(int accountId)
     {
         return _members.Any(member => member.AccountId == accountId);
+    }
+
+    private RoomMember FindNextHost()
+    {
+        RoomMember? registeredMember = _members.Find(member => !GuestPolicy.IsGuestNickname(member.Nickname));
+        RoomMember nextHost = registeredMember ?? _members[FirstSeatIndex];
+        return nextHost;
     }
 
     private int FindFirstFreeSeat()

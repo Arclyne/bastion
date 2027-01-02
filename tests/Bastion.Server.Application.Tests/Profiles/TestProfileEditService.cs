@@ -176,6 +176,16 @@ public sealed class TestProfileEditService
     }
 
     [Fact]
+    public void GetEditableProfile_GuestAccount_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(FakeSessionTokenGenerator.Token);
+
+        Action getEditableProfile = () => _profileEditService.GetEditableProfile(FakeSessionTokenGenerator.Token, _now);
+
+        Assert.Throws<GuestAccountException>(getEditableProfile);
+    }
+
+    [Fact]
     public void GetEditableProfile_SavedLink_ReturnsIt()
     {
         Account account = AddActiveAccount();

@@ -67,6 +67,16 @@ public sealed class TestGuestPolicy
         Assert.Equal(GuestPolicy.NoGuestNumber, guestNumber);
     }
 
+    [Theory]
+    [InlineData(GuestNickname, true)]
+    [InlineData("pedro_peon", false)]
+    public void IsGuestNickname_Nickname_TellsWhetherItIsReserved(string nickname, bool isExpectedGuest)
+    {
+        bool isGuestNickname = GuestPolicy.IsGuestNickname(nickname);
+
+        Assert.Equal(isExpectedGuest, isGuestNickname);
+    }
+
     [Fact]
     public void GetRemainingWaitMinutes_OldestEntryInsideWindow_ReturnsMinutesUntilItLeaves()
     {

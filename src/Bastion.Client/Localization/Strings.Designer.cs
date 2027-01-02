@@ -4209,9 +4209,33 @@ namespace Bastion.Client.Localization {
             }
         }
 
+        internal static string LoginGuestSessionEnded {
+            get {
+                return ResourceManager.GetString("LoginGuestSessionEnded", resourceCulture);
+            }
+        }
+
+        internal static string SanctionGuestTitle {
+            get {
+                return ResourceManager.GetString("SanctionGuestTitle", resourceCulture);
+            }
+        }
+
+        internal static string SanctionGuestMessage {
+            get {
+                return ResourceManager.GetString("SanctionGuestMessage", resourceCulture);
+            }
+        }
+
         internal static string MainMenuGuestMark {
             get {
                 return ResourceManager.GetString("MainMenuGuestMark", resourceCulture);
+            }
+        }
+
+        internal static string MainMenuGuestHint {
+            get {
+                return ResourceManager.GetString("MainMenuGuestHint", resourceCulture);
             }
         }
 

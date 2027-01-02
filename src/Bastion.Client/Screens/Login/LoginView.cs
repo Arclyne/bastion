@@ -55,7 +55,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         AddChild(exitButton);
         AddChild(versionLabel);
         EntranceBackdrop.Apply(Visual);
-        var serverFailureDialogView = new ServerFailureDialogView(viewModel);
+        var serverFailureDialogView = new ServerFailureDialogView(HandleRetryClick, HandleDialogDismissed);
         AddDialog(serverFailureDialogView, viewModel, nameof(LoginViewModel.IsDialogOpen));
         ChoiceDialogView guestNoticeDialogView = CreateGuestNoticeDialog();
         AddDialog(guestNoticeDialogView, viewModel, nameof(LoginViewModel.IsGuestNoticeOpen));
@@ -83,6 +83,14 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         }
 
         FocusPassword();
+    }
+
+    private void FocusFirstFieldWhenRejected()
+    {
+        if (_viewModel.HasNotice)
+        {
+            FocusFirstField();
+        }
     }
 
     private void KeepInputsInOneLine()
@@ -344,10 +352,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         try
         {
             await _viewModel.LogIn();
-            if (_viewModel.HasNotice)
-            {
-                FocusFirstField();
-            }
+            FocusFirstFieldWhenRejected();
         }
         catch (ObjectDisposedException ex)
         {
@@ -404,8 +409,26 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         guestNoticeDialogView.AddChoice(
             nameof(Strings.CommonCancelButton),
             ButtonLookCatalog.Secondary,
-            (_, _) => _viewModel.CancelGuestEntry());
+            HandleDialogDismissed);
         return guestNoticeDialogView;
+    }
+
+    private void HandleDialogDismissed(object? sender, EventArgs e)
+    {
+        DismissTopmost();
+    }
+
+    private async void HandleRetryClick(object? sender, EventArgs e)
+    {
+        try
+        {
+            await _viewModel.RetryLogIn();
+            FocusFirstFieldWhenRejected();
+        }
+        catch (ObjectDisposedException ex)
+        {
+            _logger.Warn("The login retry could not be completed because the connection is closed.", ex);
+        }
     }
 
     private async void HandleGuestContinueClick(object? sender, EventArgs e)
@@ -413,6 +436,7 @@ public sealed class LoginView : ScreenView, IDismissibleScreen, IFocusableScreen
         try
         {
             await _viewModel.ConfirmGuestEntry();
+            FocusFirstFieldWhenRejected();
         }
         catch (ObjectDisposedException ex)
         {

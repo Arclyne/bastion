@@ -994,7 +994,7 @@
     <value>¿Expulsar a {0}?</value>
   </data>
   <data name="RoomKickMessage" xml:space="preserve">
-    <value>Saldrá de la sala y no podrá volver a entrar a esta sala, aunque tenga el código. No es una sanción.</value>
+    <value>Saldrá de la sala y esa cuenta no podrá volver a entrar, aunque tenga el código. No es una sanción.</value>
   </data>
   <data name="RoomKickedNoticeFormat" xml:space="preserve">
     <value>{0} te sacó de su sala. No puedes volver a entrar a esa sala.</value>
@@ -1393,13 +1393,13 @@
     <value>Si sales, la cuenta de invitado se pierde.</value>
   </data>
   <data name="GuestExitTitle" xml:space="preserve">
-    <value>¿Salir del juego?</value>
+    <value>¿Salir de la cuenta de invitado?</value>
   </data>
   <data name="GuestNicknameFormat" xml:space="preserve">
     <value>Invitado#{0}</value>
   </data>
   <data name="GuestNoticeMessage" xml:space="preserve">
-    <value>La cuenta de invitado dura hasta que salgas o cierres el juego, y sus partidas no cuentan para el ranking.</value>
+    <value>La cuenta de invitado dura hasta que salgas, cierres el juego o pasen 24 horas. Con ella solo puedes entrar a salas con código, y tus partidas no cuentan para el ranking.</value>
   </data>
   <data name="GuestNoticeTitle" xml:space="preserve">
     <value>Jugar como invitado</value>
@@ -1411,10 +1411,22 @@
     <value>Hay una versión nueva de Bastion. Instálala para poder jugar.</value>
   </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
-    <value>Por ahora no puedes entrar como invitado. Vuelve a intentarlo más tarde.</value>
+    <value>Por ahora no puedes entrar como invitado. Crea una cuenta para jugar ya, o vuelve a intentarlo más tarde.</value>
+  </data>
+  <data name="LoginGuestSessionEnded" xml:space="preserve">
+    <value>Tu sesión de invitado terminó. Puedes volver a entrar como invitado o crear una cuenta.</value>
+  </data>
+  <data name="SanctionGuestTitle" xml:space="preserve">
+    <value>Tu cuenta de invitado fue bloqueada</value>
+  </data>
+  <data name="SanctionGuestMessage" xml:space="preserve">
+    <value>Varios jugadores te reportaron. Ya no puedes usar esta cuenta de invitado.</value>
   </data>
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Invitado</value>
+  </data>
+  <data name="MainMenuGuestHint" xml:space="preserve">
+    <value>Con una cuenta puedes crear salas, jugar clasificatorias y tener amigos. Para crearla, sal de la cuenta de invitado.</value>
   </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Atrás</value>

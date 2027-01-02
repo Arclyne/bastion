@@ -2,21 +2,16 @@ using System;
 using Bastion.Client.Localization;
 using Bastion.Client.Theme;
 using Gum.Forms.Controls;
-using log4net;
 
 namespace Bastion.Client.Screens.Login;
 
 public sealed class ServerFailureDialogView : DialogCard
 {
-    private static readonly ILog _logger = LogManager.GetLogger(typeof(ServerFailureDialogView));
-
-    private readonly LoginViewModel _viewModel;
-
-    public ServerFailureDialogView(LoginViewModel viewModel)
+    public ServerFailureDialogView(EventHandler retryHandler, EventHandler acceptHandler)
     {
-        ArgumentNullException.ThrowIfNull(viewModel);
+        ArgumentNullException.ThrowIfNull(retryHandler);
+        ArgumentNullException.ThrowIfNull(acceptHandler);
 
-        _viewModel = viewModel;
         Anchor(Gum.Wireframe.Anchor.Center);
         Label titleLabel = ViewFactory.CreateBoundLabel(
             nameof(LoginViewModel.DialogTitleKey),
@@ -26,20 +21,20 @@ public sealed class ServerFailureDialogView : DialogCard
             nameof(LoginViewModel.DialogMessageKey),
             TextStyleCatalog.DialogMessage,
             DialogMetrics.ContentWidth);
-        StackPanel buttonsStackPanel = CreateButtons();
+        StackPanel buttonsStackPanel = CreateButtons(retryHandler, acceptHandler);
         Content.AddChild(titleLabel);
         Content.AddChild(messageLabel);
         Content.AddChild(buttonsStackPanel);
     }
 
-    private StackPanel CreateButtons()
+    private StackPanel CreateButtons(EventHandler retryHandler, EventHandler acceptHandler)
     {
         Button retryButton = CreateDialogButton(nameof(Strings.CommonRetryButton), ButtonLookCatalog.Primary);
         retryButton.SetBinding(nameof(IsVisible), nameof(LoginViewModel.CanRetry));
-        retryButton.Click += HandleRetryClick;
+        retryButton.Click += retryHandler;
 
         Button acceptButton = CreateDialogButton(nameof(Strings.CommonAcceptButton), ButtonLookCatalog.Secondary);
-        acceptButton.Click += HandleAcceptClick;
+        acceptButton.Click += acceptHandler;
 
         var rowStackPanel = new StackPanel
         {
@@ -49,22 +44,5 @@ public sealed class ServerFailureDialogView : DialogCard
         rowStackPanel.AddChild(retryButton);
         rowStackPanel.AddChild(acceptButton);
         return rowStackPanel;
-    }
-
-    private async void HandleRetryClick(object? sender, EventArgs e)
-    {
-        try
-        {
-            await _viewModel.RetryLogIn();
-        }
-        catch (ObjectDisposedException ex)
-        {
-            _logger.Warn("The login retry could not be completed because the connection is closed.", ex);
-        }
-    }
-
-    private void HandleAcceptClick(object? sender, EventArgs e)
-    {
-        _viewModel.CloseDialog();
     }
 }

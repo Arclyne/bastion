@@ -110,14 +110,6 @@ public sealed class DeviceDirectory
         }
     }
 
-    public int CountPlayers()
-    {
-        lock (_directoryLock)
-        {
-            return _devicesByAccountId.Count;
-        }
-    }
-
     private PlayerDevices GetOrCreate(int accountId)
     {
         if (_devicesByAccountId.TryGetValue(accountId, out PlayerDevices? existingDevices))

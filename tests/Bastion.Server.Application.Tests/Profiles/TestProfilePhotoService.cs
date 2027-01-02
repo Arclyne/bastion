@@ -166,6 +166,16 @@ public sealed class TestProfilePhotoService
     }
 
     [Fact]
+    public void RemovePhoto_GuestSession_ThrowsGuestAccountException()
+    {
+        _sessionVerifier.AddGuest(GuestToken);
+
+        Action removePhoto = () => _photoService.RemovePhoto(GuestToken, _now);
+
+        Assert.Throws<GuestAccountException>(removePhoto);
+    }
+
+    [Fact]
     public void RemovePhoto_WithPhoto_ShowsTheIconAgain()
     {
         Account account = AddAccountWithPhoto();

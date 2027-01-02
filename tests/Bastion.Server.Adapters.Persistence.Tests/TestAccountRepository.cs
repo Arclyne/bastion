@@ -50,6 +50,39 @@ public sealed class TestAccountRepository
         Assert.Equal(TwoFailures, account.FailedLoginCount);
     }
 
+    [Fact]
+    public void TakeNextGuestNumber_TwoCalls_ReturnsAHigherNumber()
+    {
+        using BastionDbContext context = _database.CreateContext();
+        var unitOfWork = new UnitOfWork(context);
+        int firstNumber = unitOfWork.Accounts.TakeNextGuestNumber();
+
+        int secondNumber = unitOfWork.Accounts.TakeNextGuestNumber();
+
+        Assert.True(secondNumber > firstNumber);
+    }
+
+    [Fact]
+    public void SaveChanges_GuestAccount_StoresItWithoutCredentials()
+    {
+        int accountId = SaveGuest();
+        using BastionDbContext context = _database.CreateContext();
+        var unitOfWork = new UnitOfWork(context);
+
+        Account guest = unitOfWork.Accounts.FindById(accountId).GetValue();
+
+        Assert.False(guest.HasPassword());
+    }
+
+    private int SaveGuest()
+    {
+        using BastionDbContext context = _database.CreateContext();
+        var unitOfWork = new UnitOfWork(context);
+        int guestNumber = unitOfWork.Accounts.TakeNextGuestNumber();
+        string friendCode = AccountSampleFactory.CreateRegistration().FriendCode;
+        return _database.SaveAccount(Account.CreateGuest(guestNumber, friendCode, _now));
+    }
+
     private void CountFailureElsewhere(int accountId)
     {
         using BastionDbContext context = _database.CreateContext();

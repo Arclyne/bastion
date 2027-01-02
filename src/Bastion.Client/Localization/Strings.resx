@@ -994,7 +994,7 @@
     <value>Kick {0}?</value>
   </data>
   <data name="RoomKickMessage" xml:space="preserve">
-    <value>They will leave the room and cannot join this room again, even with the code. It is not a sanction.</value>
+    <value>They will leave the room, and that account cannot join it again, even with the code. It is not a sanction.</value>
   </data>
   <data name="RoomKickedNoticeFormat" xml:space="preserve">
     <value>{0} took you out of their room. You cannot join that room again.</value>
@@ -1393,13 +1393,13 @@
     <value>If you leave, the guest account is lost.</value>
   </data>
   <data name="GuestExitTitle" xml:space="preserve">
-    <value>Leave the game?</value>
+    <value>Leave guest mode?</value>
   </data>
   <data name="GuestNicknameFormat" xml:space="preserve">
     <value>Guest#{0}</value>
   </data>
   <data name="GuestNoticeMessage" xml:space="preserve">
-    <value>A guest account lasts until you leave or close the game, and its matches do not count for the ranking.</value>
+    <value>A guest account ends when you leave, when you close the game or after 24 hours. You can only join rooms with a code, and your matches don't count for the ranking.</value>
   </data>
   <data name="GuestNoticeTitle" xml:space="preserve">
     <value>Play as guest</value>
@@ -1411,10 +1411,22 @@
     <value>There's a new version of Bastion. Install it to play.</value>
   </data>
   <data name="LoginGuestEntryLimit" xml:space="preserve">
-    <value>You can't play as a guest right now. Please try again later.</value>
+    <value>You can't play as a guest right now. Create an account to play now, or try again later.</value>
+  </data>
+  <data name="LoginGuestSessionEnded" xml:space="preserve">
+    <value>Your guest session ended. You can play as a guest again or create an account.</value>
+  </data>
+  <data name="SanctionGuestTitle" xml:space="preserve">
+    <value>Your guest account was blocked</value>
+  </data>
+  <data name="SanctionGuestMessage" xml:space="preserve">
+    <value>Several players reported you. You can no longer use this guest account.</value>
   </data>
   <data name="MainMenuGuestMark" xml:space="preserve">
     <value>Guest</value>
+  </data>
+  <data name="MainMenuGuestHint" xml:space="preserve">
+    <value>With an account you can create rooms, play ranked matches and add friends. To create one, leave guest mode.</value>
   </data>
   <data name="RegistrationBackButton" xml:space="preserve">
     <value>Back</value>

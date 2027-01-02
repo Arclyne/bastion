@@ -342,7 +342,7 @@ public sealed class Navigator : INavigator, IDisposable
         }
 
         LoginViewModel loginViewModel = ReturnToLogin(endedSession);
-        loginViewModel.ShowSessionEnded();
+        loginViewModel.ShowSessionEnded(endedSession);
     }
 
     private void EndLockedSession(LoggedInSession endedSession)
@@ -394,10 +394,11 @@ public sealed class Navigator : INavigator, IDisposable
             return;
         }
 
+        LoggedInSession endedSession = _loggedInSession;
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
         LoginViewModel loginViewModel = OpenLogin(string.Empty);
-        loginViewModel.ShowSanction(sanction, _timeProvider);
+        loginViewModel.ShowSanction(endedSession, sanction, _timeProvider);
     }
 
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)
