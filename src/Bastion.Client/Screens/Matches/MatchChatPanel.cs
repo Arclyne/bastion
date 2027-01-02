@@ -12,7 +12,7 @@ namespace Bastion.Client.Screens.Matches;
 
 public sealed class MatchChatPanel : Panel
 {
-    private const float PanelWidth = 320;
+    public const float PanelWidth = 320;
     private const float PanelHeight = 520;
     private const float PaddingX = 18;
     private const float PaddingTop = 18;

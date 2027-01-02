@@ -91,6 +91,8 @@ public sealed class Navigator : INavigator, IDisposable
 
     public SceneBackdrop ShownBackdrop => _currentScreen?.Backdrop ?? SceneBackdrop.None;
 
+    public bool HasOpenDialog => _currentScreen?.Dialogs.Any(dialog => dialog.IsOpen) == true;
+
     public event EventHandler? GameExitRequested;
 
     public void ShowLogin()

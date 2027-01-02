@@ -25,6 +25,12 @@ public sealed class TestWallPlacementViewModel : IDisposable
 
     private static readonly BoardCoordinates _centerGroove = new(CenterColumnIndex, FourthRowIndex);
     private static readonly BoardCoordinates _lastColumnGroove = new(LastColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _otherGroove = new(FirstRowIndex, FourthRowIndex);
+    private static readonly BoardCoordinates _ownStart = new(CenterColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _squareAhead = new(CenterColumnIndex, FirstRowIndex + 1);
+    private static readonly TimeSpan _moveNotificationWait =
+        TimeSpan.FromSeconds(MatchPlayViewModel.MoveNotificationWaitSeconds);
+
     private static readonly Wall _centerHorizontalWall = new(_centerGroove, WallOrientation.Horizontal);
     private static readonly Wall _centerVerticalWall = new(_centerGroove, WallOrientation.Vertical);
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 15, 18, 0, 0, TimeSpan.Zero);
@@ -158,6 +164,101 @@ public sealed class TestWallPlacementViewModel : IDisposable
     }
 
     [Fact]
+    public async Task Start_MoveTurnedDownBefore_RemovesTheOldNotice()
+    {
+        MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(Match.FirstTurnOrder);
+        WallPlacementViewModel viewModel = Follow(matchPlayViewModel);
+        await matchPlayViewModel.SelectSquare(_ownStart);
+        await matchPlayViewModel.SelectSquare(_centerGroove);
+
+        viewModel.Start();
+
+        Assert.False(matchPlayViewModel.HasNotice);
+    }
+
+    [Fact]
+    public async Task Rotate_WallAlreadySent_KeepsThePendingWall()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        await viewModel.Confirm();
+
+        viewModel.Rotate();
+
+        Assert.Equal(_centerHorizontalWall, viewModel.PendingWall);
+    }
+
+    [Fact]
+    public async Task ChooseGroove_WallAlreadySent_KeepsThePendingWall()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        await viewModel.Confirm();
+
+        viewModel.ChooseGroove(_otherGroove);
+
+        Assert.Equal(_centerHorizontalWall, viewModel.PendingWall);
+    }
+
+    [Fact]
+    public async Task Cancel_WallAlreadySent_StaysInWallMode()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        await viewModel.Confirm();
+
+        viewModel.Cancel();
+
+        Assert.True(viewModel.IsActive);
+    }
+
+    [Fact]
+    public async Task CanConfirm_WallAlreadySent_ReturnsFalse()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        await viewModel.Confirm();
+
+        Assert.False(viewModel.CanConfirm);
+    }
+
+    [Fact]
+    public void CanConfirm_PendingWall_ReturnsTrue()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+
+        Assert.True(viewModel.CanConfirm);
+    }
+
+    [Fact]
+    public void CanConfirm_NoPendingWall_ReturnsFalse()
+    {
+        WallPlacementViewModel viewModel = CreateActiveViewModel();
+
+        Assert.False(viewModel.CanConfirm);
+    }
+
+    [Fact]
+    public async Task CanAdjust_WallNeverCameBack_AllowsChangingItAgain()
+    {
+        WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
+        await viewModel.Confirm();
+
+        _timeProvider.Advance(_moveNotificationWait);
+
+        Assert.True(viewModel.CanAdjust);
+    }
+
+    [Fact]
+    public async Task CanStart_PawnMoveOnItsWay_ReturnsFalse()
+    {
+        MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(Match.FirstTurnOrder);
+        WallPlacementViewModel viewModel = Follow(matchPlayViewModel);
+        await matchPlayViewModel.SelectSquare(_ownStart);
+
+        await matchPlayViewModel.SelectSquare(_squareAhead);
+
+        Assert.False(viewModel.CanStart);
+    }
+
+    [Fact]
     public void Cancel_PendingWall_ClearsPendingWall()
     {
         WallPlacementViewModel viewModel = CreateViewModelWithChosenGroove();
@@ -201,15 +302,26 @@ public sealed class TestWallPlacementViewModel : IDisposable
 
     private WallPlacementViewModel CreateViewModel(byte ownTurnOrder)
     {
+        MatchPlayViewModel matchPlayViewModel = CreateMatchPlay(ownTurnOrder);
+        return Follow(matchPlayViewModel);
+    }
+
+    private WallPlacementViewModel Follow(MatchPlayViewModel matchPlayViewModel)
+    {
+        var viewModel = new WallPlacementViewModel(matchPlayViewModel);
+        _viewModels.Add(viewModel);
+        return viewModel;
+    }
+
+    private MatchPlayViewModel CreateMatchPlay(byte ownTurnOrder)
+    {
         JoinedMatch joinedMatch = JoinedMatchSampleFactory.CreateWithOwnTurnOrder(ownTurnOrder);
         Func<MatchPlayViewModel> createViewModel = () => new MatchPlayViewModel(
             joinedMatch,
             _matchClient,
             _timeProvider);
         MatchPlayViewModel matchPlayViewModel = InlineUiContext.CreateViewModel(createViewModel);
-        var viewModel = new WallPlacementViewModel(matchPlayViewModel);
-        _viewModels.Add(viewModel);
         _viewModels.Add(matchPlayViewModel);
-        return viewModel;
+        return matchPlayViewModel;
     }
 }

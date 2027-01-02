@@ -11,6 +11,7 @@ using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Connection;
 using Bastion.Client.Tests.Fakes;
 using Bastion.Domain.Matches;
+using Bastion.Domain.Matches.Boards;
 using Xunit;
 
 namespace Bastion.Client.Tests.Screens.Matches;
@@ -18,8 +19,12 @@ namespace Bastion.Client.Tests.Screens.Matches;
 public sealed class TestMatchConnectionViewModel : IDisposable
 {
     private const int OtherMatchId = 40;
+    private const int CenterColumnIndex = 4;
+    private const int FirstRowIndex = 0;
     private const string HalfMinuteLeftText = "0:30";
 
+    private static readonly BoardCoordinates _ownStart = new(CenterColumnIndex, FirstRowIndex);
+    private static readonly BoardCoordinates _squareAhead = new(CenterColumnIndex, FirstRowIndex + 1);
     private static readonly DateTimeOffset _startedAt = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan _halfMinute = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _fiftyFiveSeconds = TimeSpan.FromSeconds(55);
@@ -180,6 +185,19 @@ public sealed class TestMatchConnectionViewModel : IDisposable
         await _connection.ReconnectNow();
 
         Assert.False(_connection.IsReconnecting);
+    }
+
+    [Fact]
+    public async Task SelectSquare_SessionClosed_EndsTheSession()
+    {
+        _matchClient.MoveFailure = new InvalidSessionException();
+        bool hasSessionEnded = false;
+        _connection.SessionEnded += (_, _) => hasSessionEnded = true;
+        await _matchPlay.SelectSquare(_ownStart);
+
+        await _matchPlay.SelectSquare(_squareAhead);
+
+        Assert.True(hasSessionEnded);
     }
 
     [Fact]

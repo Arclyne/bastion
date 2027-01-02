@@ -32,6 +32,7 @@ public sealed class BastionGame : Game
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly ServerConnection _serverConnection;
+    private readonly BoardInputGate _boardInputGate = new(TimeProvider.System);
     private Navigator? _screenNavigator;
     private BoardScene? _boardScene;
     private EntranceScene? _entranceScene;
@@ -194,13 +195,15 @@ public sealed class BastionGame : Game
 
     private void ApplyBoardInput()
     {
+        bool isDialogOpen = _screenNavigator?.HasOpenDialog == true;
+        _boardInputGate.TrackDialogs(isDialogOpen);
         MatchViewModel? shownMatch = _screenNavigator?.ShownMatch;
-        if (shownMatch is null || _boardScene is null)
+        if (shownMatch is null || _boardScene is null || !_boardInputGate.CanReachBoard())
         {
             return;
         }
 
-        ApplyWallKeys(shownMatch.WallPlacement);
+        ApplyBoardKeys(shownMatch);
         ICursor cursor = GumService.Default.Cursor;
         if (shownMatch.WallPlacement.IsActive)
         {
@@ -211,13 +214,14 @@ public sealed class BastionGame : Game
         ApplyBoardClick(_boardScene, shownMatch, cursor);
     }
 
-    private static void ApplyWallKeys(WallPlacementViewModel wallPlacement)
+    private static void ApplyBoardKeys(MatchViewModel shownMatch)
     {
         if (InteractiveGue.CurrentInputReceiver is not null)
         {
             return;
         }
 
+        WallPlacementViewModel wallPlacement = shownMatch.WallPlacement;
         if (GumService.Default.Keyboard.KeyPushed(Keys.R))
         {
             wallPlacement.Rotate();
@@ -231,6 +235,7 @@ public sealed class BastionGame : Game
         if (GumService.Default.Keyboard.KeyPushed(Keys.Escape))
         {
             wallPlacement.Cancel();
+            shownMatch.MatchPlay.ClearSelection();
         }
     }
 

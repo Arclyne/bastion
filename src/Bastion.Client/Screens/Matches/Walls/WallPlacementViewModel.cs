@@ -20,6 +20,7 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
         _matchPlayViewModel = matchPlayViewModel;
         HintText = string.Empty;
         CanStart = matchPlayViewModel.CanPlaceWall();
+        CanAdjust = true;
         _matchPlayViewModel.StateChanged += HandleMatchPlayStateChanged;
     }
 
@@ -38,6 +39,12 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
         private set => Set(value);
     }
 
+    public bool CanAdjust
+    {
+        get => Get<bool>();
+        private set => Set(value);
+    }
+
     public Wall? PendingWall
     {
         get => Get<Wall?>();
@@ -45,7 +52,8 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     }
 
     [DependsOn(nameof(PendingWall))]
-    public bool HasPendingWall => PendingWall is not null;
+    [DependsOn(nameof(CanAdjust))]
+    public bool CanConfirm => PendingWall is not null && CanAdjust;
 
     public string HintText
     {
@@ -68,6 +76,7 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
         }
 
         _matchPlayViewModel.ClearSelection();
+        _matchPlayViewModel.ClearNotice();
         PendingWall = null;
         HoveredWall = null;
         HintText = Strings.MatchWallChooseHint;
@@ -76,15 +85,17 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
 
     public void Cancel()
     {
-        IsActive = false;
-        PendingWall = null;
-        HoveredWall = null;
-        HintText = string.Empty;
+        if (!CanAdjust)
+        {
+            return;
+        }
+
+        Leave();
     }
 
     public void Rotate()
     {
-        if (!IsActive)
+        if (!IsActive || !CanAdjust)
         {
             return;
         }
@@ -126,7 +137,7 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     {
         ArgumentNullException.ThrowIfNull(groove);
 
-        if (!IsActive)
+        if (!IsActive || !CanAdjust)
         {
             return;
         }
@@ -147,7 +158,7 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
 
     public async Task Confirm()
     {
-        if (PendingWall is null)
+        if (PendingWall is null || !CanAdjust)
         {
             return;
         }
@@ -170,10 +181,19 @@ public sealed class WallPlacementViewModel : ViewModel, IDisposable
     private void HandleMatchPlayStateChanged(object? sender, EventArgs e)
     {
         CanStart = _matchPlayViewModel.CanPlaceWall();
+        CanAdjust = !_matchPlayViewModel.IsSending;
         if (IsActive && !_matchPlayViewModel.IsWallTurn())
         {
-            Cancel();
+            Leave();
         }
+    }
+
+    private void Leave()
+    {
+        IsActive = false;
+        PendingWall = null;
+        HoveredWall = null;
+        HintText = string.Empty;
     }
 
     private void ShowHoveredWall(BoardCoordinates groove)

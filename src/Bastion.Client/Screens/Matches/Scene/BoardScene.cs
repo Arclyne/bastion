@@ -79,7 +79,14 @@ public sealed class BoardScene : IDisposable
     {
         ArgumentNullException.ThrowIfNull(match);
 
-        Vector3 surfacePoint = FindSurfacePoint(match, cursorPosition);
+        Ray cursorRay = CreateCursorRay(match, cursorPosition);
+        BoardCoordinates? ownPawn = match.MatchPlay.Pawns.GetValueOrDefault(match.OwnTurnOrder);
+        if (ownPawn is not null && BoardSceneLayout.IsPawnHit(match.BoardSize, ownPawn, cursorRay))
+        {
+            return ownPawn;
+        }
+
+        Vector3 surfacePoint = FindSurfacePoint(cursorRay);
         return BoardSceneLayout.FindCoordinates(match.BoardSize, surfacePoint);
     }
 
@@ -87,7 +94,8 @@ public sealed class BoardScene : IDisposable
     {
         ArgumentNullException.ThrowIfNull(match);
 
-        Vector3 surfacePoint = FindSurfacePoint(match, cursorPosition);
+        Ray cursorRay = CreateCursorRay(match, cursorPosition);
+        Vector3 surfacePoint = FindSurfacePoint(cursorRay);
         return BoardSceneLayout.FindGroove(match.BoardSize, surfacePoint);
     }
 
@@ -287,10 +295,8 @@ public sealed class BoardScene : IDisposable
         return selectedColor;
     }
 
-    private Vector3 FindSurfacePoint(MatchViewModel match, Point cursorPosition)
+    private static Vector3 FindSurfacePoint(Ray cursorRay)
     {
-        SceneCamera camera = CreateCamera(match.OwnTurnOrder);
-        Ray cursorRay = CreateCursorRay(cursorPosition, camera);
         float? surfaceDistance = cursorRay.Intersects(BoardSceneLayout.Surface);
         if (surfaceDistance is null)
         {
@@ -301,8 +307,9 @@ public sealed class BoardScene : IDisposable
         return cursorRay.Position + surfaceOffset;
     }
 
-    private Ray CreateCursorRay(Point cursorPosition, SceneCamera camera)
+    private Ray CreateCursorRay(MatchViewModel match, Point cursorPosition)
     {
+        SceneCamera camera = CreateCamera(match.OwnTurnOrder);
         var nearScreenPoint = new Vector3(cursorPosition.X, cursorPosition.Y, NearScreenDepth);
         var farScreenPoint = new Vector3(cursorPosition.X, cursorPosition.Y, FarScreenDepth);
         Viewport viewport = _graphicsDevice.Viewport;

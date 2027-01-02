@@ -27,9 +27,19 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         + AbandonStatusGap);
 
     private const float PlayerLeftNoticeWidth = 420;
-    private const float MoveNoticeWidth = 360;
-    private const float MoveNoticeHeight = 28;
-    private const float WallControlsOffsetY = -(ScreenMetrics.MarginY + MoveNoticeHeight);
+    private const float MoveNoticeGap = 10;
+
+    private const float MoveNoticeOffsetX = ScreenMetrics.MarginX + AbandonButtonWidth + BottomButtonSpacing
+        + DrawButtonWidth + MoveNoticeGap;
+
+    private const float MoveNoticeTakenWidth = MoveNoticeOffsetX + MoveNoticeGap + MatchChatPanel.PanelWidth
+        + ScreenMetrics.MarginX;
+
+    private const float WallControlsGap = 8;
+
+    private const float WallControlsOffsetY = -(ScreenMetrics.MarginY + ScreenMetrics.MenuPillHeight
+        + WallControlsGap);
+
     private const float ConnectionStackWidth = 560;
     private const float ConnectionStackSpacing = 10;
 
@@ -130,10 +140,12 @@ public sealed class MatchView : ScreenView, IDismissibleScreen
         Label noticeLabel = ViewFactory.CreateBoundUntranslatedLabel(
             nameof(MatchPlayViewModel.NoticeText),
             TextStyleCatalog.FieldError,
-            MoveNoticeWidth);
+            -MoveNoticeTakenWidth);
+        noticeLabel.WidthUnits = DimensionUnitType.RelativeToParent;
         noticeLabel.BindingContext = playViewModel;
         noticeLabel.SetBinding(nameof(IsVisible), nameof(MatchPlayViewModel.HasNotice));
-        noticeLabel.Anchor(Gum.Wireframe.Anchor.Bottom);
+        noticeLabel.Anchor(Gum.Wireframe.Anchor.BottomLeft);
+        noticeLabel.X = MoveNoticeOffsetX;
         noticeLabel.Y = -ScreenMetrics.MarginY;
         return noticeLabel;
     }

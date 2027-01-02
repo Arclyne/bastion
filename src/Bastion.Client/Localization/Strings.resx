@@ -540,6 +540,9 @@
   <data name="MatchWallsFormat" xml:space="preserve">
     <value>{0} walls</value>
   </data>
+  <data name="MatchOneWall" xml:space="preserve">
+    <value>1 wall</value>
+  </data>
   <data name="MatchYourTurn" xml:space="preserve">
     <value>Your turn</value>
   </data>
@@ -577,7 +580,7 @@
     <value>You can't move there.</value>
   </data>
   <data name="MatchMoveFailed" xml:space="preserve">
-    <value>The move could not be sent. Try again.</value>
+    <value>We couldn't send your move. Try again.</value>
   </data>
   <data name="MatchYouWon" xml:space="preserve">
     <value>You won!</value>

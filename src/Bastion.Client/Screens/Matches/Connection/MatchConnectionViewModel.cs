@@ -79,6 +79,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matches.ParticipationEnded += HandleParticipationEnded;
         _matchPlay.MatchEnded += HandleMatchEnded;
         _matchPlay.OwnParticipationEnded += HandleOwnParticipationEnded;
+        _matchPlay.SessionEnded += HandleSessionEnded;
     }
 
     public bool IsReconnecting
@@ -236,6 +237,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         _matches.ParticipationEnded -= HandleParticipationEnded;
         _matchPlay.MatchEnded -= HandleMatchEnded;
         _matchPlay.OwnParticipationEnded -= HandleOwnParticipationEnded;
+        _matchPlay.SessionEnded -= HandleSessionEnded;
     }
 
     private void RefreshAwayRivals()
@@ -315,8 +317,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The match could not be rejoined because the session was closed; it is not tried again.", ex);
-            IsReconnecting = false;
-            SessionEnded?.Invoke(this, EventArgs.Empty);
+            EndSession();
         }
         catch (ServerUnreachableException ex)
         {
@@ -330,6 +331,12 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         {
             ReportFailedAttempt(ex);
         }
+    }
+
+    private void EndSession()
+    {
+        IsReconnecting = false;
+        SessionEnded?.Invoke(this, EventArgs.Empty);
     }
 
     private void StopRetrying()
@@ -527,5 +534,10 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private void HandleOwnParticipationEnded(object? sender, ParticipationEndedEventArgs e)
     {
         RefreshAwayRivals();
+    }
+
+    private void HandleSessionEnded(object? sender, EventArgs e)
+    {
+        EndSession();
     }
 }

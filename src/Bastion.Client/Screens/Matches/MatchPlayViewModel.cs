@@ -127,6 +127,8 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     public event EventHandler<MatchRejoinedEventArgs>? Rejoined;
 
+    public event EventHandler? SessionEnded;
+
     public async Task SelectSquare(BoardCoordinates square)
     {
         ArgumentNullException.ThrowIfNull(square);
@@ -136,7 +138,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        NoticeText = string.Empty;
+        ClearNotice();
         if (SelectedPawn is null)
         {
             SelectOwnPawn(square);
@@ -168,6 +170,11 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         SelectedPawn = null;
         _reachableSquares = [];
         OnStateChanged();
+    }
+
+    public void ClearNotice()
+    {
+        NoticeText = string.Empty;
     }
 
     public Board BuildBoard()
@@ -229,7 +236,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        NoticeText = string.Empty;
+        ClearNotice();
         string groove = BoardLayout.ToSquare(wall.Groove);
         var orientation = MatchWallTranslator.ToPlacedWallOrientation(wall.Orientation);
         var chosenWall = new ChosenWall
@@ -599,7 +606,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
     private async Task<bool> TrySubmitTurn(Action turnSubmission)
     {
-        IsSending = true;
+        ShowSending(isSending: true);
         try
         {
             await Task.Run(turnSubmission);
@@ -628,7 +635,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         catch (InvalidSessionException ex)
         {
             _logger.Warn("The move could not be sent because the session is no longer valid.", ex);
-            NoticeText = Strings.MatchMoveFailed;
+            SessionEnded?.Invoke(this, EventArgs.Empty);
         }
         catch (ServerUnreachableException ex)
         {
@@ -648,10 +655,16 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
         }
         finally
         {
-            IsSending = false;
+            ShowSending(isSending: false);
         }
 
         return false;
+    }
+
+    private void ShowSending(bool isSending)
+    {
+        IsSending = isSending;
+        OnStateChanged();
     }
 
     private void CatchUpTurn(byte turnOrder, short nextMoveNumber)
@@ -680,9 +693,9 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
             return;
         }
 
-        IsSending = true;
         _isWaitingForMoveNotification = true;
         _moveNotificationTimer.Change(_moveNotificationWait, Timeout.InfiniteTimeSpan);
+        ShowSending(isSending: true);
     }
 
     private void HandleMoveNotificationTimeout(object? state)
@@ -699,6 +712,7 @@ public sealed class MatchPlayViewModel : ViewModel, IDisposable
 
         _logger.Warn($"The own move did not come back from the server in time. NextMoveNumber={NextMoveNumber}");
         StopWaitingForMoveNotification();
+        OnStateChanged();
     }
 
     private string FindNickname(byte turnOrder)
