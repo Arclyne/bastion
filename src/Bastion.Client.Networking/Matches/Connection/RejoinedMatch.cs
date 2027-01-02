@@ -23,6 +23,8 @@ public sealed record RejoinedMatch
 
     public required int DrawMovesLeft { get; init; }
 
+    public bool IsPlayedElsewhere { get; init; }
+
     public MatchEndedEventArgs? Ending { get; init; }
 
     public ParticipationEndedEventArgs? OwnDeparture { get; init; }

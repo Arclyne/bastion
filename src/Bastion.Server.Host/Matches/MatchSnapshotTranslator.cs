@@ -62,6 +62,7 @@ public static class MatchSnapshotTranslator
             TurnElapsedMilliseconds = turnElapsedMilliseconds,
             PendingDrawOffererTurnOrder = pendingDrawOffererTurnOrder,
             DrawMovesLeft = drawMovesLeft,
+            IsPlayedElsewhere = snapshot.IsPlayedElsewhere,
         };
         AddEnding(contractSnapshot, snapshot);
         return contractSnapshot;

@@ -40,6 +40,9 @@ public sealed class MatchSnapshot
     public int DrawMovesLeft { get; set; }
 
     [DataMember]
+    public bool IsPlayedElsewhere { get; set; }
+
+    [DataMember]
     public MatchEndedNotification? Ending { get; set; }
 
     [DataMember]

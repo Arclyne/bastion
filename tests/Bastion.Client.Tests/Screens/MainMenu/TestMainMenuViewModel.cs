@@ -41,7 +41,7 @@ public sealed class TestMainMenuViewModel : IDisposable
     private const int OneDeparture = 1;
     private const int OneSessionEnd = 1;
 
-    private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan _firstRetryDelay = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan _checkInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _patience = TimeSpan.FromSeconds(5);
     private static readonly DateTimeOffset _now = new(2026, 11, 19, 18, 0, 0, TimeSpan.Zero);
@@ -345,15 +345,13 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Theory]
-    [InlineData(1, 2)]
-    [InlineData(2, 5)]
-    [InlineData(3, 10)]
-    [InlineData(4, 10)]
-    [InlineData(7, 10)]
-    [InlineData(8, 20)]
-    [InlineData(9, 30)]
-    [InlineData(10, 30)]
-    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsLongerAfterTheFirstMinute(int failedLookups, int expectedSeconds)
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(3, 4)]
+    [InlineData(4, 5)]
+    public async Task ReturnToOngoingMatch_LookupKeepsFailing_WaitsALittleLongerEachTime(
+        int failedLookups,
+        int expectedSeconds)
     {
         _matchClient.OngoingMatchFailure = new ServerUnreachableException();
         _ = _viewModel.ReturnToOngoingMatch();

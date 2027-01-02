@@ -71,6 +71,8 @@ public sealed class FakeMatchClient : IMatchClient
 
     public int RejoinCount { get; private set; }
 
+    public int ResumeCount { get; private set; }
+
     public int LookupCount { get; private set; }
 
     public Action? RejoinStarted { get; set; }
@@ -153,6 +155,12 @@ public sealed class FakeMatchClient : IMatchClient
         }
 
         return Rejoined ?? throw new InvalidOperationException("The test set no rejoined match.");
+    }
+
+    public RejoinedMatch ResumeMatch(string sessionToken, int matchId)
+    {
+        ResumeCount++;
+        return RejoinMatch(sessionToken, matchId);
     }
 
     public void OfferDraw(string sessionToken, int matchId)

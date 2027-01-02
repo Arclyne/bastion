@@ -45,6 +45,7 @@ public static class MatchSnapshotTranslator
             TurnElapsed = TimeSpan.FromMilliseconds(snapshot.TurnElapsedMilliseconds),
             PendingDrawOffererTurnOrder = snapshot.PendingDrawOffererTurnOrder,
             DrawMovesLeft = snapshot.DrawMovesLeft,
+            IsPlayedElsewhere = snapshot.IsPlayedElsewhere,
         };
         if (snapshot.Ending is not null)
         {

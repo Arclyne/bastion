@@ -162,6 +162,29 @@ public interface IMatchService
     MatchSnapshot RejoinMatch(string? sessionToken, int matchId);
 
     /// <summary>
+    /// Brings the player back when the game itself asks for the match again, for example after losing the connection.
+    /// It does the same as <see cref="RejoinMatch"/> unless the player went on with the match on another device: then
+    /// that device keeps the match and the state says so.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="matchId">The match the game was showing.</param>
+    /// <returns>The whole state of the match as the server keeps it.</returns>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="InvalidSessionFault"/>: the session is not open.
+    /// </exception>
+    /// <exception cref="FaultException{TDetail}">
+    /// With <see cref="MatchNotJoinedFault"/>: the player never played that match.
+    /// </exception>
+    /// <exception cref="FaultException">
+    /// The server could not read or write the database, or the match ended and its closure is still pending; the
+    /// reason then carries an incident identifier.
+    /// </exception>
+    [OperationContract]
+    [FaultContract(typeof(InvalidSessionFault))]
+    [FaultContract(typeof(MatchNotJoinedFault))]
+    MatchSnapshot ResumeMatch(string? sessionToken, int matchId);
+
+    /// <summary>
     /// Offers a draw to the rival of the player of the session without stopping the match or the clocks. The rival
     /// learns it through the notification channel. If the rival had already offered one, the offer is taken as the
     /// agreement and the match ends in a draw.

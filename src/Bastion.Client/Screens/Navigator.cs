@@ -449,7 +449,7 @@ public sealed class Navigator : INavigator, IDisposable
         ShowMatch(joinedMatch, joinedMatchViewModels);
         joinedMatchViewModels.Connection.TrackRejoinedPlayers(rejoinedMatch);
         joinedMatchViewModels.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
-        joinedMatchViewModels.Connection.EnsureConnected();
+        _ = RunSafely(joinedMatchViewModels.Connection.CatchUpOnEntry());
     }
 
     private JoinedMatchViewModelSet CreateJoinedMatchViewModels(JoinedMatch joinedMatch)

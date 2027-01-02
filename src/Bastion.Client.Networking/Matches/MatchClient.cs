@@ -141,6 +141,15 @@ public sealed class MatchClient : IMatchClient
         return MatchSnapshotTranslator.ToRejoinedMatch(snapshot);
     }
 
+    public RejoinedMatch ResumeMatch(string sessionToken, int matchId)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        Func<IMatchService, MatchSnapshot> resumeMatch = service => service.ResumeMatch(sessionToken, matchId);
+        MatchSnapshot snapshot = Call(resumeMatch);
+        return MatchSnapshotTranslator.ToRejoinedMatch(snapshot);
+    }
+
     public void OfferDraw(string sessionToken, int matchId)
     {
         ArgumentNullException.ThrowIfNull(sessionToken);

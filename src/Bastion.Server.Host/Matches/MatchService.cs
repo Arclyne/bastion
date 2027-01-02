@@ -127,6 +127,15 @@ public sealed class MatchService : IMatchService
     }
 
     /// <inheritdoc/>
+    public ContractMatchSnapshot ResumeMatch(string? sessionToken, int matchId)
+    {
+        string token = SessionTranslator.RequireSessionToken(sessionToken);
+        Func<DomainMatchSnapshot> resumeMatch = () => _matchConnectionService.ResumeMatch(token, matchId, GetUtcNow());
+        DomainMatchSnapshot snapshot = TranslateMatchFailures(nameof(ResumeMatch), matchId, resumeMatch);
+        return MatchSnapshotTranslator.ToContractSnapshot(snapshot);
+    }
+
+    /// <inheritdoc/>
     public void OfferDraw(string? sessionToken, int matchId)
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);

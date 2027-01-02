@@ -121,6 +121,29 @@ public sealed class MatchConnectionService : IMatchConnectionService
     }
 
     /// <inheritdoc/>
+    public MatchSnapshot ResumeMatch(string sessionToken, int matchId, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(sessionToken);
+
+        PlayerSession session = _sessionVerifier.VerifySession(sessionToken, now);
+        if (!_playingDevice.HasChosenAnotherDevice(session))
+        {
+            return RejoinMatch(sessionToken, matchId, now);
+        }
+
+        ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
+        Match match = FindParticipatedMatch(player, matchId);
+        if (!match.IsPlayedBy(player.AccountId))
+        {
+            return RejoinMatch(sessionToken, matchId, now);
+        }
+
+        _logger.Info(
+            $"A game went on with the match on another device. AccountId={player.AccountId}; MatchId={matchId}");
+        return TakeSnapshot(match, player.AccountId, now) with { IsPlayedElsewhere = true };
+    }
+
+    /// <inheritdoc/>
     public void RecoverMatchesAfterRestart(DateTime restartedAt)
     {
         IReadOnlyList<Match> matches = _matchRepository.FindMatchesInProgress();

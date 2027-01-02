@@ -355,6 +355,31 @@ public sealed class TestMatchViewModel : IDisposable
     }
 
     [Fact]
+    public void MatchTakenOver_MatchInProgress_LeavesOwnPlayToTheOtherDevice()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        MatchConnectionViewModel connection = CreateConnection(parts);
+        viewModel.FollowConnection(connection);
+
+        _matchClient.RaiseMatchTakenOver();
+
+        Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
+    public void FollowConnection_PlayingHere_KeepsOwnPlayInProgress()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        MatchConnectionViewModel connection = CreateConnection(parts);
+
+        viewModel.FollowConnection(connection);
+
+        Assert.True(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Fact]
     public void ParticipationEnded_OwnDeparture_EndsOwnPlay()
     {
         MatchViewModel viewModel = CreateFourPlayerViewModel();

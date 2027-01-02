@@ -19,6 +19,8 @@ public sealed class FakePlayingDevice : IPlayingDevice
 
     public Action? PlayMoved { get; set; }
 
+    public bool IsAnotherDeviceChosen { get; set; }
+
     public void Connect(int accountId)
     {
         var session = new PlayerSession(FakeSessionVerifier.OnlySessionId, accountId);
@@ -38,6 +40,11 @@ public sealed class FakePlayingDevice : IPlayingDevice
     public bool HasPlayingDevice(int accountId)
     {
         return TakenBySessions.Exists(session => session.AccountId == accountId);
+    }
+
+    public bool HasChosenAnotherDevice(PlayerSession session)
+    {
+        return IsAnotherDeviceChosen;
     }
 
     public void MoveTo(PlayerSession session)

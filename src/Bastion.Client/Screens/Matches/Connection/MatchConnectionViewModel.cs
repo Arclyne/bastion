@@ -24,12 +24,13 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private const int ReturnNoticeSeconds = 6;
     private const int EndingCountdownSeconds = 10;
     private const int RivalTickSeconds = 1;
+    private const int OverdueOutcomeSeconds = 5;
     private const double FullPercent = 100;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MatchConnectionViewModel));
-    private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 20, 30];
     private static readonly TimeSpan _rivalTick = TimeSpan.FromSeconds(RivalTickSeconds);
     private static readonly TimeSpan _endingCountdown = TimeSpan.FromSeconds(EndingCountdownSeconds);
+    private static readonly TimeSpan _overdueOutcome = TimeSpan.FromSeconds(OverdueOutcomeSeconds);
 
     private readonly JoinedMatch _joinedMatch;
     private readonly MatchPlayViewModel _matchPlay;
@@ -43,7 +44,10 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private readonly ITimer _retryTimer;
     private readonly ITimer _rivalTimer;
     private readonly ITimer _toastTimer;
+    private DateTimeOffset _outcomeCheckedAt;
     private int _attemptNumber;
+    private int _questionNumber;
+    private int _unansweredQuestionCount;
     private bool _wasOwnAway;
     private bool _isClosed;
 
@@ -209,9 +213,25 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         StartReconnecting();
     }
 
+    public Task CatchUpOnEntry()
+    {
+        if (_matchPlay.IsMatchOver)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (_notifications.IsConnected)
+        {
+            return RefreshMatch();
+        }
+
+        StartReconnecting();
+        return Task.CompletedTask;
+    }
+
     public Task RefreshMatch()
     {
-        return AskForMatch(RejoinMatch, ApplyRefreshedMatch, ReportFailedRefresh);
+        return AskForMatch(ResumeMatch, ApplyRefreshedMatch, ReportFailedRefresh);
     }
 
     public Task ReconnectNow()
@@ -313,7 +333,32 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
 
     private void HandleRivalTick(object? state)
     {
-        UiThread.Run(_uiContext, RefreshAwayRivals);
+        UiThread.Run(_uiContext, FollowAwayRivals);
+    }
+
+    private void FollowAwayRivals()
+    {
+        RefreshAwayRivals();
+        if (!IsOutcomeOverdue())
+        {
+            return;
+        }
+
+        _logger.Warn($"The wait for a rival is over without an outcome. MatchId={_joinedMatch.FoundMatch.MatchId}");
+        _outcomeCheckedAt = _timeProvider.GetUtcNow();
+        _ = AskForMatch(ResumeMatch, ApplyRefreshedMatch, ReportFailedOutcomeCheck);
+    }
+
+    private bool IsOutcomeOverdue()
+    {
+        if (!HasAwayRival || IsReconnecting || IsTakenOver || _unansweredQuestionCount > 0)
+        {
+            return false;
+        }
+
+        DateTimeOffset outcomeExpectedAt = _awaySinceByTurnOrder.Values.Min() + MatchConnectionPolicy.ReturnDelay;
+        DateTimeOffset waitingSince = outcomeExpectedAt > _outcomeCheckedAt ? outcomeExpectedAt : _outcomeCheckedAt;
+        return _timeProvider.GetUtcNow() - waitingSince >= _overdueOutcome;
     }
 
     private Task AttemptReconnection()
@@ -332,10 +377,19 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         Action<RejoinedMatch> applyAnswer,
         Action<Exception> reportFailure)
     {
+        _questionNumber++;
+        _unansweredQuestionCount++;
+        int questionNumber = _questionNumber;
         _rivalTurnOrdersWithNews.Clear();
         try
         {
             RejoinedMatch rejoinedMatch = await Task.Run(question);
+            if (questionNumber != _questionNumber)
+            {
+                _logger.Info("An answer about the match was ignored because a newer question is on its way.");
+                return;
+            }
+
             applyAnswer(rejoinedMatch);
         }
         catch (MatchNotJoinedException ex)
@@ -360,6 +414,10 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
         {
             reportFailure(ex);
         }
+        finally
+        {
+            _unansweredQuestionCount--;
+        }
     }
 
     private void EndSession()
@@ -376,12 +434,12 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
     private RejoinedMatch ReconnectAndRejoin()
     {
         _notifications.Connect(_joinedMatch.Session.Token);
-        return RejoinMatch();
+        return ResumeMatch();
     }
 
-    private RejoinedMatch RejoinMatch()
+    private RejoinedMatch ResumeMatch()
     {
-        return _matches.RejoinMatch(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
+        return _matches.ResumeMatch(_joinedMatch.Session.Token, _joinedMatch.FoundMatch.MatchId);
     }
 
     private void FinishReconnecting(RejoinedMatch rejoinedMatch)
@@ -391,8 +449,14 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
             return;
         }
 
-        _logger.Info($"The player is back in the match. MatchId={_joinedMatch.FoundMatch.MatchId}");
         IsReconnecting = false;
+        if (rejoinedMatch.IsPlayedElsewhere)
+        {
+            ShowTakenOver();
+            return;
+        }
+
+        _logger.Info($"The player is back in the match. MatchId={_joinedMatch.FoundMatch.MatchId}");
         TrackRejoinedPlayers(rejoinedMatch);
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
         if (_matchPlay.IsMatchOver)
@@ -437,8 +501,7 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
             return;
         }
 
-        int delayIndex = Math.Min(_attemptNumber, _retryDelaysInSeconds.Length - 1);
-        var delay = TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
+        TimeSpan delay = ReconnectionDelays.Find(_attemptNumber);
         _attemptNumber++;
         _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
@@ -594,8 +657,25 @@ public sealed class MatchConnectionViewModel : ViewModel, IDisposable
             return;
         }
 
+        if (rejoinedMatch.IsPlayedElsewhere)
+        {
+            ShowTakenOver();
+            return;
+        }
+
         TrackRejoinedPlayers(rejoinedMatch);
         _matchPlay.ApplyRejoinedMatch(rejoinedMatch);
+    }
+
+    private void ReportFailedOutcomeCheck(Exception cause)
+    {
+        if (cause is ServerErrorException)
+        {
+            _logger.Warn($"The outcome could not be checked. MatchId={_joinedMatch.FoundMatch.MatchId}", cause);
+            return;
+        }
+
+        ReportFailedRefresh(cause);
     }
 
     private void ReportFailedRefresh(Exception cause)

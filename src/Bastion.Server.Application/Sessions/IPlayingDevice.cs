@@ -8,5 +8,7 @@ public interface IPlayingDevice
 
     bool HasPlayingDevice(int accountId);
 
+    bool HasChosenAnotherDevice(PlayerSession session);
+
     void MoveTo(PlayerSession session);
 }

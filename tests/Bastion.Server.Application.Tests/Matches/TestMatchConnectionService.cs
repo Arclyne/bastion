@@ -177,6 +177,69 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void ResumeMatch_NoOtherDeviceChosen_MarksThePlayerConnected()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+
+        _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.True(match.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void ResumeMatch_NoOtherDeviceChosen_IsPlayedHere()
+    {
+        AddMatch();
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.False(snapshot.IsPlayedElsewhere);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosen_SaysTheMatchIsPlayedElsewhere()
+    {
+        AddMatch();
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.True(snapshot.IsPlayedElsewhere);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosen_LeavesTheMatchThere()
+    {
+        AddMatch();
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.Empty(_playingDevice.TakenBySessions);
+    }
+
+    [Fact]
+    public void ResumeMatch_OtherDeviceChosenAndMatchOver_ReturnsTheEnd()
+    {
+        Match match = AddMatch();
+        match.Abandon(FirstAccountId, _halfMinuteLater);
+        _playingDevice.IsAnotherDeviceChosen = true;
+
+        MatchSnapshot snapshot = _connectionService.ResumeMatch(SecondToken, MatchId, _halfMinuteLater);
+
+        Assert.NotNull(snapshot.Ending);
+    }
+
+    [Fact]
+    public void ResumeMatch_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action resumeMatch = () => _connectionService.ResumeMatch(null!, MatchId, _halfMinuteLater);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", resumeMatch);
+    }
+
+    [Fact]
     public void RejoinMatch_WithoutNotificationChannel_KeepsThePlayerDisconnected()
     {
         Match match = AddMatch();

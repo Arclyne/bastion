@@ -62,6 +62,7 @@ public sealed class TestMatchClient
         _service.PreviewAbandonment(default, default).ReturnsForAnyArgs(new AbandonmentPreview());
         _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch());
         _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot());
+        _service.ResumeMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot());
         var channel = new FakeServiceChannel<IMatchService>(_service);
         _matchClient = new MatchClient(channel, _notificationClient);
     }
@@ -423,6 +424,35 @@ public sealed class TestMatchClient
         RejoinedMatch rejoinedMatch = _matchClient.RejoinMatch(SessionToken, MatchId);
 
         Assert.Equal(MatchId, rejoinedMatch.FoundMatch.MatchId);
+    }
+
+    [Fact]
+    public void ResumeMatch_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action resumeMatch = () => _matchClient.ResumeMatch(null!, MatchId);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", resumeMatch);
+    }
+
+    [Fact]
+    public void ResumeMatch_AnyMatch_SendsTokenAndMatch()
+    {
+        _matchClient.ResumeMatch(SessionToken, MatchId);
+
+        _service.Received(1).ResumeMatch(SessionToken, MatchId);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResumeMatch_ServerSnapshot_SaysWhereTheMatchIsPlayed(bool isPlayedElsewhere)
+    {
+        _service.ResumeMatch(default, default)
+            .ReturnsForAnyArgs(new MatchSnapshot { IsPlayedElsewhere = isPlayedElsewhere });
+
+        RejoinedMatch resumedMatch = _matchClient.ResumeMatch(SessionToken, MatchId);
+
+        Assert.Equal(isPlayedElsewhere, resumedMatch.IsPlayedElsewhere);
     }
 
     [Fact]

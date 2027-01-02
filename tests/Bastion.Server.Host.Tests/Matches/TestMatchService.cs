@@ -158,6 +158,8 @@ public sealed class TestMatchService
             .ReturnsForAnyArgs(Lookup.Missing<DomainMatchSnapshot>(nameof(DomainMatchSnapshot)));
         _matchConnectionService.RejoinMatch(default!, default, default)
             .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
+        _matchConnectionService.ResumeMatch(default!, default, default)
+            .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
         var clock = new FixedTimeProvider(_now);
         _matchService = new MatchService(
             _matchAbandonmentService,
@@ -709,6 +711,54 @@ public sealed class TestMatchService
         Action rejoinMatch = () => _matchService.RejoinMatch(SessionToken, MatchId);
 
         Assert.Throws<FaultException<MatchNotJoinedFault>>(rejoinMatch);
+    }
+
+    [Fact]
+    public void ResumeMatch_MatchId_ResumesWithSameTokenMatchAndClockTime()
+    {
+        _matchService.ResumeMatch(SessionToken, MatchId);
+
+        _matchConnectionService.Received(1).ResumeMatch(SessionToken, MatchId, _now);
+    }
+
+    [Fact]
+    public void ResumeMatch_MatchId_RunsInsideGateOfSameMatch()
+    {
+        _matchService.ResumeMatch(SessionToken, MatchId);
+
+        Assert.Equal((MatchId, OneCall), SummarizeGate());
+    }
+
+    [Fact]
+    public void ResumeMatch_NullSessionToken_ThrowsInvalidSessionFault()
+    {
+        Action resumeMatch = () => _matchService.ResumeMatch(null, MatchId);
+
+        Assert.Throws<FaultException<InvalidSessionFault>>(resumeMatch);
+    }
+
+    [Fact]
+    public void ResumeMatch_MatchNotJoined_ThrowsMatchNotJoinedFault()
+    {
+        _matchConnectionService.ResumeMatch(default!, default, default).ThrowsForAnyArgs(new MatchNotJoinedException());
+
+        Action resumeMatch = () => _matchService.ResumeMatch(SessionToken, MatchId);
+
+        Assert.Throws<FaultException<MatchNotJoinedFault>>(resumeMatch);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ResumeMatch_Snapshot_SaysWhereTheMatchIsPlayed(bool isPlayedElsewhere)
+    {
+        DomainMatchSnapshot ongoingSnapshot = CreateSnapshot(StartClassicMatch());
+        DomainMatchSnapshot snapshot = ongoingSnapshot with { IsPlayedElsewhere = isPlayedElsewhere };
+        _matchConnectionService.ResumeMatch(default!, default, default).ReturnsForAnyArgs(snapshot);
+
+        MatchSnapshot resumedMatch = _matchService.ResumeMatch(SessionToken, MatchId);
+
+        Assert.Equal(isPlayedElsewhere, resumedMatch.IsPlayedElsewhere);
     }
 
     [Fact]

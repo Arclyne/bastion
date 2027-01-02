@@ -17,6 +17,8 @@ public sealed record MatchSnapshot
 
     public required int RequestingAccountId { get; init; }
 
+    public bool IsPlayedElsewhere { get; init; }
+
     public MatchEndNotice? Ending { get; init; }
 
     public ParticipationEndNotice? OwnDeparture { get; init; }

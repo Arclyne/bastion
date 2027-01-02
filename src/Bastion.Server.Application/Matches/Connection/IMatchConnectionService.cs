@@ -49,6 +49,24 @@ public interface IMatchConnectionService
     MatchSnapshot RejoinMatch(string sessionToken, int matchId, DateTime now);
 
     /// <summary>
+    /// Brings the player back when the game itself asks for the match again, for example after losing the connection.
+    /// It does the same as <see cref="RejoinMatch"/> unless the player went on with the match on another device: then
+    /// that device keeps the match and the state says so.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="matchId">The match the game was showing.</param>
+    /// <param name="now">The current UTC time.</param>
+    /// <returns>The whole state of the match as the server keeps it.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
+    /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="MatchNotJoinedException">The player never played that match.</exception>
+    /// <exception cref="MatchRepositoryException">The match could not be read or saved.</exception>
+    /// <exception cref="MatchClosurePendingException">
+    /// The match ended but its closure could not be saved; the result is kept and the closure is tried again.
+    /// </exception>
+    MatchSnapshot ResumeMatch(string sessionToken, int matchId, DateTime now);
+
+    /// <summary>
     /// Picks up the matches that were in progress when the game server stopped: marks every player as disconnected
     /// from the restart and starts the current turn at the restart, so the time the server was down comes off no clock.
     /// </summary>

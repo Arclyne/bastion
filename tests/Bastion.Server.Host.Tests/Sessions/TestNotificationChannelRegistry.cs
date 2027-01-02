@@ -673,6 +673,77 @@ public sealed class TestNotificationChannelRegistry
     }
 
     [Fact]
+    public void HasChosenAnotherDevice_MatchMovedToTheOtherDevice_ReturnsTrue()
+    {
+        RegisterBothDevices();
+        _registry.MoveTo(_secondDeviceSession);
+
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_playerSession);
+
+        Assert.True(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_MatchMovedToThisDevice_ReturnsFalse()
+    {
+        RegisterBothDevices();
+        _registry.MoveTo(_secondDeviceSession);
+
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_secondDeviceSession);
+
+        Assert.False(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_OtherDeviceKeepsPlaying_ReturnsTrue()
+    {
+        RegisterBothDevices();
+        _registry.MoveTo(_playerSession);
+
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_secondDeviceSession);
+
+        Assert.True(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_OtherDeviceOnlyConnected_ReturnsFalse()
+    {
+        RegisterBothDevices();
+
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_secondDeviceSession);
+
+        Assert.False(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_ChosenDeviceClosed_ReturnsFalse()
+    {
+        RegisterBothDevices();
+        _registry.MoveTo(_secondDeviceSession);
+        _secondDeviceCallback.RaiseClosed();
+
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_playerSession);
+
+        Assert.False(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_PlayerWithoutDevices_ReturnsFalse()
+    {
+        bool hasChosenAnother = _registry.HasChosenAnotherDevice(_playerSession);
+
+        Assert.False(hasChosenAnother);
+    }
+
+    [Fact]
+    public void HasChosenAnotherDevice_NullSession_ThrowsArgumentNullException()
+    {
+        Action hasChosenAnother = () => _registry.HasChosenAnotherDevice(null!);
+
+        Assert.Throws<ArgumentNullException>("session", hasChosenAnother);
+    }
+
+    [Fact]
     public void MoveTo_NullSession_ThrowsArgumentNullException()
     {
         Action moveTo = () => _registry.MoveTo(null!);

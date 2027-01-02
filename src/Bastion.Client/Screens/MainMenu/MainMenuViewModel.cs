@@ -28,7 +28,6 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private const int OngoingMatchCheckSeconds = 30;
 
     private static readonly ILog _logger = LogManager.GetLogger(typeof(MainMenuViewModel));
-    private static readonly int[] _retryDelaysInSeconds = [2, 5, 10, 10, 10, 10, 10, 20, 30];
     private static readonly TimeSpan _ongoingMatchCheckInterval = TimeSpan.FromSeconds(OngoingMatchCheckSeconds);
 
     private readonly LoggedInSession _session;
@@ -274,7 +273,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
             return;
         }
 
-        TimeSpan delay = GetRetryDelay(_attemptNumber);
+        TimeSpan delay = ReconnectionDelays.Find(_attemptNumber);
         _attemptNumber++;
         _retryTimer.Change(delay, Timeout.InfiniteTimeSpan);
     }
@@ -508,14 +507,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     private Task WaitBeforeNextAttempt(int attempt)
     {
-        TimeSpan delay = GetRetryDelay(attempt);
+        TimeSpan delay = ReconnectionDelays.Find(attempt);
         return Task.Delay(delay, _timeProvider);
-    }
-
-    private static TimeSpan GetRetryDelay(int attempt)
-    {
-        int delayIndex = Math.Min(attempt, _retryDelaysInSeconds.Length - 1);
-        return TimeSpan.FromSeconds(_retryDelaysInSeconds[delayIndex]);
     }
 
     private async Task<RejoinOutcome> TryRejoin(int matchId)
