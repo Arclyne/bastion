@@ -341,6 +341,11 @@ public sealed class Navigator : INavigator, IDisposable
         privateRoomViewModel.RoomGone += watchAfterRoomGone;
         EventHandler clearConnectionStatus = (_, _) => matchSearchViewModel.ClearConnectionStatus();
         mainMenuViewModel.OngoingMatchFound += clearConnectionStatus;
+        EventHandler showMissedMatch = (_, _) => ShowMissedMatch(
+            mainMenuViewModel,
+            matchSearchViewModel,
+            privateRoomViewModel);
+        mainMenuViewModel.MatchMissed += showMissedMatch;
         EventHandler refreshChoiceText = (_, _) => matchSearchViewModel.RefreshChoiceText();
         settingsViewModel.Language.LanguageChanged += refreshChoiceText;
         var mainMenuView = new MainMenuView(
@@ -566,6 +571,19 @@ public sealed class Navigator : INavigator, IDisposable
         await mainMenu.Menu.RestoreNotifications();
         RestoreOwnRoom(mainMenu.PrivateRoom);
         await mainMenu.Search.StartSearch();
+    }
+
+    private static void ShowMissedMatch(
+        MainMenuViewModel mainMenu,
+        MatchSearchViewModel search,
+        PrivateRoomViewModel privateRoom)
+    {
+        if (search.IsSearching || privateRoom.IsInRoom)
+        {
+            return;
+        }
+
+        _ = RunSafely(mainMenu.ShowMissedMatch());
     }
 
     private static void WatchOngoingMatch(MainMenuViewModel mainMenu)

@@ -158,6 +158,12 @@ public sealed class MatchRepository : IMatchRepository
         return _newContextRunner.Run(findMatchId);
     }
 
+    public Lookup<int> FindMissedMatchId(int accountId, DateTime missedSince)
+    {
+        Func<BastionDbContext, Lookup<int>> findMatchId = context => LoadMissedMatchId(context, accountId, missedSince);
+        return _newContextRunner.Run(findMatchId);
+    }
+
     public IReadOnlyDictionary<int, string> FindNicknames(IReadOnlyCollection<int> accountIds)
     {
         ArgumentNullException.ThrowIfNull(accountIds);
@@ -381,7 +387,23 @@ public sealed class MatchRepository : IMatchRepository
             .Where(participation => participation.AccountId == accountId)
             .OrderByDescending(participation => participation.MatchId)
             .Select(participation => participation.MatchId);
-        List<int> matchIds = [.. unfinishedMatchIds.Take(1)];
+        return FindFirstMatchId(unfinishedMatchIds, accountId);
+    }
+
+    private static Lookup<int> LoadMissedMatchId(BastionDbContext context, int accountId, DateTime missedSince)
+    {
+        IQueryable<int> missedMatchIds = context.Participations
+            .AsNoTracking()
+            .Where(participation => participation.AccountId == accountId && participation.Result.HasValue)
+            .Where(participation => !participation.IsConnected && participation.DisconnectedAt >= missedSince)
+            .OrderByDescending(participation => participation.MatchId)
+            .Select(participation => participation.MatchId);
+        return FindFirstMatchId(missedMatchIds, accountId);
+    }
+
+    private static Lookup<int> FindFirstMatchId(IQueryable<int> sortedMatchIds, int accountId)
+    {
+        List<int> matchIds = [.. sortedMatchIds.Take(1)];
         if (matchIds.Count == 0)
         {
             return Lookup.Missing<int>($"AccountId={accountId}");

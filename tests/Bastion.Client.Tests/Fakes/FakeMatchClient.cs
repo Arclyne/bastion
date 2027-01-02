@@ -71,6 +71,8 @@ public sealed class FakeMatchClient : IMatchClient
 
     public int RejoinCount { get; private set; }
 
+    public int RejoinedMatchId { get; private set; }
+
     public int ResumeCount { get; private set; }
 
     public int LookupCount { get; private set; }
@@ -148,6 +150,7 @@ public sealed class FakeMatchClient : IMatchClient
     public RejoinedMatch RejoinMatch(string sessionToken, int matchId)
     {
         RejoinCount++;
+        RejoinedMatchId = matchId;
         RejoinStarted?.Invoke();
         if (RejoinFailure is not null)
         {

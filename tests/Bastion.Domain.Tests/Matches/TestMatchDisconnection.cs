@@ -68,6 +68,27 @@ public sealed class TestMatchDisconnection
     }
 
     [Fact]
+    public void ReturnAfterEnd_EndedWhileAway_MarksThePlayerConnected()
+    {
+        Match match = StartRankedTwoPlayerMatch();
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+        match.Abandon(FirstAccountId, _halfMinuteAway);
+
+        match.ReturnAfterEnd(SecondAccountId);
+
+        Assert.True(match.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void ReturnAfterEnd_MatchInProgress_ThrowsInvalidOperationException()
+    {
+        Match match = StartRankedTwoPlayerMatch();
+        Action returnAfterEnd = () => match.ReturnAfterEnd(SecondAccountId);
+
+        Assert.Throws<InvalidOperationException>(returnAfterEnd);
+    }
+
+    [Fact]
     public void HasAbsenceToResolve_CameBack_ReturnsFalse()
     {
         Match match = StartRankedTwoPlayerMatch();

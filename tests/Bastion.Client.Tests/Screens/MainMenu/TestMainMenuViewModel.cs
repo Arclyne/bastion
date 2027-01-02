@@ -329,6 +329,105 @@ public sealed class TestMainMenuViewModel : IDisposable
     }
 
     [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatch_AsksForThatMatch()
+    {
+        GiveMissedMatch();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Equal(JoinedMatchSampleFactory.MatchId, _matchClient.RejoinedMatchId);
+    }
+
+    [Fact]
+    public async Task ReturnToOngoingMatch_MissedMatchUnanswered_AsksOnce()
+    {
+        GiveMissedMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+
+        await _viewModel.ReturnToOngoingMatch();
+
+        Assert.Equal(OneRejoin, _matchClient.RejoinCount);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_MissedMatch_AnnouncesIt()
+    {
+        GiveMissedMatch();
+        bool isAnnounced = false;
+        _viewModel.MatchMissed += (_, _) => isAnnounced = true;
+
+        await _viewModel.WatchOngoingMatch();
+
+        Assert.True(isAnnounced);
+    }
+
+    [Fact]
+    public async Task WatchOngoingMatch_NothingMissed_AnnouncesNothing()
+    {
+        bool isAnnounced = false;
+        _viewModel.MatchMissed += (_, _) => isAnnounced = true;
+
+        await _viewModel.WatchOngoingMatch();
+
+        Assert.False(isAnnounced);
+    }
+
+    [Fact]
+    public async Task ShowMissedMatch_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+        await _viewModel.WatchOngoingMatch();
+
+        await _viewModel.ShowMissedMatch();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatch_ShowsHowItEnded()
+    {
+        GiveMissedMatch();
+        RecordResumedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Same(_matchClient.Rejoined, _resumedMatch);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatchUnanswered_TellsThePlayer()
+    {
+        GiveMissedMatch();
+        _matchClient.RejoinFailure = new ServerUnreachableException();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.Equal(Strings.OngoingMatchEnded, _viewModel.NoticeText);
+    }
+
+    [Fact]
+    public async Task ReturnFromMenu_MissedMatch_ShowsNoNotice()
+    {
+        GiveMissedMatch();
+
+        await _viewModel.ReturnFromMenu();
+
+        Assert.False(_viewModel.HasNotice);
+    }
+
+    [Fact]
     public async Task ReturnToOngoingMatch_FirstLookupFails_LooksAgain()
     {
         GiveOngoingMatch();
@@ -1023,6 +1122,17 @@ public sealed class TestMainMenuViewModel : IDisposable
     private void HandleMatchResumed(object? sender, MatchResumedEventArgs e)
     {
         _resumedMatch = e.RejoinedMatch;
+    }
+
+    private void RecordResumedMatch()
+    {
+        _viewModel.MatchResumed += (_, e) => _resumedMatch = e.RejoinedMatch;
+    }
+
+    private void GiveMissedMatch()
+    {
+        _matchClient.OngoingMatch = new FoundOngoingMatch { MissedMatchId = JoinedMatchSampleFactory.MatchId };
+        _matchClient.Rejoined = RejoinedMatchSampleFactory.CreateEndedByRivalClaim(_joinedMatch);
     }
 
     private void GiveOngoingMatch()

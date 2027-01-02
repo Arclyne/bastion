@@ -32,6 +32,7 @@ public sealed class FakeMatchRepository : IMatchRepository
         UnfinishedMatchIdsByAccountId = [];
         NicknamesByAccountId = [];
         MatchesSavedWithConnection = [];
+        MissedMatchIdsByAccountId = [];
         MatchesInProgress = [];
         RecoveredMatches = [];
         MatchesSavedWithDrawOffer = [];
@@ -86,6 +87,10 @@ public sealed class FakeMatchRepository : IMatchRepository
     public MatchRepositoryException? UnfinishedParticipationFailure { get; set; }
 
     public Dictionary<int, int> UnfinishedMatchIdsByAccountId { get; }
+
+    public Dictionary<int, int> MissedMatchIdsByAccountId { get; }
+
+    public DateTime MissedSince { get; private set; }
 
     public Dictionary<int, string> NicknamesByAccountId { get; }
 
@@ -252,6 +257,13 @@ public sealed class FakeMatchRepository : IMatchRepository
         }
 
         return Lookup.Found(matchId);
+    }
+
+    public Lookup<int> FindMissedMatchId(int accountId, DateTime missedSince)
+    {
+        MissedSince = missedSince;
+        bool isMissed = MissedMatchIdsByAccountId.TryGetValue(accountId, out int matchId);
+        return isMissed ? Lookup.Found(matchId) : Lookup.Missing<int>($"AccountId={accountId}");
     }
 
     public IReadOnlyDictionary<int, string> FindNicknames(IReadOnlyCollection<int> accountIds)

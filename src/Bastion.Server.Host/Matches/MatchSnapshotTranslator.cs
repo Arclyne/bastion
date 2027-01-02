@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Bastion.Contracts.Matches;
-using Bastion.Domain.Common;
 using Bastion.Domain.Matches;
 using Bastion.Domain.Matches.Draws;
 using Bastion.Domain.Matches.Moves;
+using ContractMatchEndReason = Bastion.Contracts.Matches.MatchEndReason;
 using ContractMatchSnapshot = Bastion.Contracts.Matches.MatchSnapshot;
 using ContractWallOrientation = Bastion.Contracts.Matches.WallOrientation;
 using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;
@@ -16,16 +16,11 @@ public static class MatchSnapshotTranslator
 {
     private const byte NoTurnOrder = 0;
 
-    public static OngoingMatch ToOngoingMatch(Lookup<DomainMatchSnapshot> foundSnapshot)
+    public static OngoingMatch ToOngoingMatch(DomainMatchSnapshot ongoingSnapshot)
     {
-        ArgumentNullException.ThrowIfNull(foundSnapshot);
+        ArgumentNullException.ThrowIfNull(ongoingSnapshot);
 
-        if (!foundSnapshot.IsFound)
-        {
-            return new OngoingMatch();
-        }
-
-        ContractMatchSnapshot snapshot = ToContractSnapshot(foundSnapshot.GetValue());
+        ContractMatchSnapshot snapshot = ToContractSnapshot(ongoingSnapshot);
         return new OngoingMatch
         {
             IsFound = true,
@@ -72,6 +67,9 @@ public static class MatchSnapshotTranslator
     {
         string nickname = snapshot.NicknamesByAccountId.GetValueOrDefault(participation.AccountId, string.Empty);
         int disconnectedMilliseconds = MeasureTimeAway(participation, snapshot.TakenAt);
+        ContractMatchEndReason? endReason = participation.EndReason is null
+            ? null
+            : MatchTranslator.ToContractEndReason(participation.EndReason.Value);
         return new SnapshotPlayer
         {
             TurnOrder = participation.TurnOrder,
@@ -81,6 +79,7 @@ public static class MatchSnapshotTranslator
             RemainingWalls = participation.RemainingWalls,
             RemainingClockMilliseconds = participation.RemainingClockMilliseconds,
             HasEnded = participation.HasEnded(),
+            EndReason = endReason,
             IsConnected = participation.IsConnected,
             DisconnectedMilliseconds = disconnectedMilliseconds,
         };

@@ -174,6 +174,17 @@ public class Match
         reconnecting.Reconnect();
     }
 
+    public void ReturnAfterEnd(int accountId)
+    {
+        Participation returning = GetParticipation(accountId);
+        if (!returning.HasEnded())
+        {
+            throw new InvalidOperationException("The participation has not ended yet.");
+        }
+
+        returning.Reconnect();
+    }
+
     public bool HasAbsenceToResolve(DateTime now)
     {
         if (Status != MatchStatus.InProgress)

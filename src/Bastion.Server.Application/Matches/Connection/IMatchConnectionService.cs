@@ -32,6 +32,17 @@ public interface IMatchConnectionService
     Lookup<MatchSnapshot> FindOngoingMatch(string sessionToken, DateTime now);
 
     /// <summary>
+    /// Finds the last match that ended while the player was away and whose end the player has not seen yet.
+    /// </summary>
+    /// <param name="sessionToken">The token of the player's open session.</param>
+    /// <param name="now">The current UTC time.</param>
+    /// <returns>The identifier of the match, or nothing when the player missed none lately.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="sessionToken"/> is null.</exception>
+    /// <exception cref="InvalidSessionException">The session is not open.</exception>
+    /// <exception cref="MatchRepositoryException">The match could not be read.</exception>
+    Lookup<int> FindMissedMatchId(string sessionToken, DateTime now);
+
+    /// <summary>
     /// Brings the player of the session back to the match and tells the other players. A clock that ran out while the
     /// player was away is applied first. When the match or the player's part in it is over, the state says how it ended.
     /// </summary>

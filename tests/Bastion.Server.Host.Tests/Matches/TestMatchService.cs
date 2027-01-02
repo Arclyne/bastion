@@ -24,6 +24,7 @@ using DomainDrawRejection = Bastion.Domain.Matches.Draws.DrawOfferRejection;
 using DomainDrawRejectionReason = Bastion.Domain.Matches.Draws.DrawOfferRejectionReason;
 using DomainEndReason = Bastion.Domain.Matches.MatchEndReason;
 using DomainMatch = Bastion.Domain.Matches.Match;
+using DomainMatchConnectionPolicy = Bastion.Domain.Matches.MatchConnectionPolicy;
 using DomainMatchEntrant = Bastion.Domain.Matches.MatchEntrant;
 using DomainMatchFormat = Bastion.Domain.Matches.MatchFormat;
 using DomainMatchSnapshot = Bastion.Server.Application.Matches.Connection.MatchSnapshot;
@@ -110,6 +111,7 @@ public sealed class TestMatchService
     private const int SecondRowIndex = 1;
     private const int MiddleRowIndex = 4;
     private const int NoCalls = 0;
+    private const int NoMatch = 0;
     private const int OneCall = 1;
     private const WallOrientation UnknownOrientation = (WallOrientation)99;
     private const DomainWallRejectionReason UnknownWallRejection = (DomainWallRejectionReason)99;
@@ -156,6 +158,8 @@ public sealed class TestMatchService
         _matchAbandonmentService.PreviewAbandonment(default!, default, default).ReturnsForAnyArgs(noPreview);
         _matchConnectionService.FindOngoingMatch(default!, default)
             .ReturnsForAnyArgs(Lookup.Missing<DomainMatchSnapshot>(nameof(DomainMatchSnapshot)));
+        _matchConnectionService.FindMissedMatchId(default!, default)
+            .ReturnsForAnyArgs(Lookup.Missing<int>(nameof(MatchId)));
         _matchConnectionService.RejoinMatch(default!, default, default)
             .ReturnsForAnyArgs(CreateSnapshot(StartClassicMatch()));
         _matchConnectionService.ResumeMatch(default!, default, default)
@@ -667,6 +671,45 @@ public sealed class TestMatchService
         OngoingMatch ongoingMatch = _matchService.FindOngoingMatch(SessionToken);
 
         Assert.Equal((true, MatchId), (ongoingMatch.IsFound, ongoingMatch.Snapshot?.MatchId));
+    }
+
+    [Fact]
+    public void FindOngoingMatch_MissedMatch_SaysWhichOne()
+    {
+        _matchConnectionService.FindMissedMatchId(SessionToken, _now).Returns(Lookup.Found(MatchId));
+
+        OngoingMatch ongoingMatch = _matchService.FindOngoingMatch(SessionToken);
+
+        Assert.Equal((false, MatchId), (ongoingMatch.IsFound, ongoingMatch.MissedMatchId));
+    }
+
+    [Fact]
+    public void FindOngoingMatch_NothingMissed_NamesNoMatch()
+    {
+        OngoingMatch ongoingMatch = _matchService.FindOngoingMatch(SessionToken);
+
+        Assert.Equal(NoMatch, ongoingMatch.MissedMatchId);
+    }
+
+    [Fact]
+    public void RejoinMatch_PlayerTakenOutWhileAway_SaysWhyTheyFinished()
+    {
+        DomainMatch match = StartClassicMatch();
+        match.Disconnect(FirstAccountId, _startedAt);
+        match.ResolveAbsence(_startedAt + DomainMatchConnectionPolicy.ReturnDelay, FakeGameModes.ClassicBoardSize);
+        _matchConnectionService.RejoinMatch(default!, default, default).ReturnsForAnyArgs(CreateSnapshot(match));
+
+        MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
+
+        Assert.Equal(MatchEndReason.Disconnection, snapshot.Players?[0].EndReason);
+    }
+
+    [Fact]
+    public void RejoinMatch_PlayerStillPlaying_GivesNoReason()
+    {
+        MatchSnapshot snapshot = _matchService.RejoinMatch(SessionToken, MatchId);
+
+        Assert.Null(snapshot.Players?[0].EndReason);
     }
 
     [Fact]

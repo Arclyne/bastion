@@ -426,6 +426,33 @@ public sealed class TestMatchClient
         Assert.Equal(MatchId, rejoinedMatch.FoundMatch.MatchId);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(MatchId, true)]
+    public void FindOngoingMatch_NoMatchInProgress_SaysIfOneWasMissed(int missedMatchId, bool isMissed)
+    {
+        _service.FindOngoingMatch(default).ReturnsForAnyArgs(new OngoingMatch { MissedMatchId = missedMatchId });
+
+        FoundOngoingMatch foundMatch = _matchClient.FindOngoingMatch(SessionToken);
+
+        Assert.Equal((missedMatchId, isMissed), (foundMatch.MissedMatchId, foundMatch.HasMissedMatch));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(MatchEndReason.Goal, EndedMatchReason.Goal)]
+    public void RejoinMatch_ServerSnapshot_SaysWhyAPlayerFinished(
+        MatchEndReason? endReason,
+        EndedMatchReason? expectedReason)
+    {
+        SnapshotPlayer[] players = [new SnapshotPlayer { EndReason = endReason }];
+        _service.RejoinMatch(default, default).ReturnsForAnyArgs(new MatchSnapshot { Players = players });
+
+        RejoinedMatch rejoinedMatch = _matchClient.RejoinMatch(SessionToken, MatchId);
+
+        Assert.Equal(expectedReason, rejoinedMatch.Players[0].EndReason);
+    }
+
     [Fact]
     public void ResumeMatch_NullSessionToken_ThrowsArgumentNullException()
     {

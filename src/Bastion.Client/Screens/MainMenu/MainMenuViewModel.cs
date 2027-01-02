@@ -39,6 +39,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private readonly SynchronizationContext? _uiContext;
     private readonly ITimer _retryTimer;
     private int _attemptNumber;
+    private FoundOngoingMatch _missedMatch = FoundOngoingMatch.None;
     private bool _isWatchingMatch;
     private bool _isClosed;
 
@@ -131,6 +132,8 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
 
     public event EventHandler? OngoingMatchFound;
 
+    public event EventHandler? MatchMissed;
+
     public event EventHandler? Reconnected;
 
     public event EventHandler? SessionEnded;
@@ -179,6 +182,7 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
         if (ongoingMatch.Match is null)
         {
+            await OpenMissedMatch(ongoingMatch);
             return;
         }
 
@@ -189,6 +193,11 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     {
         await RefreshOngoingMatch();
         await RefreshWhileInProgress();
+    }
+
+    public Task ShowMissedMatch()
+    {
+        return OpenMissedMatch(_missedMatch);
     }
 
     public async Task ReportUnfinishedMatch()
@@ -355,6 +364,11 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
         {
             OngoingMatchFound?.Invoke(this, EventArgs.Empty);
         }
+        else if (ongoingMatch.HasMissedMatch && !_isClosed)
+        {
+            _missedMatch = ongoingMatch;
+            MatchMissed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     private async Task RefreshWhileInProgress()
@@ -387,17 +401,24 @@ public sealed class MainMenuViewModel : ViewModel, IDisposable
     private async Task OpenOngoingMatch()
     {
         FoundOngoingMatch ongoingMatch = await LookUntilAnswered();
-        if (ongoingMatch.Match is null)
-        {
-            ReportMatchOver();
-            return;
-        }
-
-        RejoinOutcome outcome = await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
+        RejoinOutcome outcome = ongoingMatch.Match is null
+            ? await OpenMissedMatch(ongoingMatch)
+            : await RejoinWithRivals(ongoingMatch.Match.FoundMatch);
         if (outcome == RejoinOutcome.MatchOver)
         {
             ReportMatchOver();
         }
+    }
+
+    private async Task<RejoinOutcome> OpenMissedMatch(FoundOngoingMatch ongoingMatch)
+    {
+        if (!ongoingMatch.HasMissedMatch || _isClosed)
+        {
+            return RejoinOutcome.MatchOver;
+        }
+
+        RejoinOutcome outcome = await TryRejoin(ongoingMatch.MissedMatchId);
+        return outcome == RejoinOutcome.Unanswered ? RejoinOutcome.MatchOver : outcome;
     }
 
     private void ReportMatchOver()

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Bastion.Client.Networking.Matches.Closure;
 using Bastion.Client.Networking.Matches.Moves;
 using Bastion.Client.Networking.Matchmaking;
 using Bastion.Client.Networking.Notifications.Matchmaking;
@@ -16,7 +17,7 @@ public static class MatchSnapshotTranslator
 
         if (!ongoingMatch.IsFound || ongoingMatch.Snapshot is null)
         {
-            return FoundOngoingMatch.None;
+            return new FoundOngoingMatch { MissedMatchId = ongoingMatch.MissedMatchId };
         }
 
         RejoinedMatch rejoinedMatch = ToRejoinedMatch(ongoingMatch.Snapshot);
@@ -78,6 +79,9 @@ public static class MatchSnapshotTranslator
     private static RejoinedPlayer ToRejoinedPlayer(SnapshotPlayer player)
     {
         int remainingMilliseconds = player.RemainingClockMilliseconds.GetValueOrDefault();
+        EndedMatchReason? endReason = player.EndReason is null
+            ? null
+            : MatchContractTranslator.ToEndedMatchReason(player.EndReason.Value);
         return new RejoinedPlayer
         {
             TurnOrder = player.TurnOrder,
@@ -85,6 +89,7 @@ public static class MatchSnapshotTranslator
             RemainingWalls = player.RemainingWalls,
             RemainingClock = TimeSpan.FromMilliseconds(remainingMilliseconds),
             HasEnded = player.HasEnded,
+            EndReason = endReason,
             IsConnected = player.IsConnected,
             TimeAway = TimeSpan.FromMilliseconds(player.DisconnectedMilliseconds),
         };

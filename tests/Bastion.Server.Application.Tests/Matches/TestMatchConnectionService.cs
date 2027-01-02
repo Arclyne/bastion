@@ -348,6 +348,65 @@ public sealed class TestMatchConnectionService
     }
 
     [Fact]
+    public void RejoinMatch_DecidedWhileAway_CountsTheEndAsSeen()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Match savedMatch = _matchRepository.MatchesSavedWithConnection.Single();
+        Assert.True(savedMatch.GetParticipation(SecondAccountId).IsConnected);
+    }
+
+    [Fact]
+    public void RejoinMatch_EndAlreadySeen_SavesNothingElse()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.Single(_matchRepository.MatchesSavedWithConnection);
+    }
+
+    [Fact]
+    public void RejoinMatch_SeenEndNotSaved_StillReturnsTheEnd()
+    {
+        AddMatchDecidedWhileSecondWasAway();
+        _matchRepository.ChangeSaveFailure = new MatchRepositoryException();
+
+        MatchSnapshot snapshot = _connectionService.RejoinMatch(SecondToken, MatchId, _fullDelayLater);
+
+        Assert.NotNull(snapshot.Ending);
+    }
+
+    [Fact]
+    public void FindMissedMatchId_MissedMatch_ReturnsIt()
+    {
+        _matchRepository.MissedMatchIdsByAccountId[SecondAccountId] = MatchId;
+
+        Lookup<int> foundMatchId = _connectionService.FindMissedMatchId(SecondToken, _fullDelayLater);
+
+        Assert.Equal(MatchId, foundMatchId.GetValue());
+    }
+
+    [Fact]
+    public void FindMissedMatchId_AnyPlayer_LooksAtTheLastDay()
+    {
+        _connectionService.FindMissedMatchId(SecondToken, _fullDelayLater);
+
+        Assert.Equal(_fullDelayLater.AddDays(-1), _matchRepository.MissedSince);
+    }
+
+    [Fact]
+    public void FindMissedMatchId_NullSessionToken_ThrowsArgumentNullException()
+    {
+        Action findMissedMatchId = () => _connectionService.FindMissedMatchId(null!, _fullDelayLater);
+
+        Assert.Throws<ArgumentNullException>("sessionToken", findMissedMatchId);
+    }
+
+    [Fact]
     public void RejoinMatch_DrawAgreedWhileAway_ReturnsTheDrawEnd()
     {
         Match match = AddMatch();

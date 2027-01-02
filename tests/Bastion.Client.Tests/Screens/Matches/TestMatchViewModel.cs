@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Bastion.Client.Localization;
 using Bastion.Client.Networking.Matches.Closure;
+using Bastion.Client.Networking.Matches.Connection;
 using Bastion.Client.Networking.Notifications.Matches;
 using Bastion.Client.Screens.Matches;
 using Bastion.Client.Screens.Matches.Abandonment;
@@ -404,6 +405,76 @@ public sealed class TestMatchViewModel : IDisposable
         _matchClient.RaiseParticipationEnded(ownDeparture);
 
         Assert.False(viewModel.IsOwnPlayInProgress);
+    }
+
+    [Theory]
+    [InlineData(EndedMatchReason.Goal)]
+    [InlineData(EndedMatchReason.Disconnection)]
+    public void Rejoined_RivalFinishedWhileAway_ShowsWhy(EndedMatchReason endReason)
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+        string expectedText = DescribeDeparture(endReason);
+
+        parts.MatchPlay.ApplyRejoinedMatch(CreateRejoinedMatch(parts, endReason));
+
+        Assert.Equal((true, expectedText), SummarizeRival(viewModel));
+    }
+
+    [Fact]
+    public void Rejoined_RivalStillPlaying_KeepsTheRival()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchViewModel viewModel = CreateRegisteredViewModel(parts);
+
+        parts.MatchPlay.ApplyRejoinedMatch(RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(parts.JoinedMatch));
+
+        Assert.False(viewModel.Players[SecondPlayerIndex].HasLeft);
+    }
+
+    [Fact]
+    public void Rejoined_RivalDepartureAlreadyKnown_RecordsItOnce()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        RejoinedMatch rejoinedMatch = CreateRejoinedMatch(parts, EndedMatchReason.Goal);
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.Single(parts.Abandonment.Departures);
+    }
+
+    [Fact]
+    public void Rejoined_MatchOver_LeavesTheRivalToTheResult()
+    {
+        MatchViewModelParts parts = CreateParts(Match.FirstTurnOrder);
+        MatchEndedEventArgs ending = MatchEndSampleFactory.CreateRivalAbandonment(Match.FirstTurnOrder);
+        RejoinedMatch rejoinedMatch = CreateRejoinedMatch(parts, EndedMatchReason.Abandonment) with { Ending = ending };
+
+        parts.MatchPlay.ApplyRejoinedMatch(rejoinedMatch);
+
+        Assert.Empty(parts.Abandonment.Departures);
+    }
+
+    private static string DescribeDeparture(EndedMatchReason endReason)
+    {
+        return endReason == EndedMatchReason.Goal ? Strings.MatchPlayerAtGoal : Strings.MatchPlayerLeft;
+    }
+
+    private static (bool HasLeft, string DetailText) SummarizeRival(MatchViewModel viewModel)
+    {
+        MatchPlayerViewModel rival = viewModel.Players[SecondPlayerIndex];
+        return (rival.HasLeft, rival.DetailText);
+    }
+
+    private static RejoinedMatch CreateRejoinedMatch(MatchViewModelParts parts, EndedMatchReason rivalEndReason)
+    {
+        RejoinedMatch rejoinedMatch = RejoinedMatchSampleFactory.CreateAfterRivalWallAndMove(parts.JoinedMatch);
+        IEnumerable<RejoinedPlayer> players = rejoinedMatch.Players.Select(
+            player => player.TurnOrder == Match.SecondTurnOrder
+                ? player with { HasEnded = true, EndReason = rivalEndReason }
+                : player);
+        return rejoinedMatch with { Players = [.. players] };
     }
 
     [Fact]
