@@ -95,15 +95,24 @@ public sealed class Navigator : INavigator, IDisposable
 
     public void ShowLogin()
     {
-        OpenLogin();
+        OpenLogin(string.Empty);
     }
 
-    public void ShowLoginCode(PendingVerification pendingVerification)
+    public void ReturnToLogin(string identifier)
+    {
+        ArgumentNullException.ThrowIfNull(identifier);
+
+        OpenLogin(identifier);
+    }
+
+    public void ShowLoginCode(PendingVerification pendingVerification, string identifier)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(identifier);
 
         var loginCodeViewModel = new LoginCodeViewModel(
             pendingVerification,
+            identifier,
             _languages,
             _connection.Accounts,
             this);
@@ -147,7 +156,7 @@ public sealed class Navigator : INavigator, IDisposable
     {
         ArgumentNullException.ThrowIfNull(identifier);
 
-        LoginViewModel loginViewModel = OpenLogin();
+        LoginViewModel loginViewModel = OpenLogin(identifier);
         loginViewModel.ShowAccountVerified(identifier);
     }
 
@@ -187,9 +196,12 @@ public sealed class Navigator : INavigator, IDisposable
         DisposeViewModelsExcept(Array.Empty<IDisposable>());
     }
 
-    private LoginViewModel OpenLogin()
+    private LoginViewModel OpenLogin(string identifier)
     {
-        var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this);
+        var loginViewModel = new LoginViewModel(_languages, _connection.Accounts, this, _timeProvider)
+        {
+            Identifier = identifier,
+        };
         var loginView = new LoginView(loginViewModel);
         ShowScreen(loginView);
         return loginViewModel;
@@ -314,9 +326,10 @@ public sealed class Navigator : INavigator, IDisposable
             return;
         }
 
+        string identifier = _loggedInSession.IsGuest ? string.Empty : _loggedInSession.Nickname;
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
-        LoginViewModel loginViewModel = OpenLogin();
+        LoginViewModel loginViewModel = OpenLogin(identifier);
         loginViewModel.ShowSessionEnded();
     }
 
@@ -352,7 +365,7 @@ public sealed class Navigator : INavigator, IDisposable
 
         _loggedInSession = null;
         _connection.Notifications.Disconnect();
-        LoginViewModel loginViewModel = OpenLogin();
+        LoginViewModel loginViewModel = OpenLogin(string.Empty);
         loginViewModel.ShowSanction(sanction, _timeProvider);
     }
 

@@ -4,6 +4,8 @@ namespace Bastion.Domain.Accounts;
 
 public static class LockoutPolicy
 {
+    public const int TwoFactorCodesPerFailure = 3;
+
     private const int FirstLockThreshold = 3;
     private const int SecondLockThreshold = 6;
     private const int ThirdLockThreshold = 9;

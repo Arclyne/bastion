@@ -5,6 +5,7 @@ using Bastion.Client.Localization;
 using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.Login;
 using Bastion.Client.Networking.Channels;
+using Bastion.Domain.Accounts;
 using Bastion.Domain.Common;
 using Gum.Mvvm;
 using log4net;
@@ -16,6 +17,7 @@ public sealed class LoginCodeViewModel : ViewModel
     private static readonly ILog _logger = LogManager.GetLogger(typeof(LoginCodeViewModel));
 
     private readonly PendingVerification _pendingVerification;
+    private readonly string _identifier;
     private readonly ILanguageService _languages;
     private readonly IAccountClient _accounts;
     private readonly INavigator _navigator;
@@ -23,16 +25,19 @@ public sealed class LoginCodeViewModel : ViewModel
 
     public LoginCodeViewModel(
         PendingVerification pendingVerification,
+        string identifier,
         ILanguageService languages,
         IAccountClient accounts,
         INavigator navigator)
     {
         ArgumentNullException.ThrowIfNull(pendingVerification);
+        ArgumentNullException.ThrowIfNull(identifier);
         ArgumentNullException.ThrowIfNull(languages);
         ArgumentNullException.ThrowIfNull(accounts);
         ArgumentNullException.ThrowIfNull(navigator);
 
         _pendingVerification = pendingVerification;
+        _identifier = identifier;
         _languages = languages;
         _accounts = accounts;
         _navigator = navigator;
@@ -195,7 +200,7 @@ public sealed class LoginCodeViewModel : ViewModel
             return;
         }
 
-        string code = Code.Trim();
+        string code = AuthenticatorCodePolicy.RemoveSpaces(Code);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)
@@ -254,7 +259,7 @@ public sealed class LoginCodeViewModel : ViewModel
             _ = Task.Run(AbandonLogIn);
         }
 
-        _navigator.ShowLogin();
+        _navigator.ReturnToLogin(_identifier);
     }
 
     private static string FormatWithCurrentCulture(string format, object? argument)
@@ -297,8 +302,8 @@ public sealed class LoginCodeViewModel : ViewModel
         }
         catch (AccountRestrictedException ex)
         {
-            _logger.Warn($"The account was locked during the login. Restriction={ex.Restriction}", ex);
-            EndLockedVerification(ex.LockMinutes);
+            _logger.Warn($"The account was restricted during the login. Restriction={ex.Restriction}", ex);
+            EndRestrictedVerification(ex);
         }
         catch (ServerUnreachableException ex)
         {
@@ -404,9 +409,21 @@ public sealed class LoginCodeViewModel : ViewModel
         ShowNotice(NoticeTone.Warning, message);
     }
 
-    private void EndLockedVerification(int lockMinutes)
+    private void EndRestrictedVerification(AccountRestrictedException rejection)
     {
-        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, lockMinutes);
+        if (rejection.Restriction == AccountRestriction.Banned)
+        {
+            EndVerification(Strings.SanctionBannedMessage);
+            return;
+        }
+
+        if (rejection.Restriction == AccountRestriction.Suspended)
+        {
+            EndVerification(Strings.LoginAccountSanctioned);
+            return;
+        }
+
+        string lockedMessage = FormatWithCurrentCulture(Strings.TwoFactorAccountLockedFormat, rejection.LockMinutes);
         EndVerification(lockedMessage);
     }
 

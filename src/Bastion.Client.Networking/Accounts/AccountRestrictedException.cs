@@ -16,4 +16,6 @@ public sealed class AccountRestrictedException : Exception
     public AccountRestriction Restriction { get; }
 
     public int LockMinutes { get; }
+
+    public DateTime? SuspendedUntil { get; init; }
 }

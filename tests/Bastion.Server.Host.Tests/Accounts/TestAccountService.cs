@@ -47,6 +47,7 @@ public sealed class TestAccountService
 
     private static readonly DateTime _now = new(2026, 12, 9, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime _verificationExpiry = new(2026, 12, 9, 18, 5, 0, DateTimeKind.Utc);
+    private static readonly DateTime _suspensionEnd = new(2026, 12, 16, 18, 0, 0, DateTimeKind.Utc);
     private static readonly ClientDevice _device = new()
     {
         DeviceFingerprint = DeviceFingerprint,
@@ -223,6 +224,19 @@ public sealed class TestAccountService
 
         var fault = exception as FaultException<AccountRestrictedFault>;
         Assert.Equal((expectedReason, LockMinutes), (fault?.Detail.Reason, fault?.Detail.LockMinutes));
+    }
+
+    [Fact]
+    public void LogIn_SuspendedAccount_ThrowsFaultWithTheSuspensionEnd()
+    {
+        _loginService.LogIn(default!, default!)
+            .ThrowsForAnyArgs(AccountRestrictedException.ForSuspension(_suspensionEnd));
+        Action logIn = () => _accountService.LogIn(_credentials, _device);
+
+        Exception? exception = Record.Exception(logIn);
+
+        var fault = exception as FaultException<AccountRestrictedFault>;
+        Assert.Equal(_suspensionEnd, fault?.Detail.SuspendedUntil);
     }
 
     [Fact]

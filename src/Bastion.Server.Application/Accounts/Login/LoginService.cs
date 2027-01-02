@@ -96,6 +96,7 @@ public sealed class LoginService : ILoginService
         Account account = _twoFactorVerifier.Verify(answer, connection, now);
         account.RecordSuccessfulLogin();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RejectRestrictedAccount(account, attempt);
         return OpenSession(account, attempt, AccessLogResult.LoginSucceeded);
     }
 
@@ -119,6 +120,7 @@ public sealed class LoginService : ILoginService
         Account account = _twoFactorVerifier.VerifyEmailCode(enteredCode, connection, now);
         account.RecordSuccessfulLogin();
         var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RejectRestrictedAccount(account, attempt);
         return OpenSession(account, attempt, AccessLogResult.LoginSucceededByEmail);
     }
 
@@ -163,10 +165,16 @@ public sealed class LoginService : ILoginService
 
     private LoggedInPlayer AdmitByAccountStatus(Account account, AccessAttempt attempt)
     {
-        LiftSuspensionIfOver(account, attempt.OccurredAt);
+        RejectRestrictedAccount(account, attempt);
+        return AdmitActiveAccount(account, attempt);
+    }
+
+    private void RejectRestrictedAccount(Account account, AccessAttempt attempt)
+    {
+        AlignStatusWithSanctions(account, attempt.OccurredAt);
         if (account.AccountStatus == AccountStatus.Active)
         {
-            return AdmitActiveAccount(account, attempt);
+            return;
         }
 
         if (account.AccountStatus == AccountStatus.Deleted)
@@ -178,19 +186,32 @@ public sealed class LoginService : ILoginService
         throw RestrictByAccountStatus(account, attempt);
     }
 
-    private void LiftSuspensionIfOver(Account account, DateTime now)
+    private void AlignStatusWithSanctions(Account account, DateTime now)
     {
-        if (account.AccountStatus != AccountStatus.Suspended)
-        {
-            return;
-        }
-
         IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(account.AccountId);
-        if (accountSanctions.Any(sanction => sanction.IsInEffectAt(now)))
+        IReadOnlyList<Sanction> sanctionsInEffect = [.. accountSanctions.Where(sanction => sanction.IsInEffectAt(now))];
+        if (account.AccountStatus == AccountStatus.Suspended && sanctionsInEffect.Count == 0)
         {
-            return;
+            LiftSuspension(account, accountSanctions, now);
         }
 
+        if (account.AccountStatus == AccountStatus.Active && sanctionsInEffect.Count > 0)
+        {
+            RestoreSanctionedStatus(account, sanctionsInEffect);
+        }
+    }
+
+    private static void RestoreSanctionedStatus(Account account, IReadOnlyList<Sanction> sanctionsInEffect)
+    {
+        Sanction strongestSanction = sanctionsInEffect
+            .OrderByDescending(sanction => sanction.IsPermanent())
+            .First();
+        account.ApplySanction(strongestSanction);
+        _logger.Warn($"An active account had a sanction in effect. AccountId={account.AccountId}");
+    }
+
+    private void LiftSuspension(Account account, IReadOnlyList<Sanction> accountSanctions, DateTime now)
+    {
         account.LiftSuspension();
         IEnumerable<string> endedSanctions = accountSanctions
             .OrderByDescending(sanction => sanction.EndsAt)
@@ -215,7 +236,21 @@ public sealed class LoginService : ILoginService
             ? AccessLogResult.AccountPending
             : AccessLogResult.AccountSanctioned;
         RecordAccessLog(result, attempt, account.AccountId);
+        if (restriction == AccountRestriction.Suspended)
+        {
+            return RestrictSuspendedAccount(account.AccountId, attempt.OccurredAt);
+        }
+
         return new AccountRestrictedException(restriction);
+    }
+
+    private AccountRestrictedException RestrictSuspendedAccount(int accountId, DateTime now)
+    {
+        IReadOnlyList<Sanction> accountSanctions = _unitOfWork.Sanctions.ListAccountSanctions(accountId);
+        DateTime? suspendedUntil = accountSanctions
+            .Where(sanction => sanction.IsInEffectAt(now))
+            .Max(sanction => sanction.EndsAt);
+        return AccountRestrictedException.ForSuspension(suspendedUntil);
     }
 
     private LoggedInPlayer AdmitActiveAccount(Account account, AccessAttempt attempt)

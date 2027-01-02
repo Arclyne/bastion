@@ -24,7 +24,7 @@ public interface IAccountService
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="AccountRestrictedFault"/>: the account is locked, pending, suspended or banned; the detail says
-    /// which, and for how many minutes it stays locked.
+    /// which, for how many minutes it stays locked and when its suspension ends.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
     /// With <see cref="TwoFactorRequiredFault"/>: the password is right and the account asks for the code of its
@@ -39,8 +39,8 @@ public interface IAccountService
 
     /// <summary>
     /// Finishes a login that is waiting for the code of the authenticator app and opens the session. A code is accepted
-    /// once; three wrong codes end the login and count as one failed attempt toward the lock of the account. The access
-    /// log records the nickname of the account the verification token belongs to.
+    /// once; three wrong codes end the login. Every three wrong codes of an account, in one login or in several, count as
+    /// one failed attempt toward its lock. The access log records the nickname of the account the verification token belongs to.
     /// </summary>
     /// <param name="answer">The verification token of the login and the six digits the authenticator app shows.</param>
     /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>
@@ -54,7 +54,8 @@ public interface IAccountService
     /// detail says which and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked, suspended or banned while the player was typing
+    /// the code.
     /// </exception>
     /// <exception cref="FaultException">
     /// The server could not record the login, read the database, or read the key of the authenticator app.
@@ -93,7 +94,8 @@ public interface IAccountService
     /// <summary>
     /// Finishes a login that is waiting for the code of the authenticator app with the code sent to the email of the
     /// account instead, and opens the session. A code that was never asked for counts as a wrong code. Wrong codes count
-    /// toward the same three attempts as the codes of the app, and the second factor stays on after the login.
+    /// toward the same three attempts and the same lock of the account as the codes of the app, and the second factor
+    /// stays on after the login.
     /// </summary>
     /// <param name="answer">The verification token of the login and the code the email holds.</param>
     /// <param name="device">The fingerprint and the version of the client the player logs in from.</param>
@@ -107,7 +109,8 @@ public interface IAccountService
     /// and how many attempts are left.
     /// </exception>
     /// <exception cref="FaultException{TDetail}">
-    /// With <see cref="AccountRestrictedFault"/>: the account was locked while the player was typing the code.
+    /// With <see cref="AccountRestrictedFault"/>: the account was locked, suspended or banned while the player was typing
+    /// the code.
     /// </exception>
     /// <exception cref="FaultException">The server could not record the login or read the database.</exception>
     [OperationContract]

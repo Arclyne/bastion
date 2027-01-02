@@ -6,6 +6,7 @@ using Bastion.Client.Networking.Accounts;
 using Bastion.Client.Networking.Accounts.TwoFactor;
 using Bastion.Client.Networking.Channels;
 using Bastion.Client.Networking.Sessions;
+using Bastion.Domain.Accounts;
 using Gum.Mvvm;
 using log4net;
 
@@ -321,7 +322,7 @@ public sealed class TwoFactorSettingsViewModel : ViewModel, IDisposable
         }
 
         PendingVerification pendingVerification = _pendingVerification;
-        string code = Code.Trim();
+        string code = AuthenticatorCodePolicy.RemoveSpaces(Code);
         IsCodeMissing = code.Length == 0;
         IsCodeMalformed = !IsCodeMissing && !TwoFactorCodeEntry.IsWellFormed(CodeSource, code);
         if (HasCodeError)

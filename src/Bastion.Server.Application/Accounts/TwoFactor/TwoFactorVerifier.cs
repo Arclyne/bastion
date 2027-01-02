@@ -89,9 +89,10 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(answer);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode twoFactorStep = FindUsable(answer.VerificationToken, now);
+        VerificationCode twoFactorStep = GetPending(answer.VerificationToken);
         Account account = FindAccount(twoFactorStep.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RequireUnexpiredStep(twoFactorStep, account, attempt);
         RequireUnlockedAccount(twoFactorStep, account, attempt);
         byte[] storedSecret = account.GetTwoFactorSecret();
         long timeStep = _twoFactorProvider.FindMatchingTimeStep(storedSecret, answer.Code, attempt.OccurredAt);
@@ -118,7 +119,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(requestedCode);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode twoFactorStep = FindUsable(requestedCode.VerificationToken, now);
+        VerificationCode twoFactorStep = GetUsable(requestedCode.VerificationToken, now);
         Account account = FindAccount(twoFactorStep.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
         RequireUnlockedAccount(twoFactorStep, account, attempt);
@@ -151,9 +152,10 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         ArgumentNullException.ThrowIfNull(enteredCode);
         ArgumentNullException.ThrowIfNull(connection);
 
-        VerificationCode twoFactorStep = FindUsable(enteredCode.VerificationToken, now);
+        VerificationCode twoFactorStep = GetPending(enteredCode.VerificationToken);
         Account account = FindAccount(twoFactorStep.AccountId);
         var attempt = new AccessAttempt(account.Nickname, connection, now);
+        RequireUnexpiredStep(twoFactorStep, account, attempt);
         RequireUnlockedAccount(twoFactorStep, account, attempt);
         Lookup<VerificationCode> foundEmailCode = FindPendingEmailCode(account.AccountId);
         byte[] enteredCodeHash = _codeGenerator.Hash(enteredCode.Code);
@@ -167,6 +169,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         VerificationCode emailCode = foundEmailCode.GetValue();
         emailCode.MarkUsed();
         twoFactorStep.MarkUsed();
+        account.ClearFailedTwoFactorCodes();
         return account;
     }
 
@@ -187,7 +190,7 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
         }
     }
 
-    private VerificationCode FindUsable(string verificationToken, DateTime now)
+    private VerificationCode GetPending(string verificationToken)
     {
         Lookup<VerificationCode> foundVerification = FindPending(verificationToken);
         if (!foundVerification.IsFound)
@@ -195,7 +198,12 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
             throw new InvalidVerificationException();
         }
 
-        VerificationCode twoFactorStep = foundVerification.GetValue();
+        return foundVerification.GetValue();
+    }
+
+    private VerificationCode GetUsable(string verificationToken, DateTime now)
+    {
+        VerificationCode twoFactorStep = GetPending(verificationToken);
         if (!twoFactorStep.IsUsableAt(now))
         {
             Cancel(twoFactorStep);
@@ -210,6 +218,18 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     {
         Lookup<Account> foundAccount = _unitOfWork.Accounts.FindById(accountId);
         return foundAccount.GetValue();
+    }
+
+    private void RequireUnexpiredStep(VerificationCode twoFactorStep, Account account, AccessAttempt attempt)
+    {
+        if (twoFactorStep.IsUsableAt(attempt.OccurredAt))
+        {
+            return;
+        }
+
+        Cancel(twoFactorStep);
+        RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
+        throw new InvalidVerificationException();
     }
 
     private void RequireUnlockedAccount(VerificationCode twoFactorStep, Account account, AccessAttempt attempt)
@@ -320,21 +340,41 @@ public sealed class TwoFactorVerifier : ITwoFactorVerifier
     {
         twoFactorStep.RecordFailedAttempt();
         int remainingAttempts = twoFactorStep.GetRemainingAttempts();
-        if (remainingAttempts > 0)
+        bool isFailureCounted = account.RecordFailedTwoFactorCode(attempt.OccurredAt);
+        bool isLocked = account.IsLockedAt(attempt.OccurredAt);
+        if (isLocked && remainingAttempts > 0)
         {
-            _unitOfWork.SaveChanges();
-            return remainingAttempts;
+            twoFactorStep.Invalidate();
         }
 
-        InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
-        account.RecordFailedLogin(attempt.OccurredAt);
-        RecordFailure(AccessLogResult.TwoFactorFailed, attempt, account.AccountId);
-        if (account.IsLockedAt(attempt.OccurredAt))
+        if (isLocked || remainingAttempts == 0)
+        {
+            InvalidatePendingCodes(account.AccountId, VerificationPurpose.EmailCode);
+        }
+
+        SaveFailedCode(isFailureCounted || remainingAttempts == 0, attempt, account.AccountId);
+        if (isLocked)
         {
             throw AccountRestrictedException.ForLockedAccount(account, attempt.OccurredAt);
         }
 
-        throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.AttemptsExhausted);
+        if (remainingAttempts == 0)
+        {
+            throw new TwoFactorCodeRejectedException(TwoFactorCodeRejection.AttemptsExhausted);
+        }
+
+        return remainingAttempts;
+    }
+
+    private void SaveFailedCode(bool isRecorded, AccessAttempt attempt, int accountId)
+    {
+        if (isRecorded)
+        {
+            RecordFailure(AccessLogResult.TwoFactorFailed, attempt, accountId);
+            return;
+        }
+
+        _unitOfWork.SaveChanges();
     }
 
     private void RecordFailure(AccessLogResult result, AccessAttempt attempt, int accountId)

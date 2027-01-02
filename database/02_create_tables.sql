@@ -143,7 +143,7 @@ CREATE TABLE dbo.Session (
     TokenHash          VARBINARY(32)  NOT NULL,  -- Hash of the session token.
     StartedAt          DATETIME2(0)   NOT NULL DEFAULT (SYSUTCDATETIME()),  -- Session opening.
     ExpiresAt          DATETIME2(0)   NOT NULL,  -- Maximum validity of twenty-four hours (CU-01 RN-07).
-    LastUsedAt         DATETIME2(0)   NOT NULL DEFAULT (SYSUTCDATETIME()),  -- Used to spot forgotten sessions (CU-10); updated by the minute.
+    LastUsedAt         DATETIME2(0)   NOT NULL DEFAULT (SYSUTCDATETIME()),  -- Moment the session started; no operation updates it yet.
     EndedAt            DATETIME2(0)   NULL,  -- Explicit close; null while it is open.
     CloseReason        VARCHAR(20)    NULL,  -- `VOLUNTARY_LOGOUT`, `REMOTE_LOGOUT`, `CREDENTIALS_CHANGED`, `ACCOUNT_DELETED` or `SANCTION`.
     IpAddress          VARCHAR(45)    NOT NULL,  -- Source network address.

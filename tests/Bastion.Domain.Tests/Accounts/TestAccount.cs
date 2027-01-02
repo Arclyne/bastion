@@ -15,6 +15,8 @@ public sealed class TestAccount
     private const int FirstLockMinutes = 5;
     private const int HoursPastResetPeriod = 1;
     private const byte FailuresAfterReset = 1;
+    private const byte OneFailedLogin = 1;
+    private const byte NoFailedCodes = 0;
     private const int PartialMinuteSeconds = 30;
     private const int MinutesAfterLockEnds = FirstLockMinutes + 1;
     private const int NoMinutesLeft = 0;
@@ -196,6 +198,66 @@ public sealed class TestAccount
         account.RecordFailedLogin(afterResetPeriod);
 
         Assert.Equal(FailuresAfterReset, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void RecordFailedTwoFactorCode_SecondCode_CountsNoFailedLogin()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+
+        bool isFailureCounted = account.RecordFailedTwoFactorCode(_now);
+
+        Assert.False(isFailureCounted);
+    }
+
+    [Fact]
+    public void RecordFailedTwoFactorCode_ThirdCode_CountsAFailedLogin()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+        account.RecordFailedTwoFactorCode(_now);
+
+        account.RecordFailedTwoFactorCode(_now);
+
+        Assert.Equal(OneFailedLogin, account.FailedLoginCount);
+    }
+
+    [Fact]
+    public void RecordFailedTwoFactorCode_AfterResetPeriod_StartsAgain()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+        account.RecordFailedTwoFactorCode(_now);
+        DateTime resetPeriodEnd = _now.Add(LockoutPolicy.FailedLoginCountResetPeriod);
+
+        bool isFailureCounted = account.RecordFailedTwoFactorCode(resetPeriodEnd);
+
+        Assert.False(isFailureCounted);
+    }
+
+    [Fact]
+    public void RecordTwoFactorStep_AfterTwoFailedCodes_ClearsTheCount()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+        account.RecordFailedTwoFactorCode(_now);
+
+        account.RecordTwoFactorStep(LaterTimeStep);
+
+        Assert.Equal(NoFailedCodes, account.FailedTwoFactorCodeCount);
+    }
+
+    [Fact]
+    public void ClearFailedTwoFactorCodes_TwoFailedCodes_StartsTheCountAgain()
+    {
+        Account account = CreateTwoFactorAccount();
+        account.RecordFailedTwoFactorCode(_now);
+        account.RecordFailedTwoFactorCode(_now);
+
+        account.ClearFailedTwoFactorCodes();
+
+        Assert.Equal(NoFailedCodes, account.FailedTwoFactorCodeCount);
     }
 
     [Fact]

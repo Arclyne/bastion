@@ -141,7 +141,10 @@ public static class AccountContractTranslator
             throw new ArgumentOutOfRangeException(nameof(restricted), fault.Reason, "Unsupported restriction reason.");
         }
 
-        return new AccountRestrictedException(restriction, fault.LockMinutes, restricted);
+        return new AccountRestrictedException(restriction, fault.LockMinutes, restricted)
+        {
+            SuspendedUntil = fault.SuspendedUntil,
+        };
     }
 
     private static TwoFactorRequiredException ToRequiredException(FaultException<TwoFactorRequiredFault> required)

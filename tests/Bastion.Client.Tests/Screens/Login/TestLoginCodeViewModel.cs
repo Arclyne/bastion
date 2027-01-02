@@ -21,10 +21,11 @@ public sealed class TestLoginCodeViewModel
     private const string SessionToken = "session-token";
     private const string Nickname = "marta_muros";
     private const string ValidCode = "123456";
-    private const string PaddedCode = " 123456 ";
+    private const string SpacedCode = "123 456";
     private const string MalformedCode = "12a456";
     private const int TwoAttemptsLeft = 2;
     private const int NoAttemptsLeft = 0;
+    private const int NoLockMinutes = 0;
     private const int LockMinutes = 15;
     private const double WaitSecondsWithFraction = 37.2;
     private const int RoundedUpWaitSeconds = 38;
@@ -44,7 +45,7 @@ public sealed class TestLoginCodeViewModel
         _accounts.CompleteLogInWithEmailCode(default!, default!).ReturnsForAnyArgs(session);
         var languages = new FakeLanguageService();
         var pendingVerification = new PendingVerification(VerificationToken, _expiresAt);
-        _viewModel = new LoginCodeViewModel(pendingVerification, languages, _accounts, _navigator);
+        _viewModel = new LoginCodeViewModel(pendingVerification, Nickname, languages, _accounts, _navigator);
     }
 
     [Fact]
@@ -78,9 +79,9 @@ public sealed class TestLoginCodeViewModel
     }
 
     [Fact]
-    public async Task Verify_PaddedCode_SendsTheTrimmedCode()
+    public async Task Verify_SpacedCode_SendsOnlyTheDigits()
     {
-        _viewModel.Code = PaddedCode;
+        _viewModel.Code = SpacedCode;
 
         await _viewModel.Verify();
 
@@ -143,6 +144,28 @@ public sealed class TestLoginCodeViewModel
         await _viewModel.Verify();
 
         Assert.True(_viewModel.HasEnded);
+    }
+
+    [Fact]
+    public async Task Verify_SuspendedAccount_SaysTheAccountIsSuspended()
+    {
+        RestrictCompleteLogIn(AccountRestriction.Suspended, NoLockMinutes);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.LoginAccountSanctioned, _viewModel.NoticeMessage);
+    }
+
+    [Fact]
+    public async Task Verify_BannedAccount_SaysTheBanIsPermanent()
+    {
+        RestrictCompleteLogIn(AccountRestriction.Banned, NoLockMinutes);
+        _viewModel.Code = ValidCode;
+
+        await _viewModel.Verify();
+
+        Assert.Equal(Strings.SanctionBannedMessage, _viewModel.NoticeMessage);
     }
 
     [Fact]
@@ -479,6 +502,17 @@ public sealed class TestLoginCodeViewModel
     }
 
     [Fact]
+    public async Task Verify_SpacedEmailCode_SendsOnlyTheDigits()
+    {
+        await _viewModel.SendEmailCode();
+        _viewModel.Code = SpacedCode;
+
+        await _viewModel.Verify();
+
+        _accounts.Received(1).CompleteLogInWithEmailCode(Arg.Any<PendingVerification>(), ValidCode);
+    }
+
+    [Fact]
     public async Task Verify_EmailCode_LeavesTheAppAside()
     {
         await _viewModel.SendEmailCode();
@@ -571,11 +605,18 @@ public sealed class TestLoginCodeViewModel
     }
 
     [Fact]
-    public void Cancel_PendingLogin_ShowsTheLogin()
+    public void Cancel_PendingLogin_ReturnsToTheLoginWithTheIdentifier()
     {
         _viewModel.Cancel();
 
-        _navigator.Received(1).ShowLogin();
+        _navigator.Received(1).ReturnToLogin(Nickname);
+    }
+
+    private void RestrictCompleteLogIn(AccountRestriction restriction, int lockMinutes)
+    {
+        var cause = new InvalidOperationException();
+        var rejection = new AccountRestrictedException(restriction, lockMinutes, cause);
+        _accounts.CompleteLogIn(default!, default!).ThrowsForAnyArgs(rejection);
     }
 
     private static LoginCodeRejectedException CreateRejection(LoginCodeRejection rejection, int remainingAttempts)
