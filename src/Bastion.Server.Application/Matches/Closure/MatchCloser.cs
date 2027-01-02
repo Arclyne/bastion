@@ -78,6 +78,21 @@ public sealed class MatchCloser : IMatchCloser
         _matchEndNotifier.NotifyParticipationEnded(match.MatchId, recipientAccountIds, notice);
     }
 
+    public void SettleOverdue(Match match, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(match);
+
+        if (match.HasClockRunOut(now))
+        {
+            ExpireClock(match, now);
+        }
+
+        if (match.HasAbsenceToResolve(now))
+        {
+            ResolveAbsence(match, now);
+        }
+    }
+
     public void ExpireClock(Match match, DateTime now)
     {
         ArgumentNullException.ThrowIfNull(match);

@@ -43,6 +43,15 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         Match match = FindAbandonableMatch(player, matchId);
+        _matchCloser.SettleOverdue(match, now);
+        if (!match.CanBeAbandonedBy(player.AccountId))
+        {
+            _logger.Info(
+                "A player tried to leave when already out of the match. "
+                + $"AccountId={player.AccountId}; MatchId={matchId}");
+            throw new MatchNotJoinedException();
+        }
+
         match.Abandon(player.AccountId, now);
         bool isMatchOver = match.IsFinished();
         SaveAbandonment(match, player.AccountId, now);
@@ -90,6 +99,12 @@ public sealed class MatchAbandonmentService : IMatchAbandonmentService
         }
 
         Match match = foundMatch.GetValue();
+        _matchCloser.SettleOverdue(match, now);
+        if (!match.CanBeAbandonedBy(accountId))
+        {
+            return;
+        }
+
         match.Abandon(accountId, now);
         bool isMatchOver = match.IsFinished();
         SaveAbandonment(match, accountId, now);

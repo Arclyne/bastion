@@ -109,11 +109,7 @@ public sealed class MatchDrawService : IMatchDrawService
         }
 
         Match match = foundMatch.GetValue();
-        if (match.HasClockRunOut(now))
-        {
-            _matchCloser.ExpireClock(match, now);
-        }
-
+        _matchCloser.SettleOverdue(match, now);
         if (!match.IsPlayedBy(player.AccountId))
         {
             throw new MatchNotJoinedException();

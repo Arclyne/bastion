@@ -178,6 +178,17 @@ public sealed class TestMatchDrawService
     }
 
     [Fact]
+    public void OfferDraw_RivalAwayTheWholeDelay_ThrowsMatchNotJoinedException()
+    {
+        Match match = AddMatch();
+        match.Disconnect(SecondAccountId, _offeredAt - MatchConnectionPolicy.ReturnDelay);
+
+        Action offerDraw = () => _drawService.OfferDraw(FirstToken, MatchId, _offeredAt);
+
+        Assert.Throws<MatchNotJoinedException>(offerDraw);
+    }
+
+    [Fact]
     public void OfferDraw_SavedButUnconfirmed_TellsTheRival()
     {
         AddMatchUnderItsOwnId();

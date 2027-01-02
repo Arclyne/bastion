@@ -323,6 +323,29 @@ public sealed class TestMatchDisconnection
     }
 
     [Fact]
+    public void ResolveAbsence_TurnOfTheAbsentCheckedLate_OpensNextTurnWhenItIsChecked()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        match.Disconnect(FirstAccountId, _disconnectedAt);
+
+        match.ResolveAbsence(_checkedLateAt, GameModeSampleFactory.ClassicBoardSize);
+
+        Assert.Equal(_checkedLateAt, match.TurnStartedAt);
+    }
+
+    [Fact]
+    public void ResolveAbsence_TurnOfAnotherPlayer_KeepsTheTurnRunning()
+    {
+        Match match = StartRankedFourPlayerMatch();
+        DateTime turnStartedAt = match.TurnStartedAt;
+        match.Disconnect(SecondAccountId, _disconnectedAt);
+
+        match.ResolveAbsence(_checkedLateAt, GameModeSampleFactory.ClassicBoardSize);
+
+        Assert.Equal(turnStartedAt, match.TurnStartedAt);
+    }
+
+    [Fact]
     public void ResolveAbsence_TwoActiveOfFourPlayers_GivesTheOtherTheFirstPlace()
     {
         Match match = StartRankedFourPlayerMatch();

@@ -615,6 +615,19 @@ public sealed class TestMatchMoveService
     }
 
     [Fact]
+    public void MovePawn_RivalAwayTheWholeDelay_EndsByDisconnection()
+    {
+        AddFirstPlayerWithClassicMatch();
+        Match match = _matchRepository.MatchesById[MatchId];
+        match.Disconnect(SecondAccountId, _now - MatchConnectionPolicy.ReturnDelay);
+
+        _ = Record.Exception(MoveFirstPlayerForward);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
     public void MovePawn_SavedButUnconfirmed_NotifiesTheMove()
     {
         AddFirstPlayerWithClassicMatch();

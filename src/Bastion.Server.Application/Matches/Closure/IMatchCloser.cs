@@ -15,6 +15,8 @@ public interface IMatchCloser
 
     void AnnounceDeparture(Match match, int departingAccountId, DateTime now);
 
+    void SettleOverdue(Match match, DateTime now);
+
     void ExpireClock(Match match, DateTime now);
 
     void ResolveAbsence(Match match, DateTime now);

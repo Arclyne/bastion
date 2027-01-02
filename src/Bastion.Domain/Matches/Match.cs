@@ -199,7 +199,13 @@ public class Match
         DateTime decidedAt = FindDecisionTime(absent);
         if (!IsTwoPlayerMatch())
         {
+            bool hadTurn = IsTurnOf(absent.AccountId);
             LeaveByDisconnection(absent, decidedAt);
+            if (hadTurn)
+            {
+                StartTurnNoEarlierThan(now);
+            }
+
             SkipBlockedPlayers(boardSize);
             return absent.AccountId;
         }
@@ -229,10 +235,7 @@ public class Match
             participation.Disconnect(restartedAt);
         }
 
-        if (restartedAt > TurnStartedAt)
-        {
-            TurnStartedAt = restartedAt;
-        }
+        StartTurnNoEarlierThan(restartedAt);
     }
 
     public Lookup<DrawOfferRejection> FindDrawOfferRejection(int accountId)
@@ -405,6 +408,7 @@ public class Match
         byte placement = FindWorstFreePlacement();
         timedOut.Leave(MatchEndReason.Timeout, placement);
         EndOrPassTurnAfter(timedOut, MatchEndReason.Timeout, ranOutAt);
+        StartTurnNoEarlierThan(now);
     }
 
     public short GetNextMoveNumber()
@@ -772,6 +776,14 @@ public class Match
         byte placement = FindBestFreePlacement();
         lastStanding.TakePlacement(placement);
         Finish(endReason, departedAt);
+    }
+
+    private void StartTurnNoEarlierThan(DateTime startedAt)
+    {
+        if (startedAt > TurnStartedAt)
+        {
+            TurnStartedAt = startedAt;
+        }
     }
 
     private byte FindBestFreePlacement()

@@ -54,7 +54,7 @@ public sealed class MatchMoveService : IMatchMoveService
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         Match match = FindPlayedMatch(player, chosenMove.MatchId);
-        ExpireRunOutClock(match, player, now);
+        SettleOverdue(match, player, now);
         EnsureTurn(match, player, chosenMove.MoveNumber);
         BoardCoordinates destination = ReadDestination(player, chosenMove);
         var pawnMove = new PawnMove(player.AccountId, chosenMove.MoveNumber, destination);
@@ -80,7 +80,7 @@ public sealed class MatchMoveService : IMatchMoveService
 
         ConnectedPlayer player = _sessionVerifier.Verify(sessionToken, now);
         Match match = FindPlayedMatch(player, chosenWall.MatchId);
-        ExpireRunOutClock(match, player, now);
+        SettleOverdue(match, player, now);
         EnsureTurn(match, player, chosenWall.MoveNumber);
         Wall wall = ReadWall(player, chosenWall);
         var placement = new WallPlacement(player.AccountId, chosenWall.MoveNumber, wall);
@@ -110,21 +110,16 @@ public sealed class MatchMoveService : IMatchMoveService
         return foundMatch.GetValue();
     }
 
-    private void ExpireRunOutClock(Match match, ConnectedPlayer player, DateTime now)
+    private void SettleOverdue(Match match, ConnectedPlayer player, DateTime now)
     {
-        if (!match.HasClockRunOut(now))
-        {
-            return;
-        }
-
-        _matchCloser.ExpireClock(match, now);
+        _matchCloser.SettleOverdue(match, now);
         if (match.IsPlayedBy(player.AccountId))
         {
             return;
         }
 
         _logger.Info(
-            "A move arrived after the clock of the player ran out. "
+            "A move arrived when the player was already out of the match. "
             + $"AccountId={player.AccountId}; MatchId={match.MatchId}");
         throw new MatchNotJoinedException();
     }

@@ -35,7 +35,8 @@ public sealed class TestMatchAbandonmentService
     private const short LeaverFinalElo = 984;
 
     private static readonly DateTime _startedAt = new(2026, 11, 5, 18, 0, 0, DateTimeKind.Utc);
-    private static readonly DateTime _now = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
+    private static readonly DateTime _now = new(2026, 11, 5, 18, 4, 0, DateTimeKind.Utc);
+    private static readonly DateTime _afterClockRanOut = new(2026, 11, 5, 18, 7, 0, DateTimeKind.Utc);
     private static readonly ConnectedPlayer _abandoningPlayer = new(AbandoningAccountId, AbandoningNickname);
     private static readonly ConnectedPlayer _rival = new(RivalAccountId, RivalNickname);
     private static readonly ConnectedPlayer _outsider = new(OutsiderAccountId, OutsiderNickname);
@@ -349,6 +350,53 @@ public sealed class TestMatchAbandonmentService
 
         NotifiedParticipationEnd notified = _matchEndNotifier.NotifiedParticipationEnds.Single();
         Assert.Equal(Match.SecondTurnOrder, notified.Notice.NextTurnOrder);
+    }
+
+    [Fact]
+    public void AbandonMatch_OwnClockRanOut_ThrowsMatchNotJoinedException()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _afterClockRanOut);
+
+        Assert.Throws<MatchNotJoinedException>(abandon);
+    }
+
+    [Fact]
+    public void AbandonMatch_RivalClockRanOut_EndsByTimeout()
+    {
+        _sessionVerifier.Add(RivalToken, _rival);
+        AddTwoPlayerMatch();
+        Action abandon = () => _abandonmentService.AbandonMatch(RivalToken, MatchId, _afterClockRanOut);
+
+        _ = Record.Exception(abandon);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Timeout, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonMatch_RivalAwayTheWholeDelay_EndsByDisconnection()
+    {
+        AddAbandoningPlayerWithTwoPlayerMatch();
+        _matchRepository.MatchesById[MatchId].Disconnect(RivalAccountId, _now - MatchConnectionPolicy.ReturnDelay);
+        Action abandon = () => _abandonmentService.AbandonMatch(AbandoningToken, MatchId, _now);
+
+        _ = Record.Exception(abandon);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Disconnection, notified.Notice.EndReason);
+    }
+
+    [Fact]
+    public void AbandonForSanction_ClockRanOut_EndsByTimeout()
+    {
+        AddSanctionedPlayerWithTwoPlayerMatch();
+
+        _abandonmentService.AbandonForSanction(AbandoningAccountId, _afterClockRanOut);
+
+        NotifiedMatchEnd notified = _matchEndNotifier.NotifiedMatchEnds.Single();
+        Assert.Equal(MatchEndReason.Timeout, notified.Notice.EndReason);
     }
 
     [Fact]

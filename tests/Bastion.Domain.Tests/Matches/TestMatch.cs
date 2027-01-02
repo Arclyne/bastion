@@ -1233,6 +1233,17 @@ public sealed class TestMatch
     }
 
     [Fact]
+    public void ExpireClock_FourPlayersCheckedLate_OpensNextTurnWhenItIsChecked()
+    {
+        Match match = StartFourPlayerMatch();
+        DateTime checkedAt = _clockRunsOutAt.AddMilliseconds(TenSecondsInMilliseconds);
+
+        match.ExpireClock(checkedAt);
+
+        Assert.Equal(checkedAt, match.TurnStartedAt);
+    }
+
+    [Fact]
     public void MovePawn_ClockRanOut_ThrowsInvalidOperationException()
     {
         Match match = StartClassicMatch();
