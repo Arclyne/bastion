@@ -5,7 +5,7 @@ namespace Bastion.Domain.Rooms;
 
 public sealed class FailedCodeAttemptHistory
 {
-    private readonly Queue<DateTime> _attemptTimes = new();
+    private readonly List<DateTime> _attemptTimes = [];
 
     public bool HasAttempts()
     {
@@ -15,7 +15,12 @@ public sealed class FailedCodeAttemptHistory
     public void Record(DateTime attemptedAt)
     {
         ForgetOldAttempts(attemptedAt);
-        _attemptTimes.Enqueue(attemptedAt);
+        _attemptTimes.Add(attemptedAt);
+    }
+
+    public void Forgive(DateTime attemptedAt)
+    {
+        _attemptTimes.Remove(attemptedAt);
     }
 
     public bool IsLimitReached(DateTime now)
@@ -40,13 +45,13 @@ public sealed class FailedCodeAttemptHistory
     {
         while (HasAttempts() && GetOldestAttemptExpiry() <= now)
         {
-            _attemptTimes.Dequeue();
+            _attemptTimes.RemoveAt(0);
         }
     }
 
     private DateTime GetOldestAttemptExpiry()
     {
-        DateTime oldestAttempt = _attemptTimes.Peek();
+        DateTime oldestAttempt = _attemptTimes[0];
         DateTime oldestAttemptExpiry = oldestAttempt + RoomPolicy.FailedCodeWindow;
         return oldestAttemptExpiry;
     }

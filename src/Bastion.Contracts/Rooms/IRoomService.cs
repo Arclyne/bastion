@@ -106,7 +106,8 @@ public interface IRoomService
 
     /// <summary>
     /// Takes a member out of the room hosted by the player of the session. The kicked player receives the room-closed
-    /// notification and cannot join that room again while it stays open; the other members receive the room update.
+    /// notification and cannot join that room again while it stays open; the other members receive the room update. A
+    /// player who left on their own just before the kick cannot join it again either.
     /// </summary>
     /// <param name="sessionToken">The token of the host's open session.</param>
     /// <param name="nickname">The nickname of the member to kick.</param>

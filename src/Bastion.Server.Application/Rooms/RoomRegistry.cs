@@ -11,6 +11,7 @@ namespace Bastion.Server.Application.Rooms;
 public sealed class RoomRegistry : IRoomRegistry
 {
     private const int NoInvitations = 0;
+    private const int NoAccountId = 0;
 
     private readonly Lock _roomsLock = new();
     private readonly Dictionary<string, WaitingRoom> _roomsByCode = [];
@@ -78,6 +79,25 @@ public sealed class RoomRegistry : IRoomRegistry
         }
     }
 
+    public void ForgiveFailedCode(int accountId, DateTime attemptedAt)
+    {
+        lock (_roomsLock)
+        {
+            FailedCodeAttemptHistory attemptHistory = GetAttemptHistory(accountId);
+            attemptHistory.Forgive(attemptedAt);
+            ForgetEmptyHistory(accountId, attemptHistory);
+        }
+    }
+
+    public bool HasUsedUpCodeAttempts(int accountId, DateTime now)
+    {
+        lock (_roomsLock)
+        {
+            FailedCodeAttemptHistory? attemptHistory = _attemptHistoriesByAccountId.GetValueOrDefault(accountId);
+            return attemptHistory is not null && attemptHistory.IsLimitReached(now);
+        }
+    }
+
     public RoomSnapshot SetReady(int accountId, bool isReady)
     {
         lock (_roomsLock)
@@ -124,12 +144,7 @@ public sealed class RoomRegistry : IRoomRegistry
             Lookup<RoomMember> foundMember = room.FindMember(nickname);
             if (!foundMember.IsFound)
             {
-                return new RoomKick
-                {
-                    Room = RoomSnapshot.Capture(room),
-                    IsMemberKicked = false,
-                    KickedAccountId = 0,
-                };
+                return KickDepartedMember(room, nickname);
             }
 
             int kickedAccountId = foundMember.GetValue().AccountId;
@@ -327,6 +342,22 @@ public sealed class RoomRegistry : IRoomRegistry
 
             return endedInvitations;
         }
+    }
+
+    private static RoomKick KickDepartedMember(WaitingRoom room, string nickname)
+    {
+        Lookup<int> foundAccountId = room.FindDepartedAccountId(nickname);
+        if (foundAccountId.IsFound)
+        {
+            room.Kick(foundAccountId.GetValue());
+        }
+
+        return new RoomKick
+        {
+            Room = RoomSnapshot.Capture(room),
+            IsMemberKicked = false,
+            KickedAccountId = NoAccountId,
+        };
     }
 
     private static void AddEndedInvitations(

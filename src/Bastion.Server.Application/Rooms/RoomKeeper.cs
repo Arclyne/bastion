@@ -6,12 +6,15 @@ using Bastion.Server.Application.Matchmaking;
 using Bastion.Server.Application.Matchmaking.Creation;
 using Bastion.Server.Application.Rooms.Invitations;
 using Bastion.Server.Application.Sessions;
+using log4net;
 
 namespace Bastion.Server.Application.Rooms;
 
 public sealed class RoomKeeper : IRoomKeeper
 {
     public const int MaximumCodeDraws = 10;
+
+    private static readonly ILog _logger = LogManager.GetLogger(typeof(RoomKeeper));
 
     private readonly IRoomRegistry _roomRegistry;
     private readonly IRoomRepository _roomRepository;
@@ -110,6 +113,9 @@ public sealed class RoomKeeper : IRoomKeeper
         RoomKick kick = _roomRegistry.Kick(hostAccountId, nickname);
         if (kick.IsMemberKicked)
         {
+            _logger.Info(
+                $"A host kicked a player from their room. RoomId={kick.Room.Identity.RoomId}; "
+                + $"HostAccountId={hostAccountId}; KickedAccountId={kick.KickedAccountId}");
             _roomNotifier.NotifyKicked(kick.Room, kick.KickedAccountId);
             _roomNotifier.NotifyRoomUpdated(kick.Room, hostAccountId);
         }
@@ -249,6 +255,15 @@ public sealed class RoomKeeper : IRoomKeeper
         catch (OpenRoomNotFoundException ex)
         {
             RoomRejection rejection = GetMissingRoomRejection(code);
+            if (rejection == RoomRejection.MatchStarted)
+            {
+                _roomRegistry.ForgiveFailedCode(member.AccountId, now);
+            }
+            else if (_roomRegistry.HasUsedUpCodeAttempts(member.AccountId, now))
+            {
+                _logger.Warn($"A player used up the attempts to guess room codes. AccountId={member.AccountId}");
+            }
+
             throw new RoomRejectedException(rejection, ex);
         }
     }

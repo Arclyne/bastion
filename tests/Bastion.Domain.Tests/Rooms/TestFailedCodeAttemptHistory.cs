@@ -55,6 +55,26 @@ public sealed class TestFailedCodeAttemptHistory
         Assert.Equal(expectedDelay, retryDelay);
     }
 
+    [Fact]
+    public void Forgive_OneAttemptAtLimit_AllowsAnotherAttempt()
+    {
+        FailedCodeAttemptHistory attemptHistory = RecordAttempts(RoomPolicy.MaximumFailedCodeAttempts);
+
+        attemptHistory.Forgive(_firstAttemptAt);
+
+        Assert.False(attemptHistory.IsLimitReached(_firstAttemptAt));
+    }
+
+    [Fact]
+    public void Forgive_OnlyAttempt_LeavesNoAttempts()
+    {
+        FailedCodeAttemptHistory attemptHistory = RecordAttempts(1);
+
+        attemptHistory.Forgive(_firstAttemptAt);
+
+        Assert.False(attemptHistory.HasAttempts());
+    }
+
     private static FailedCodeAttemptHistory RecordAttempts(int attemptCount)
     {
         var attemptHistory = new FailedCodeAttemptHistory();

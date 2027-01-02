@@ -12,6 +12,7 @@ public sealed class WaitingRoom
 
     private readonly List<RoomMember> _members = [];
     private readonly HashSet<int> _kickedAccountIds = [];
+    private readonly Dictionary<string, int> _departedAccountIdsByNickname = [];
     private readonly List<RoomInvitation> _invitations = [];
 
     public WaitingRoom(RoomIdentity identity, RoomSettings settings, RoomMember host)
@@ -185,6 +186,19 @@ public sealed class WaitingRoom
         return Lookup.Found(member);
     }
 
+    public Lookup<int> FindDepartedAccountId(string nickname)
+    {
+        ArgumentNullException.ThrowIfNull(nickname);
+
+        bool isDepartedPlayer = _departedAccountIdsByNickname.TryGetValue(nickname, out int accountId);
+        if (!isDepartedPlayer)
+        {
+            return Lookup.Missing<int>($"DepartedNickname={nickname}");
+        }
+
+        return Lookup.Found(accountId);
+    }
+
     public void Kick(int accountId)
     {
         if (IsHost(accountId))
@@ -208,7 +222,9 @@ public sealed class WaitingRoom
             throw new InvalidOperationException("The host is alone in the room and closes it instead.");
         }
 
-        _members.Remove(GetMember(HostAccountId));
+        RoomMember departingHost = GetMember(HostAccountId);
+        _members.Remove(departingHost);
+        _departedAccountIdsByNickname[departingHost.Nickname] = departingHost.AccountId;
         RoomMember nextHost = FindNextHost();
         HostAccountId = nextHost.AccountId;
         nextHost.SetReady(isReady: true);
@@ -223,7 +239,9 @@ public sealed class WaitingRoom
             throw new InvalidOperationException("The host closes the room instead of leaving it.");
         }
 
-        _members.Remove(GetMember(accountId));
+        RoomMember departingMember = GetMember(accountId);
+        _members.Remove(departingMember);
+        _departedAccountIdsByNickname[departingMember.Nickname] = departingMember.AccountId;
         Version++;
     }
 

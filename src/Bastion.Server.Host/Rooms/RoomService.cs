@@ -3,6 +3,7 @@ using Bastion.Contracts.Rooms;
 using Bastion.Domain.Common;
 using Bastion.Server.Application.Rooms;
 using Bastion.Server.Application.Sessions;
+using Bastion.Server.Host.Common;
 using Bastion.Server.Host.Sessions;
 using CoreWCF;
 using log4net;
@@ -44,7 +45,7 @@ public sealed class RoomService : IRoomService
     {
         string token = SessionTranslator.RequireSessionToken(sessionToken);
         string roomCode = code ?? string.Empty;
-        Func<RoomSnapshot> joinRoom = () => _privateRoomService.JoinRoom(token, roomCode, GetUtcNow());
+        Func<RoomSnapshot> joinRoom = () => JoinUnlessOutOfAttempts(token, roomCode);
         RoomSnapshot room = TranslateRoomFailures(nameof(JoinRoom), joinRoom);
         return RoomTranslator.ToState(room, GetUtcNow());
     }
@@ -84,7 +85,6 @@ public sealed class RoomService : IRoomService
         string kickedNickname = nickname ?? string.Empty;
         Func<RoomSnapshot> kickPlayer = () => _privateRoomService.KickPlayer(token, kickedNickname, GetUtcNow());
         RoomSnapshot room = TranslateRoomFailures(nameof(KickPlayer), kickPlayer);
-        _logger.Info($"A host kicked a player from their room. RoomId={room.Identity.RoomId}");
         return RoomTranslator.ToState(room, GetUtcNow());
     }
 
@@ -103,6 +103,19 @@ public sealed class RoomService : IRoomService
         Func<Lookup<RoomSnapshot>> findOwnRoom = () => _privateRoomService.FindOwnRoom(token, GetUtcNow());
         Lookup<RoomSnapshot> foundRoom = TranslateRoomFailures(nameof(FindOwnRoom), findOwnRoom);
         return RoomTranslator.ToOwnRoomResult(foundRoom, GetUtcNow());
+    }
+
+    private RoomSnapshot JoinUnlessOutOfAttempts(string token, string roomCode)
+    {
+        try
+        {
+            return _privateRoomService.JoinRoom(token, roomCode, GetUtcNow());
+        }
+        catch (RoomRejectedException ex) when (ex.Rejection == RoomRejection.TooManyAttempts)
+        {
+            _logger.Warn($"A player keeps trying room codes while blocked. IpAddress={CallerAddress.GetCurrent()}");
+            throw;
+        }
     }
 
     private static RequestedRoomSettings RequireSettings(RoomOptions? options, string operationName)

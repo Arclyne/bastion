@@ -73,7 +73,7 @@ public interface IPrivateRoomService
 
     /// <summary>
     /// Takes a member out of the room hosted by the player of the session. The kicked player cannot join that room
-    /// again while it stays open.
+    /// again while it stays open, even if they left on their own just before the kick.
     /// </summary>
     /// <param name="sessionToken">The token of the host's open session.</param>
     /// <param name="nickname">The nickname of the member to kick.</param>

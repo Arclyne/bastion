@@ -16,6 +16,10 @@ public interface IRoomRegistry
 
     RoomSnapshot Admit(string code, RoomMember member, DateTime now);
 
+    void ForgiveFailedCode(int accountId, DateTime attemptedAt);
+
+    bool HasUsedUpCodeAttempts(int accountId, DateTime now);
+
     RoomSnapshot SetReady(int accountId, bool isReady);
 
     RoomSnapshot FindHostedRoom(int accountId);
